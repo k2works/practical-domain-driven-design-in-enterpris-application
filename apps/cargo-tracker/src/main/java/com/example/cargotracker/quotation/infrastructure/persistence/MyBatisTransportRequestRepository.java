@@ -17,6 +17,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.TransportReq
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestSummary;
+import com.example.cargotracker.quotation.domain.model.valueobjects.Withdrawal;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.shared.domain.UserId;
@@ -65,7 +66,16 @@ public class MyBatisTransportRequestRepository implements TransportRequestReposi
                 transportRequest.id().value(),
                 transportRequest.status().name(),
                 transportRequest.currentVersion().versionNo(),
-                transportRequest.aggregateVersion());
+                transportRequest.aggregateVersion(),
+                transportRequest.withdrawal().map(Withdrawal::reason).orElse(null),
+                transportRequest
+                        .withdrawal()
+                        .map(withdrawal -> withdrawal.withdrawnBy().value())
+                        .orElse(null),
+                transportRequest
+                        .withdrawal()
+                        .map(withdrawal -> withdrawal.withdrawnAt().instant().atOffset(ZoneOffset.UTC))
+                        .orElse(null));
         if (updated == 0) {
             throw new ConcurrentTransportRequestUpdateException(
                     transportRequest.id(), transportRequest.aggregateVersion());
@@ -133,7 +143,8 @@ public class MyBatisTransportRequestRepository implements TransportRequestReposi
                 new Location(row.originUnlocode()),
                 new Location(row.destinationUnlocode()),
                 new UtcInstant(row.arrivalDeadline().toInstant()),
-                CargoCategory.valueOf(row.cargoCategory()));
+                CargoCategory.valueOf(row.cargoCategory()),
+                row.cancelledByShipper());
     }
 
     /** 新しい版の必要書類を追加する（追記専用。再提出の版では引き継いだ書類も新しい版の行になる）。 */
@@ -172,7 +183,11 @@ public class MyBatisTransportRequestRepository implements TransportRequestReposi
                 cargo.grossWeightKg(),
                 cargo.volumeM3(),
                 version.submittedBy().value(),
-                version.submittedAt().instant().atOffset(ZoneOffset.UTC));
+                version.submittedAt().instant().atOffset(ZoneOffset.UTC),
+                // 追加（作成と版の追加）では取下げを書かない。取下げは更新が書く
+                null,
+                null,
+                null);
     }
 
     private TransportRequest toAggregate(TransportRequestRow row) {
@@ -203,7 +218,13 @@ public class MyBatisTransportRequestRepository implements TransportRequestReposi
                 mapper.selectReviewRecords(row.id()).stream()
                         .map(MyBatisTransportRequestRepository::toReviewRecord)
                         .toList(),
-                row.version());
+                row.version(),
+                row.withdrawnAt() == null
+                        ? null
+                        : new Withdrawal(
+                                row.withdrawalReason(),
+                                new UserId(row.withdrawnBy()),
+                                new UtcInstant(row.withdrawnAt().toInstant())));
     }
 
     private static RequiredDocument toDocument(RequiredDocumentRow row) {

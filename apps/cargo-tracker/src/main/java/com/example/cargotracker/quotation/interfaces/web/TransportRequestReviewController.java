@@ -259,7 +259,10 @@ public class TransportRequestReviewController {
                 TransportRequestLabels.numberWithVersion(
                         request.number(), request.currentVersion().versionNo()));
         model.addAttribute("number", request.number().text());
-        model.addAttribute("statusLabel", TransportRequestLabels.status(request.status()));
+        model.addAttribute("statusLabel", TransportRequestLabels.status(request));
+        model.addAttribute(
+                "withdrawalReason",
+                request.withdrawal().map(withdrawal -> withdrawal.reason()).orElse(null));
         model.addAttribute("terms", rows);
         model.addAttribute(
                 "history",

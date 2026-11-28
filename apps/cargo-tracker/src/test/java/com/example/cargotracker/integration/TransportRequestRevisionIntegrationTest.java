@@ -15,6 +15,7 @@ import com.example.cargotracker.quotation.application.internal.commands.PresentQ
 import com.example.cargotracker.quotation.application.internal.commands.RequestRouteDesignCommand;
 import com.example.cargotracker.quotation.application.internal.commands.ReviseTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SubmitTransportRequestCommand;
+import com.example.cargotracker.quotation.application.internal.commands.WithdrawTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commandservices.CalculationOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.QuotationCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.QuotationResponseService;
@@ -23,6 +24,7 @@ import com.example.cargotracker.quotation.application.internal.commandservices.R
 import com.example.cargotracker.quotation.application.internal.commandservices.SubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestReviewService;
+import com.example.cargotracker.quotation.application.internal.commandservices.WithdrawalOutcome;
 import com.example.cargotracker.quotation.domain.model.aggregates.Quotation;
 import com.example.cargotracker.quotation.domain.model.aggregates.QuotationRepository;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
@@ -52,6 +54,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -148,7 +151,36 @@ class TransportRequestRevisionIntegrationTest {
     }
 
     @Test
+    void 取り下げると理由と操作者と時刻を保存し見積りを無効にして一覧は取下げと分かる() {
+        Submitted submitted = approvedByShipper();
+
+        assertThat(withdraw(submitted)).isInstanceOf(WithdrawalOutcome.Withdrawn.class);
+
+        TransportRequest saved = requestOf(submitted);
+        assertThat(saved.status()).isEqualTo(TransportRequestStatus.WITHDRAWN);
+        assertThat(saved.withdrawal()).hasValueSatisfying(withdrawal -> {
+            assertThat(withdrawal.reason()).isEqualTo("出荷を取りやめた");
+            assertThat(withdrawal.withdrawnBy()).isEqualTo(SHIPPER_USER);
+        });
+        assertThat(quotationOf(submitted, 1).status()).isEqualTo(QuotationStatus.VOIDED);
+        assertThat(transportRequestRepository.findSummariesByShipper(SHIPPER))
+                .filteredOn(row -> row.number().equals(submitted.number()))
+                .singleElement()
+                .satisfies(row -> assertThat(row.cancelledByShipper()).isTrue());
+    }
+
+    @Test
+    void 本予約の確定のコミットの前に始めた取下げは成立しない() throws Exception {
+        assertCannotWinAgainstUncommittedBooking(this::withdraw, WithdrawalOutcome.Withdrawn.class);
+    }
+
+    @Test
     void 本予約の確定のコミットの前に始めた条件の変更は成立しない() throws Exception {
+        assertCannotWinAgainstUncommittedBooking(this::revise, RevisionOutcome.Revised.class);
+    }
+
+    private void assertCannotWinAgainstUncommittedBooking(Function<Submitted, Object> change, Class<?> success)
+            throws Exception {
         Submitted submitted = approvedByShipper();
         CountDownLatch confirmedNotCommitted = new CountDownLatch(1);
         CountDownLatch commit = new CountDownLatch(1);
@@ -161,9 +193,9 @@ class TransportRequestRevisionIntegrationTest {
                 return outcome;
             }));
             awaitLatch(confirmedNotCommitted);
-            Future<RevisionOutcome> revision = executor.submit(() -> revise(submitted));
+            Future<Object> changed = executor.submit(() -> change.apply(submitted));
             // 変更は本予約の確定が押さえた行を待つ。待っていることを確かめてから、確定をコミットする
-            assertThatThrownBy(() -> revision.get(2, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+            assertThatThrownBy(() -> changed.get(2, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
             commit.countDown();
 
             assertThat(booking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
@@ -171,11 +203,11 @@ class TransportRequestRevisionIntegrationTest {
             // 変更は、競合の例外で戻るか、結果の値で断られる。成立はしない
             Object result;
             try {
-                result = revision.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                result = changed.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (ExecutionException e) {
                 result = e.getCause();
             }
-            assertThat(result).isNotInstanceOf(RevisionOutcome.Revised.class);
+            assertThat(result).isNotInstanceOf(success);
         } finally {
             commit.countDown();
             executor.shutdownNow();
@@ -183,6 +215,11 @@ class TransportRequestRevisionIntegrationTest {
         assertThat(requestOf(submitted).status()).isEqualTo(TransportRequestStatus.BOOKED);
         assertThat(requestOf(submitted).currentVersion().versionNo()).isEqualTo(1);
         assertThat(quotationOf(submitted, 1).status()).isEqualTo(QuotationStatus.APPROVED);
+    }
+
+    private WithdrawalOutcome withdraw(Submitted submitted) {
+        return transportRequests.withdraw(
+                new WithdrawTransportRequestCommand(submitted.number(), SHIPPER, SHIPPER_USER, 1, "出荷を取りやめた"));
     }
 
     private BookingConfirmationOutcome confirm(Submitted submitted) {

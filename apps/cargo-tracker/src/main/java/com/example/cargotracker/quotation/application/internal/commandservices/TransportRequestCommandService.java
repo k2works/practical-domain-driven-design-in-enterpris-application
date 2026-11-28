@@ -3,6 +3,7 @@ package com.example.cargotracker.quotation.application.internal.commandservices;
 import com.example.cargotracker.quotation.application.internal.commands.ResubmitTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.ReviseTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SubmitTransportRequestCommand;
+import com.example.cargotracker.quotation.application.internal.commands.WithdrawTransportRequestCommand;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentQuotationUpdateException;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentTransportRequestUpdateException;
 import com.example.cargotracker.quotation.domain.model.aggregates.Quotation;
@@ -23,6 +24,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.ShipmentTerm
 import com.example.cargotracker.quotation.domain.model.valueobjects.SubmissionViolations;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
+import com.example.cargotracker.quotation.domain.model.valueobjects.WithdrawalRejection;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -162,6 +164,31 @@ public class TransportRequestCommandService {
         publishEvents(request);
         return new RevisionOutcome.Revised(
                 request.number(), request.currentVersion().versionNo());
+    }
+
+    /**
+     * 本予約の前に、自社の見積依頼を取り下げる（US-05 AC2。Bolt 63）。承認を要さず、理由を伴って取下げ済みにし、有効な見積りを同じ
+     * トランザクションで無効にする。書き込みの順と競合の扱いは条件の変更（{@link #revise}）と同じで、本予約の確定とは見積りの行で直列になる。
+     */
+    @Transactional
+    public WithdrawalOutcome withdraw(WithdrawTransportRequestCommand command) {
+        Optional<TransportRequest> found = repository.findByNumber(command.number(), command.shipperCompanyId());
+        if (found.isEmpty()) {
+            return new WithdrawalOutcome.NotFound();
+        }
+        TransportRequest request = found.get();
+        Optional<WithdrawalRejection> rejection = request.withdraw(
+                command.baseVersionNo(), command.withdrawnBy(), command.reason(), new UtcInstant(clock.instant()));
+        if (rejection.isPresent()) {
+            return new WithdrawalOutcome.Rejected(rejection.get());
+        }
+        try {
+            voidActiveQuotations(request.id());
+        } catch (ConcurrentQuotationUpdateException _) {
+            return new WithdrawalOutcome.Conflict();
+        }
+        repository.update(request);
+        return new WithdrawalOutcome.Withdrawn(request.number());
     }
 
     private void voidActiveQuotations(TransportRequestId id) {

@@ -14,6 +14,8 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.ShipmentTerm
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
+import com.example.cargotracker.quotation.domain.model.valueobjects.Withdrawal;
+import com.example.cargotracker.quotation.domain.model.valueobjects.WithdrawalRejection;
 import com.example.cargotracker.shared.annotation.ddd.AggregateRoot;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
@@ -69,6 +71,7 @@ public final class TransportRequest {
     private TransportRequestStatus status;
     private TransportRequestVersion currentVersion;
     private boolean versionAddedAfterLoad;
+    private Withdrawal withdrawal;
 
     private TransportRequest(
             TransportRequestId id,
@@ -131,6 +134,26 @@ public final class TransportRequest {
     }
 
     /**
+     * 取下げの記録を持つ保存されている状態から輸送要求を組み立てる（取り下げていなければ {@code withdrawal} は null）。
+     *
+     * @param withdrawal 取下げの記録（なければ null）
+     */
+    public static TransportRequest reconstitute(
+            TransportRequestId id,
+            TransportRequestNumber number,
+            CompanyId shipperCompanyId,
+            TransportRequestStatus status,
+            TransportRequestVersion currentVersion,
+            List<ReviewRecord> reviewRecords,
+            long aggregateVersion,
+            Withdrawal withdrawal) {
+        TransportRequest request =
+                reconstitute(id, number, shipperCompanyId, status, currentVersion, reviewRecords, aggregateVersion);
+        request.withdrawal = withdrawal;
+        return request;
+    }
+
+    /**
      * 審査を確定する（US-02 AC1）。審査中で、対象の版が現在の版のときだけ行え（Q-INV-04・14）、見積り作成中にする。
      *
      * @return 受け付けなかった理由（受け付けたら空）
@@ -181,6 +204,46 @@ public final class TransportRequest {
         }
         addVersion(terms, submittedBy, submittedAt);
         return Optional.empty();
+    }
+
+    /**
+     * 本予約の前に取り下げる（US-05 AC2。Bolt 63）。承認を要さず、理由を伴って取下げ済み（値は {@code WITHDRAWN}）にする。版は作らない。
+     * 取り下げられるのは下書きと、条件を変更できる状態（本予約の前のすべて）。有効な見積りは、呼び出し側が同じトランザクションで無効にする
+     * （{@link Quotation#voidByTermsRevision}）。取下げは元に戻せない。
+     *
+     * @param baseVersionNo 荷主が見ていた版番号。現在の版でなければ受け付けない
+     * @return 受け付けなかった理由（受け付けたら空）
+     */
+    public Optional<WithdrawalRejection> withdraw(int baseVersionNo, UserId by, String reason, UtcInstant at) {
+        Optional<WithdrawalRejection> rejection = checkWithdrawable(baseVersionNo);
+        if (rejection.isPresent()) {
+            return rejection;
+        }
+        String normalized = blankToNull(reason);
+        if (normalized == null) {
+            return Optional.of(WithdrawalRejection.REASON_REQUIRED);
+        }
+        if (tooLong(normalized)) {
+            return Optional.of(WithdrawalRejection.REASON_TOO_LONG);
+        }
+        withdrawal = new Withdrawal(normalized, by, at);
+        status = TransportRequestStatus.WITHDRAWN;
+        return Optional.empty();
+    }
+
+    /** 取り下げられる状態と版かを確かめる（理由は確かめない）。画面の入口の出し分けにも使う。 */
+    public Optional<WithdrawalRejection> checkWithdrawable(int baseVersionNo) {
+        if (status != TransportRequestStatus.DRAFT && !REVISABLE.contains(status)) {
+            return Optional.of(WithdrawalRejection.NOT_WITHDRAWABLE);
+        }
+        return baseVersionNo == currentVersion.versionNo()
+                ? Optional.empty()
+                : Optional.of(WithdrawalRejection.STALE_VERSION);
+    }
+
+    /** 荷主の取下げの記録。見積りの辞退で終わった輸送要求（US-24）は持たない。 */
+    public Optional<Withdrawal> withdrawal() {
+        return Optional.ofNullable(withdrawal);
     }
 
     /** 条件を変更できるかを確かめる。書類の中身を保存する前に確かめ、受け付けない変更でファイルを残さないために使う。 */

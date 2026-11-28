@@ -14,4 +14,5 @@ public record TransportRequestSummaryRow(
         String originUnlocode,
         String destinationUnlocode,
         OffsetDateTime arrivalDeadline,
-        String cargoCategory) {}
+        String cargoCategory,
+        boolean cancelledByShipper) {}

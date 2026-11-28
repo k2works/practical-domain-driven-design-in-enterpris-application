@@ -3,6 +3,7 @@ package com.example.cargotracker.quotation.application.internal.queryservices;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequestRepository;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
+import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,8 @@ public class RouteConditionQueryService {
     public Optional<TransportRequest> find(UUID transportRequestId, int transportRequestVersionNo) {
         return repository
                 .findById(new TransportRequestId(transportRequestId))
-                .filter(request -> request.currentVersion().versionNo() == transportRequestVersionNo);
+                .filter(request -> request.currentVersion().versionNo() == transportRequestVersionNo)
+                // 取り下げた輸送要求（辞退で終了を含む）の経路は設計も確定もしない（US-05 AC2。Bolt 63）
+                .filter(request -> request.status() != TransportRequestStatus.WITHDRAWN);
     }
 }

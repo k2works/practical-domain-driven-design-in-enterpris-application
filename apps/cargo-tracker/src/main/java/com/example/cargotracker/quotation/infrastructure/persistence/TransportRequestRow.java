@@ -24,4 +24,7 @@ public record TransportRequestRow(
         BigDecimal grossWeightKg,
         BigDecimal volumeM3,
         UUID submittedBy,
-        OffsetDateTime submittedAt) {}
+        OffsetDateTime submittedAt,
+        String withdrawalReason,
+        UUID withdrawnBy,
+        OffsetDateTime withdrawnAt) {}

@@ -523,12 +523,29 @@ class StaffQuotationControllerTest {
         given(queryService.findAll(eq(NUMBER), any())).willReturn(List.of(quotation));
 
         mockMvc.perform(get("/staff/transport-requests/TR-2026-0001/quotations/1"))
-                .andExpect(content().string(containsString("<dd>条件の変更で無効</dd>")))
+                .andExpect(content().string(containsString("<dd>無効</dd>")))
                 .andExpect(
                         content().string(containsString("荷主が輸送条件を変更したため、この見積りは無効です（読み取り専用）。新しい版を審査してから見積りを作ってください。")))
                 .andExpect(content().string(not(containsString("を過ぎて失効しました"))))
                 .andExpect(content().string(not(containsString("/requotation"))))
                 .andExpect(content().string(not(containsString("/presentation"))));
+    }
+
+    @Test
+    void Bolt63_取り下げた見積依頼の無効の見積りは取下げを理由に示す_US05_AC2() throws Exception {
+        TransportRequest request = submittedRequest();
+        request.withdraw(
+                1, new UserId(UUID.randomUUID()), "出荷を取りやめた", new UtcInstant(Instant.parse("2026-10-07T00:00:00Z")));
+        given(transportRequestQueryService.findByNumber(eq(NUMBER), any()))
+                .willReturn(new StaffTransportRequestLookup.Found(request));
+        Quotation quotation = presented();
+        quotation.voidByTermsRevision();
+        given(queryService.find(eq(NUMBER), eq(1), any())).willReturn(Optional.of(quotation));
+        given(queryService.findAll(eq(NUMBER), any())).willReturn(List.of(quotation));
+
+        mockMvc.perform(get("/staff/transport-requests/TR-2026-0001/quotations/1"))
+                .andExpect(content().string(containsString("荷主が見積依頼を取り下げたため、この見積りは無効です（読み取り専用）。")))
+                .andExpect(content().string(not(containsString("新しい版を審査してから見積りを作ってください"))));
     }
 
     @Test

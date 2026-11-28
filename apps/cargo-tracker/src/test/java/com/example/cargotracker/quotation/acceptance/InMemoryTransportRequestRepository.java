@@ -113,7 +113,8 @@ public class InMemoryTransportRequestRepository implements TransportRequestRepos
                 request.currentVersion().terms().origin(),
                 request.currentVersion().terms().destination(),
                 request.currentVersion().terms().arrivalDeadline(),
-                request.currentVersion().terms().cargo().category());
+                request.currentVersion().terms().cargo().category(),
+                request.withdrawal().isPresent());
     }
 
     private static Comparator<TransportRequestSummary> byFirstSubmittedAt() {
@@ -158,7 +159,8 @@ public class InMemoryTransportRequestRepository implements TransportRequestRepos
                         new TransportRequestVersion(
                                 version.versionNo(), replaced, version.submittedBy(), version.submittedAt()),
                         stored.reviewRecords(),
-                        stored.aggregateVersion()));
+                        stored.aggregateVersion(),
+                        stored.withdrawal().orElse(null)));
     }
 
     /** シナリオの開始時に記録を消す。 */
@@ -179,6 +181,7 @@ public class InMemoryTransportRequestRepository implements TransportRequestRepos
                 request.status(),
                 request.currentVersion(),
                 request.reviewRecords(),
-                aggregateVersion);
+                aggregateVersion,
+                request.withdrawal().orElse(null));
     }
 }

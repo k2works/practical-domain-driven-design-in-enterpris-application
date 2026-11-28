@@ -27,10 +27,12 @@ import com.example.cargotracker.identity.infrastructure.security.WithAuthenticat
 import com.example.cargotracker.quotation.application.internal.commands.ResubmitTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.ReviseTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SubmitTransportRequestCommand;
+import com.example.cargotracker.quotation.application.internal.commands.WithdrawTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commandservices.ResubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.RevisionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.SubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
+import com.example.cargotracker.quotation.application.internal.commandservices.WithdrawalOutcome;
 import com.example.cargotracker.quotation.application.internal.queryservices.DocumentFile;
 import com.example.cargotracker.quotation.application.internal.queryservices.QuotationQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestQueryService;
@@ -62,6 +64,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.TransportReq
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestSummary;
+import com.example.cargotracker.quotation.domain.model.valueobjects.WithdrawalRejection;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.shared.domain.Role;
@@ -1348,11 +1351,138 @@ class TransportRequestControllerTest {
         given(quotationQueryService.findVisible(NUMBER, SHIPPER)).willReturn(List.of(voided));
 
         mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
-                .andExpect(content().string(containsString("条件の変更で無効")))
+                .andExpect(content().string(containsString("見積 1（無効）")))
                 .andExpect(content().string(containsString("輸送条件を変更したため、この見積りは使えません（読み取り専用）。新しい見積りは担当営業が審査の後に用意します。")))
                 .andExpect(content().string(not(containsString("担当営業が本予約を確定します"))))
                 .andExpect(content().string(not(containsString("見積りに回答する"))))
                 .andExpect(content().string(not(containsString("承認へ"))));
+    }
+
+    @Test
+    void Bolt63_本予約の前の詳細は取下げの入口を示し予約確定済みには出さない_US05_AC2() throws Exception {
+        for (TransportRequest request : List.of(underReview(), sentBack(), readyToBook())) {
+            given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(request));
+            mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
+                    .andExpect(content()
+                            .string(containsString("href=\"/customer/transport-requests/TR-2026-0001/withdrawal\"")))
+                    .andExpect(content().string(containsString("この見積依頼を取り下げる")));
+        }
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(booked()));
+        mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
+                .andExpect(content().string(not(containsString("この見積依頼を取り下げる"))));
+    }
+
+    @Test
+    void Bolt63_取下げの確認の画面は取り消せないことと理由の欄と確認のチェックと見ていた版を持つ_US05_AC2() throws Exception {
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(readyToBook()));
+
+        mockMvc.perform(get("/customer/transport-requests/TR-2026-0001/withdrawal"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("quotation/transport-requests/withdrawal"))
+                .andExpect(content().string(containsString("取り下げると元に戻せません。これまでの見積りと経路の承認は使えなくなります。")))
+                .andExpect(content().string(containsString("取下げの理由（必須。4,000 文字まで）")))
+                .andExpect(content().string(containsString("取り下げると取り消せないことを確かめました")))
+                .andExpect(content().string(containsString("name=\"baseVersionNo\" value=\"1\"")));
+    }
+
+    @Test
+    void Bolt63_取り下げられない状態の確認の画面は詳細に戻して理由を示す() throws Exception {
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(booked()));
+
+        mockMvc.perform(get("/customer/transport-requests/TR-2026-0001/withdrawal"))
+                .andExpect(redirectedUrl("/customer/transport-requests/TR-2026-0001"))
+                .andExpect(flash().attribute("problem", "TR-2026-0001 版 1 は予約確定済みのため取り下げられません"));
+    }
+
+    @Test
+    void Bolt63_確認のチェックがなければ受け付けず理由を残して描き直す() throws Exception {
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
+
+        mockMvc.perform(post("/customer/transport-requests/TR-2026-0001/withdrawal")
+                        .param("baseVersionNo", "1")
+                        .param("reason", "出荷を取りやめた"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("取り消せないことを確かめて、チェックを入れてください")))
+                .andExpect(content().string(containsString(">出荷を取りやめた</textarea>")));
+
+        then(commandService).should(never()).withdraw(any());
+    }
+
+    @Test
+    void Bolt63_取下げを送ると荷主の企業と見ていた版で取り下げ詳細で結果を示す_US05_AC2() throws Exception {
+        WithdrawTransportRequestCommand expected =
+                new WithdrawTransportRequestCommand(NUMBER, SHIPPER, USER, 1, "出荷を取りやめた");
+        given(commandService.withdraw(expected)).willReturn(new WithdrawalOutcome.Withdrawn(NUMBER));
+
+        mockMvc.perform(withdrawalForm("出荷を取りやめた"))
+                .andExpect(redirectedUrl("/customer/transport-requests/TR-2026-0001"))
+                .andExpect(flash().attribute("result", "TR-2026-0001 を取り下げました"));
+
+        then(commandService).should().withdraw(expected);
+    }
+
+    @Test
+    void Bolt63_理由の誤りは確認の画面に示す() throws Exception {
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
+        given(commandService.withdraw(any()))
+                .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.REASON_REQUIRED));
+        mockMvc.perform(withdrawalForm(""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("取下げの理由を入力してください")));
+
+        given(commandService.withdraw(any()))
+                .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.REASON_TOO_LONG));
+        mockMvc.perform(withdrawalForm("長い"))
+                .andExpect(content().string(containsString("取下げの理由は 4,000 文字以内で入力してください")));
+    }
+
+    @Test
+    void Bolt63_古い版と状態の変化と競合は詳細に戻して理由を示す() throws Exception {
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
+        given(commandService.withdraw(any()))
+                .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.STALE_VERSION));
+        mockMvc.perform(withdrawalForm("理由"))
+                .andExpect(flash().attribute("problem", "TR-2026-0001 は版 1 に変わっています。内容を確かめてから取り下げてください"));
+
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(booked()));
+        given(commandService.withdraw(any()))
+                .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.NOT_WITHDRAWABLE));
+        mockMvc.perform(withdrawalForm("理由"))
+                .andExpect(flash().attribute("problem", "TR-2026-0001 版 1 は予約確定済みのため取り下げられません"));
+
+        String conflict = "他の利用者が先に更新しました。内容を確かめてから取り下げてください";
+        given(commandService.withdraw(any())).willReturn(new WithdrawalOutcome.Conflict());
+        mockMvc.perform(withdrawalForm("理由")).andExpect(flash().attribute("problem", conflict));
+        org.mockito.BDDMockito.willThrow(new ConcurrentTransportRequestUpdateException(ID, 0L))
+                .given(commandService)
+                .withdraw(any());
+        mockMvc.perform(withdrawalForm("理由")).andExpect(flash().attribute("problem", conflict));
+    }
+
+    @Test
+    void Bolt63_取り下げた見積依頼の詳細は取下げ済みと理由を示し見積りは使えないと示して操作の入口を出さない_US05_AC2() throws Exception {
+        TransportRequest request = underReviewWithInvoice();
+        Quotation quotation = awaitingApproval(request.id());
+        quotation.voidByTermsRevision();
+        request.withdraw(1, USER, "出荷を取りやめた", new UtcInstant(Instant.parse("2026-10-07T00:00:00Z")));
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(request));
+        given(quotationQueryService.findVisible(NUMBER, SHIPPER)).willReturn(List.of(quotation));
+
+        mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
+                .andExpect(content().string(containsString("<dd>取下げ済み</dd>")))
+                .andExpect(content().string(containsString("出荷を取りやめた")))
+                .andExpect(content().string(containsString("見積依頼を取り下げたため、この見積りは使えません（読み取り専用）。")))
+                .andExpect(content().string(not(containsString("輸送条件を変更したため"))))
+                .andExpect(content().string(not(containsString("見積りを辞退しました"))))
+                .andExpect(content().string(not(containsString("条件を変更する"))))
+                .andExpect(content().string(not(containsString("この見積依頼を取り下げる"))));
+    }
+
+    private static org.springframework.test.web.servlet.RequestBuilder withdrawalForm(String reason) {
+        return post("/customer/transport-requests/TR-2026-0001/withdrawal")
+                .param("baseVersionNo", "1")
+                .param("reason", reason)
+                .param("confirm", "yes");
     }
 
     @Test

@@ -24,6 +24,14 @@
     <p th:unless="${booked}" th:text="${guidance}">営業担当者が内容を審査しています。お問い合わせの際は業務番号をお伝えください。</p>
     <!-- 予約確定済みはリンクを案内の文の中に置き、リンクの目的を同じ文で伝える（WCAG 2.4.4。Bolt 29b の開発レビュー） -->
     <p th:if="${revisable}"><a th:href="@{/customer/transport-requests/{number}/edit(number=${number})}">条件を変更する</a></p>
+    <p th:if="${withdrawable}"><a th:href="@{/customer/transport-requests/{number}/withdrawal(number=${number})}">この見積依頼を取り下げる</a></p>
+    <!--/* 荷主の取下げの記録（US-05 AC2。Bolt 63） */-->
+    <dl th:if="${withdrawal}">
+        <dt>取下げの理由</dt>
+        <dd class="app-preline" th:text="${withdrawal.reason()}">出荷を取りやめた</dd>
+        <dt>取下げの日時</dt>
+        <dd th:text="${withdrawal.withdrawnAt()}">2026-10-07 09:00 Asia/Tokyo（UTC+09:00）</dd>
+    </dl>
     <p th:if="${booked}">本予約を確定しました。追跡番号と追跡の状況は<a th:href="@{/customer/bookings}">予約一覧</a>で確かめられます。</p>
 
     <!-- 荷主に見せるのは、現在の版への差戻しの理由と不足事項だけ。判断者と審査の確定の根拠は見せない（2026-10-03 の人の決定） -->
@@ -47,8 +55,9 @@
         <!--/* 失効・置換済みは読み取り専用（Bolt 11、US-03 AC5）。置換済みは新しい見積りを準備中と、失効は有効期限と新しい見積りの依頼の
              しかたを示す（Bolt 11 レビュー R-01・R-03・R-35、D-37）。回答の画面は US-24 */-->
         <p th:if="${quotation.replaced()}" class="alert alert-info">この見積りは読み取り専用です。担当営業が新しい見積りを準備しています。提示されるまでお待ちください。</p>
-        <!--/* 荷主が条件を変更して無効になった見積り（US-05 AC1。Bolt 62-1） */-->
-        <p th:if="${quotation.voided()}" class="alert alert-info">輸送条件を変更したため、この見積りは使えません（読み取り専用）。新しい見積りは担当営業が審査の後に用意します。</p>
+        <!--/* 荷主が条件を変更するか取り下げて無効になった見積り（US-05 AC1・AC2。Bolt 62-1・63） */-->
+        <p th:if="${quotation.voided() and voidedByWithdrawal}" class="alert alert-info">見積依頼を取り下げたため、この見積りは使えません（読み取り専用）。</p>
+        <p th:if="${quotation.voided() and !voidedByWithdrawal}" class="alert alert-info">輸送条件を変更したため、この見積りは使えません（読み取り専用）。新しい見積りは担当営業が審査の後に用意します。</p>
         <!--/* 経路設計中に失効した見積りは、依頼済みのまま進めていると示し、新しい見積りの依頼を求めない（Bolt 12 レビュー R-01、D-42） */-->
         <p th:if="${quotation.expired() and quotation.routingInProgress()}" class="alert alert-warning"
            th:text="|有効期限（${quotation.expiresAt()}）を過ぎました。詳細経路設計は依頼済みのまま進めています。料金の扱いは担当営業からご連絡します。|">有効期限（2026-10-05 21:00 Asia/Tokyo（UTC+09:00））を過ぎました。詳細経路設計は依頼済みのまま進めています。料金の扱いは担当営業からご連絡します。</p>

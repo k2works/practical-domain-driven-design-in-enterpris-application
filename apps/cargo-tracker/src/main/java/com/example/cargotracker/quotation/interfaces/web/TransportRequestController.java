@@ -3,10 +3,12 @@ package com.example.cargotracker.quotation.interfaces.web;
 import com.example.cargotracker.quotation.application.internal.commands.ResubmitTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.ReviseTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SubmitTransportRequestCommand;
+import com.example.cargotracker.quotation.application.internal.commands.WithdrawTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commandservices.ResubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.RevisionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.SubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
+import com.example.cargotracker.quotation.application.internal.commandservices.WithdrawalOutcome;
 import com.example.cargotracker.quotation.application.internal.queryservices.QuotationQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestQueryService;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentTransportRequestUpdateException;
@@ -20,6 +22,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.SubmissionVi
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestSummary;
+import com.example.cargotracker.quotation.domain.model.valueobjects.WithdrawalRejection;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
@@ -55,6 +58,7 @@ public class TransportRequestController {
     private static final String LIST_VIEW = "quotation/transport-requests/list";
     private static final String FORM_VIEW = "quotation/transport-requests/new";
     private static final String DETAIL_VIEW = "quotation/transport-requests/detail";
+    private static final String WITHDRAWAL_VIEW = "quotation/transport-requests/withdrawal";
     private static final String RESULT = "result";
     private static final String PROBLEM = "problem";
 
@@ -193,8 +197,28 @@ public class TransportRequestController {
         UtcInstant now = new UtcInstant(clock.instant());
         List<Quotation> visible = quotationQueryService.findVisible(request.number(), actor.companyId());
         // 状態と案内は、荷主承認待ち・予約待ちなら最新の見積りから選ぶ（一覧 C-02 と同じ。D-85。Bolt 35d）
-        TransportRequestLabels.CustomerStage stage = TransportRequestLabels.customerStage(
-                request.status(), visible.stream().findFirst().map(quotation -> latestQuotation(quotation, now)));
+        TransportRequestLabels.CustomerStage stage = request.withdrawal().isPresent()
+                ? TransportRequestLabels.CANCELLED_STAGE
+                : TransportRequestLabels.customerStage(
+                        request.status(),
+                        visible.stream().findFirst().map(quotation -> latestQuotation(quotation, now)));
+        // 本予約の前の取下げの入口と、取り下げた記録（US-05 AC2。Bolt 63）
+        model.addAttribute("withdrawable", isWithdrawable(request));
+        model.addAttribute(
+                "withdrawal",
+                request.withdrawal()
+                        .map(withdrawal -> new WithdrawalView(
+                                withdrawal.reason(), TransportRequestLabels.customerDateTime(withdrawal.withdrawnAt())))
+                        .orElse(null));
+        // 無効の見積りが今の版のものなら取下げで、前の版のものなら条件の変更で無効になった
+        model.addAttribute(
+                "voidedByWithdrawal",
+                request.withdrawal().isPresent()
+                        && visible.stream()
+                                .findFirst()
+                                .map(quotation -> quotation.transportRequestVersionNo()
+                                        == request.currentVersion().versionNo())
+                                .orElse(false));
         model.addAttribute("statusLabel", stage.status());
         model.addAttribute("guidance", stage.guidance());
         // 承認の後に失効し、予約確定済みでない見積り（担当営業が経路を引き継いで再見積りする。D-85。Bolt 35d）。テンプレートの条件はこの値だけを見る
@@ -379,8 +403,102 @@ public class TransportRequestController {
     private static String notRevisable(TransportRequest request) {
         return TransportRequestLabels.numberWithVersion(
                         request.number(), request.currentVersion().versionNo())
-                + " は" + TransportRequestLabels.status(request.status()) + "のため条件を変更できません";
+                + " は" + TransportRequestLabels.status(request) + "のため条件を変更できません";
     }
+
+    /** 取下げの確認の画面（US-05 AC2）。取り下げられなければ、詳細に戻して理由を示す。 */
+    @GetMapping("/{number}/withdrawal")
+    public String withdrawal(
+            @PathVariable String number, AuthenticatedActor actor, Model model, RedirectAttributes redirectAttributes) {
+        TransportRequest request = find(number, actor);
+        if (!isWithdrawable(request)) {
+            return redirectToDetailWithProblem(request.number(), notWithdrawable(request), redirectAttributes);
+        }
+        return showWithdrawal(request, request.currentVersion().versionNo(), "", null, model);
+    }
+
+    /** 理由を付けて取り下げる（PRG）。確認のチェックがなければ受け付けず、理由を残して描き直す（取り消せないため）。 */
+    @PostMapping("/{number}/withdrawal")
+    public String withdraw(
+            @PathVariable String number,
+            @RequestParam int baseVersionNo,
+            @RequestParam(defaultValue = "") String reason,
+            @RequestParam(defaultValue = "") String confirm,
+            AuthenticatedActor actor,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        TransportRequestNumber parsed =
+                TransportRequestViews.parseNumber(number).orElseThrow(TransportRequestController::notFound);
+        if (!"yes".equals(confirm)) {
+            return showWithdrawal(find(number, actor), baseVersionNo, reason, "取り消せないことを確かめて、チェックを入れてください", model);
+        }
+        WithdrawalOutcome outcome;
+        try {
+            outcome = commandService.withdraw(new WithdrawTransportRequestCommand(
+                    parsed, actor.companyId(), actor.userId(), baseVersionNo, reason));
+        } catch (ConcurrentTransportRequestUpdateException _) {
+            // 見積りを無効にした後の輸送要求の更新で競合した。トランザクションはロールバックされている
+            outcome = new WithdrawalOutcome.Conflict();
+        }
+        return switch (outcome) {
+            case WithdrawalOutcome.Withdrawn(TransportRequestNumber withdrawn) ->
+                redirectToDetail(withdrawn, withdrawn.text() + " を取り下げました", redirectAttributes);
+            case WithdrawalOutcome.Rejected(WithdrawalRejection rejection) ->
+                withdrawalRejected(find(number, actor), rejection, baseVersionNo, reason, model, redirectAttributes);
+            case WithdrawalOutcome.Conflict _ ->
+                redirectToDetailWithProblem(parsed, "他の利用者が先に更新しました。内容を確かめてから取り下げてください", redirectAttributes);
+            case WithdrawalOutcome.NotFound _ -> throw notFound();
+        };
+    }
+
+    private String withdrawalRejected(
+            TransportRequest current,
+            WithdrawalRejection rejection,
+            int baseVersionNo,
+            String reason,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        return switch (rejection) {
+            case REASON_REQUIRED -> showWithdrawal(current, baseVersionNo, reason, "取下げの理由を入力してください", model);
+            case REASON_TOO_LONG ->
+                showWithdrawal(current, baseVersionNo, reason, "取下げの理由は 4,000 文字以内で入力してください", model);
+            case STALE_VERSION ->
+                redirectToDetailWithProblem(
+                        current.number(),
+                        current.number().text() + " は版 "
+                                + current.currentVersion().versionNo() + " に変わっています。内容を確かめてから取り下げてください",
+                        redirectAttributes);
+            case NOT_WITHDRAWABLE ->
+                redirectToDetailWithProblem(current.number(), notWithdrawable(current), redirectAttributes);
+        };
+    }
+
+    private String showWithdrawal(
+            TransportRequest request, int baseVersionNo, String reason, String problem, Model model) {
+        model.addAttribute("number", request.number().text());
+        model.addAttribute(
+                "numberWithVersion",
+                TransportRequestLabels.numberWithVersion(
+                        request.number(), request.currentVersion().versionNo()));
+        model.addAttribute("statusLabel", TransportRequestLabels.customerStatus(request.status()));
+        model.addAttribute("baseVersionNo", baseVersionNo);
+        model.addAttribute("withdrawalReason", reason);
+        model.addAttribute("withdrawalProblem", problem);
+        return WITHDRAWAL_VIEW;
+    }
+
+    private static boolean isWithdrawable(TransportRequest request) {
+        return request.checkWithdrawable(request.currentVersion().versionNo()).isEmpty();
+    }
+
+    private static String notWithdrawable(TransportRequest request) {
+        return TransportRequestLabels.numberWithVersion(
+                        request.number(), request.currentVersion().versionNo())
+                + " は" + TransportRequestLabels.status(request) + "のため取り下げられません";
+    }
+
+    /** 取下げの記録の表示。 */
+    public record WithdrawalView(String reason, String withdrawnAt) {}
 
     private String showCreateForm(Model model) {
         model.addAttribute("formTitle", "見積依頼の作成");
@@ -440,14 +558,17 @@ public class TransportRequestController {
     private static String notResubmittable(TransportRequest request) {
         return TransportRequestLabels.numberWithVersion(
                         request.number(), request.currentVersion().versionNo())
-                + " は" + TransportRequestLabels.status(request.status()) + "のため出し直せません";
+                + " は" + TransportRequestLabels.status(request) + "のため出し直せません";
     }
 
     private static Row row(TransportRequestSummary summary, Optional<TransportRequestLabels.LatestQuotation> latest) {
         return new Row(
                 summary.number().text(),
                 summary.versionNo(),
-                TransportRequestLabels.customerStage(summary.status(), latest).status(),
+                summary.cancelledByShipper()
+                        ? TransportRequestLabels.CANCELLED_BY_SHIPPER
+                        : TransportRequestLabels.customerStage(summary.status(), latest)
+                                .status(),
                 summary.origin().unLocode() + " → " + summary.destination().unLocode(),
                 TransportRequestLabels.customerDateTime(summary.firstSubmittedAt()));
     }

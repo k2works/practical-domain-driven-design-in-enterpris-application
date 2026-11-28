@@ -2,6 +2,7 @@ package com.example.cargotracker.quotation.interfaces.web;
 
 import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.quotation.application.internal.queryservices.CargoDisplayNames;
+import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
 import com.example.cargotracker.quotation.domain.model.valueobjects.CargoCategory;
 import com.example.cargotracker.quotation.domain.model.valueobjects.PackageType;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationStatus;
@@ -55,6 +56,18 @@ final class TransportRequestLabels {
             case WITHDRAWN -> "辞退で終了";
             case BOOKED -> "予約確定済み";
         };
+    }
+
+    /** 荷主が取り下げた見積依頼の状態の表示名（状態の値は辞退で終了と同じ。US-05 AC2。Bolt 63）。 */
+    static final String CANCELLED_BY_SHIPPER = "取下げ済み";
+
+    /** 荷主が取り下げた見積依頼の荷主の画面の状態と案内（C-02・C-04）。 */
+    static final CustomerStage CANCELLED_STAGE =
+            new CustomerStage(CANCELLED_BY_SHIPPER, "見積依頼を取り下げました。新しい見積りが必要なときは、この見積依頼を複製して新しく作ってください。");
+
+    /** 社内の画面の状態の表示名。荷主が取り下げたものは、辞退で終了と分けて示す。 */
+    static String status(TransportRequest request) {
+        return request.withdrawal().isPresent() ? CANCELLED_BY_SHIPPER : status(request.status());
     }
 
     /** 承認の後に失効した見積りが最新のときの案内（D-85。Bolt 35d）。 */

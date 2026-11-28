@@ -24,6 +24,9 @@
             <arg column="volume_m3" name="volumeM3" javaType="java.math.BigDecimal"/>
             <arg column="submitted_by" name="submittedBy" javaType="java.util.UUID"/>
             <arg column="submitted_at" name="submittedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="withdrawal_reason" name="withdrawalReason" javaType="String"/>
+            <arg column="withdrawn_by" name="withdrawnBy" javaType="java.util.UUID"/>
+            <arg column="withdrawn_at" name="withdrawnAt" javaType="java.time.OffsetDateTime"/>
         </constructor>
     </resultMap>
 
@@ -46,7 +49,8 @@
     <!-- 楽観ロック（データモデル、ARCH-HO-01）。読み込んだときの版でなければ 0 件になる -->
     <update id="updateTransportRequest">
         UPDATE quotation.transport_request
-           SET status = #{status}, current_version_no = #{currentVersionNo}, version = version + 1
+           SET status = #{status}, current_version_no = #{currentVersionNo}, version = version + 1,
+               withdrawal_reason = #{withdrawalReason}, withdrawn_by = #{withdrawnBy}, withdrawn_at = #{withdrawnAt}
          WHERE id = #{id} AND version = #{expectedVersion}
     </update>
 
@@ -114,7 +118,7 @@
         SELECT r.id, r.request_number, r.shipper_company_id, r.status, r.current_version_no, r.version,
                v.consignee_company_id, v.origin_unlocode, v.destination_unlocode, v.arrival_deadline,
                v.cargo_category, v.package_type, v.package_count, v.gross_weight_kg, v.volume_m3,
-               v.submitted_by, v.submitted_at
+               v.submitted_by, v.submitted_at, r.withdrawal_reason, r.withdrawn_by, r.withdrawn_at
           FROM quotation.transport_request r
           JOIN quotation.transport_request_version v
             ON v.transport_request_id = r.id
@@ -143,6 +147,7 @@
             <arg column="destination_unlocode" name="destinationUnlocode" javaType="String"/>
             <arg column="arrival_deadline" name="arrivalDeadline" javaType="java.time.OffsetDateTime"/>
             <arg column="cargo_category" name="cargoCategory" javaType="String"/>
+            <arg column="cancelled_by_shipper" name="cancelledByShipper" javaType="_boolean"/>
         </constructor>
     </resultMap>
 
@@ -150,7 +155,8 @@
     <sql id="selectSummary">
         SELECT r.request_number, r.current_version_no, r.status,
                first_version.submitted_at AS first_submitted_at, v.submitted_at AS current_submitted_at,
-               v.origin_unlocode, v.destination_unlocode, v.arrival_deadline, v.cargo_category
+               v.origin_unlocode, v.destination_unlocode, v.arrival_deadline, v.cargo_category,
+               CASE WHEN r.withdrawn_at IS NULL THEN FALSE ELSE TRUE END AS cancelled_by_shipper
           FROM quotation.transport_request r
           JOIN quotation.transport_request_version v
             ON v.transport_request_id = r.id

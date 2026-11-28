@@ -521,7 +521,7 @@ class RoutingCaseControllerTest {
         mockMvc.perform(get(SHOW + "/confirmation").param("candidate", "1"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(SHOW))
-                .andExpect(flash().attribute("problem", "荷主が輸送条件を変更したため、この案件の経路は確定できません。"));
+                .andExpect(flash().attribute("problem", "荷主が輸送条件を変更したか見積依頼を取り下げたため、この案件の経路は確定できません。"));
     }
 
     @Test

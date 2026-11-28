@@ -16,6 +16,7 @@ import java.util.Objects;
  * @param destination 目的地
  * @param arrivalDeadline 希望到着期限
  * @param cargoCategory 貨物種別
+ * @param cancelledByShipper 荷主が取り下げたか（状態は辞退で終了と同じ値。US-05 AC2。Bolt 63）
  */
 public record TransportRequestSummary(
         TransportRequestNumber number,
@@ -26,7 +27,8 @@ public record TransportRequestSummary(
         Location origin,
         Location destination,
         UtcInstant arrivalDeadline,
-        CargoCategory cargoCategory) {
+        CargoCategory cargoCategory,
+        boolean cancelledByShipper) {
 
     public TransportRequestSummary {
         Objects.requireNonNull(number, "number");
@@ -37,5 +39,29 @@ public record TransportRequestSummary(
         Objects.requireNonNull(destination, "destination");
         Objects.requireNonNull(arrivalDeadline, "arrivalDeadline");
         Objects.requireNonNull(cargoCategory, "cargoCategory");
+    }
+
+    /** 荷主が取り下げていない行。 */
+    public TransportRequestSummary(
+            TransportRequestNumber number,
+            int versionNo,
+            TransportRequestStatus status,
+            UtcInstant firstSubmittedAt,
+            UtcInstant currentSubmittedAt,
+            Location origin,
+            Location destination,
+            UtcInstant arrivalDeadline,
+            CargoCategory cargoCategory) {
+        this(
+                number,
+                versionNo,
+                status,
+                firstSubmittedAt,
+                currentSubmittedAt,
+                origin,
+                destination,
+                arrivalDeadline,
+                cargoCategory,
+                false);
     }
 }

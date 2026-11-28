@@ -61,7 +61,7 @@ final class QuotationViews {
             case APPROVED -> "荷主承認済み（予約待ち）";
             case EXPIRED -> "失効";
             case REPLACED -> "置換済み";
-            case VOIDED -> "条件の変更で無効";
+            case VOIDED -> "無効";
         };
     }
 

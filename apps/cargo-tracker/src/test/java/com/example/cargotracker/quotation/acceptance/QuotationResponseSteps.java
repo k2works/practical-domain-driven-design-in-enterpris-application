@@ -57,6 +57,7 @@ public class QuotationResponseSteps {
 
     private static final Map<String, TransportRequestStatus> REQUEST_STATUSES = Map.of(
             "審査中", TransportRequestStatus.UNDER_REVIEW,
+            "取下げ済み", TransportRequestStatus.WITHDRAWN,
             "見積提示済み", TransportRequestStatus.QUOTED,
             "辞退で終了", TransportRequestStatus.WITHDRAWN,
             "経路設計中", TransportRequestStatus.ROUTING,

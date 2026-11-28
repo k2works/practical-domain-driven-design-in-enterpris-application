@@ -1,5 +1,6 @@
 package com.example.cargotracker.quotation.infrastructure.persistence;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,7 +22,10 @@ public interface TransportRequestMapper {
             @Param("id") UUID id,
             @Param("status") String status,
             @Param("currentVersionNo") int currentVersionNo,
-            @Param("expectedVersion") long expectedVersion);
+            @Param("expectedVersion") long expectedVersion,
+            @Param("withdrawalReason") String withdrawalReason,
+            @Param("withdrawnBy") UUID withdrawnBy,
+            @Param("withdrawnAt") OffsetDateTime withdrawnAt);
 
     /** 審査記録がまだなければ追加する（追記専用）。 */
     void insertReviewRecordIfAbsent(ReviewRecordRow row);

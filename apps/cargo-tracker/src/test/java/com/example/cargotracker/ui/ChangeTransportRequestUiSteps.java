@@ -77,14 +77,14 @@ public class ChangeTransportRequestUiSteps {
 
     @ならば("見積依頼の詳細に見積り 1 は輸送条件を変更したため使えないと表示され、回答の入口はない")
     public void 見積りは使えないと表示される() {
-        assertThat(page().locator("main")).containsText("見積 1（条件の変更で無効）");
+        assertThat(page().locator("main")).containsText("見積 1（無効）");
         assertThat(page().locator("main")).containsText("輸送条件を変更したため、この見積りは使えません（読み取り専用）。");
         assertThat(link("見積りに回答する")).hasCount(0);
     }
 
-    @ならば("社内の見積り 1 は条件の変更で無効と示され、提示と再見積りの操作はない")
+    @ならば("社内の見積り 1 は条件の変更で無効になったと示され、提示と再見積りの操作はない")
     public void 社内の見積りは無効と示される() {
-        assertThat(page().locator("main")).containsText("条件の変更で無効");
+        assertThat(page().locator("main")).containsText("無効");
         assertThat(page().locator("main")).containsText("荷主が輸送条件を変更したため、この見積りは無効です（読み取り専用）。");
         assertThat(link("再見積りする")).hasCount(0);
         assertThat(button("社内承認して提示する")).hasCount(0);

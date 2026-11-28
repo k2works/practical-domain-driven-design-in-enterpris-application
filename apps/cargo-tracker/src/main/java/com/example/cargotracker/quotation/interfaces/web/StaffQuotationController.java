@@ -163,11 +163,7 @@ public class StaffQuotationController {
                 expiredNotice(quotation, now, QuotationViews.label(request.number(), quotationNo), requoteRejection));
         model.addAttribute("routingRequestedNotice", routingRequestedNotice(quotation, now));
         model.addAttribute("declinedNotice", declinedNotice(quotation));
-        model.addAttribute(
-                "voidedNotice",
-                quotation.status() == QuotationStatus.VOIDED
-                        ? "荷主が輸送条件を変更したため、この見積りは無効です（読み取り専用）。新しい版を審査してから見積りを作ってください。"
-                        : null);
+        model.addAttribute("voidedNotice", voidedNotice(request, quotation));
         List<Quotation> all =
                 quotation.status() == QuotationStatus.REPLACED || quotation.status() == QuotationStatus.EXPIRED
                         ? queryService.findAll(request.number(), actor)
@@ -445,7 +441,7 @@ public class StaffQuotationController {
         if (reason == QuotationRejection.REPLACED) {
             return subject + " は置換済みです。新しい見積りを使ってください";
         }
-        return subject + " は荷主が輸送条件を変更したため無効です。新しい版を審査して見積りを作ってください";
+        return subject + " は荷主の輸送条件の変更か見積依頼の取下げで無効です";
     }
 
     /** 荷主の承認の段階にある見積りの操作を受け付けなかった理由の文言。 */
@@ -485,6 +481,22 @@ public class StaffQuotationController {
      * 表示する時刻で失効した承認待ちは提示できず、提示済みは使えない。荷主の承認の後に失効した見積りは、再見積りできれば経路を引き継ぐ
      * 再見積りを案内し、できなければその理由を示す（D-85。Bolt 35c）。失効していなければ null。
      */
+    /**
+     * 無効の見積りの案内（US-05 AC1・AC2。Bolt 62-1・63）。今の版の見積りで輸送要求を取り下げていれば取下げ、ほかは条件の変更で無効に
+     * なった。無効でなければ null。
+     */
+    private static String voidedNotice(TransportRequest request, Quotation quotation) {
+        if (quotation.status() != QuotationStatus.VOIDED) {
+            return null;
+        }
+        if (request.withdrawal().isPresent()
+                && quotation.transportRequestVersionNo()
+                        == request.currentVersion().versionNo()) {
+            return "荷主が見積依頼を取り下げたため、この見積りは無効です（読み取り専用）。";
+        }
+        return "荷主が輸送条件を変更したため、この見積りは無効です（読み取り専用）。新しい版を審査してから見積りを作ってください。";
+    }
+
     /**
      * 荷主が辞退した見積りの案内（US-24 AC2。W9 の Bolt 46。D-86・ADR-018 の見直し）。辞退した時刻と理由を示し、再見積りできないので、
      * 荷主と相談して新しい見積依頼で出し直すと案内する。依頼者の名前は、利用者の管理の画面まで出さない（回答の案内と同じ）。

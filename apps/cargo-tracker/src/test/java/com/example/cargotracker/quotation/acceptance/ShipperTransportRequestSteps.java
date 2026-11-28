@@ -6,12 +6,14 @@ import com.example.cargotracker.quotation.application.internal.commands.Resubmit
 import com.example.cargotracker.quotation.application.internal.commands.ReviseTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SendBackTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SubmitTransportRequestCommand;
+import com.example.cargotracker.quotation.application.internal.commands.WithdrawTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commandservices.ResubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.ReviewOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.RevisionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.SubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestReviewService;
+import com.example.cargotracker.quotation.application.internal.commandservices.WithdrawalOutcome;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffTransportRequestQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestQueryService;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
@@ -24,14 +26,18 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.ShipmentTerm
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestSummary;
+import com.example.cargotracker.quotation.domain.model.valueobjects.Withdrawal;
+import com.example.cargotracker.quotation.domain.model.valueobjects.WithdrawalRejection;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.shared.domain.UserId;
+import com.example.cargotracker.shared.domain.UtcInstant;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -83,6 +89,7 @@ public class ShipperTransportRequestSteps {
     private List<TransportRequestSummary> shipperList = List.of();
     private ResubmissionOutcome lastResubmission;
     private RevisionOutcome lastRevision;
+    private WithdrawalOutcome lastWithdrawal;
 
     public ShipperTransportRequestSteps(
             TransportRequestCommandService commandService,
@@ -148,6 +155,48 @@ public class ShipperTransportRequestSteps {
     @ならば("荷主が {string} を照会しても見つからない")
     public void 照会しても見つからない(String number) {
         assertThat(shipperView(number)).isEmpty();
+    }
+
+    @もし("荷主が {string} の版 {int} を見て理由 {string} で取り下げる")
+    public void 取り下げる(String number, int baseVersionNo, String reason) {
+        lastWithdrawal = withdraw(SHIPPER, SUBMITTER, number, baseVersionNo, reason);
+    }
+
+    @もし("他社の荷主が {string} の版 {int} を見て理由 {string} で取り下げる")
+    public void 他社の荷主が取り下げる(String number, int baseVersionNo, String reason) {
+        lastWithdrawal = withdraw(OTHER_SHIPPER, OTHER_SUBMITTER, number, baseVersionNo, reason);
+    }
+
+    @ならば("取下げは受け付けられる")
+    public void 取下げは受け付けられる() {
+        assertThat(lastWithdrawal).isInstanceOf(WithdrawalOutcome.Withdrawn.class);
+    }
+
+    @ならば("取下げは {string} として受け付けられない")
+    public void 取下げは受け付けられない(String failure) {
+        switch (failure) {
+            case "見つからない" -> assertThat(lastWithdrawal).isInstanceOf(WithdrawalOutcome.NotFound.class);
+            case "理由がない" ->
+                assertThat(lastWithdrawal)
+                        .isEqualTo(new WithdrawalOutcome.Rejected(WithdrawalRejection.REASON_REQUIRED));
+            default -> throw new IllegalArgumentException(failure);
+        }
+    }
+
+    @ならば("輸送要求は理由 {string} で取下げ済みになり、取下げ時刻 {string} が残る")
+    public void 取下げ済みになる(String reason, String at) {
+        TransportRequest request = staffQueryService
+                .findByNumber(TransportRequestNumber.parse("TR-2026-0001"), OPERATOR)
+                .inScope()
+                .orElseThrow();
+        assertThat(request.status()).isEqualTo(TransportRequestStatus.WITHDRAWN);
+        assertThat(request.withdrawal()).hasValue(new Withdrawal(reason, SUBMITTER, new UtcInstant(Instant.parse(at))));
+    }
+
+    private WithdrawalOutcome withdraw(
+            CompanyId shipper, UserId submitter, String number, int baseVersionNo, String reason) {
+        return commandService.withdraw(new WithdrawTransportRequestCommand(
+                TransportRequestNumber.parse(number), shipper, submitter, baseVersionNo, reason));
     }
 
     @もし("荷主が {string} の版 {int} を見て目的地を {string} に変更する")

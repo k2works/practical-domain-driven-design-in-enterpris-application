@@ -36,6 +36,11 @@
             <dt th:text="${term.key}">出発地</dt>
             <dd th:text="${term.value}">JPTYO</dd>
         </th:block>
+        <!--/* 荷主の取下げの理由（US-05 AC2。Bolt 63） */-->
+        <th:block th:if="${withdrawalReason}">
+            <dt>取下げの理由</dt>
+            <dd class="app-preline" th:text="${withdrawalReason}">出荷を取りやめた</dd>
+        </th:block>
     </dl>
 
     <!-- 必要書類（Bolt 7）。現在の版の書類だけを示し、ブラウザの中で開かせずダウンロードさせる -->
