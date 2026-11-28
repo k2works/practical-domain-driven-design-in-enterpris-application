@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-28T08:38:13Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-28T10:28:15Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -229,6 +229,9 @@ entity "transport_request\n輸送要求" as tr {
   * status : VARCHAR(30)
   * current_version_no : INTEGER
   * version : BIGINT
+  withdrawal_reason : VARCHAR(4000)
+  withdrawn_by : UUID
+  withdrawn_at : TIMESTAMPTZ
   * created_at / created_by
   * updated_at / updated_by
 }
@@ -366,7 +369,9 @@ q |o--o| q : 置換
 
 見積りの「失効」は、有効期限を過ぎたときに状態を書き換えるのではなく、判定時刻と `expires_at` の比較で決める（Q-INV-06）。`status` の `EXPIRED` は、期限切れを確かめた結果として残す。Bolt 11 では、再見積りのときに有効期限を過ぎていた旧版にだけ記録する（定期処理での記録は入れない。2026-10-05 の決定）。予約確定の判定は常に `expires_at` で行う。
 
-`quotation.status` の `VOIDED`（条件の変更で無効）は、荷主が本予約の前に輸送条件を変更し、旧版の見積りになったことを表す（Q-INV-19。Bolt 62。移行 `V20261128100000` は `ck_quotation_status` に値を足すだけで、列は足さない）。経路・荷主の回答・承認の列は残す。置換先を持たないので `REPLACED` とは分ける。有効な見積りを 1 件に限る部分一意インデックスは `VOIDED` を数えない。
+`quotation.status` の `VOIDED`（無効）は、荷主が本予約の前に輸送条件を変更したか取り下げて、使えなくなった見積りを表す（Q-INV-19・20。Bolt 62・63。移行 `V20261128100000` は `ck_quotation_status` に値を足すだけで、列は足さない）。経路・荷主の回答・承認の列は残す。置換先を持たないので `REPLACED` とは分ける。有効な見積りを 1 件に限る部分一意インデックスは `VOIDED` を数えない。
+
+`transport_request` の取下げの 3 列（`withdrawal_reason`・`withdrawn_by`・`withdrawn_at`。Bolt 63。移行 `V20261128110000`）は、そろって空かそろって値を持ち、値を持つのは `status` が `WITHDRAWN` のときだけ（`ck_transport_request_withdrawal`）。値があれば荷主の取下げ、なければ見積りの辞退で終了（US-24）。
 
 ### 経路設計（`routing`）
 
