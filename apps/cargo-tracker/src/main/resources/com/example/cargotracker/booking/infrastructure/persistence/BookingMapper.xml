@@ -65,6 +65,9 @@
             <arg column="requested_by" name="requestedBy" javaType="java.util.UUID"/>
             <arg column="requested_at" name="requestedAt" javaType="java.time.OffsetDateTime"/>
             <arg column="reason" name="reason" javaType="String"/>
+            <arg column="decided_by" name="decidedBy" javaType="java.util.UUID"/>
+            <arg column="decided_at" name="decidedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="decision_note" name="decisionNote" javaType="String"/>
         </constructor>
     </resultMap>
 
@@ -76,8 +79,18 @@
             (#{id}, #{bookingId}, #{requestNo}, #{kind}, #{status}, #{requestedBy}, #{requestedAt}, #{reason})
     </insert>
 
+    <!-- 承認待ちの申請にだけ判断を書く（US-05 AC5。Bolt 65） -->
+    <update id="decideAmendmentRequest">
+        UPDATE booking.amendment_request
+           SET status = #{status}, decided_by = #{decidedBy}, decided_at = #{decidedAt}, decision_note = #{decisionNote}
+         WHERE booking_id = #{bookingId}
+           AND request_no = #{requestNo}
+           AND status = 'PENDING'
+    </update>
+
     <select id="findAmendmentRequests" resultMap="amendmentRequestRow">
-        SELECT id, booking_id, request_no, kind, status, requested_by, requested_at, reason
+        SELECT id, booking_id, request_no, kind, status, requested_by, requested_at, reason, decided_by, decided_at,
+               decision_note
           FROM booking.amendment_request
          WHERE booking_id = #{bookingId}
          ORDER BY request_no

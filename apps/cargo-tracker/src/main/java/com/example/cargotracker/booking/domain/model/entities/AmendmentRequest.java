@@ -1,10 +1,12 @@
 package com.example.cargotracker.booking.domain.model.entities;
 
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.shared.annotation.ddd.Entity;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -16,6 +18,7 @@ import java.util.UUID;
  * @param detail 内容と理由
  * @param requestedBy 申請した荷主担当者の利用者 ID
  * @param requestedAt 申請した時刻
+ * @param decision 営業の判断の記録（承認待ちなら空）
  */
 @Entity
 public record AmendmentRequest(
@@ -24,7 +27,19 @@ public record AmendmentRequest(
         AmendmentStatus status,
         String detail,
         UUID requestedBy,
-        UtcInstant requestedAt) {
+        UtcInstant requestedAt,
+        Optional<AmendmentDecision> decision) {
+
+    /** 判断の前の申請。 */
+    public AmendmentRequest(
+            int requestNo,
+            AmendmentKind kind,
+            AmendmentStatus status,
+            String detail,
+            UUID requestedBy,
+            UtcInstant requestedAt) {
+        this(requestNo, kind, status, detail, requestedBy, requestedAt, Optional.empty());
+    }
 
     public AmendmentRequest {
         if (requestNo < 1) {
@@ -35,5 +50,15 @@ public record AmendmentRequest(
         Objects.requireNonNull(detail, "detail");
         Objects.requireNonNull(requestedBy, "requestedBy");
         Objects.requireNonNull(requestedAt, "requestedAt");
+        Objects.requireNonNull(decision, "decision");
+    }
+
+    /** 判断を記録した申請（状態は承認か却下）。 */
+    public AmendmentRequest decided(AmendmentStatus decidedStatus, AmendmentDecision recorded) {
+        if (decidedStatus == AmendmentStatus.PENDING) {
+            throw new IllegalArgumentException("判断の状態は承認か却下です");
+        }
+        return new AmendmentRequest(
+                requestNo, kind, decidedStatus, detail, requestedBy, requestedAt, Optional.of(recorded));
     }
 }

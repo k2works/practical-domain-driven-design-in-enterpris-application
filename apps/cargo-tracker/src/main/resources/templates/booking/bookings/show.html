@@ -47,6 +47,13 @@
             <dd th:text="${amendment.requestedAt()}">2026-10-09 10:00 Asia/Tokyo（UTC+09:00）</dd>
             <dt>内容と理由</dt>
             <dd class="app-preline" th:text="${amendment.detail()}">揚地を変えたい</dd>
+            <!--/* 判断した営業担当者は荷主に示さない（Bolt 65 の CP-65-3） */-->
+            <th:block th:unless="${amendment.pending()}">
+                <dt>判断の理由</dt>
+                <dd class="app-preline" th:text="${amendment.decisionNote()}">荷主の都合</dd>
+                <dt>判断の日時</dt>
+                <dd th:text="${amendment.decidedAt()}">2026-10-09 11:00 Asia/Tokyo（UTC+09:00）</dd>
+            </th:block>
         </dl>
     </th:block>
     <p th:if="${booking.amendmentNotice()}" th:text="${booking.amendmentNotice()}">承認待ちの申請があります。営業担当者の判断をお待ちください。</p>

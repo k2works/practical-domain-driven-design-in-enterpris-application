@@ -315,6 +315,11 @@ class TrackingRecordQueryServiceTest {
         }
 
         @Override
+        public void saveBookingStatus(TrackingRecord trackingRecord) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void update(TrackingRecord trackingRecord) {
             delegate.update(trackingRecord);
         }

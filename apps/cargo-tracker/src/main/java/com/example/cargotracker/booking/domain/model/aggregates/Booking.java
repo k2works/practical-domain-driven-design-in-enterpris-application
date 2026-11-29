@@ -4,6 +4,8 @@ import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.rules.BookableCargoPolicy;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
@@ -39,6 +41,7 @@ public final class Booking {
     private static final long INITIAL_AGGREGATE_VERSION = 0;
     private static final int FIRST_VERSION_NO = 1;
     private static final int MAX_AMENDMENT_DETAIL_LENGTH = 4000;
+    private static final int MAX_DECISION_NOTE_LENGTH = 4000;
 
     private final BookingId id;
     private final TrackingNumber trackingNumber;
@@ -200,6 +203,9 @@ public final class Booking {
      * @return 申請できなければその理由。できれば空
      */
     public Optional<AmendmentRejection> checkAmendable() {
+        if (status == BookingStatus.CANCELLED) {
+            return Optional.of(AmendmentRejection.CANCELLED);
+        }
         if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
             return Optional.of(AmendmentRejection.NOT_BEFORE_PICKUP);
         }
@@ -207,6 +213,81 @@ public final class Booking {
             return Optional.of(AmendmentRejection.ALREADY_PENDING);
         }
         return Optional.empty();
+    }
+
+    /**
+     * 取消しの申請を承認して取り消す（US-05 AC5。Bolt 65）。追跡の実績の確かめは、呼び手が承認の前に追跡へ同期で行う（B-INV-06。ADR-024）。
+     *
+     * @param requestNo 申請番号（ある番号を呼び手が確かめる）
+     * @param decidedBy 承認する営業担当者の利用者 ID
+     * @param decidedAt 承認の時刻
+     * @param note 判断の理由（前後の空白を除いて 1〜4,000 文字）
+     * @return 取消済みの予約と判断した申請か、受け付けない理由
+     */
+    public AmendmentDecisionResult approveCancellation(
+            int requestNo, UUID decidedBy, UtcInstant decidedAt, String note) {
+        AmendmentRequest request = amendmentRequest(requestNo);
+        if (request.status() != AmendmentStatus.PENDING) {
+            return refusedDecision(AmendmentDecisionRejection.ALREADY_DECIDED);
+        }
+        if (request.kind() != AmendmentKind.CANCELLATION) {
+            return refusedDecision(AmendmentDecisionRejection.NOT_CANCELLATION);
+        }
+        if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
+            return refusedDecision(AmendmentDecisionRejection.NOT_BEFORE_PICKUP);
+        }
+        return decide(request, AmendmentStatus.APPROVED, BookingStatus.CANCELLED, decidedBy, decidedAt, note);
+    }
+
+    /**
+     * 申請を却下する（US-05 AC5。Bolt 65）。予約の状態は変えないので、集荷の後に残った申請も却下できる。
+     */
+    public AmendmentDecisionResult rejectAmendment(int requestNo, UUID decidedBy, UtcInstant decidedAt, String note) {
+        AmendmentRequest request = amendmentRequest(requestNo);
+        if (request.status() != AmendmentStatus.PENDING) {
+            return refusedDecision(AmendmentDecisionRejection.ALREADY_DECIDED);
+        }
+        return decide(request, AmendmentStatus.REJECTED, status, decidedBy, decidedAt, note);
+    }
+
+    private AmendmentDecisionResult decide(
+            AmendmentRequest request,
+            AmendmentStatus decidedStatus,
+            BookingStatus newStatus,
+            UUID decidedBy,
+            UtcInstant decidedAt,
+            String note) {
+        String stripped = note.strip();
+        if (stripped.isEmpty()) {
+            return refusedDecision(AmendmentDecisionRejection.NOTE_REQUIRED);
+        }
+        if (stripped.codePointCount(0, stripped.length()) > MAX_DECISION_NOTE_LENGTH) {
+            return refusedDecision(AmendmentDecisionRejection.NOTE_TOO_LONG);
+        }
+        AmendmentRequest decided =
+                request.decided(decidedStatus, new AmendmentDecision(decidedBy, decidedAt, stripped));
+        List<AmendmentRequest> replaced = amendmentRequests.stream()
+                .map(each -> each.requestNo() == decided.requestNo() ? decided : each)
+                .toList();
+        return new AmendmentDecisionResult.Decided(
+                new Booking(id, trackingNumber, newStatus, transportPhase, versions, aggregateVersion, replaced),
+                decided);
+    }
+
+    private static AmendmentDecisionResult refusedDecision(AmendmentDecisionRejection rejection) {
+        return new AmendmentDecisionResult.Refused(rejection);
+    }
+
+    private AmendmentRequest amendmentRequest(int requestNo) {
+        return findAmendmentRequest(requestNo)
+                .orElseThrow(() -> new IllegalArgumentException("申請がありません: " + requestNo));
+    }
+
+    /** 申請番号の申請。なければ空。 */
+    public Optional<AmendmentRequest> findAmendmentRequest(int requestNo) {
+        return amendmentRequests.stream()
+                .filter(request -> request.requestNo() == requestNo)
+                .findFirst();
     }
 
     /** 変更・取消申請（申請番号の順）。 */
@@ -225,8 +306,7 @@ public final class Booking {
             case CONFIRMED -> changedTo(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP);
             case IN_TRANSIT, COMPLETED -> new TransportPhaseChange.Unchanged();
             case CANCELLED -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_CANCELLED);
-            case AMENDMENT_PENDING, CANCELLATION_PENDING, AMENDING ->
-                new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_UNDER_REQUEST);
+            case AMENDING -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_UNDER_REQUEST);
         };
     }
 
@@ -241,8 +321,7 @@ public final class Booking {
             case CONFIRMED, IN_TRANSIT -> changedTo(BookingStatus.COMPLETED, TransportPhase.COMPLETED);
             case COMPLETED -> new TransportPhaseChange.Unchanged();
             case CANCELLED -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_CANCELLED);
-            case AMENDMENT_PENDING, CANCELLATION_PENDING, AMENDING ->
-                new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_UNDER_REQUEST);
+            case AMENDING -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_UNDER_REQUEST);
         };
     }
 

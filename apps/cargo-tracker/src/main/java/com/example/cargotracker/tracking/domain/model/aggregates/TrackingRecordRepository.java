@@ -67,4 +67,11 @@ public interface TrackingRecordRepository {
      * @param limit 上限の件数（1 以上）
      */
     List<TrackingRecordSummary> findRecentSummaries(Set<CompanyId> shipperCompanyIds, int limit);
+
+    /**
+     * 予約状態だけを期待版で書き、版を 1 進める（予約の取消しの反映。ADR-024。Bolt 65）。
+     *
+     * @throws org.springframework.dao.OptimisticLockingFailureException など、版が違うときは {@code update} と同じ競合の例外
+     */
+    void saveBookingStatus(TrackingRecord trackingRecord);
 }

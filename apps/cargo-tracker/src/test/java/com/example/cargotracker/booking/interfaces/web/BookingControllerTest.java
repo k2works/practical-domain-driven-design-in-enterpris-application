@@ -676,7 +676,41 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString(">出荷を取りやめた</dd>")))
                 .andExpect(content()
                         .string(containsString("2026-10-09 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 01:00）")))
-                .andExpect(content().string(not(containsString("申請はありません。"))));
+                .andExpect(content().string(not(containsString("申請はありません。"))))
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "href=\"/staff/bookings/CTABCDEFGH2345/amendment-requests/1/decision\">申請 1 を判断する</a>")));
+    }
+
+    /** 判断した申請は判断の理由と日時を示し、判断の入口を出さない（US-05 AC5。Bolt 65）。 */
+    @Test
+    void 予約の詳細は承認した取消しの理由と日時を示し取消済みにする() throws Exception {
+        Booking requested = ((com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult.Accepted)
+                        confirmedBooking()
+                                .requestAmendment(
+                                        com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind
+                                                .CANCELLATION,
+                                        "出荷を取りやめた",
+                                        UUID.randomUUID(),
+                                        new UtcInstant(Instant.parse("2026-10-09T01:00:00Z"))))
+                .booking();
+        Booking cancelled = ((com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult.Decided)
+                        requested.approveCancellation(
+                                1, UUID.randomUUID(), new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")), "荷主の都合"))
+                .booking();
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(cancelled, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345").flashAttr("problem", "申請 1 は判断が済んでいます"))
+                .andExpect(content().string(containsString(">取消済み</dd>")))
+                .andExpect(content().string(containsString(">承認</dd>")))
+                .andExpect(content().string(containsString(">荷主の都合</dd>")))
+                .andExpect(content()
+                        .string(containsString("2026-10-09 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 02:00）")))
+                .andExpect(content().string(containsString("申請 1 は判断が済んでいます")))
+                .andExpect(content().string(not(containsString("を判断する</a>"))));
     }
 
     @Test

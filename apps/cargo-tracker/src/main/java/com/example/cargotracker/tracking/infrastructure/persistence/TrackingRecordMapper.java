@@ -83,4 +83,11 @@ public interface TrackingRecordMapper {
             @Param("shipperCompanyIds") Collection<UUID> shipperCompanyIds, @Param("limit") int limit);
 
     List<ScheduledLegRow> findScheduledLegs(@Param("trackingNumber") String trackingNumber);
+
+    /** 予約状態を期待版で書き、版を 1 進める（Bolt 65）。更新した行の数（0 なら版の不一致）。 */
+    int updateBookingStatus(
+            @Param("trackingNumber") String trackingNumber,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("bookingStatus") String bookingStatus,
+            @Param("updatedAt") java.time.OffsetDateTime updatedAt);
 }

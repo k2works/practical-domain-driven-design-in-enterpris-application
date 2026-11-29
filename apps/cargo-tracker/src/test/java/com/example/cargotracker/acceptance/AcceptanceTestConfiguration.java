@@ -9,6 +9,7 @@ import com.example.cargotracker.booking.application.internal.commandservices.Tra
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
 import com.example.cargotracker.booking.interfaces.api.internal.TrackingStartNotificationAdapter;
@@ -90,6 +91,7 @@ import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.tracking.acceptance.ExternalMilestoneArrival;
 import com.example.cargotracker.tracking.acceptance.InMemoryRejectedMilestoneRepository;
 import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordRepository;
+import com.example.cargotracker.tracking.application.internal.commandservices.TrackingCancellationService;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTrackingStartNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTransportPhaseNotificationEventHandler;
@@ -105,6 +107,7 @@ import com.example.cargotracker.tracking.domain.events.DeliveryConfirmed;
 import com.example.cargotracker.tracking.domain.events.PickupMilestoneAdopted;
 import com.example.cargotracker.tracking.domain.events.TrackingStarted;
 import com.example.cargotracker.tracking.domain.model.rules.FreshnessPolicy;
+import com.example.cargotracker.tracking.interfaces.api.internal.CargoMovementGateAdapter;
 import io.cucumber.spring.CucumberContextConfiguration;
 import java.time.Duration;
 import java.util.Random;
@@ -256,8 +259,17 @@ public class AcceptanceTestConfiguration {
 
         @Bean
         AmendmentCommandService amendmentCommandService(
-                InMemoryBookingRepository bookingRepository, MutableClock clock) {
-            return new AmendmentCommandService(bookingRepository, clock);
+                InMemoryBookingRepository bookingRepository,
+                InMemoryBookingSagaRepository bookingSagaRepository,
+                InMemoryTrackingRecordRepository trackingRecordRepository,
+                MutableClock clock) {
+            // 追跡の確かめは、本番と同じ追跡の実装を通す（ADR-024）
+            return new AmendmentCommandService(
+                    bookingRepository,
+                    bookingSagaRepository,
+                    new TrackingCargoMovements(
+                            new CargoMovementGateAdapter(new TrackingCancellationService(trackingRecordRepository))),
+                    clock);
         }
 
         /** 予約は見積りの公開 API（予約確定に使える見積りの照会）越しに予約条件を得る（ADR-016。Bolt 23）。 */

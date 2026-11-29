@@ -3,6 +3,7 @@ package com.example.cargotracker.booking.application.internal.queryservices;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationUnavailability;
 import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
+import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
@@ -124,5 +125,27 @@ public class BookingQueryService {
         return RecentBookings.of(
                 limit -> repository.findRecentSummaries(operator.assignedCompanies(), limit),
                 sagaRepository::findStatusesByBookingIds);
+    }
+
+    /**
+     * 変更・取消しの申請の判断の画面の対象（US-05 AC5。Bolt 65）。担当企業の外なら、申請の有無を見ずに担当範囲の外を返す。
+     *
+     * @param trackingNumber 追跡番号の表記
+     * @param requestNo 申請番号
+     * @param operator 営業担当者
+     */
+    @Transactional(readOnly = true)
+    public AmendmentDecisionPage amendmentDecision(String trackingNumber, int requestNo, AuthenticatedActor operator) {
+        Optional<Booking> found = TrackingNumber.parse(trackingNumber).flatMap(repository::findByTrackingNumber);
+        if (found.isEmpty()) {
+            return new AmendmentDecisionPage.NotFound();
+        }
+        Booking booking = found.get();
+        if (!operator.handlesCompany(booking.shipperCompanyId())) {
+            return new AmendmentDecisionPage.OutOfScope();
+        }
+        return booking.findAmendmentRequest(requestNo)
+                .<AmendmentDecisionPage>map(request -> new AmendmentDecisionPage.Found(booking, request))
+                .orElseGet(AmendmentDecisionPage.NotFound::new);
     }
 }

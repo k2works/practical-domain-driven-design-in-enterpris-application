@@ -123,7 +123,7 @@ public class CustomerBookingController {
                                 detail,
                                 BookingViews.amendmentNotice(rejection),
                                 model);
-                    case ALREADY_PENDING, NOT_BEFORE_PICKUP ->
+                    case ALREADY_PENDING, NOT_BEFORE_PICKUP, CANCELLED ->
                         backToDetail(trackingNumber, rejection, redirectAttributes);
                 };
             case AmendmentRequestOutcome.OutOfScope _ ->

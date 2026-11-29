@@ -9,6 +9,7 @@ import com.example.cargotracker.booking.application.internal.commandservices.Ame
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseOutcome;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
@@ -21,6 +22,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.ProcessedCommand;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
+import com.example.cargotracker.booking.interfaces.api.CargoCancellationReceipt;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.Role;
@@ -62,6 +64,9 @@ class AmendmentRequestPersistenceIntegrationTest {
 
     @Autowired
     TransactionTemplate transactionTemplate;
+
+    @Autowired
+    MyBatisBookingSagaRepository sagaRepository;
 
     private final Random random = new Random();
 
@@ -170,7 +175,11 @@ class AmendmentRequestPersistenceIntegrationTest {
     }
 
     private AmendmentCommandService service() {
-        return new AmendmentCommandService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new AmendmentCommandService(
+                repository,
+                sagaRepository,
+                new TrackingCargoMovements(request -> new CargoCancellationReceipt.Cancelled()),
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static RequestAmendmentCommand command(Booking booking) {

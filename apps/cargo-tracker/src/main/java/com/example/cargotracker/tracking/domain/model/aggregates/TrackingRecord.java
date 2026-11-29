@@ -766,6 +766,41 @@ public final class TrackingRecord {
      * 実績を差し替え、現在状態と最新の到着見込みと最終取得時刻と次の予定の実績の予定時刻を保存した値のまま持つ追跡記録（採用の実績が変わらない DE-13 の
      * 下書きと保持のみ）。
      */
+    /**
+     * 予約の取消しを反映する（ADR-024、B-INV-06。Bolt 65）。採用済みか確認中の実績があるか、予約状態が完了なら、貨物は動いたとして
+     * 取り消さない。
+     *
+     * @return 反映の結果
+     */
+    public TrackingCancellation cancelBeforePickup() {
+        if (bookingStatus == TrackedBookingStatus.CANCELLED) {
+            return new TrackingCancellation.AlreadyCancelled();
+        }
+        boolean moved = bookingStatus == TrackedBookingStatus.COMPLETED
+                || milestones.stream()
+                        .anyMatch(milestone -> milestone.state() == MilestoneState.ADOPTED
+                                || milestone.state() == MilestoneState.UNDER_REVIEW);
+        if (moved) {
+            return new TrackingCancellation.CargoMoved();
+        }
+        return new TrackingCancellation.Cancelled(new TrackingRecord(
+                trackingNumber,
+                bookingId,
+                shipperCompanyId,
+                consigneeCompanyId,
+                TrackedBookingStatus.CANCELLED,
+                schedule,
+                new DerivedStatus(currentStatus, statusBasisMilestoneNo, underReviewReason),
+                milestones,
+                originalEta,
+                latestEstimate,
+                lastAcquiredAt,
+                nextExpectedAt,
+                voyageArrival,
+                startedAt,
+                aggregateVersion));
+    }
+
     private TrackingRecord withMilestones(List<Milestone> newMilestones, DerivedStatus newCurrent) {
         return withMilestones(newMilestones, newCurrent, latestEstimate, lastAcquiredAt, nextExpectedAt, voyageArrival);
     }

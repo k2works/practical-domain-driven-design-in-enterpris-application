@@ -53,6 +53,15 @@ public interface BookingMapper {
 
     void insertAmendmentRequest(AmendmentRequestRow row);
 
+    /** 承認待ちの申請に判断を書く（Bolt 65）。更新した行の数（0 なら承認待ちでない）。 */
+    int decideAmendmentRequest(
+            @Param("bookingId") UUID bookingId,
+            @Param("requestNo") int requestNo,
+            @Param("status") String status,
+            @Param("decidedBy") UUID decidedBy,
+            @Param("decidedAt") OffsetDateTime decidedAt,
+            @Param("decisionNote") String decisionNote);
+
     /** 予約の変更・取消申請を申請番号の順に引く（Bolt 64）。 */
     List<AmendmentRequestRow> findAmendmentRequests(@Param("bookingId") UUID bookingId);
 

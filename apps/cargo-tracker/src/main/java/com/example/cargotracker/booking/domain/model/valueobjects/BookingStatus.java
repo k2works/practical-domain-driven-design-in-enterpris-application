@@ -6,8 +6,6 @@ package com.example.cargotracker.booking.domain.model.valueobjects;
  */
 public enum BookingStatus {
     CONFIRMED,
-    AMENDMENT_PENDING,
-    CANCELLATION_PENDING,
     AMENDING,
     CANCELLED,
     IN_TRANSIT,

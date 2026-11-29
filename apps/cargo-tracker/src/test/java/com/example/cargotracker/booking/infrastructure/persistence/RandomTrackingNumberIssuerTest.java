@@ -77,6 +77,11 @@ class RandomTrackingNumberIssuerTest {
         }
 
         @Override
+        public void saveAmendmentDecision(Booking booking, AmendmentRequest request, UUID operator) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public boolean existsByTrackingNumber(TrackingNumber trackingNumber) {
             asked.incrementAndGet();
             return used == null || used.contains(trackingNumber.value());

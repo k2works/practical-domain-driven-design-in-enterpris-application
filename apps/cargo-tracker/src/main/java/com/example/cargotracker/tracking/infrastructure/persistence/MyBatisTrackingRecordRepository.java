@@ -107,6 +107,18 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
         }
     }
 
+    @Override
+    public void saveBookingStatus(TrackingRecord trackingRecord) {
+        if (mapper.updateBookingStatus(
+                        trackingRecord.trackingNumber().value(),
+                        trackingRecord.aggregateVersion(),
+                        trackingRecord.bookingStatus().name(),
+                        OffsetDateTime.now(clock))
+                == 0) {
+            throw conflict(trackingRecord);
+        }
+    }
+
     /**
      * 主要実績の登録を保存する（Bolt 26b）。読み込んだときの版と同じときだけ現在状態と根拠の実績番号と確認中の理由（Bolt 39gc）と最新の到着見込みと最終取得時刻
      * （Bolt 39g3。当初の到着予定と経路版は書かない）と次の予定の実績の予定時刻（Bolt 39g4）と航海の到着予定と順の鍵の 4 列（Bolt 39g4b）と見込みの根拠の 2 列

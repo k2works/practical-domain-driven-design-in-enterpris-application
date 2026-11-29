@@ -99,6 +99,9 @@
     かつ 画面を "05-amendment-new" として撮る
     かつ 取消しの申請を内容と理由 "出荷を取りやめた" で送る
     かつ 画面を "05-booking-detail-requested" として撮る
+    # 7 章 7.5 申請の判断（US-05 AC5。Bolt 65）。画面は開くだけで判断しない
+    かつ 画面 "/staff/bookings/{追跡番号}/amendment-requests/1/decision" を開く
+    かつ 画面を "07-amendment-decision" として撮る
     # 9 章 追跡管理
     かつ 追跡管理者がホームを開く
     かつ 画面を "09-tracking-list" として撮る

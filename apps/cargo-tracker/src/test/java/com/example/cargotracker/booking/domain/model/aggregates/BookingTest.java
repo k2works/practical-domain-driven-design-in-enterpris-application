@@ -177,8 +177,6 @@ class BookingTest {
             "輸送中・集荷後は記録済みで段を戻さない, IN_TRANSIT, AFTER_PICKUP, UNCHANGED",
             "完了・完了は記録済みで段を戻さない, COMPLETED, COMPLETED, UNCHANGED",
             "取消済みは記録しない, CANCELLED, BEFORE_PICKUP, BOOKING_CANCELLED",
-            "変更承認待ちは記録しない, AMENDMENT_PENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST",
-            "取消承認待ちは記録しない, CANCELLATION_PENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST",
             "変更中は記録しない, AMENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST"
         })
         void 行1_集荷の記録(String name, BookingStatus status, TransportPhase phase, String expected) {
@@ -198,8 +196,6 @@ class BookingTest {
             "輸送中・集荷後は完了・完了に進める, IN_TRANSIT, AFTER_PICKUP, CHANGED",
             "完了・完了は記録済み, COMPLETED, COMPLETED, UNCHANGED",
             "取消済みは記録しない, CANCELLED, BEFORE_PICKUP, BOOKING_CANCELLED",
-            "変更承認待ちは記録しない, AMENDMENT_PENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST",
-            "取消承認待ちは記録しない, CANCELLATION_PENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST",
             "変更中は記録しない, AMENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST"
         })
         void 行2_引渡しの記録(String name, BookingStatus status, TransportPhase phase, String expected) {

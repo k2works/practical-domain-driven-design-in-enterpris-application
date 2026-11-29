@@ -146,4 +146,10 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
     public synchronized void clear() {
         byBookingId.clear();
     }
+
+    /** {@code update} と同じく期待版で置き換えて版を増やす（Bolt 65）。 */
+    @Override
+    public synchronized void saveBookingStatus(TrackingRecord trackingRecord) {
+        update(trackingRecord);
+    }
 }

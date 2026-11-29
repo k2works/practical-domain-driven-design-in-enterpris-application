@@ -89,7 +89,7 @@ class TransportPhaseNotificationAdapterTest {
 
     @Test
     void 行8_申請中なら理由を付けて記録しなかったを返す() {
-        saved(BookingStatus.CANCELLATION_PENDING);
+        saved(BookingStatus.AMENDING);
 
         assertThat(adapter.notifyPickedUp(request(1)))
                 .isEqualTo(new TransportPhaseNotificationReceipt.NotRecorded(

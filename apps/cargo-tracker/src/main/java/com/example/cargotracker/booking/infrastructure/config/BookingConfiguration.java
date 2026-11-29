@@ -7,12 +7,14 @@ import com.example.cargotracker.booking.application.internal.commandservices.Tra
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
 import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.TrackingNumberIssuer;
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
+import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.BookingNotification;
 import java.security.SecureRandom;
@@ -72,8 +74,18 @@ public class BookingConfiguration {
 
     /** 本予約の後の変更・取消しの申請の入力ポート（US-05 AC3。Bolt 64）。 */
     @Bean
-    AmendmentCommandService amendmentCommandService(BookingRepository repository, Clock clock) {
-        return new AmendmentCommandService(repository, clock);
+    AmendmentCommandService amendmentCommandService(
+            BookingRepository repository,
+            BookingSagaRepository sagaRepository,
+            TrackingCargoMovements trackingCargoMovements,
+            Clock clock) {
+        return new AmendmentCommandService(repository, sagaRepository, trackingCargoMovements, clock);
+    }
+
+    /** 追跡が実装する予約の公開 API（貨物の動きの確かめと取消しの反映）を呼ぶ腐敗防止層（ADR-024。Bolt 65）。 */
+    @Bean
+    TrackingCargoMovements trackingCargoMovements(CargoMovementGate cargoMovementGate) {
+        return new TrackingCargoMovements(cargoMovementGate);
     }
 
     /** 追跡の開始の結果で予約サガを完了にする入力ポート。予約の公開 API のインバウンドアダプターが委ねる（ADR-015。Bolt 25）。 */

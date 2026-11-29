@@ -5,6 +5,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.BookingRepositor
 import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBookingException;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
@@ -177,7 +178,28 @@ public class MyBatisBookingRepository implements BookingRepository {
                 request.status().name(),
                 request.requestedBy(),
                 request.requestedAt().instant().atOffset(ZoneOffset.UTC),
-                request.detail()));
+                request.detail(),
+                null,
+                null,
+                null));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveAmendmentDecision(Booking booking, AmendmentRequest request, UUID operator) {
+        update(booking, operator);
+        AmendmentDecision decision = request.decision().orElseThrow();
+        int decided = mapper.decideAmendmentRequest(
+                booking.id().value(),
+                request.requestNo(),
+                request.status().name(),
+                decision.decidedBy(),
+                decision.decidedAt().instant().atOffset(ZoneOffset.UTC),
+                decision.note());
+        if (decided == 0) {
+            throw new OptimisticLockingFailureException(
+                    "承認待ちの申請がない: " + booking.id().value() + "、申請 " + request.requestNo());
+        }
     }
 
     @Override
@@ -243,7 +265,10 @@ public class MyBatisBookingRepository implements BookingRepository {
                 AmendmentStatus.valueOf(row.status()),
                 row.reason(),
                 row.requestedBy(),
-                new UtcInstant(row.requestedAt().toInstant()));
+                new UtcInstant(row.requestedAt().toInstant()),
+                Optional.ofNullable(row.decidedBy())
+                        .map(decidedBy -> new AmendmentDecision(
+                                decidedBy, new UtcInstant(row.decidedAt().toInstant()), row.decisionNote())));
     }
 
     private static BookingVersion toVersion(BookingRow booking, BookingVersionRow row) {

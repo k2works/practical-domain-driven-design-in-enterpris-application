@@ -7,7 +7,9 @@ import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
@@ -16,6 +18,7 @@ import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 /** S-09・S-24 の表示の値（社内の画面の日時は利用者のタイムゾーンと UTC を併記する。Bolt 22）。 */
 final class BookingViews {
@@ -136,7 +139,7 @@ final class BookingViews {
                 trackingStart(detail.sagaStatus()),
                 trackingStartPending(detail.sagaStatus()),
                 booking.amendmentRequests().stream()
-                        .map(request -> amendment(request, "承認待ち", staff(request.requestedAt())))
+                        .map(BookingViews::staffAmendment)
                         .toList());
     }
 
@@ -148,10 +151,22 @@ final class BookingViews {
      * @param status 状態の表示
      * @param requestedAt 申請の日時
      * @param detail 内容と理由
+     * @param pending 承認待ちか（社内の画面が判断の入口を出す）
+     * @param decisionNote 判断の理由（承認待ちなら null）
+     * @param decidedAt 判断の日時（承認待ちなら null。判断した営業担当者は画面に出さない）
      */
-    record AmendmentView(int requestNo, String kind, String status, String requestedAt, String detail) {}
+    record AmendmentView(
+            int requestNo,
+            String kind,
+            String status,
+            String requestedAt,
+            String detail,
+            boolean pending,
+            String decisionNote,
+            String decidedAt) {}
 
-    private static AmendmentView amendment(AmendmentRequest request, String pendingLabel, String requestedAt) {
+    private static AmendmentView amendment(
+            AmendmentRequest request, String pendingLabel, Function<UtcInstant, String> dateTime) {
         String kind =
                 switch (request.kind()) {
                     case CHANGE -> "変更";
@@ -163,7 +178,22 @@ final class BookingViews {
                     case APPROVED -> "承認";
                     case REJECTED -> "却下";
                 };
-        return new AmendmentView(request.requestNo(), kind, status, requestedAt, request.detail());
+        return new AmendmentView(
+                request.requestNo(),
+                kind,
+                status,
+                dateTime.apply(request.requestedAt()),
+                request.detail(),
+                request.status() == AmendmentStatus.PENDING,
+                request.decision().map(AmendmentDecision::note).orElse(null),
+                request.decision()
+                        .map(decision -> dateTime.apply(decision.decidedAt()))
+                        .orElse(null));
+    }
+
+    /** 社内の判断の画面の申請の表示（Bolt 65）。 */
+    static AmendmentView staffAmendment(AmendmentRequest request) {
+        return amendment(request, "承認待ち", BookingViews::staff);
     }
 
     /**
@@ -202,10 +232,7 @@ final class BookingViews {
                 route(version.terms()),
                 version.terms().cargoSummary(),
                 booking.amendmentRequests().stream()
-                        .map(request -> amendment(
-                                request,
-                                "営業の承認待ち",
-                                DateTimeDisplay.customer(request.requestedAt().instant())))
+                        .map(request -> amendment(request, "営業の承認待ち", at -> DateTimeDisplay.customer(at.instant())))
                         .toList(),
                 refused.isEmpty(),
                 refused.map(BookingViews::amendmentNotice).orElse(null));
@@ -215,6 +242,7 @@ final class BookingViews {
     static String amendmentNotice(AmendmentRejection rejection) {
         return switch (rejection) {
             case ALREADY_PENDING -> "承認待ちの申請があります。営業担当者の判断をお待ちください。";
+            case CANCELLED -> "この予約は取り消されました。";
             case NOT_BEFORE_PICKUP -> "集荷の後は変更・取消しを申請できません。担当営業にご連絡ください。";
             case DETAIL_REQUIRED -> "内容と理由を入力してください";
             case DETAIL_TOO_LONG -> "内容と理由は 4,000 文字以内で入力してください";
@@ -314,8 +342,6 @@ final class BookingViews {
     static String status(BookingStatus status) {
         return switch (status) {
             case CONFIRMED -> "確定済み";
-            case AMENDMENT_PENDING -> "変更申請中";
-            case CANCELLATION_PENDING -> "取消申請中";
             case AMENDING -> "変更中";
             case CANCELLED -> "取消済み";
             case IN_TRANSIT -> "輸送中";

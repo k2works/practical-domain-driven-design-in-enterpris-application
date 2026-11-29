@@ -1,0 +1,179 @@
+package com.example.cargotracker.booking.interfaces.web;
+
+import com.example.cargotracker.booking.application.internal.commands.DecideAmendmentCommand;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentDecisionOutcome;
+import com.example.cargotracker.booking.application.internal.queryservices.AmendmentDecisionPage;
+import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
+import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/**
+ * S-24 から開く、変更・取消しの申請の判断の画面（US-05 AC5。Bolt 65）。画面そのものが確かめる領域になる（BR-13）。判断できるのは担当企業の
+ * 営業担当者だけで（URL の認可は {@code /staff/**} の定め）、担当の外の予約は存在しない予約と同じ 404 にして試行を記録する。
+ */
+@Controller
+@RequestMapping("/staff/bookings/{trackingNumber}/amendment-requests/{requestNo}/decision")
+public class AmendmentDecisionController {
+
+    private static final String VIEW = "booking/staff/bookings/decision";
+    private static final String APPROVE = "APPROVE";
+    private static final String REJECT = "REJECT";
+    private static final String CARGO_MOVED_MESSAGE = "集荷の実績があるため、取消しを承認できません。申請は承認待ちのままです。有人の例外対応で扱ってください。";
+
+    private final BookingQueryService queryService;
+    private final AmendmentCommandService commandService;
+    private final BookingOutOfScopeResponder outOfScope;
+
+    public AmendmentDecisionController(
+            BookingQueryService queryService,
+            AmendmentCommandService commandService,
+            BookingOutOfScopeResponder outOfScope) {
+        this.queryService = queryService;
+        this.commandService = commandService;
+        this.outOfScope = outOfScope;
+    }
+
+    @GetMapping
+    public String form(
+            @PathVariable String trackingNumber,
+            @PathVariable int requestNo,
+            AuthenticatedActor actor,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        AmendmentDecisionPage.Found page = find(trackingNumber, requestNo, actor);
+        if (page.request().status() != AmendmentStatus.PENDING) {
+            return backWithProblem(
+                    page.booking().trackingNumber().value(),
+                    message(AmendmentDecisionRejection.ALREADY_DECIDED, requestNo),
+                    redirectAttributes);
+        }
+        return show(page, new Input("", ""), null, model);
+    }
+
+    /** 判断を記録する（PRG）。入力の誤りは、選んだ判断と理由を残して描き直す。承認は確認のチェックを要る。 */
+    @PostMapping
+    public String decide(
+            @PathVariable String trackingNumber,
+            @PathVariable int requestNo,
+            @RequestParam(defaultValue = "") String decision,
+            @RequestParam(defaultValue = "") String note,
+            @RequestParam(defaultValue = "") String confirm,
+            AuthenticatedActor actor,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        Target target = new Target(trackingNumber, requestNo, actor);
+        Input input = new Input(decision, note);
+        Optional<String> problem = inputProblem(decision, confirm);
+        if (problem.isPresent()) {
+            return redraw(target, input, problem.get(), model);
+        }
+        boolean approve = APPROVE.equals(decision);
+        return switch (commandService.decide(
+                new DecideAmendmentCommand(trackingNumber, requestNo, approve, note, actor))) {
+            case AmendmentDecisionOutcome.Decided _ -> decided(target, approve, redirectAttributes);
+            case AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection rejection) ->
+                rejected(target, rejection, input, model, redirectAttributes);
+            case AmendmentDecisionOutcome.OutOfScope _ ->
+                throw outOfScope.recordBookingAndNotFound(actor, trackingNumber);
+            case AmendmentDecisionOutcome.NotFound _ -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            case AmendmentDecisionOutcome.Forbidden _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        };
+    }
+
+    private static Optional<String> inputProblem(String decision, String confirm) {
+        if (!APPROVE.equals(decision) && !REJECT.equals(decision)) {
+            return Optional.of("承認か却下を選んでください");
+        }
+        if (APPROVE.equals(decision) && !"yes".equals(confirm)) {
+            return Optional.of("取り消せないことを確かめて、チェックを入れてください");
+        }
+        return Optional.empty();
+    }
+
+    private static String decided(Target target, boolean approve, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute(
+                "result", "申請 " + target.requestNo() + (approve ? " を承認し、予約を取り消しました" : " を却下しました"));
+        return redirectToDetail(target.trackingNumber());
+    }
+
+    /** 理由の誤りは描き直し、判断できなくなっていた申請は詳細に戻して理由を示す。 */
+    private String rejected(
+            Target target,
+            AmendmentDecisionRejection rejection,
+            Input input,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        String problem = message(rejection, target.requestNo());
+        return switch (rejection) {
+            case NOTE_REQUIRED, NOTE_TOO_LONG -> redraw(target, input, problem, model);
+            case ALREADY_DECIDED, NOT_CANCELLATION, NOT_BEFORE_PICKUP, CARGO_MOVED, TRACKING_NOT_STARTED ->
+                backWithProblem(target.trackingNumber(), problem, redirectAttributes);
+        };
+    }
+
+    private String redraw(Target target, Input input, String problem, Model model) {
+        return show(find(target.trackingNumber(), target.requestNo(), target.actor()), input, problem, model);
+    }
+
+    private AmendmentDecisionPage.Found find(String trackingNumber, int requestNo, AuthenticatedActor actor) {
+        return switch (queryService.amendmentDecision(trackingNumber, requestNo, actor)) {
+            case AmendmentDecisionPage.Found found -> found;
+            case AmendmentDecisionPage.OutOfScope _ -> throw outOfScope.recordBookingAndNotFound(actor, trackingNumber);
+            case AmendmentDecisionPage.NotFound _ -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        };
+    }
+
+    private static String show(AmendmentDecisionPage.Found page, Input input, String problem, Model model) {
+        model.addAttribute("trackingNumber", page.booking().trackingNumber().value());
+        model.addAttribute("bookingStatus", BookingViews.status(page.booking().status()));
+        model.addAttribute("request", BookingViews.staffAmendment(page.request()));
+        // 変更の申請の承認は Bolt 65-1 で足す
+        model.addAttribute("approvable", page.request().kind() == AmendmentKind.CANCELLATION);
+        model.addAttribute("selectedDecision", input.decision());
+        model.addAttribute("decisionNote", input.note());
+        model.addAttribute("decisionProblem", problem);
+        return VIEW;
+    }
+
+    private static String message(AmendmentDecisionRejection rejection, int requestNo) {
+        return switch (rejection) {
+            case ALREADY_DECIDED -> "申請 " + requestNo + " は判断が済んでいます";
+            case NOT_CANCELLATION -> "変更の申請の承認は準備中です";
+            case NOT_BEFORE_PICKUP, CARGO_MOVED -> CARGO_MOVED_MESSAGE;
+            case TRACKING_NOT_STARTED -> "追跡の開始を待っているため、取消しを承認できません。追跡の開始が完了してから、もう一度判断してください。";
+            case NOTE_REQUIRED -> "判断の理由を入力してください";
+            case NOTE_TOO_LONG -> "判断の理由は 4,000 文字以内で入力してください";
+        };
+    }
+
+    private static String backWithProblem(
+            String trackingNumber, String problem, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("problem", problem);
+        return redirectToDetail(trackingNumber);
+    }
+
+    private static String redirectToDetail(String trackingNumber) {
+        // 追跡番号は、照会かコマンドが予約を見つけた表記だけがここに来る
+        return "redirect:/staff/bookings/" + trackingNumber;
+    }
+
+    /** 判断する対象と操作者。 */
+    private record Target(String trackingNumber, int requestNo, AuthenticatedActor actor) {}
+
+    /** 送られた判断と理由（描き直しで残す）。 */
+    private record Input(String decision, String note) {}
+}

@@ -76,18 +76,20 @@ class BookingAmendmentTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-        "IN_TRANSIT, AFTER_PICKUP",
-        "COMPLETED, COMPLETED",
-        "CONFIRMED, AFTER_PICKUP",
-        "CANCELLED, BEFORE_PICKUP",
-        "AMENDING, BEFORE_PICKUP"
+    @CsvSource({"IN_TRANSIT, AFTER_PICKUP", "COMPLETED, COMPLETED", "CONFIRMED, AFTER_PICKUP", "AMENDING, BEFORE_PICKUP"
     })
     void 確定済みで集荷の前でなければ申請を受け付けない(BookingStatus status, TransportPhase phase) {
         Booking booking = withRequests(status, phase, List.of());
 
         assertThat(booking.requestAmendment(AmendmentKind.CHANGE, "出荷の予定が変わった", SHIPPER_USER, REQUESTED_AT))
                 .isEqualTo(new AmendmentRequestResult.Refused(AmendmentRejection.NOT_BEFORE_PICKUP));
+    }
+
+    @Test
+    void 取り消した予約は取消済みを理由に申請を受け付けない() {
+        assertThat(withRequests(BookingStatus.CANCELLED, TransportPhase.BEFORE_PICKUP, List.of())
+                        .checkAmendable())
+                .contains(AmendmentRejection.CANCELLED);
     }
 
     @ParameterizedTest

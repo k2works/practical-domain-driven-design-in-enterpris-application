@@ -106,6 +106,14 @@
     <!-- 主要実績の登録（Bolt 26b）。読み込んだときの版と同じときだけ、導出し直した現在状態と根拠の実績番号と確認中の理由（Bolt 39gc）を書き、
          版を 1 増やす（楽観ロック）。最新の到着見込みと最終取得時刻（Bolt 39g3）と次の予定の実績の予定時刻（Bolt 39g4）と航海の到着予定と順の鍵の 4 列（Bolt 39g4b。
          DE-12 の受け取りもこの UPDATE を使う）と見込みの根拠の 2 列（Bolt 39g4c。見込みと同じ文で書く）も書く。経路版・当初の到着予定の列は書かない（T-INV-10） -->
+    <!-- 予約の取消しの反映（ADR-024。Bolt 65）。予約状態だけを期待版で書き、版を 1 進める -->
+    <update id="updateBookingStatus">
+        UPDATE tracking.tracking_record
+           SET booking_status = #{bookingStatus}, version = version + 1, updated_at = #{updatedAt}
+         WHERE tracking_number = #{trackingNumber}
+           AND version = #{expectedVersion}
+    </update>
+
     <update id="updateTrackingRecord">
         UPDATE tracking.tracking_record
            SET current_status = #{currentStatus},

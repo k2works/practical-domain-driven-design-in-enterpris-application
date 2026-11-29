@@ -125,7 +125,7 @@ class TransportPhaseCommandServiceTest {
         Booking pending = Booking.reconstitute(
                 booking.id(),
                 booking.trackingNumber(),
-                BookingStatus.AMENDMENT_PENDING,
+                BookingStatus.AMENDING,
                 TransportPhase.BEFORE_PICKUP,
                 booking.versions(),
                 0);

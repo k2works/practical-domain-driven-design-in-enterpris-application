@@ -6,6 +6,7 @@ import com.example.cargotracker.booking.application.internal.commands.ConfirmBoo
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingConfirmationOutcome;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationUnavailability;
+import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
@@ -208,6 +209,10 @@ public class BookingSteps {
                         new UtcInstant(Instant.parse("2026-10-31T00:00:00Z")))
                 .booking();
         bookings.save(booking, SALES.userId().value(), BookingFixture.processedCommand(booking));
+        // 追跡の記録がある予約なので、予約サガは完了している（取消しの承認の前提。Bolt 65）
+        sagas.save(BookingSaga.start(
+                        booking.id(), booking.trackingNumber(), new UtcInstant(Instant.parse("2026-10-31T00:00:00Z")))
+                .complete());
     }
 
     @ならば("追跡番号 {string} の予約の状態は {string}、輸送段階は {string} である")
@@ -223,6 +228,7 @@ public class BookingSteps {
             case "確定" -> BookingStatus.CONFIRMED;
             case "輸送中" -> BookingStatus.IN_TRANSIT;
             case "完了" -> BookingStatus.COMPLETED;
+            case "取消済み" -> BookingStatus.CANCELLED;
             default -> throw new IllegalArgumentException("知らない予約の状態: " + name);
         };
     }

@@ -149,6 +149,31 @@ class CustomerBookingDetailControllerTest {
                 .doesNotContain(REQUEST_LINK);
     }
 
+    /** 荷主には判断と理由と日時を示し、判断した営業担当者は示さない（CP-65-3。Bolt 65）。 */
+    @Test
+    void 取り消した予約は判断の理由と日時を示し取消済みを案内して申請の入口を出さない() throws Exception {
+        UUID decider = UUID.randomUUID();
+        found(booking(
+                BookingStatus.CANCELLED,
+                TransportPhase.BEFORE_PICKUP,
+                pending()
+                        .decided(
+                                AmendmentStatus.APPROVED,
+                                new com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision(
+                                        decider, new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")), "荷主の都合"))));
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains("<dd>取消済み</dd>")
+                .contains("<dd>承認</dd>")
+                .contains("判断の理由")
+                .contains(">荷主の都合</dd>")
+                .contains("2026-10-09 11:00 Asia/Tokyo（UTC+09:00）")
+                .contains("この予約は取り消されました。")
+                .doesNotContain("集荷の後は")
+                .doesNotContain(decider.toString())
+                .doesNotContain(REQUEST_LINK);
+    }
+
     @Test
     void 存在しない予約と形式の違う追跡番号は404で記録しない() throws Exception {
         given(queryService.detail(any(), any())).willReturn(new CustomerBookingPage.NotFound());

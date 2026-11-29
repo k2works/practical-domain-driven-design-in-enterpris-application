@@ -9,6 +9,7 @@ import com.example.cargotracker.tracking.application.internal.commandservices.Se
 import com.example.cargotracker.tracking.application.internal.commandservices.ServiceCaseAuthorization;
 import com.example.cargotracker.tracking.application.internal.commandservices.ServiceCaseCommandService;
 import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
+import com.example.cargotracker.tracking.application.internal.commandservices.TrackingCancellationService;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.application.internal.commandservices.WebInquiryEscalator;
 import com.example.cargotracker.tracking.application.internal.commandservices.WebInquiryRecorder;
@@ -191,6 +192,12 @@ public class TrackingConfiguration {
     @Bean
     ServiceCaseQueryService serviceCaseQueryService(ServiceCaseRepository repository, Clock clock) {
         return new ServiceCaseQueryService(repository, clock, ServiceCaseAuthorization::canOperate);
+    }
+
+    /** 予約の取消しを追跡に反映する入力ポート。予約の公開 API の追跡の実装が委ねる（ADR-024。Bolt 65）。 */
+    @Bean
+    TrackingCancellationService trackingCancellationService(TrackingRecordRepository repository) {
+        return new TrackingCancellationService(repository);
     }
 
     /** 追跡管理者による主要実績の登録（US-12。Bolt 26b）。 */

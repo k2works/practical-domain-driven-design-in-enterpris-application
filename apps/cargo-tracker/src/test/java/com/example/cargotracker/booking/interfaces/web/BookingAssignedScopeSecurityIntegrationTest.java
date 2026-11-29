@@ -10,8 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
@@ -119,6 +121,9 @@ class BookingAssignedScopeSecurityIntegrationTest {
 
     @Autowired
     BookingSagaRepository sagas;
+
+    @Autowired
+    org.springframework.transaction.support.TransactionTemplate transactionTemplate;
 
     private Company operator;
     private CompanyId shipperA;
@@ -350,7 +355,76 @@ class BookingAssignedScopeSecurityIntegrationTest {
         mvc.perform(get(BOOKINGS_URL + "/" + booking.value()).cookie(session)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void 判断のURLは担当の外の営業担当者には404で記録し担当の営業担当者は開ける() throws Exception {
+        // Bolt 65（CP-65-4）
+        TrackingNumber inScope = requestedCancellation(shipperA);
+        TrackingNumber outOfScope = requestedCancellation(shipperB);
+        Cookie session = login(sales(shipperA));
+
+        mvc.perform(get(decisionUrl(outOfScope)).cookie(session)).andExpect(status().isNotFound());
+        mvc.perform(post(decisionUrl(outOfScope))
+                        .cookie(session)
+                        .with(csrf())
+                        .param("decision", "REJECT")
+                        .param("note", "却下"))
+                .andExpect(status().isNotFound());
+        assertThat(bookingDeniedOf(outOfScope.value())).isEqualTo(2);
+        assertThat(pendingOf(outOfScope)).isOne();
+        assertThat(body(session, decisionUrl(inScope))).contains(inScope.value());
+    }
+
+    @Test
+    void 営業でない役割は判断のURLを開くことも判断することもできない() throws Exception {
+        TrackingNumber booking = requestedCancellation(shipperA);
+        Cookie session = login(staff(Role.CUSTOMER_SUPPORT, shipperA));
+
+        mvc.perform(get(decisionUrl(booking)).cookie(session)).andExpect(status().isForbidden());
+        mvc.perform(post(decisionUrl(booking))
+                        .cookie(session)
+                        .with(csrf())
+                        .param("decision", "REJECT")
+                        .param("note", "却下"))
+                .andExpect(status().isForbidden());
+        assertThat(pendingOf(booking)).isOne();
+    }
+
+    private TrackingNumber requestedCancellation(CompanyId shipper) {
+        TrackingNumber trackingNumber = booked(shipper, nextNumber());
+        Booking booking = bookings.findByTrackingNumber(trackingNumber).orElseThrow();
+        AmendmentRequestResult.Accepted accepted = (AmendmentRequestResult.Accepted) booking.requestAmendment(
+                AmendmentKind.CANCELLATION, "取消し", UUID.randomUUID(), new UtcInstant(clock.instant()));
+        transactionTemplate.executeWithoutResult(
+                status -> bookings.saveAmendmentRequest(accepted.booking(), accepted.request(), UUID.randomUUID()));
+        return trackingNumber;
+    }
+
+    private static String decisionUrl(TrackingNumber trackingNumber) {
+        return BOOKINGS_URL + "/" + trackingNumber.value() + "/amendment-requests/1/decision";
+    }
+
+    private int bookingDeniedOf(String trackingNumber) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM identity.audit_record WHERE action = 'ASSIGNED_SCOPE_DENIED'"
+                        + " AND target_type = 'BOOKING' AND target_id = ? AND actor_user_id = ?",
+                Integer.class,
+                trackingNumber,
+                lastSales.value());
+    }
+
+    private int pendingOf(TrackingNumber trackingNumber) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM booking.amendment_request a JOIN booking.booking b ON b.id = a.booking_id"
+                        + " WHERE b.tracking_number = ? AND a.status = 'PENDING'",
+                Integer.class,
+                trackingNumber.value());
+    }
+
     private String sales(CompanyId... assigned) {
+        return staff(Role.SALES, assigned);
+    }
+
+    private String staff(Role role, CompanyId... assigned) {
         String email = "booking-scope-test-" + UUID.randomUUID() + "@example.com";
         UserId userId = new UserId(UUID.randomUUID());
         lastSales = userId;
@@ -361,7 +435,7 @@ class BookingAssignedScopeSecurityIntegrationTest {
                 "営業 一郎",
                 passwordEncoder.encode(PASSWORD),
                 UserStatus.ACTIVE,
-                Set.of(Role.SALES)));
+                Set.of(role)));
         totpCredentials.add(TotpCredential.enroll(
                 userId, cipher.encrypt(TOTP_SECRET.clone(), userId), new UtcInstant(clock.instant())));
         for (CompanyId company : assigned) {

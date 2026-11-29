@@ -1,0 +1,16 @@
+package com.example.cargotracker.booking.domain.model.valueobjects;
+
+/** 変更・取消しの申請の判断を受け付けない理由（US-05 AC5。Bolt 65）。 */
+public enum AmendmentDecisionRejection {
+    ALREADY_DECIDED,
+    /** 取消しでない申請を取消しとして承認しようとした。 */
+    NOT_CANCELLATION,
+    /** 確定済みで集荷の前の予約でない（B-INV-06）。 */
+    NOT_BEFORE_PICKUP,
+    /** 追跡に採用済みか確認中の実績がある（承認の時点の同期の確かめ。ADR-024）。 */
+    CARGO_MOVED,
+    /** 追跡の開始が終わっていない。 */
+    TRACKING_NOT_STARTED,
+    NOTE_REQUIRED,
+    NOTE_TOO_LONG
+}
