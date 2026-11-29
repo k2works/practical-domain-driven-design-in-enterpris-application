@@ -14,5 +14,7 @@ public enum ScopedResourceKind {
     /** 追跡記録（ID は追跡番号。Bolt 38g）。 */
     TRACKING_RECORD,
     /** 有人案件（問い合わせ。ID は受付番号。例 {@code SC-2026-0001}。Bolt 42、US-23 AC3）。 */
-    SERVICE_CASE
+    SERVICE_CASE,
+    /** 貨物予約（ID は追跡番号。荷主の C-07 と変更・取消しの申請。Bolt 64）。 */
+    BOOKING
 }

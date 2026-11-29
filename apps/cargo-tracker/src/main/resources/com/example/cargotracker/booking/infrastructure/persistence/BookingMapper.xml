@@ -55,6 +55,34 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="amendmentRequestRow" type="com.example.cargotracker.booking.infrastructure.persistence.AmendmentRequestRow">
+        <constructor>
+            <idArg column="id" name="id" javaType="java.util.UUID"/>
+            <arg column="booking_id" name="bookingId" javaType="java.util.UUID"/>
+            <arg column="request_no" name="requestNo" javaType="_int"/>
+            <arg column="kind" name="kind" javaType="String"/>
+            <arg column="status" name="status" javaType="String"/>
+            <arg column="requested_by" name="requestedBy" javaType="java.util.UUID"/>
+            <arg column="requested_at" name="requestedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="reason" name="reason" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 変更・取消申請（US-05 AC3。Bolt 64） -->
+    <insert id="insertAmendmentRequest">
+        INSERT INTO booking.amendment_request
+            (id, booking_id, request_no, kind, status, requested_by, requested_at, reason)
+        VALUES
+            (#{id}, #{bookingId}, #{requestNo}, #{kind}, #{status}, #{requestedBy}, #{requestedAt}, #{reason})
+    </insert>
+
+    <select id="findAmendmentRequests" resultMap="amendmentRequestRow">
+        SELECT id, booking_id, request_no, kind, status, requested_by, requested_at, reason
+          FROM booking.amendment_request
+         WHERE booking_id = #{bookingId}
+         ORDER BY request_no
+    </select>
+
     <insert id="insertBooking">
         INSERT INTO booking.booking
             (id, tracking_number, transport_request_number, quotation_no, quotation_id, shipper_company_id, status,
@@ -170,6 +198,10 @@
          WHERE booking_id = #{bookingId}
     </select>
 
+    <!-- 承認待ちの変更・取消しの申請があるか（S-10。Bolt 64） -->
+    <sql id="amendmentPending">EXISTS (SELECT 1 FROM booking.amendment_request a
+                       WHERE a.booking_id = b.id AND a.status = 'PENDING') AS amendment_pending</sql>
+
     <resultMap id="bookingSummaryRow" type="com.example.cargotracker.booking.infrastructure.persistence.BookingSummaryRow">
         <constructor>
             <idArg column="id" name="id" javaType="java.util.UUID"/>
@@ -177,6 +209,7 @@
             <arg column="transport_request_number" name="transportRequestNumber" javaType="String"/>
             <arg column="quotation_no" name="quotationNo" javaType="_int"/>
             <arg column="committed_at" name="committedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="amendment_pending" name="amendmentPending" javaType="_boolean"/>
         </constructor>
     </resultMap>
 
@@ -191,7 +224,8 @@
          数字だけなので、DB の照合順序でもメモリの実装（String.compareTo の文字コード順）と同じ並びになる。Bolt 38f2 から営業担当者の
          担当企業（荷主企業の集合。空でない）で絞る -->
     <select id="findRecentSummaries" resultMap="bookingSummaryRow">
-        SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at
+        SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
+               <include refid="amendmentPending"/>
           FROM booking.booking b
           JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
          WHERE b.shipper_company_id IN <include refid="shipperCompanyIn"/>
@@ -201,7 +235,8 @@
 
     <!-- C-06 予約一覧（荷主。Bolt 27b）。荷主企業で絞る（BR-07）。並びと上限は S-10 と同じ。索引 ix_booking_shipper_status -->
     <select id="findRecentSummariesByShipper" resultMap="bookingSummaryRow">
-        SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at
+        SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
+               <include refid="amendmentPending"/>
           FROM booking.booking b
           JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
          WHERE b.shipper_company_id = #{shipperCompanyId}

@@ -357,7 +357,7 @@ public class BookingUiSteps {
         assertThat(firstRow.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(confirmedTrackingNumber)))
                 .isVisible();
         assertThat(firstRow).containsText(subject(quotationNo));
-        assertThat(firstRow.locator("td").last()).hasText(Pattern.compile("^(処理中|完了)$"));
+        assertThat(firstRow.locator("td").nth(3)).hasText(Pattern.compile("^(処理中|完了)$"));
         browser.checkAccessibility();
     }
 

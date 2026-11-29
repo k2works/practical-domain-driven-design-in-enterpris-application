@@ -55,7 +55,8 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
                         summary.quotationNo(),
                         summary.committedAt(),
                         Optional.ofNullable(statuses.get(summary.bookingId()))
-                                .orElseThrow(() -> missingSaga(summary.bookingId()))))
+                                .orElseThrow(() -> missingSaga(summary.bookingId())),
+                        summary.amendmentPending()))
                 .toList();
         return new RecentBookings(rows, found.size() > MAX_ROWS, MAX_ROWS);
     }
@@ -73,13 +74,25 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
      * @param quotationNo 見積り番号
      * @param committedAt 確定時刻（予約版 1 の commit 時刻。最初の確定の時刻）
      * @param sagaStatus 予約サガの状態（追跡の開始の表示に使う）
+     * @param amendmentPending 承認待ちの変更・取消しの申請があるか（S-10。Bolt 64）
      */
     public record Row(
             TrackingNumber trackingNumber,
             String transportRequestNumber,
             int quotationNo,
             UtcInstant committedAt,
-            BookingSagaStatus sagaStatus) {
+            BookingSagaStatus sagaStatus,
+            boolean amendmentPending) {
+
+        /** 承認待ちの変更・取消しの申請がない行。 */
+        public Row(
+                TrackingNumber trackingNumber,
+                String transportRequestNumber,
+                int quotationNo,
+                UtcInstant committedAt,
+                BookingSagaStatus sagaStatus) {
+            this(trackingNumber, transportRequestNumber, quotationNo, committedAt, sagaStatus, false);
+        }
 
         public Row {
             Objects.requireNonNull(trackingNumber, "trackingNumber");

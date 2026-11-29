@@ -5,7 +5,9 @@ import com.example.cargotracker.booking.application.internal.queryservices.Booki
 import com.example.cargotracker.booking.application.internal.queryservices.RecentBookings;
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
@@ -106,6 +108,7 @@ final class BookingViews {
      * @param cargoSummary 貨物の要約
      * @param trackingStart 追跡の開始（予約サガの状態）
      * @param trackingStartPending 追跡の開始が処理中か（完了の知らせ方を案内する）
+     * @param amendments 変更・取消しの申請（申請番号の順）
      */
     record DetailView(
             String trackingNumber,
@@ -116,7 +119,8 @@ final class BookingViews {
             String route,
             String cargoSummary,
             String trackingStart,
-            boolean trackingStartPending) {}
+            boolean trackingStartPending,
+            List<AmendmentView> amendments) {}
 
     static DetailView detail(BookingDetail detail) {
         Booking booking = detail.booking();
@@ -130,7 +134,91 @@ final class BookingViews {
                 route(version.terms()),
                 version.terms().cargoSummary(),
                 trackingStart(detail.sagaStatus()),
-                trackingStartPending(detail.sagaStatus()));
+                trackingStartPending(detail.sagaStatus()),
+                booking.amendmentRequests().stream()
+                        .map(request -> amendment(request, "承認待ち", staff(request.requestedAt())))
+                        .toList());
+    }
+
+    /**
+     * 変更・取消しの申請の表示（US-05 AC3。Bolt 64）。
+     *
+     * @param requestNo 申請番号
+     * @param kind 種類
+     * @param status 状態の表示
+     * @param requestedAt 申請の日時
+     * @param detail 内容と理由
+     */
+    record AmendmentView(int requestNo, String kind, String status, String requestedAt, String detail) {}
+
+    private static AmendmentView amendment(AmendmentRequest request, String pendingLabel, String requestedAt) {
+        String kind =
+                switch (request.kind()) {
+                    case CHANGE -> "変更";
+                    case CANCELLATION -> "取消し";
+                };
+        String status =
+                switch (request.status()) {
+                    case PENDING -> pendingLabel;
+                    case APPROVED -> "承認";
+                    case REJECTED -> "却下";
+                };
+        return new AmendmentView(request.requestNo(), kind, status, requestedAt, request.detail());
+    }
+
+    /**
+     * C-07 予約の詳細（荷主）の表示。
+     *
+     * @param amendable いま変更・取消しを申請できるか
+     * @param amendmentNotice 申請できない理由の案内（申請できれば null）
+     */
+    record CustomerDetailView(
+            String trackingNumber,
+            String transportRequestNumber,
+            String quotation,
+            String status,
+            boolean tracked,
+            String tracking,
+            int versionNo,
+            String committedAt,
+            String route,
+            String cargoSummary,
+            List<AmendmentView> amendments,
+            boolean amendable,
+            String amendmentNotice) {}
+
+    static CustomerDetailView customerDetail(Booking booking, BookingSagaStatus sagaStatus) {
+        BookingVersion version = booking.currentVersion();
+        Optional<AmendmentRejection> refused = booking.checkAmendable();
+        return new CustomerDetailView(
+                booking.trackingNumber().value(),
+                booking.transportRequestNumber(),
+                quotation(booking.quotationNo()),
+                status(booking.status()),
+                tracked(sagaStatus),
+                customerTracking(sagaStatus),
+                version.versionNo(),
+                DateTimeDisplay.customer(version.committedAt().instant()),
+                route(version.terms()),
+                version.terms().cargoSummary(),
+                booking.amendmentRequests().stream()
+                        .map(request -> amendment(
+                                request,
+                                "営業の承認待ち",
+                                DateTimeDisplay.customer(request.requestedAt().instant())))
+                        .toList(),
+                refused.isEmpty(),
+                refused.map(BookingViews::amendmentNotice).orElse(null));
+    }
+
+    /** 申請できない理由の荷主への案内。内容と理由の誤りは申請の画面で示すので、ここでは受けない。 */
+    static String amendmentNotice(AmendmentRejection rejection) {
+        return switch (rejection) {
+            case ALREADY_PENDING -> "承認待ちの申請があります。営業担当者の判断をお待ちください。";
+            case NOT_BEFORE_PICKUP -> "集荷の後は変更・取消しを申請できません。担当営業にご連絡ください。";
+            case DETAIL_REQUIRED -> "内容と理由を入力してください";
+            case DETAIL_TOO_LONG -> "内容と理由は 4,000 文字以内で入力してください";
+        };
     }
 
     /**
@@ -157,8 +245,10 @@ final class BookingViews {
      * @param quotation 見積りの表記（業務番号と見積り番号）
      * @param committedAt 確定時刻（最初の確定の時刻）
      * @param trackingStart 追跡の開始
+     * @param amendment 変更・取消しの申請の状況
      */
-    record ListRow(String trackingNumber, String quotation, String committedAt, String trackingStart) {}
+    record ListRow(
+            String trackingNumber, String quotation, String committedAt, String trackingStart, String amendment) {}
 
     static List<ListRow> list(RecentBookings recent) {
         return recent.rows().stream()
@@ -166,7 +256,8 @@ final class BookingViews {
                         row.trackingNumber().value(),
                         subject(row.transportRequestNumber(), row.quotationNo()),
                         staff(row.committedAt()),
-                        trackingStart(row.sagaStatus())))
+                        trackingStart(row.sagaStatus()),
+                        row.amendmentPending() ? "承認待ち" : "なし"))
                 .toList();
     }
 

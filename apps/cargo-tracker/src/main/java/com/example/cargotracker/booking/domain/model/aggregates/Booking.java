@@ -1,8 +1,12 @@
 package com.example.cargotracker.booking.domain.model.aggregates;
 
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.rules.BookableCargoPolicy;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingConditions;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
@@ -18,7 +22,9 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * 貨物予約。本予約で確定した輸送の契約で、予約版と追跡番号を持つ（集約ルート。US-04、BR-01。Bolt 23）。
@@ -32,6 +38,7 @@ public final class Booking {
 
     private static final long INITIAL_AGGREGATE_VERSION = 0;
     private static final int FIRST_VERSION_NO = 1;
+    private static final int MAX_AMENDMENT_DETAIL_LENGTH = 4000;
 
     private final BookingId id;
     private final TrackingNumber trackingNumber;
@@ -39,6 +46,7 @@ public final class Booking {
     private final TransportPhase transportPhase;
     private final List<BookingVersion> versions;
     private final long aggregateVersion;
+    private final List<AmendmentRequest> amendmentRequests;
 
     private Booking(
             BookingId id,
@@ -46,7 +54,11 @@ public final class Booking {
             BookingStatus status,
             TransportPhase transportPhase,
             List<BookingVersion> versions,
-            long aggregateVersion) {
+            long aggregateVersion,
+            List<AmendmentRequest> amendmentRequests) {
+        this.amendmentRequests = amendmentRequests.stream()
+                .sorted(Comparator.comparingInt(AmendmentRequest::requestNo))
+                .toList();
         this.id = Objects.requireNonNull(id, "id");
         this.trackingNumber = Objects.requireNonNull(trackingNumber, "trackingNumber");
         this.status = Objects.requireNonNull(status, "status");
@@ -98,7 +110,8 @@ public final class Booking {
                 BookingStatus.CONFIRMED,
                 TransportPhase.BEFORE_PICKUP,
                 List.of(version),
-                INITIAL_AGGREGATE_VERSION);
+                INITIAL_AGGREGATE_VERSION,
+                List.of());
         return new BookingConfirmation(
                 booking,
                 new BookingConfirmed(
@@ -127,7 +140,78 @@ public final class Booking {
             TransportPhase transportPhase,
             List<BookingVersion> versions,
             long aggregateVersion) {
-        return new Booking(id, trackingNumber, status, transportPhase, List.copyOf(versions), aggregateVersion);
+        return reconstitute(id, trackingNumber, status, transportPhase, versions, aggregateVersion, List.of());
+    }
+
+    /**
+     * 変更・取消申請を持つ貨物予約を、保存されている状態から組み立てる（Bolt 64）。
+     */
+    public static Booking reconstitute(
+            BookingId id,
+            TrackingNumber trackingNumber,
+            BookingStatus status,
+            TransportPhase transportPhase,
+            List<BookingVersion> versions,
+            long aggregateVersion,
+            List<AmendmentRequest> amendmentRequests) {
+        return new Booking(
+                id,
+                trackingNumber,
+                status,
+                transportPhase,
+                List.copyOf(versions),
+                aggregateVersion,
+                List.copyOf(amendmentRequests));
+    }
+
+    /**
+     * 変更・取消しを申請する（US-05 AC3。Bolt 64）。予約の状態は変えず、申請が営業の承認待ちになる（B-INV-06）。
+     *
+     * @param kind 種類
+     * @param detail 内容と理由（前後の空白を除いて 1〜4,000 文字）
+     * @param requestedBy 申請する荷主担当者の利用者 ID
+     * @param requestedAt 申請の時刻
+     * @return 受け付けた予約と申請か、受け付けない理由。保存のときの版はリポジトリが増やす
+     */
+    public AmendmentRequestResult requestAmendment(
+            AmendmentKind kind, String detail, UUID requestedBy, UtcInstant requestedAt) {
+        Optional<AmendmentRejection> refused = checkAmendable();
+        if (refused.isPresent()) {
+            return new AmendmentRequestResult.Refused(refused.get());
+        }
+        String stripped = detail.strip();
+        if (stripped.isEmpty()) {
+            return new AmendmentRequestResult.Refused(AmendmentRejection.DETAIL_REQUIRED);
+        }
+        if (stripped.codePointCount(0, stripped.length()) > MAX_AMENDMENT_DETAIL_LENGTH) {
+            return new AmendmentRequestResult.Refused(AmendmentRejection.DETAIL_TOO_LONG);
+        }
+        AmendmentRequest request = new AmendmentRequest(
+                amendmentRequests.size() + 1, kind, AmendmentStatus.PENDING, stripped, requestedBy, requestedAt);
+        List<AmendmentRequest> added =
+                Stream.concat(amendmentRequests.stream(), Stream.of(request)).toList();
+        return new AmendmentRequestResult.Accepted(
+                new Booking(id, trackingNumber, status, transportPhase, versions, aggregateVersion, added), request);
+    }
+
+    /**
+     * いま変更・取消しを申請できるか（画面が入口を出すかの判定にも使う）。
+     *
+     * @return 申請できなければその理由。できれば空
+     */
+    public Optional<AmendmentRejection> checkAmendable() {
+        if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
+            return Optional.of(AmendmentRejection.NOT_BEFORE_PICKUP);
+        }
+        if (amendmentRequests.stream().anyMatch(request -> request.status() == AmendmentStatus.PENDING)) {
+            return Optional.of(AmendmentRejection.ALREADY_PENDING);
+        }
+        return Optional.empty();
+    }
+
+    /** 変更・取消申請（申請番号の順）。 */
+    public List<AmendmentRequest> amendmentRequests() {
+        return List.copyOf(amendmentRequests);
     }
 
     /**
@@ -164,7 +248,7 @@ public final class Booking {
 
     private TransportPhaseChange changedTo(BookingStatus newStatus, TransportPhase newPhase) {
         return new TransportPhaseChange.Changed(
-                new Booking(id, trackingNumber, newStatus, newPhase, versions, aggregateVersion));
+                new Booking(id, trackingNumber, newStatus, newPhase, versions, aggregateVersion, amendmentRequests));
     }
 
     public BookingId id() {

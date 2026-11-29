@@ -2,6 +2,7 @@ package com.example.cargotracker.acceptance;
 
 import com.example.cargotracker.booking.acceptance.InMemoryBookingRepository;
 import com.example.cargotracker.booking.acceptance.InMemoryBookingSagaRepository;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingSagaCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
@@ -251,6 +252,12 @@ public class AcceptanceTestConfiguration {
         @Bean
         InMemoryBookingSagaRepository bookingSagaRepository() {
             return new InMemoryBookingSagaRepository();
+        }
+
+        @Bean
+        AmendmentCommandService amendmentCommandService(
+                InMemoryBookingRepository bookingRepository, MutableClock clock) {
+            return new AmendmentCommandService(bookingRepository, clock);
         }
 
         /** 予約は見積りの公開 API（予約確定に使える見積りの照会）越しに予約条件を得る（ADR-016。Bolt 23）。 */

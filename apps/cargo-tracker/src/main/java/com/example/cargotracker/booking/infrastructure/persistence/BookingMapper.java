@@ -51,6 +51,11 @@ public interface BookingMapper {
 
     List<BookingVersionRow> findVersions(@Param("bookingId") UUID bookingId);
 
+    void insertAmendmentRequest(AmendmentRequestRow row);
+
+    /** 予約の変更・取消申請を申請番号の順に引く（Bolt 64）。 */
+    List<AmendmentRequestRow> findAmendmentRequests(@Param("bookingId") UUID bookingId);
+
     boolean existsByTrackingNumber(@Param("trackingNumber") String trackingNumber);
 
     Optional<String> findTrackingNumber(

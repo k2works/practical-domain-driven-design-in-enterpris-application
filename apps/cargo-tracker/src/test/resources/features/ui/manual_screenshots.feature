@@ -94,6 +94,11 @@
     # 5 章 予約一覧の開き方（予約確定済みの見積依頼の詳細）
     かつ 画面 "/customer/transport-requests/{業務番号}" を開く
     かつ 画面を "05-request-detail-booked" として撮る
+    # 5 章 5.4・5.5 予約の詳細と変更・取消しの申請（US-05 AC3。Bolt 64。集荷の前に撮る）
+    かつ 画面 "/customer/bookings/{追跡番号}/amendment-requests/new" を開く
+    かつ 画面を "05-amendment-new" として撮る
+    かつ 取消しの申請を内容と理由 "出荷を取りやめた" で送る
+    かつ 画面を "05-booking-detail-requested" として撮る
     # 9 章 追跡管理
     かつ 追跡管理者がホームを開く
     かつ 画面を "09-tracking-list" として撮る

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
 import com.example.cargotracker.booking.domain.model.valueobjects.ProcessedCommand;
@@ -68,6 +69,11 @@ class RandomTrackingNumberIssuerTest {
         @Override
         public Optional<Booking> findByTrackingNumber(TrackingNumber trackingNumber) {
             return Optional.empty();
+        }
+
+        @Override
+        public void saveAmendmentRequest(Booking booking, AmendmentRequest request, UUID operator) {
+            throw new UnsupportedOperationException();
         }
 
         @Override

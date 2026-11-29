@@ -34,4 +34,15 @@ public class BookingOutOfScopeResponder {
         recorder.recordOutOfScope(actor, ScopedResourceKind.QUOTATION, transportRequestNumber + "/" + quotationNo);
         return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
+
+    /**
+     * 他社の予約を開くか申請する荷主担当者の試行を記録し、返す 404 を作る（Bolt 64）。
+     *
+     * @param actor 試行した操作者
+     * @param trackingNumber 形式を確かめた追跡番号
+     */
+    public ResponseStatusException recordBookingAndNotFound(AuthenticatedActor actor, String trackingNumber) {
+        recorder.recordOutOfScope(actor, ScopedResourceKind.BOOKING, trackingNumber);
+        return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
 }

@@ -1,8 +1,11 @@
 package com.example.cargotracker.booking.application.internal.queryservices;
 
 import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
+import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
+import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.CompanyId;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,5 +31,30 @@ public class CustomerBookingQueryService {
         return RecentBookings.of(
                 limit -> repository.findRecentSummariesByShipper(shipperCompanyId, limit),
                 sagaRepository::findStatusesByBookingIds);
+    }
+
+    /**
+     * 自社の予約の詳細（C-07）。他社の予約は中身を返さず、存在しない予約と区別して呼び手に渡す（試行の記録のため。BR-07）。
+     *
+     * @param trackingNumber 追跡番号の表記
+     * @param shipperCompanyId 操作する荷主担当者の企業
+     * @return 照会の結果
+     */
+    @Transactional(readOnly = true)
+    public CustomerBookingPage detail(String trackingNumber, CompanyId shipperCompanyId) {
+        Optional<Booking> found = TrackingNumber.parse(trackingNumber).flatMap(repository::findByTrackingNumber);
+        if (found.isEmpty()) {
+            return new CustomerBookingPage.NotFound();
+        }
+        Booking booking = found.get();
+        if (!booking.shipperCompanyId().equals(shipperCompanyId)) {
+            return new CustomerBookingPage.OutOfScope();
+        }
+        return new CustomerBookingPage.Found(
+                booking,
+                sagaRepository
+                        .findByBookingId(booking.id())
+                        .orElseThrow(() -> RecentBookings.missingSaga(booking.id()))
+                        .status());
     }
 }

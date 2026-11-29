@@ -1,0 +1,266 @@
+package com.example.cargotracker.booking.interfaces.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
+import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingPage;
+import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
+import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
+import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
+import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase;
+import com.example.cargotracker.identity.infrastructure.security.TestActors;
+import com.example.cargotracker.identity.infrastructure.security.WithAuthenticatedActor;
+import com.example.cargotracker.shared.domain.OutOfScopeAttemptRecorder;
+import com.example.cargotracker.shared.domain.Role;
+import com.example.cargotracker.shared.domain.ScopedResourceKind;
+import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** C-07 予約の詳細と変更・取消しの申請（荷主担当者。US-05 AC3、BR-07。Bolt 64）。 */
+@WithAuthenticatedActor(Role.SHIPPER)
+@AutoConfigureMockMvc(addFilters = false)
+@WebMvcTest(controllers = CustomerBookingController.class)
+@Import(BookingOutOfScopeResponder.class)
+class CustomerBookingDetailControllerTest {
+
+    private static final String TRACKING = "CTABCDEFGH2345";
+    private static final String DETAIL = "/customer/bookings/" + TRACKING;
+    private static final String REQUEST = DETAIL + "/amendment-requests/new";
+    private static final String REQUEST_LINK = "href=\"" + REQUEST + "\">変更・取消しを申請する</a>";
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
+    CustomerBookingQueryService queryService;
+
+    @MockitoBean
+    AmendmentCommandService commandService;
+
+    @MockitoBean
+    OutOfScopeAttemptRecorder recorder;
+
+    private static Booking booking(BookingStatus status, TransportPhase phase, AmendmentRequest... requests) {
+        Booking confirmed = Booking.confirm(
+                        new BookingId(UUID.fromString("00000000-0000-0000-0000-0000000e0001")),
+                        BookingFixture.allConditions(),
+                        BookingFixture.terms(),
+                        BookingFixture.TRACKING_NUMBER,
+                        BookingFixture.SALES,
+                        new UtcInstant(Instant.parse("2026-10-08T00:30:00Z")))
+                .booking();
+        return Booking.reconstitute(
+                confirmed.id(), confirmed.trackingNumber(), status, phase, confirmed.versions(), 1, List.of(requests));
+    }
+
+    private static Booking confirmedBooking(AmendmentRequest... requests) {
+        return booking(BookingStatus.CONFIRMED, TransportPhase.BEFORE_PICKUP, requests);
+    }
+
+    private static AmendmentRequest pending() {
+        return new AmendmentRequest(
+                1,
+                AmendmentKind.CHANGE,
+                AmendmentStatus.PENDING,
+                "揚地を変えたい",
+                UUID.randomUUID(),
+                new UtcInstant(Instant.parse("2026-10-09T01:00:00Z")));
+    }
+
+    private void found(Booking booking) {
+        given(queryService.detail(TRACKING, TestActors.SHIPPER_COMPANY))
+                .willReturn(new CustomerBookingPage.Found(booking, BookingSagaStatus.COMPLETED));
+    }
+
+    private String body(ResultActions result) throws Exception {
+        return result.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void 詳細は追跡番号と見積依頼と状態と予約版を示し集荷の前は申請の入口を出す() throws Exception {
+        found(confirmedBooking());
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains("<h1>予約の詳細 " + TRACKING + "</h1>")
+                .contains("href=\"/customer/transport-requests/TR-2026-0001\">TR-2026-0001</a> <span>見積 1</span>")
+                .contains("<dd>確定済み</dd>")
+                .contains("href=\"/customer/tracking-records/" + TRACKING + "\">追跡中</a>")
+                .contains("予約版 1")
+                .contains("2026-10-08 09:30 Asia/Tokyo（UTC+09:00）")
+                .contains("申請はありません。")
+                .contains(REQUEST_LINK)
+                .contains("href=\"/customer/bookings\">予約一覧へ戻る</a>");
+    }
+
+    @Test
+    void 承認待ちの申請があれば内容を示して次の申請の入口を出さない() throws Exception {
+        found(confirmedBooking(pending()));
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains("<dd>確定済み</dd>")
+                .contains("申請 1")
+                .contains("<dd>変更</dd>")
+                .contains("<dd>営業の承認待ち</dd>")
+                .contains("2026-10-09 10:00 Asia/Tokyo（UTC+09:00）")
+                .contains("揚地を変えたい")
+                .contains("承認待ちの申請があります。営業担当者の判断をお待ちください。")
+                .doesNotContain(REQUEST_LINK)
+                .doesNotContain("申請はありません。");
+    }
+
+    @Test
+    void 集荷の後は申請の入口を出さず担当営業への連絡を案内する() throws Exception {
+        found(booking(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP));
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains("<dd>輸送中</dd>")
+                .contains("集荷の後は変更・取消しを申請できません。担当営業にご連絡ください。")
+                .doesNotContain(REQUEST_LINK);
+    }
+
+    @Test
+    void 存在しない予約と形式の違う追跡番号は404で記録しない() throws Exception {
+        given(queryService.detail(any(), any())).willReturn(new CustomerBookingPage.NotFound());
+
+        mockMvc.perform(get(DETAIL)).andExpect(status().isNotFound());
+        mockMvc.perform(get(REQUEST)).andExpect(status().isNotFound());
+
+        verify(recorder, never()).recordOutOfScope(any(), any(), any());
+    }
+
+    @Test
+    void 他社の予約の詳細は存在しない予約と同じ404にして試行を記録する() throws Exception {
+        given(queryService.detail(any(), any())).willReturn(new CustomerBookingPage.OutOfScope());
+
+        mockMvc.perform(get(DETAIL)).andExpect(status().isNotFound());
+
+        verify(recorder)
+                .recordOutOfScope(
+                        any(),
+                        org.mockito.ArgumentMatchers.eq(ScopedResourceKind.BOOKING),
+                        org.mockito.ArgumentMatchers.eq(TRACKING));
+    }
+
+    @Test
+    void 申請の画面は予約が変わらないことを示し種類と内容と理由を受ける() throws Exception {
+        found(confirmedBooking());
+
+        assertThat(body(mockMvc.perform(get(REQUEST))))
+                .contains("<h1>変更・取消しの申請 " + TRACKING + "</h1>")
+                .contains("申請しても予約は変わりません。営業担当者が承認するまで、現在の内容のままです。")
+                .contains("申請の種類")
+                .contains("value=\"CHANGE\"")
+                .contains("value=\"CANCELLATION\"")
+                .contains("内容と理由（必須。4,000 文字まで）")
+                .contains(">申請する</button>");
+    }
+
+    @Test
+    void 申請できない予約の申請の画面は詳細に戻して理由を示す() throws Exception {
+        found(confirmedBooking(pending()));
+
+        mockMvc.perform(get(REQUEST))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("problem", "承認待ちの申請があります。営業担当者の判断をお待ちください。"));
+    }
+
+    @Test
+    void 申請すると詳細に戻り受け付けたことと申請番号を示す() throws Exception {
+        given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.Requested(1));
+
+        mockMvc.perform(post(REQUEST).param("kind", "CANCELLATION").param("detail", "出荷を取りやめた"))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("result", "変更・取消しの申請を受け付けました（申請 1）。営業担当者の承認をお待ちください。"));
+
+        ArgumentCaptor<RequestAmendmentCommand> command = ArgumentCaptor.forClass(RequestAmendmentCommand.class);
+        verify(commandService).request(command.capture());
+        assertThat(command.getValue().trackingNumber()).isEqualTo(TRACKING);
+        assertThat(command.getValue().kind()).isEqualTo(AmendmentKind.CANCELLATION);
+        assertThat(command.getValue().detail()).isEqualTo("出荷を取りやめた");
+        assertThat(command.getValue().operator().companyId()).isEqualTo(TestActors.SHIPPER_COMPANY);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"''", "OTHER"})
+    void 種類を選ばない申請は受け付けず入力を残して描き直す(String kind) throws Exception {
+        found(confirmedBooking());
+
+        assertThat(body(mockMvc.perform(post(REQUEST).param("kind", kind).param("detail", "出荷を取りやめた"))))
+                .contains("申請の種類を選んでください")
+                .containsPattern("<textarea[^>]*>出荷を取りやめた</textarea>");
+
+        verify(commandService, never()).request(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DETAIL_REQUIRED, 内容と理由を入力してください", "DETAIL_TOO_LONG, '内容と理由は 4,000 文字以内で入力してください'"})
+    void 内容と理由の誤りは選んだ種類と入力を残して描き直す(AmendmentRejection rejection, String message) throws Exception {
+        found(confirmedBooking());
+        given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.Rejected(rejection));
+
+        assertThat(body(mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "揚地を変えたい"))))
+                .contains(message)
+                .containsPattern("value=\"CHANGE\"[^>]*checked")
+                .containsPattern("<textarea[^>]*>揚地を変えたい</textarea>");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "ALREADY_PENDING, 承認待ちの申請があります。営業担当者の判断をお待ちください。",
+        "NOT_BEFORE_PICKUP, 集荷の後は変更・取消しを申請できません。担当営業にご連絡ください。"
+    })
+    void 申請できなくなっていた予約への申請は詳細に戻して理由を示す(AmendmentRejection rejection, String message) throws Exception {
+        given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.Rejected(rejection));
+
+        mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "揚地を変えたい"))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("problem", message));
+    }
+
+    @Test
+    void 他社の予約への申請は404にして試行を記録しない予約への申請も404にする() throws Exception {
+        given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.OutOfScope());
+        mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "x"))
+                .andExpect(status().isNotFound());
+        verify(recorder)
+                .recordOutOfScope(
+                        any(),
+                        org.mockito.ArgumentMatchers.eq(ScopedResourceKind.BOOKING),
+                        org.mockito.ArgumentMatchers.eq(TRACKING));
+
+        given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.NotFound());
+        mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "x"))
+                .andExpect(status().isNotFound());
+    }
+}

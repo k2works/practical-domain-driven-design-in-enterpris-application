@@ -3,7 +3,10 @@ package com.example.cargotracker.booking.infrastructure.persistence;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBookingException;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
@@ -123,7 +126,8 @@ public class MyBatisBookingRepository implements BookingRepository {
                 new TrackingNumber(row.trackingNumber()),
                 row.transportRequestNumber(),
                 row.quotationNo(),
-                new UtcInstant(row.committedAt().toInstant()));
+                new UtcInstant(row.committedAt().toInstant()),
+                row.amendmentPending());
     }
 
     @Override
@@ -158,6 +162,22 @@ public class MyBatisBookingRepository implements BookingRepository {
             throw new OptimisticLockingFailureException(
                     "貨物予約の版が期待版と違う: " + booking.id().value() + "、期待版 " + booking.aggregateVersion());
         }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveAmendmentRequest(Booking booking, AmendmentRequest request, UUID operator) {
+        // 予約の版を先に進める。版が違えば申請を書かずに競合にする
+        update(booking, operator);
+        mapper.insertAmendmentRequest(new AmendmentRequestRow(
+                UUID.randomUUID(),
+                booking.id().value(),
+                request.requestNo(),
+                request.kind().name(),
+                request.status().name(),
+                request.requestedBy(),
+                request.requestedAt().instant().atOffset(ZoneOffset.UTC),
+                request.detail()));
     }
 
     @Override
@@ -210,7 +230,20 @@ public class MyBatisBookingRepository implements BookingRepository {
                 BookingStatus.valueOf(row.status()),
                 TransportPhase.valueOf(row.transportPhase()),
                 versions,
-                row.version());
+                row.version(),
+                mapper.findAmendmentRequests(row.id()).stream()
+                        .map(MyBatisBookingRepository::toAmendmentRequest)
+                        .toList());
+    }
+
+    private static AmendmentRequest toAmendmentRequest(AmendmentRequestRow row) {
+        return new AmendmentRequest(
+                row.requestNo(),
+                AmendmentKind.valueOf(row.kind()),
+                AmendmentStatus.valueOf(row.status()),
+                row.reason(),
+                row.requestedBy(),
+                new UtcInstant(row.requestedAt().toInstant()));
     }
 
     private static BookingVersion toVersion(BookingRow booking, BookingVersionRow row) {

@@ -45,6 +45,12 @@ class CustomerBookingControllerTest {
     @MockitoBean
     CustomerBookingQueryService queryService;
 
+    @MockitoBean
+    com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService commandService;
+
+    @MockitoBean
+    BookingOutOfScopeResponder outOfScope;
+
     private static RecentBookings.Row row(
             String trackingNumber, String transportRequestNumber, BookingSagaStatus status) {
         return new RecentBookings.Row(
@@ -87,6 +93,17 @@ class CustomerBookingControllerTest {
                 // 荷主の日時表示（UTC を併記しない）
                 .andExpect(content().string(containsString("<td>2026-10-08 09:30 Asia/Tokyo（UTC+09:00）</td>")))
                 .andExpect(content().string(containsString("<td>追跡中</td>")));
+    }
+
+    /** 追跡の開始を待つ予約も詳細（C-07）は開ける（US-05 AC3。Bolt 64）。 */
+    @Test
+    void 一覧の行から予約の詳細を開ける() throws Exception {
+        recentAre(row(PENDING_TRACKING, "TR-2026-0003", BookingSagaStatus.IN_PROGRESS));
+
+        mockMvc.perform(get(LIST))
+                .andExpect(content()
+                        .string(containsString("href=\"/customer/bookings/" + PENDING_TRACKING + "\">"
+                                + PENDING_TRACKING + " の予約の詳細</a>")));
     }
 
     /** 予約サガの 4 つの状態の荷主の表示（T-57。確認ポイント 4）。追跡中でなければ追跡番号をリンクにしない（C-10 は 404 になるため）。 */

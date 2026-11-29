@@ -56,7 +56,11 @@ public class CustomerBookingUiSteps {
     @ならば("荷主の予約一覧の先頭に確定した予約が見積り {int} と追跡 {string} とともに示される")
     public void 荷主の予約一覧の先頭に示される(int quotationNo, String tracking) {
         Locator row = firstRow();
-        assertThat(row.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(state.trackingNumber())))
+        assertThat(row.getByRole(
+                        AriaRole.LINK,
+                        new Locator.GetByRoleOptions()
+                                .setName(state.trackingNumber())
+                                .setExact(true)))
                 .isVisible();
         assertThat(row.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(state.transportRequestNumber())))
                 .isVisible();
@@ -68,8 +72,12 @@ public class CustomerBookingUiSteps {
     @もし("キー操作だけで荷主の予約一覧の先頭の追跡番号を開く")
     public void 先頭の追跡番号を開く() {
         page().locator("body").focus();
-        browser.tabUntilFocused(
-                firstRow().getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(state.trackingNumber())));
+        browser.tabUntilFocused(firstRow()
+                .getByRole(
+                        AriaRole.LINK,
+                        new Locator.GetByRoleOptions()
+                                .setName(state.trackingNumber())
+                                .setExact(true)));
         page().keyboard().press("Enter");
         page().waitForURL("**/customer/tracking-records/" + state.trackingNumber());
     }

@@ -19,7 +19,18 @@ public record BookingSummary(
         TrackingNumber trackingNumber,
         String transportRequestNumber,
         int quotationNo,
-        UtcInstant committedAt) {
+        UtcInstant committedAt,
+        boolean amendmentPending) {
+
+    /** 承認待ちの変更・取消しの申請がない要約。 */
+    public BookingSummary(
+            BookingId bookingId,
+            TrackingNumber trackingNumber,
+            String transportRequestNumber,
+            int quotationNo,
+            UtcInstant committedAt) {
+        this(bookingId, trackingNumber, transportRequestNumber, quotationNo, committedAt, false);
+    }
 
     public BookingSummary {
         Objects.requireNonNull(bookingId, "bookingId");

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/customer :: layout(~{::title}, ~{::main}, ~{}, 'bookings')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|予約の詳細 ${booking.trackingNumber()} - cargo-tracker|">予約の詳細 CTABCDEFGH2345 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|予約の詳細 ${booking.trackingNumber()}|">予約の詳細 CTABCDEFGH2345</h1>
+    <!--/* C-07（US-05 AC3。Bolt 64）。締切・荷受人の招待・確認書はまだ作らない */-->
+    <p role="status" th:if="${result}" th:text="${result}">変更・取消しの申請を受け付けました（申請 1）。営業担当者の承認をお待ちください。</p>
+    <p th:if="${problem}" class="alert alert-danger" role="alert" th:text="${problem}">承認待ちの申請があります。営業担当者の判断をお待ちください。</p>
+    <dl>
+        <dt>追跡番号</dt>
+        <dd th:text="${booking.trackingNumber()}">CTABCDEFGH2345</dd>
+        <dt>見積依頼</dt>
+        <dd><a th:href="@{/customer/transport-requests/{number}(number=${booking.transportRequestNumber()})}"
+               th:text="${booking.transportRequestNumber()}">TR-2026-0001</a> <span th:text="${booking.quotation()}">見積 1</span></dd>
+        <dt>状態</dt>
+        <dd th:text="${booking.status()}">確定済み</dd>
+        <dt>追跡の状況</dt>
+        <dd th:if="${booking.tracked()}"><a th:href="@{/customer/tracking-records/{trackingNumber}(trackingNumber=${booking.trackingNumber()})}"
+               th:text="${booking.tracking()}">追跡中</a></dd>
+        <dd th:unless="${booking.tracked()}" th:text="${booking.tracking()}">追跡の開始待ち</dd>
+    </dl>
+    <h2 class="h4" th:text="|予約版 ${booking.versionNo()}|">予約版 1</h2>
+    <dl>
+        <dt>確定時刻</dt>
+        <dd th:text="${booking.committedAt()}">2026-10-08 09:30 Asia/Tokyo（UTC+09:00）</dd>
+        <dt>経路</dt>
+        <dd th:text="${booking.route()}">RC-2026-0001 版 1</dd>
+        <dt>貨物</dt>
+        <dd th:text="${booking.cargoSummary()}">一般貨物 パレット 10 個 1,200 kg</dd>
+    </dl>
+    <h2 class="h4">変更・取消しの申請</h2>
+    <p th:if="${#lists.isEmpty(booking.amendments())}">申請はありません。</p>
+    <th:block th:each="amendment : ${booking.amendments()}">
+        <h3 class="h5" th:text="|申請 ${amendment.requestNo()}|">申請 1</h3>
+        <dl>
+            <dt>種類</dt>
+            <dd th:text="${amendment.kind()}">変更</dd>
+            <dt>状況</dt>
+            <dd th:text="${amendment.status()}">営業の承認待ち</dd>
+            <dt>申請の日時</dt>
+            <dd th:text="${amendment.requestedAt()}">2026-10-09 10:00 Asia/Tokyo（UTC+09:00）</dd>
+            <dt>内容と理由</dt>
+            <dd class="app-preline" th:text="${amendment.detail()}">揚地を変えたい</dd>
+        </dl>
+    </th:block>
+    <p th:if="${booking.amendmentNotice()}" th:text="${booking.amendmentNotice()}">承認待ちの申請があります。営業担当者の判断をお待ちください。</p>
+    <p th:if="${booking.amendable()}"><a th:href="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${booking.trackingNumber()})}">変更・取消しを申請する</a></p>
+    <p><a th:href="@{/customer/bookings}">予約一覧へ戻る</a></p>
+</main>
+</body>
+</html>

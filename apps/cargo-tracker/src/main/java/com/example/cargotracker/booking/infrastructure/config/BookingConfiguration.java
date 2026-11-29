@@ -1,5 +1,6 @@
 package com.example.cargotracker.booking.infrastructure.config;
 
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingSagaCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
@@ -67,6 +68,12 @@ public class BookingConfiguration {
                 quotationBookingNotifications,
                 eventPublisher,
                 clock);
+    }
+
+    /** 本予約の後の変更・取消しの申請の入力ポート（US-05 AC3。Bolt 64）。 */
+    @Bean
+    AmendmentCommandService amendmentCommandService(BookingRepository repository, Clock clock) {
+        return new AmendmentCommandService(repository, clock);
     }
 
     /** 追跡の開始の結果で予約サガを完了にする入力ポート。予約の公開 API のインバウンドアダプターが委ねる（ADR-015。Bolt 25）。 */

@@ -9,7 +9,7 @@
 <body>
 <main>
     <h1 th:text="|予約の詳細 ${booking.trackingNumber()}|">予約の詳細 CTABCDEFGH2345</h1>
-    <!--/* S-24（Bolt 23b の最小の表示）。予約サガが処理中なら完了と示さない（ADR-015）。変更・取消申請は US-05（W11） */-->
+    <!--/* S-24（Bolt 23b の最小の表示）。予約サガが処理中なら完了と示さない（ADR-015） */-->
     <p role="status" th:if="${result}" th:text="${result}">TR-2026-0001 見積 1 で本予約を確定しました。</p>
     <dl class="row">
         <dt class="col-sm-3">追跡番号</dt>
@@ -37,6 +37,22 @@
         <dt class="col-sm-3">貨物</dt>
         <dd class="col-sm-9" th:text="${booking.cargoSummary()}">一般 / パレット × 12 / 8,400 kg / 32.5 m3</dd>
     </dl>
+    <!--/* 荷主の変更・取消しの申請は読むだけで示す。承認と却下は Bolt 65（US-05 AC3。Bolt 64） */-->
+    <h2 class="h4">変更・取消しの申請</h2>
+    <p th:if="${#lists.isEmpty(booking.amendments())}">申請はありません。</p>
+    <th:block th:each="amendment : ${booking.amendments()}">
+        <h3 class="h5" th:text="|申請 ${amendment.requestNo()}|">申請 1</h3>
+        <dl class="row">
+            <dt class="col-sm-3">種類</dt>
+            <dd class="col-sm-9" th:text="${amendment.kind()}">変更</dd>
+            <dt class="col-sm-3">状況</dt>
+            <dd class="col-sm-9" th:text="${amendment.status()}">承認待ち</dd>
+            <dt class="col-sm-3">申請の日時</dt>
+            <dd class="col-sm-9" th:text="${amendment.requestedAt()}">2026-10-09 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 01:00）</dd>
+            <dt class="col-sm-3">内容と理由</dt>
+            <dd class="col-sm-9 app-preline" th:text="${amendment.detail()}">揚地を変えたい</dd>
+        </dl>
+    </th:block>
     <!--/* S-24 は確定・予約一覧など入口が複数あるので、来た道によらない行き先の名前にする（Bolt 25b レビュー U-2） */-->
     <p><a th:href="@{/staff/bookings}">予約一覧</a></p>
     <p><a th:href="@{/staff/transport-requests}">見積依頼の受付一覧</a></p>

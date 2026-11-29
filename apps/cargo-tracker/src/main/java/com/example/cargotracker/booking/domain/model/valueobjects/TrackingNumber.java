@@ -2,6 +2,7 @@ package com.example.cargotracker.booking.domain.model.valueobjects;
 
 import com.example.cargotracker.shared.annotation.ddd.ValueObject;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.random.RandomGenerator;
 import java.util.regex.Pattern;
 
@@ -24,6 +25,13 @@ public record TrackingNumber(String value) {
         if (!FORMAT.matcher(value).matches()) {
             throw new IllegalArgumentException("追跡番号の形式ではありません: " + value);
         }
+    }
+
+    /** 画面や要求で受けた表記を追跡番号にする。形式に合わなければ空。 */
+    public static Optional<TrackingNumber> parse(String value) {
+        return value != null && FORMAT.matcher(value).matches()
+                ? Optional.of(new TrackingNumber(value))
+                : Optional.empty();
     }
 
     /**

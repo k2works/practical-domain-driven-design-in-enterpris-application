@@ -139,10 +139,16 @@ class CustomerBookingQueryServiceTest {
     @Test
     void 一覧の行の項目は荷主に示してよいものだけ() {
         // 見張りのテスト。予約 ID・荷主企業 ID などの社内の識別子を行に足すと、荷主の画面に出せてしまうので落ちる（BR-07。
-        // Bolt 27 の P-2）。項目を足すときは荷主に示してよいかを決めてから、ここも直す
+        // Bolt 27 の P-2）。項目を足すときは荷主に示してよいかを決めてから、ここも直す。amendmentPending は S-10 のための項目で、
+        // 自社の申請が承認待ちかどうかなので荷主に示してよい（C-06 は今は出さない。Bolt 64）
         assertThat(Arrays.stream(RecentBookings.Row.class.getRecordComponents()).map(RecordComponent::getName))
                 .containsExactly(
-                        "trackingNumber", "transportRequestNumber", "quotationNo", "committedAt", "sagaStatus");
+                        "trackingNumber",
+                        "transportRequestNumber",
+                        "quotationNo",
+                        "committedAt",
+                        "sagaStatus",
+                        "amendmentPending");
     }
 
     private Booking booked(int sequence, String committedAt, CompanyId shipper) {

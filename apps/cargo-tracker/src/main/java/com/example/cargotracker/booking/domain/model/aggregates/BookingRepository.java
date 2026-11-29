@@ -1,5 +1,6 @@
 package com.example.cargotracker.booking.domain.model.aggregates;
 
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
 import com.example.cargotracker.booking.domain.model.valueobjects.ProcessedCommand;
@@ -53,6 +54,16 @@ public interface BookingRepository {
      * @throws org.springframework.dao.OptimisticLockingFailureException 期待版が保存されている版と違うとき（行を押さえた後には起きないはずの誤り）
      */
     void update(Booking booking, UUID operator);
+
+    /**
+     * 受け付けた変更・取消申請を追加し、予約の版を期待版で 1 進める（US-05 AC3。Bolt 64）。予約の状態と予約版は書かない。
+     *
+     * @param booking 申請を足した予約
+     * @param request 足した申請
+     * @param operator 申請した利用者 ID（予約の更新者に書く）
+     * @throws org.springframework.dao.OptimisticLockingFailureException 期待版が保存されている版と違うとき
+     */
+    void saveAmendmentRequest(Booking booking, AmendmentRequest request, UUID operator);
 
     /**
      * 荷主企業の集合（営業担当者の担当企業）の予約の要約を、確定時刻（予約版 1 の commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に

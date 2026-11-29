@@ -1,0 +1,137 @@
+package com.example.cargotracker.booking.domain.model.aggregates;
+
+import static com.example.cargotracker.booking.domain.model.BookingFixture.SALES;
+import static com.example.cargotracker.booking.domain.model.BookingFixture.TRACKING_NUMBER;
+import static com.example.cargotracker.booking.domain.model.BookingFixture.allConditions;
+import static com.example.cargotracker.booking.domain.model.BookingFixture.terms;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
+import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase;
+import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** 本予約の後の変更・取消しの申請（US-05 AC3、B-INV-06・13。Bolt 64）。 */
+class BookingAmendmentTest {
+
+    private static final BookingId ID = new BookingId(UUID.fromString("00000000-0000-0000-0000-0000000e0001"));
+    private static final UtcInstant COMMITTED_AT = new UtcInstant(Instant.parse("2026-10-08T08:59:00Z"));
+    private static final UtcInstant REQUESTED_AT = new UtcInstant(Instant.parse("2026-10-09T01:00:00Z"));
+    private static final UUID SHIPPER_USER = UUID.fromString("00000000-0000-0000-0000-000000000301");
+
+    @ParameterizedTest
+    @EnumSource(AmendmentKind.class)
+    void 集荷の前の申請は予約の状態を変えず承認待ちとして記録する(AmendmentKind kind) {
+        AmendmentRequestResult result =
+                confirmed().requestAmendment(kind, "  出荷の予定が変わった\n", SHIPPER_USER, REQUESTED_AT);
+
+        assertThat(result).isInstanceOfSatisfying(AmendmentRequestResult.Accepted.class, accepted -> {
+            AmendmentRequest expected =
+                    new AmendmentRequest(1, kind, AmendmentStatus.PENDING, "出荷の予定が変わった", SHIPPER_USER, REQUESTED_AT);
+            assertThat(accepted.request()).isEqualTo(expected);
+            assertThat(accepted.booking().amendmentRequests()).containsExactly(expected);
+            assertThat(accepted.booking().status()).isEqualTo(BookingStatus.CONFIRMED);
+            assertThat(accepted.booking().transportPhase()).isEqualTo(TransportPhase.BEFORE_PICKUP);
+            assertThat(accepted.booking().versions()).isEqualTo(confirmed().versions());
+            // 集約の版は、リポジトリが保存のときに増やす
+            assertThat(accepted.booking().aggregateVersion()).isZero();
+        });
+    }
+
+    @Test
+    void 承認待ちの申請があれば次の申請を受け付けない() {
+        Booking pending = accepted(confirmed());
+
+        assertThat(pending.requestAmendment(AmendmentKind.CANCELLATION, "出荷を取りやめた", SHIPPER_USER, REQUESTED_AT))
+                .isEqualTo(new AmendmentRequestResult.Refused(AmendmentRejection.ALREADY_PENDING));
+        assertThat(pending.checkAmendable()).contains(AmendmentRejection.ALREADY_PENDING);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = AmendmentStatus.class,
+            names = {"APPROVED", "REJECTED"})
+    void 判断が済んだ申請の次は次の申請番号で受け付ける(AmendmentStatus decided) {
+        Booking booking = withRequests(
+                BookingStatus.CONFIRMED,
+                TransportPhase.BEFORE_PICKUP,
+                List.of(new AmendmentRequest(1, AmendmentKind.CHANGE, decided, "前の申請", SHIPPER_USER, REQUESTED_AT)));
+
+        assertThat(booking.requestAmendment(AmendmentKind.CANCELLATION, "出荷を取りやめた", SHIPPER_USER, REQUESTED_AT))
+                .isInstanceOfSatisfying(
+                        AmendmentRequestResult.Accepted.class,
+                        accepted -> assertThat(accepted.request().requestNo()).isEqualTo(2));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "IN_TRANSIT, AFTER_PICKUP",
+        "COMPLETED, COMPLETED",
+        "CONFIRMED, AFTER_PICKUP",
+        "CANCELLED, BEFORE_PICKUP",
+        "AMENDING, BEFORE_PICKUP"
+    })
+    void 確定済みで集荷の前でなければ申請を受け付けない(BookingStatus status, TransportPhase phase) {
+        Booking booking = withRequests(status, phase, List.of());
+
+        assertThat(booking.requestAmendment(AmendmentKind.CHANGE, "出荷の予定が変わった", SHIPPER_USER, REQUESTED_AT))
+                .isEqualTo(new AmendmentRequestResult.Refused(AmendmentRejection.NOT_BEFORE_PICKUP));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "\n　"})
+    void 内容と理由が空なら受け付けない(String detail) {
+        assertThat(confirmed().requestAmendment(AmendmentKind.CHANGE, detail, SHIPPER_USER, REQUESTED_AT))
+                .isEqualTo(new AmendmentRequestResult.Refused(AmendmentRejection.DETAIL_REQUIRED));
+    }
+
+    @Test
+    void 内容と理由は四千文字まで受け付ける() {
+        assertThat(confirmed().requestAmendment(AmendmentKind.CHANGE, "あ".repeat(4000), SHIPPER_USER, REQUESTED_AT))
+                .isInstanceOf(AmendmentRequestResult.Accepted.class);
+        assertThat(confirmed().requestAmendment(AmendmentKind.CHANGE, "あ".repeat(4001), SHIPPER_USER, REQUESTED_AT))
+                .isEqualTo(new AmendmentRequestResult.Refused(AmendmentRejection.DETAIL_TOO_LONG));
+    }
+
+    @Test
+    void 承認待ちの申請は集荷と引渡しの記録を妨げず残る() {
+        Booking pending = accepted(confirmed());
+
+        assertThat(pending.recordDelivery()).isInstanceOfSatisfying(TransportPhaseChange.Changed.class, changed -> {
+            assertThat(changed.booking().status()).isEqualTo(BookingStatus.COMPLETED);
+            assertThat(changed.booking().amendmentRequests()).isEqualTo(pending.amendmentRequests());
+        });
+        assertThat(pending.recordPickup()).isInstanceOfSatisfying(TransportPhaseChange.Changed.class, changed -> {
+            assertThat(changed.booking().status()).isEqualTo(BookingStatus.IN_TRANSIT);
+            assertThat(changed.booking().amendmentRequests()).isEqualTo(pending.amendmentRequests());
+        });
+    }
+
+    private static Booking confirmed() {
+        return Booking.confirm(ID, allConditions(), terms(), TRACKING_NUMBER, SALES, COMMITTED_AT)
+                .booking();
+    }
+
+    private static Booking accepted(Booking booking) {
+        return ((AmendmentRequestResult.Accepted)
+                        booking.requestAmendment(AmendmentKind.CHANGE, "出荷の予定が変わった", SHIPPER_USER, REQUESTED_AT))
+                .booking();
+    }
+
+    private static Booking withRequests(BookingStatus status, TransportPhase phase, List<AmendmentRequest> requests) {
+        return Booking.reconstitute(
+                ID, TRACKING_NUMBER, status, phase, confirmed().versions(), 3, requests);
+    }
+}

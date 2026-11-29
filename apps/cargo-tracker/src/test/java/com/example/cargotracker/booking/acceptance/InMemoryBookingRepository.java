@@ -3,6 +3,8 @@ package com.example.cargotracker.booking.acceptance;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBookingException;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
 import com.example.cargotracker.booking.domain.model.valueobjects.ProcessedCommand;
@@ -97,8 +99,15 @@ public class InMemoryBookingRepository implements BookingRepository {
                         booking.status(),
                         booking.transportPhase(),
                         booking.versions(),
-                        booking.aggregateVersion() + 1));
+                        booking.aggregateVersion() + 1,
+                        booking.amendmentRequests()));
         updatedBy.put(booking.id(), operator);
+    }
+
+    /** 期待版で版を 1 進め、申請を足した予約を保存する（Bolt 64）。 */
+    @Override
+    public synchronized void saveAmendmentRequest(Booking booking, AmendmentRequest request, UUID operator) {
+        update(booking, operator);
     }
 
     /** 最後に {@link #update} した操作者（予約の更新者。Bolt 39g2 の行 4）。 */
@@ -139,7 +148,9 @@ public class InMemoryBookingRepository implements BookingRepository {
                         booking.trackingNumber(),
                         booking.transportRequestNumber(),
                         booking.quotationNo(),
-                        booking.versions().getFirst().committedAt()))
+                        booking.versions().getFirst().committedAt(),
+                        booking.amendmentRequests().stream()
+                                .anyMatch(request -> request.status() == AmendmentStatus.PENDING)))
                 .sorted(Comparator.comparing((BookingSummary summary) ->
                                 summary.committedAt().instant())
                         .reversed()

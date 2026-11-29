@@ -652,6 +652,80 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString("しばらくしても処理中のままなら、システム管理者にお問い合わせください。")));
     }
 
+    /** 荷主の変更・取消しの申請は読むだけで示す。承認と却下は Bolt 65（US-05 AC3。Bolt 64）。 */
+    @Test
+    void 予約の詳細に承認待ちの申請の種類と内容と理由と日時を示し予約の状態は確定済みのままにする() throws Exception {
+        Booking booking = ((com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult.Accepted)
+                        confirmedBooking()
+                                .requestAmendment(
+                                        com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind
+                                                .CANCELLATION,
+                                        "出荷を取りやめた",
+                                        UUID.randomUUID(),
+                                        new UtcInstant(Instant.parse("2026-10-09T01:00:00Z"))))
+                .booking();
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(booking, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString(">確定済み</dd>")))
+                .andExpect(content().string(containsString("変更・取消しの申請")))
+                .andExpect(content().string(containsString("申請 1")))
+                .andExpect(content().string(containsString(">取消し</dd>")))
+                .andExpect(content().string(containsString(">承認待ち</dd>")))
+                .andExpect(content().string(containsString(">出荷を取りやめた</dd>")))
+                .andExpect(content()
+                        .string(containsString("2026-10-09 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 01:00）")))
+                .andExpect(content().string(not(containsString("申請はありません。"))));
+    }
+
+    @Test
+    void 予約の詳細は申請がなければないことを示す() throws Exception {
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(confirmedBooking(), BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString("申請はありません。")));
+    }
+
+    @Test
+    void 予約一覧は承認待ちの申請がある予約を示す() throws Exception {
+        given(queryService.recent(any()))
+                .willReturn(new RecentBookings(
+                        List.of(
+                                new RecentBookings.Row(
+                                        new TrackingNumber("CTABCDEFGH2345"),
+                                        "TR-2026-0002",
+                                        1,
+                                        new UtcInstant(Instant.parse("2026-10-08T00:30:00Z")),
+                                        BookingSagaStatus.COMPLETED,
+                                        true),
+                                recent(
+                                        "CTBCDEFGHJ2345",
+                                        "TR-2026-0001",
+                                        2,
+                                        "2026-10-07T00:30:00Z",
+                                        BookingSagaStatus.COMPLETED)),
+                        false,
+                        50));
+
+        mockMvc.perform(get("/staff/bookings"))
+                .andExpect(content().string(containsString("<th scope=\"col\">変更・取消しの申請</th>")))
+                .andExpect(content().string(containsString("<td>承認待ち</td>")))
+                .andExpect(content().string(containsString("<td>なし</td>")));
+    }
+
+    private static Booking confirmedBooking() {
+        return Booking.confirm(
+                        new BookingId(UUID.randomUUID()),
+                        BookingFixture.allConditions(),
+                        BookingFixture.terms(),
+                        BookingFixture.TRACKING_NUMBER,
+                        BookingFixture.SALES,
+                        new UtcInstant(Instant.parse("2026-10-08T00:30:00Z")))
+                .booking();
+    }
+
     /** S-10 予約一覧の最小の表示（Bolt 25b）。確定時刻の新しい順で、追跡番号から S-24 を開ける。 */
     @Test
     void 予約一覧に追跡番号と見積りと確定時刻と追跡の開始を新しい順に示す() throws Exception {
