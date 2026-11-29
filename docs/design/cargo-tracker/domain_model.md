@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T02:50:29Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T04:27:13Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -181,7 +181,8 @@ quadrantChart
 | 輸送段階を進めない理由 | TransportPhaseRefusal | 集荷・引渡しの通知で予約の状態と輸送段階を進めない理由。取消済み `BOOKING_CANCELLED`、変更中 `BOOKING_UNDER_REQUEST`（Bolt 65 で予約の状態の「変更申請中」「取消申請中」を消した。`booking.domain.model.valueobjects`、`@ValueObject`。Bolt 39g2） | 予約 |
 | 変更・取消申請 | AmendmentRequest | 本予約の後の荷主の申請。申請番号・種類（AmendmentKind。変更・取消し）・状態（AmendmentStatus。承認待ち・承認・却下）・内容と理由・申請者・申請の時刻（B-INV-06・13。Bolt 64）。受け付けない理由は AmendmentRejection、集約の結果は AmendmentRequestResult | 予約 |
 | 変更・取消申請の判断の記録 | AmendmentDecision | 承認か却下をした営業担当者・時刻・理由（1〜4,000 文字）。受け付けない理由は AmendmentDecisionRejection、集約の結果は AmendmentDecisionResult（Bolt 65） | 予約 |
-| 貨物の動きの確かめ | CargoMovementGate | 予約の公開 API のうち、追跡が実装して予約が呼ぶインターフェース。`cancelBeforePickup` は、採用済みか確認中の実績がなければ追跡の予約状態を取消済みにする（ADR-024。受領は CargoCancellationReceipt）。追跡の側の結果は TrackingCancellation（Bolt 65） | 予約 |
+| 貨物の動きの確かめ | CargoMovementGate | 予約の公開 API のうち、追跡が実装して予約が呼ぶインターフェース。`cancelBeforePickup` は、採用済みか確認中の実績がなければ追跡の予約状態を取消済みにする（ADR-024。受領は CargoCancellationReceipt）。`checkBeforePickup` は確かめるだけで追跡を変えない（変更の承認。受領は CargoMovementReceipt。Bolt 65-1）。追跡の側の結果は TrackingCancellation（Bolt 65） | 予約 |
+| 変更の影響 | AmendmentImpact | 変更の承認で営業担当者が示す、料金（再見積りと荷主の再承認が必要）と経路（再設計が必要）への影響。どちらかがあれば予約を変更中にする（Bolt 65-1） | 予約 |
 | 確定できる貨物の規則 | BookableCargoPolicy | 写した貨物種別が一般貨物のときだけ本予約を確定できるとする予約の規則（B-INV-04。Bolt 35）。見積りの受付の規則（MvpAcceptancePolicy）とは別に予約が持つ | 予約 |
 | 追跡記録 | TrackingRecord | 1 つの追跡番号の予定と主要実績、現在状態 | 追跡 |
 | 予定 | Schedule | 追跡が採用した確定した経路版（案件番号・経路版番号）と予定区間の列。実績とは混同しない（T-INV-08。Bolt 25） | 追跡 |
@@ -1176,7 +1177,7 @@ title 貨物予約の状態遷移（本予約以後）
 | B-INV-05 | 再設計要・旧版・出発済みの経路版、失効・置換済みの見積りは確定・新しい予約版に使えない。再設計要は Bolt 37e から、見積りの本予約の判定（`bookingRejectionAt`）が 置換済み・失効の記録 → 期限切れ → 承認済みでない の後に、割り当てた経路の再設計要の印で `ROUTE_REDESIGN_REQUIRED` を返し、見積りの公開 API（`BookableQuotationResult.NotBookable`）で予約に伝える（ADR-016）。予約の側の理由（`QuotationUnavailability`）と画面の文言は Bolt 37e3。Bolt 37e3 で、予約の腐敗防止層が `ROUTE_REDESIGN_REQUIRED` を `QuotationUnavailability` の再設計要（`ROUTE_REDESIGN_REQUIRED`）に写し、S-09 は再設計要の理由を示す（知らない理由は今のまま `NOT_APPROVED` に寄せる）。Bolt 37e4 で、本予約の判定が再設計要の後に、割り当てた経路の最初の区間の出発予定が commit 時刻と同時刻か前なら `ROUTE_ALREADY_DEPARTED` を返し、公開 API（`NotBookable.ROUTE_ALREADY_DEPARTED`）と予約の腐敗防止層（`QuotationUnavailability` の出発済み）を通して S-09 が出発済みの理由を示す（D-88）。旧版の判定は US-08。Bolt 62 から、無効の見積りも使えない（理由 `VOIDED` を公開 API と予約の腐敗防止層を通して S-09 に示す） | BR-16 |
 | B-INV-06 | 変更・取消しの申請は集荷前（輸送段階が集荷前）のときだけ受け付け、予約の状態は承認まで変えず、承認待ちは申請の状態が持つ（Bolt 64）。輸送段階は DE-09 で結果整合的に更新されるため、申請の承認時には追跡の公開 API で集荷実績の有無を同期で確かめ、採用済みなら承認せず有人案件へ引き継ぐ。決定（2026-11-29、ADR-024。Bolt 65）: 予約の公開 API に追跡が実装するインターフェース（`CargoMovementGate`）を置き、依存の向きを変えずに同期で確かめる。取消しは同じトランザクションで追跡の予約状態を取消済みにする。採用済みか確認中の実績が 1 つでもあれば承認しない。注（Bolt 39g2）: DE-09 ができ、予約の輸送段階は集荷の採用で集荷後に進む。確認中になった集荷では進まないので、承認のときの確かめは W11 で決める | BR-04、US-05 |
 | B-INV-07 | 集荷後の通常の変更・取消しは拒否し、要求と理由を記録して有人案件へ引き継ぐ | BR-04、BR-17、US-05 |
-| B-INV-08 | 予約版は不変。変更の承認で料金・経路に影響する場合は、旧版を保持して新しい予約版を作る | BR-04、US-05 |
+| B-INV-08 | 予約版は不変。変更の承認で料金・経路に影響する場合は、旧版を保持して新しい予約版を作る。新しい版は、承認の時点では前の版の内容の写しで確定していない（確定者と確定の時刻を持たない `underAmendment`）。現在の合意は、確定した版のうち番号がいちばん大きいもの（`agreedVersion`）。変更中から確定済みに戻す操作（再見積りと版の確定）は US-05 の外で、まだない（2026-11-29 の決定。Bolt 65-1） | BR-04、US-05 |
 | B-INV-09 | 期待版が現在版と違う変更は競合として拒否する | ARCH-HO-01、US-05 |
 | B-INV-10 | カスタマーサポートは予約を確定・変更できない（アプリケーション層の認可） | US-11、BR-15 |
 | B-INV-11 | 1 つの見積りから確定できる貨物予約は 1 件だけ。別のコマンド ID・別の利用者による同時の確定でも 2 件目は拒否し、既存の追跡番号を示す（貨物予約の見積り ID の一意制約。予約版ではなく貨物予約に置く。Bolt 23 レビュー） | PV-01（重複予約 0 件）、US-04 |

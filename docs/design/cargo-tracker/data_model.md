@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T02:50:29Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T04:27:13Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -373,7 +373,7 @@ q |o--o| q : 置換
 
 `transport_request` の取下げの 3 列（`withdrawal_reason`・`withdrawn_by`・`withdrawn_at`。Bolt 63。移行 `V20261128110000`）は、そろって空かそろって値を持ち、値を持つのは `status` が `WITHDRAWN` のときだけ（`ck_transport_request_withdrawal`）。値があれば荷主の取下げ、なければ見積りの辞退で終了（US-24）。
 
-`amendment_request`（Bolt 64。移行 `V20261128120000`）は、`request_no` が予約の中の 1 からの申請番号で、`(booking_id, request_no)` が一意。`status` は `PENDING`・`APPROVED`・`REJECTED` で、`decided_by`・`decided_at`・`decision_note` は `PENDING` のときだけ空（`ck_amendment_request_decision`）。承認待ちを予約につき 1 件にする制約は DB に置かず、予約の行のロックと予約の版で守る（B-INV-13）。判断の列は Bolt 65 から書く。`booking.status` は Bolt 65（移行 `V20261129100000`）で `CONFIRMED`・`AMENDING`・`CANCELLED`・`IN_TRANSIT`・`COMPLETED` の 5 つにした。`service_case_number` は Bolt 66 で書く。
+`amendment_request`（Bolt 64。移行 `V20261128120000`）は、`request_no` が予約の中の 1 からの申請番号で、`(booking_id, request_no)` が一意。`status` は `PENDING`・`APPROVED`・`REJECTED` で、`decided_by`・`decided_at`・`decision_note` は `PENDING` のときだけ空（`ck_amendment_request_decision`）。承認待ちを予約につき 1 件にする制約は DB に置かず、予約の行のロックと予約の版で守る（B-INV-13）。判断の列は Bolt 65 から書く。`price_affected`・`route_affected` は承認した変更の申請のときだけ値を持つ（`ck_amendment_request_impact`。Bolt 65-1。移行 `V20261129110000`）。同じ移行で `booking_version.confirmed_by`・`committed_at` を空にできる形にした（2 つはそろって空か値あり。空は変更中の版）。`booking.status` は Bolt 65（移行 `V20261129100000`）で `CONFIRMED`・`AMENDING`・`CANCELLED`・`IN_TRANSIT`・`COMPLETED` の 5 つにした。`service_case_number` は Bolt 66 で書く。
 
 ### 経路設計（`routing`）
 
@@ -593,6 +593,8 @@ entity "amendment_request\n変更取消申請" as ar {
   decided_by : UUID
   decided_at : TIMESTAMPTZ
   decision_note : VARCHAR(4000)
+  price_affected : BOOLEAN
+  route_affected : BOOLEAN
   service_case_number : VARCHAR(20)
 }
 entity "booking_saga\n予約サガ" as saga {
