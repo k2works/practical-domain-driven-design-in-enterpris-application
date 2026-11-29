@@ -569,6 +569,7 @@ nav:
           - ADR-021 通知の再送と購読の置き場所（提案）: adr/cargo-tracker/021-shipper-notification-retry-and-subscription-home.md
           - ADR-022 必要書類のウイルスの検査: adr/cargo-tracker/022-required-document-virus-scan.md
           - ADR-023 運用の通知の宛先・業務ホーム・メンテナンス表示: adr/cargo-tracker/023-operations-notification-and-home.md
+          - ADR-024 承認の時点の集荷の確かめと依存の逆転: adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface.md
   - 記事:
       - 概要: article/index.md
       - 第 1 章 ドメイン駆動設計: article/01-ddd-fundamentals.md

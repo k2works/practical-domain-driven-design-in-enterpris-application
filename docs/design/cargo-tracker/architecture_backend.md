@@ -4,7 +4,7 @@ title: "cargo-tracker バックエンドアーキテクチャ"
 description: "cargo-tracker の境界づけられたコンテキスト、コンテキストごとのドメインロジックパターン、パッケージ構成、サガとドメインイベントによる連携（ARCH-HO-01〜03）、受信サービスの方針。"
 tags: [design, architecture, backend]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-27T10:41:36Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T02:50:29Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:11:12Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
@@ -134,6 +134,7 @@ end note
 | アクセス・監査 → 全体 | IA → 全体 | 公開ホスト | 認証方式・監査方式を業務規則へ埋め込まない |
 | 共有カーネル | 全業務コンテキスト | 共有カーネル（第 3 章） | 業務の意味を持たない基本型だけに限る。例外は担当範囲の外の試行の記録のポート `OutOfScopeAttemptRecorder` 1 つ（ADR-019。Bolt 38f） |
 | 追跡 → 予約（下流から上流への通知） | T → B | 下流の listener が上流の公開 API を呼ぶ（[ADR-014](../../adr/cargo-tracker/014-downstream-to-upstream-notification.md)） | 集荷実績の採用（DE-09）と引渡しの確認（DE-10）を追跡の listener（`BookingTransportPhaseNotificationEventHandler`）が受け、予約の公開 API（`booking.interfaces.api.TransportPhaseNotification`）で予約の状態と輸送段階を進める。予約は追跡のイベント・公開 API・内部に依存しない（[ドメインモデル](domain_model.md) DE-09、DE-10）。第 2 章の Booking が Cargo Handled を購読する形は、`booking → tracking :: events` が ADR-015 の依存の向きと循環するので採らず、Bolt 39g2 で ADR-014 の形にそろえた（`tracking` の `allowedDependencies` の `booking :: api` は Bolt 25 から） |
+| 予約 → 追跡（逆転した公開 API） | B → T（依存は T → B） | 上流の公開 API に置いたインターフェースを下流が実装する（[ADR-024](../../adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface.md)） | 取消しの承認の時点で、予約が `booking.interfaces.api.CargoMovementGate` を呼び、追跡の `interfaces.api.internal` の実装が実績を確かめて追跡の予約状態を取消済みにする（B-INV-06。同じトランザクション） |
 | 予約 → 見積り（下流から上流への通知） | B → Q | 下流の listener が上流の公開 API を呼ぶ（[ADR-014](../../adr/cargo-tracker/014-downstream-to-upstream-notification.md)） | 本予約の確定（DE-07）を予約の listener が受け、見積りの公開 API で輸送要求を予約確定済みにする（W4） |
 | 経路設計 → 見積り（下流から上流への通知） | R → Q | 下流の listener が上流の公開 API を呼ぶ（ADR-014） | 経路の確定（DE-05）を経路設計の listener が受け、見積りの公開 API（経路の割当て）で依頼元の見積りに経路版を割り当てる（Bolt 20）。見積りは経路設計のイベントを購読しない |
 | アクセス・監査 → 通知（公開 API の呼び出し） | IA → N（呼ぶ向き） | 公開ホスト（通知の公開 API を、アクセス・監査の ACL が同期で呼ぶ。[ADR-017](../../adr/cargo-tracker/017-notification-module-and-mail.md)） | ADR-014 の「下流の listener が上流の公開 API を呼ぶ」形ではなく、通知は送信の能力を公開 API で提供する。通知は `identity` に依存しない（宛先は呼ぶ側が渡す。US-22 の宛先の渡し方は W9 の開始準備で決める）。password の再設定のメールを、依頼の応答から切り離したイベントのハンドラーが送る（Bolt 33） |

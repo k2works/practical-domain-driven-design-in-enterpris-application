@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-28T12:55:17Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T02:50:29Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -178,8 +178,10 @@ quadrantChart
 | 輸送段階 | TransportPhase | 集荷前、集荷後、完了。変更・取消しの可否を決める（BR-04）。Bolt 39g2 で、集荷の通知（DE-09）で集荷後に、引渡しの通知（DE-10）で完了に進め、戻さない（下の Bolt 39g2 で決めたこと） | 予約 |
 | 輸送段階の通知 | TransportPhaseNotification | 追跡が集荷・引渡しを予約に伝える予約の公開 API（`booking.interfaces.api`。`notifyPickedUp`・`notifyDelivered`。受領は記録した・記録済み・記録しない（理由）。ADR-014。Bolt 39g2） | 予約 |
 | 輸送段階の変化 | TransportPhaseChange | 予約の集約の `recordPickup`・`recordDelivery` の結果。進めた（新しい予約）・記録済み（何もしない）・記録しない（理由 `TransportPhaseRefusal`: 取消済み `BOOKING_CANCELLED`、申請中 `BOOKING_UNDER_REQUEST`）のどれか（`booking.domain.model.aggregates`。Bolt 39g2） | 予約 |
-| 輸送段階を進めない理由 | TransportPhaseRefusal | 集荷・引渡しの通知で予約の状態と輸送段階を進めない理由。取消済み `BOOKING_CANCELLED`、変更・取消しの申請中 `BOOKING_UNDER_REQUEST`（申請中は US-05・W11 で決め直す。`booking.domain.model.valueobjects`、`@ValueObject`。Bolt 39g2） | 予約 |
+| 輸送段階を進めない理由 | TransportPhaseRefusal | 集荷・引渡しの通知で予約の状態と輸送段階を進めない理由。取消済み `BOOKING_CANCELLED`、変更中 `BOOKING_UNDER_REQUEST`（Bolt 65 で予約の状態の「変更申請中」「取消申請中」を消した。`booking.domain.model.valueobjects`、`@ValueObject`。Bolt 39g2） | 予約 |
 | 変更・取消申請 | AmendmentRequest | 本予約の後の荷主の申請。申請番号・種類（AmendmentKind。変更・取消し）・状態（AmendmentStatus。承認待ち・承認・却下）・内容と理由・申請者・申請の時刻（B-INV-06・13。Bolt 64）。受け付けない理由は AmendmentRejection、集約の結果は AmendmentRequestResult | 予約 |
+| 変更・取消申請の判断の記録 | AmendmentDecision | 承認か却下をした営業担当者・時刻・理由（1〜4,000 文字）。受け付けない理由は AmendmentDecisionRejection、集約の結果は AmendmentDecisionResult（Bolt 65） | 予約 |
+| 貨物の動きの確かめ | CargoMovementGate | 予約の公開 API のうち、追跡が実装して予約が呼ぶインターフェース。`cancelBeforePickup` は、採用済みか確認中の実績がなければ追跡の予約状態を取消済みにする（ADR-024。受領は CargoCancellationReceipt）。追跡の側の結果は TrackingCancellation（Bolt 65） | 予約 |
 | 確定できる貨物の規則 | BookableCargoPolicy | 写した貨物種別が一般貨物のときだけ本予約を確定できるとする予約の規則（B-INV-04。Bolt 35）。見積りの受付の規則（MvpAcceptancePolicy）とは別に予約が持つ | 予約 |
 | 追跡記録 | TrackingRecord | 1 つの追跡番号の予定と主要実績、現在状態 | 追跡 |
 | 予定 | Schedule | 追跡が採用した確定した経路版（案件番号・経路版番号）と予定区間の列。実績とは混同しない（T-INV-08。Bolt 25） | 追跡 |
@@ -1172,7 +1174,7 @@ title 貨物予約の状態遷移（本予約以後）
 | B-INV-03 | 同じコマンド ID の確定要求は予約を重複生成せず、既存の追跡番号を返す。同じコマンド ID で内容（業務番号・見積り番号・操作者）が違えば衝突として拒否する。確定に成功した要求だけを処理済みコマンドに記録する。処理済みコマンドは 90 日で削除する（RET-06）ので、その後の同じコマンド ID の再送は同じ見積りの予約として既存の追跡番号を示す（Bolt 24） | US-04、PV-01 |
 | B-INV-04 | 特殊貨物を含む輸送要求は確定しない（Bolt 35。見積りの提出の拒否に加えて、予約の集約が写した貨物種別を規則 `BookableCargoPolicy` で判定する二重の守り。一般貨物のほかと知らない値は確定しない） | BR-03、US-04 |
 | B-INV-05 | 再設計要・旧版・出発済みの経路版、失効・置換済みの見積りは確定・新しい予約版に使えない。再設計要は Bolt 37e から、見積りの本予約の判定（`bookingRejectionAt`）が 置換済み・失効の記録 → 期限切れ → 承認済みでない の後に、割り当てた経路の再設計要の印で `ROUTE_REDESIGN_REQUIRED` を返し、見積りの公開 API（`BookableQuotationResult.NotBookable`）で予約に伝える（ADR-016）。予約の側の理由（`QuotationUnavailability`）と画面の文言は Bolt 37e3。Bolt 37e3 で、予約の腐敗防止層が `ROUTE_REDESIGN_REQUIRED` を `QuotationUnavailability` の再設計要（`ROUTE_REDESIGN_REQUIRED`）に写し、S-09 は再設計要の理由を示す（知らない理由は今のまま `NOT_APPROVED` に寄せる）。Bolt 37e4 で、本予約の判定が再設計要の後に、割り当てた経路の最初の区間の出発予定が commit 時刻と同時刻か前なら `ROUTE_ALREADY_DEPARTED` を返し、公開 API（`NotBookable.ROUTE_ALREADY_DEPARTED`）と予約の腐敗防止層（`QuotationUnavailability` の出発済み）を通して S-09 が出発済みの理由を示す（D-88）。旧版の判定は US-08。Bolt 62 から、無効の見積りも使えない（理由 `VOIDED` を公開 API と予約の腐敗防止層を通して S-09 に示す） | BR-16 |
-| B-INV-06 | 変更・取消しの申請は集荷前（輸送段階が集荷前）のときだけ受け付け、予約の状態は承認まで変えず、承認待ちは申請の状態が持つ（Bolt 64）。輸送段階は DE-09 で結果整合的に更新されるため、申請の承認時には追跡の公開 API で集荷実績の有無を同期で確かめ、採用済みなら承認せず有人案件へ引き継ぐ。注: 「追跡の公開 API へ同期で確かめる」は、追跡が予約の下流なので ADR-015 の依存の向きと食い違う。US-05（W11）の Bolt で決め直す。注（Bolt 39g2）: DE-09 ができ、予約の輸送段階は集荷の採用で集荷後に進む。確認中になった集荷では進まないので、承認のときの確かめは W11 で決める | BR-04、US-05 |
+| B-INV-06 | 変更・取消しの申請は集荷前（輸送段階が集荷前）のときだけ受け付け、予約の状態は承認まで変えず、承認待ちは申請の状態が持つ（Bolt 64）。輸送段階は DE-09 で結果整合的に更新されるため、申請の承認時には追跡の公開 API で集荷実績の有無を同期で確かめ、採用済みなら承認せず有人案件へ引き継ぐ。決定（2026-11-29、ADR-024。Bolt 65）: 予約の公開 API に追跡が実装するインターフェース（`CargoMovementGate`）を置き、依存の向きを変えずに同期で確かめる。取消しは同じトランザクションで追跡の予約状態を取消済みにする。採用済みか確認中の実績が 1 つでもあれば承認しない。注（Bolt 39g2）: DE-09 ができ、予約の輸送段階は集荷の採用で集荷後に進む。確認中になった集荷では進まないので、承認のときの確かめは W11 で決める | BR-04、US-05 |
 | B-INV-07 | 集荷後の通常の変更・取消しは拒否し、要求と理由を記録して有人案件へ引き継ぐ | BR-04、BR-17、US-05 |
 | B-INV-08 | 予約版は不変。変更の承認で料金・経路に影響する場合は、旧版を保持して新しい予約版を作る | BR-04、US-05 |
 | B-INV-09 | 期待版が現在版と違う変更は競合として拒否する | ARCH-HO-01、US-05 |
@@ -1986,7 +1988,7 @@ package "アクセス・監査" {
 | DE-19 | 見積りの期限が近づいた | 見積り（定期処理） | 見積り ID、有効期限 | 通知（期限間近） | — |
 | DE-06 | 経路が再設計要になった（`RouteRedesignRequired`） | 経路設計 | 経路設計案件 ID・案件番号、経路版番号、見積り ID（依頼元）、輸送要求 ID・版番号、再設計要にした時刻、理由の区分の名前の一覧、旧情報版（参照情報版の一覧。確定の区間の採用情報版）（`routing.domain.events`。イベントはドメインの型を持たない。業務キーと冪等のキーは（経路設計案件 ID・経路版番号）。理由の詳細は載せない。Bolt 37d2） | 経路設計: 経路設計の中の listener が見積りの公開 API（再設計要の伝達。`quotation.interfaces.api.RouteRedesignNotification`）を呼び、見積りは（案件番号・経路版番号）でその経路版を割り当てた見積り（再見積りでできた新しい見積りを含む）を引き、再設計要の印を付ける（荷主の承認・本予約の拒否。US-07 AC5。冪等。ADR-014。見積りは経路設計案件 ID を持たない。D-4。公開 API と印は Bolt 37e、listener は Bolt 37e2）。listener（`QuotationRouteRedesignEventHandler`）は値を DE-06 の項目から取り、業務の理由で付けなかったら警告のログだけ、楽観ロックの競合は例外を上げる。見積りがまだ経路を持たなければ（`QUOTATION_NOT_FOUND`）、DE-05 の listener が割り当てた後に続けて伝える（Bolt 37e2）。予約: 再設計中を表示（US-08）。追跡: 有人案件を起票（W8）。予約は取り消さない（R-INV-07） | — |
 | DE-07 | 本予約を確定した | 予約 | 予約 ID、予約版番号、追跡番号、見積り ID、輸送要求 ID・版、経路版、commit 時刻、発行元の集約の版、荷主・荷受人の企業 ID（Bolt 25 で足した。null 可。予約条件の写しから。区間は載せず、追跡が経路設計の公開 API で引く。null 可にしたのは Bolt 23・24 に発行した形を読むためで、発行の記録の未完了と保存期間（RET-05 の 30 日）にその形が残らなくなったら null 不可にする。Bolt 25 レビュー A-8） | 追跡: 経路設計の公開 API で区間を引いて追跡を開始し、DE-22 を発行する（ADR-015。Bolt 25）。予約の listener: 見積りの公開 API で輸送要求を予約確定済みにする（ADR-014。Bolt 23）。通知（本予約の確定） | EV-03 |
-| DE-08 | 予約を変更・取消しした | 予約 | 予約 ID、新旧の予約版、種類、承認者 | 追跡: 予定の更新または取消済みへ | — |
+| DE-08 | 予約を変更・取消しした | 予約 | 予約 ID、新旧の予約版、種類、承認者 | 追跡: 予定の更新または取消済みへ（取消済みへの反映は Bolt 65 で ADR-024 の同期の呼び出しにしたので、まだ発行しない） | — |
 | DE-22 | 追跡を開始した | 追跡 | 追跡番号、予約 ID、開始時刻、発行元の集約の版（`tracking.domain.events`。Bolt 25） | 追跡: 追跡の中の listener が予約の公開 API（`booking :: api` の追跡の開始の通知）を呼び、予約サガを完了にする（ADR-014 の形。別のトランザクション。冪等）。監査（US-17） | — |
 | DE-09 | 集荷実績を採用した（`PickupMilestoneAdopted`。Bolt 39g2） | 追跡 | 追跡番号、予約 ID、実績番号、発生時刻、操作者（登録者か採用者）、発行元の集約の版（保存した後の版）（`tracking.domain.events`。状態が採用になった集荷の実績ごとに、追跡記録の保存と同じトランザクションで発行する。追跡が確認中でも出す。Bolt 39g2） | 追跡: 追跡の中の listener が予約の公開 API（`booking :: api` の輸送段階の通知 `notifyPickedUp`）を呼び、予約を確定・集荷前から輸送中・集荷後にする（BR-04。ADR-014 の形。別のトランザクション。冪等。段を戻さない） | — |
 | DE-10 | 引渡しを確認した（`DeliveryConfirmed`。Bolt 39g2） | 追跡 | 追跡番号、予約 ID、実績番号、発生時刻、操作者（登録者か採用者）、発行元の集約の版（保存した後の版）（`tracking.domain.events`。状態が採用になった引渡しの実績ごとに発行する。Bolt 39g2） | 追跡: 追跡の中の listener が予約の公開 API（`notifyDelivered`）を呼び、予約を確定または輸送中から完了・完了にする（ADR-014 の形。冪等。追跡の予約状態の写しは完了にしない） | — |

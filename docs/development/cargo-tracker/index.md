@@ -222,7 +222,7 @@ Bolt がイテレーションに当たります。ふりかえりは各 Bolt の
 | 62 | [本予約前の輸送要求の条件の変更（US-05 AC1）](bolt_62_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（62・62-1。承認済み 2026-11-28） |
 | 63 | [本予約前の輸送要求の取下げ（US-05 AC2）](bolt_63_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-28） |
 | 64 | [本予約の後の変更・取消しの申請（US-05 AC3）](bolt_64_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-29） |
-| 65・65-1 | [変更・取消しの申請の営業の承認（US-05 AC4・AC5）](bolt_65_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 実施中（計画は承認済み 2026-11-29） |
+| 65・65-1 | [変更・取消しの申請の営業の承認（US-05 AC4・AC5）](bolt_65_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 65 は完了（承認済み 2026-11-29）、65-1 は実施中 |
 | 40-16 | [W8 の受入条件の照合とマニュアル・動画の総点検（US-11・US-20 を締める）](bolt_40-16_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-16_report.md) | W8 | 完了（承認済み） |
 | 40-15 | [照会の記録（S-23）と有人案件への引き継ぎ（US-11 AC2）](bolt_40-15_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-15_report.md)（[動画](../../assets/demo/bolt-40-15/inquiry-handoff.webm){:target="_blank"}） | W8 | 完了（承認済み） |
 
@@ -267,6 +267,7 @@ Bolt を始めるときに行を追加します。
 | 62 | 本予約の前の輸送要求の条件の変更 | 見積りの提示の後にキー操作だけで目的地を変更すると、版 2 が審査中になり見積り 1 は無効と示される | [change-quoted-request.webm](../../assets/demo/bolt-62/change-quoted-request.webm){:target="_blank"} |
 | 63 | 本予約の前の見積依頼の取下げ | キー操作だけで理由を付けて取り下げると取下げ済みになり、見積り 1 は無効と示される | [withdraw-quoted-request.webm](../../assets/demo/bolt-63/withdraw-quoted-request.webm){:target="_blank"} |
 | 64 | 本予約の後の変更・取消しの申請 | キー操作だけで取消しを申請すると予約は確定済みのまま営業の承認待ちになり、社内に示される | [request-cancellation.webm](../../assets/demo/bolt-64/request-cancellation.webm){:target="_blank"} |
+| 65 | 取消しの申請の営業の承認 | キー操作だけで取消しを承認すると予約は取消済みになり、荷主に判断と理由が示される | [approve-cancellation.webm](../../assets/demo/bolt-65/approve-cancellation.webm){:target="_blank"} |
 
 ### 進捗サマリー
 

@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T00:42:28Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T03:43:53Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1766,3 +1766,4 @@ xychart-beta
 | 2026-11-28 | W11 の [Bolt 63 計画](bolt_63_plan.md)を作り、2026-11-28 に承認を受けた | anthropic/claude-sonnet-5-5 |
 | 2026-11-28 | W11 の Bolt 63（US-05 AC2。本予約の前の取下げ）を終え、報告の承認を受けた | anthropic/claude-sonnet-5-5 |
 | 2026-11-29 | W11 の Bolt 64（US-05 AC3。本予約の後の変更・取消しの申請）を終え、報告の承認を受けた | anthropic/claude-sonnet-5-5 |
+| 2026-11-29 | W11 の Bolt 65（US-05 AC5。取消しの申請の承認と却下、ADR-024）を終え、報告の承認を受けた。追跡の画面に取消済みを示すことを Bolt 66 に足す | anthropic/claude-sonnet-5-5 |

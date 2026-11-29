@@ -29,6 +29,7 @@ cargo-tracker プロジェクトの ADR ドキュメントです。
 | [ADR-021](./021-shipper-notification-retry-and-subscription-home.md) | 荷主への通知の再送の手段と購読の置き場所（再送は定期ジョブ、購読は notification） | 採用（2026-11-16、Bolt 49-2。実装は Release 1.1 の頭） |
 | [ADR-022](./022-required-document-virus-scan.md) | 必要書類のウイルスの検査は S3 の非同期の検査（マネージド）で行う（実装は Release 1.1 の頭） | 採用（2026-11-16） |
 | [ADR-023](./023-operations-notification-and-home.md) | 運用の警告の宛先（メール既定）・業務ホームの一覧・メンテナンス表示（実装は Release 1.1 の頭） | 採用（2026-11-16） |
+| [ADR-024](./024-booking-asks-tracking-by-inverted-interface.md) | 取消し・変更の承認の時点の集荷の確かめは、予約が定めて追跡が実装するインターフェースで同期に行う | 採用（2026-11-29） |
 
 ## 補足
 
