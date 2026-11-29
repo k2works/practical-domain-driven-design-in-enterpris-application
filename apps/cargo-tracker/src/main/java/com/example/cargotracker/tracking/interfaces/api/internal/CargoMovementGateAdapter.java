@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.interfaces.api.internal;
 import com.example.cargotracker.booking.interfaces.api.CargoCancellationReceipt;
 import com.example.cargotracker.booking.interfaces.api.CargoCancellationRequest;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
+import com.example.cargotracker.booking.interfaces.api.CargoMovementReceipt;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingCancellationService;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import org.springframework.stereotype.Component;
@@ -26,6 +27,16 @@ public class CargoMovementGateAdapter implements CargoMovementGate {
             case CANCELLED -> new CargoCancellationReceipt.Cancelled();
             case CARGO_MOVED -> new CargoCancellationReceipt.CargoMoved();
             case TRACKING_NOT_STARTED -> new CargoCancellationReceipt.TrackingNotStarted();
+        };
+    }
+
+    @Override
+    public CargoMovementReceipt checkBeforePickup(CargoCancellationRequest request) {
+        return switch (cancellationService.checkBeforePickup(
+                request.bookingId(), new TrackingNumber(request.trackingNumber()))) {
+            case NOT_MOVED -> new CargoMovementReceipt.NotMoved();
+            case MOVED -> new CargoMovementReceipt.Moved();
+            case TRACKING_NOT_STARTED -> new CargoMovementReceipt.TrackingNotStarted();
         };
     }
 }

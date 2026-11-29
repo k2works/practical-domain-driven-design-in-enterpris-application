@@ -229,6 +229,7 @@ public class BookingSteps {
             case "輸送中" -> BookingStatus.IN_TRANSIT;
             case "完了" -> BookingStatus.COMPLETED;
             case "取消済み" -> BookingStatus.CANCELLED;
+            case "変更中" -> BookingStatus.AMENDING;
             default -> throw new IllegalArgumentException("知らない予約の状態: " + name);
         };
     }

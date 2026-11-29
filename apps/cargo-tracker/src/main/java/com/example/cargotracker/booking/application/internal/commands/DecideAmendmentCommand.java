@@ -10,12 +10,26 @@ import java.util.Objects;
  * @param trackingNumber 追跡番号の表記
  * @param requestNo 申請番号
  * @param approve 承認なら真、却下なら偽
+ * @param priceAffected 変更の承認で、料金に影響するか（ほかの判断では使わない）
+ * @param routeAffected 変更の承認で、経路に影響するか（ほかの判断では使わない）
  * @param note 判断の理由
  * @param operator 判断する営業担当者
  */
 @Command
 public record DecideAmendmentCommand(
-        String trackingNumber, int requestNo, boolean approve, String note, AuthenticatedActor operator) {
+        String trackingNumber,
+        int requestNo,
+        boolean approve,
+        boolean priceAffected,
+        boolean routeAffected,
+        String note,
+        AuthenticatedActor operator) {
+
+    /** 影響を示さない判断（取消しの承認と却下）。 */
+    public DecideAmendmentCommand(
+            String trackingNumber, int requestNo, boolean approve, String note, AuthenticatedActor operator) {
+        this(trackingNumber, requestNo, approve, false, false, note, operator);
+    }
 
     public DecideAmendmentCommand {
         Objects.requireNonNull(trackingNumber, "trackingNumber");

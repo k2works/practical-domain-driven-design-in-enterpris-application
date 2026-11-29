@@ -10,6 +10,8 @@ import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequest
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -95,30 +97,45 @@ public class AmendmentCommandService {
             return new AmendmentDecisionOutcome.NotFound();
         }
         UUID operator = command.operator().userId().value();
-        UtcInstant decidedAt = new UtcInstant(clock.instant());
-        AmendmentDecisionResult result = command.approve()
-                ? locked.approveCancellation(command.requestNo(), operator, decidedAt, command.note())
-                : locked.rejectAmendment(command.requestNo(), operator, decidedAt, command.note());
-        return switch (result) {
+        AmendmentKind kind =
+                locked.findAmendmentRequest(command.requestNo()).orElseThrow().kind();
+        return switch (judge(locked, kind, command, operator)) {
             case AmendmentDecisionResult.Refused(var rejection) -> new AmendmentDecisionOutcome.Rejected(rejection);
-            case AmendmentDecisionResult.Decided decided -> save(decided, command.approve(), operator);
+            case AmendmentDecisionResult.Decided decided -> {
+                Optional<AmendmentDecisionRejection> refused =
+                        command.approve() ? confirmWithTracking(decided.booking(), kind) : Optional.empty();
+                if (refused.isPresent()) {
+                    yield new AmendmentDecisionOutcome.Rejected(refused.get());
+                }
+                repository.saveAmendmentDecision(decided.booking(), decided.request(), operator);
+                yield new AmendmentDecisionOutcome.Decided(decided.booking().status());
+            }
         };
     }
 
-    private AmendmentDecisionOutcome save(AmendmentDecisionResult.Decided decided, boolean approve, UUID operator) {
-        Booking booking = decided.booking();
-        if (approve) {
-            Optional<AmendmentDecisionRejection> refused = refuseCancellation(booking);
-            if (refused.isPresent()) {
-                return new AmendmentDecisionOutcome.Rejected(refused.get());
-            }
+    private AmendmentDecisionResult judge(
+            Booking booking, AmendmentKind kind, DecideAmendmentCommand command, UUID operator) {
+        UtcInstant decidedAt = new UtcInstant(clock.instant());
+        if (!command.approve()) {
+            return booking.rejectAmendment(command.requestNo(), operator, decidedAt, command.note());
         }
-        repository.saveAmendmentDecision(booking, decided.request(), operator);
-        return new AmendmentDecisionOutcome.Decided();
+        return switch (kind) {
+            case CANCELLATION -> booking.approveCancellation(command.requestNo(), operator, decidedAt, command.note());
+            case CHANGE ->
+                booking.approveChange(
+                        command.requestNo(),
+                        operator,
+                        decidedAt,
+                        command.note(),
+                        new AmendmentImpact(command.priceAffected(), command.routeAffected()));
+        };
     }
 
-    /** 追跡の開始が終わっていて、追跡に貨物が動いた実績がなければ、追跡を取消済みにして空を返す。 */
-    private Optional<AmendmentDecisionRejection> refuseCancellation(Booking booking) {
+    /**
+     * 承認の時点の確かめ（B-INV-06。ADR-024）。追跡の開始が終わっていて、追跡に貨物が動いた実績がなければ空を返す。取消しは、同じ呼び出しで
+     * 追跡を取消済みにする。
+     */
+    private Optional<AmendmentDecisionRejection> confirmWithTracking(Booking booking, AmendmentKind kind) {
         boolean trackingStarted = sagaRepository
                 .findByBookingId(booking.id())
                 .map(BookingSaga::isCompleted)
@@ -126,6 +143,9 @@ public class AmendmentCommandService {
         if (!trackingStarted) {
             return Optional.of(AmendmentDecisionRejection.TRACKING_NOT_STARTED);
         }
-        return cargoMovements.cancelBeforePickup(booking.id(), booking.trackingNumber());
+        return switch (kind) {
+            case CANCELLATION -> cargoMovements.cancelBeforePickup(booking.id(), booking.trackingNumber());
+            case CHANGE -> cargoMovements.checkBeforePickup(booking.id(), booking.trackingNumber());
+        };
     }
 }

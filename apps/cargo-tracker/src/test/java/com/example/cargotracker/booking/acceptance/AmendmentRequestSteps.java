@@ -69,6 +69,7 @@ public class AmendmentRequestSteps {
             case "営業の承認待ち" -> assertThat(lastOutcome).isEqualTo(new AmendmentRequestOutcome.Requested(1));
             case "承認待ちの申請がある" -> rejected(AmendmentRejection.ALREADY_PENDING);
             case "集荷の後は申請できない" -> rejected(AmendmentRejection.NOT_BEFORE_PICKUP);
+            case "変更中は申請できない" -> rejected(AmendmentRejection.UNDER_AMENDMENT);
             case "内容と理由が必要" -> rejected(AmendmentRejection.DETAIL_REQUIRED);
             case "担当範囲の外" -> assertThat(lastOutcome).isEqualTo(new AmendmentRequestOutcome.OutOfScope());
             case "申請する権限がない" -> assertThat(lastOutcome).isEqualTo(new AmendmentRequestOutcome.Forbidden());

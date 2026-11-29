@@ -60,7 +60,12 @@ public interface BookingMapper {
             @Param("status") String status,
             @Param("decidedBy") UUID decidedBy,
             @Param("decidedAt") OffsetDateTime decidedAt,
-            @Param("decisionNote") String decisionNote);
+            @Param("decisionNote") String decisionNote,
+            @Param("priceAffected") Boolean priceAffected,
+            @Param("routeAffected") Boolean routeAffected);
+
+    /** 現在の予約版の番号を書く（Bolt 65-1）。行は {@code updateBookingTransportPhase} が期待版で押さえた後に更新する。 */
+    void updateCurrentVersionNo(@Param("id") UUID id, @Param("currentVersionNo") int currentVersionNo);
 
     /** 予約の変更・取消申請を申請番号の順に引く（Bolt 64）。 */
     List<AmendmentRequestRow> findAmendmentRequests(@Param("bookingId") UUID bookingId);

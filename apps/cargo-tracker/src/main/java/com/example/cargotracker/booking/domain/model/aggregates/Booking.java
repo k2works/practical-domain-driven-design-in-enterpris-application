@@ -6,6 +6,7 @@ import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.rules.BookableCargoPolicy;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
@@ -206,6 +207,9 @@ public final class Booking {
         if (status == BookingStatus.CANCELLED) {
             return Optional.of(AmendmentRejection.CANCELLED);
         }
+        if (status == BookingStatus.AMENDING) {
+            return Optional.of(AmendmentRejection.UNDER_AMENDMENT);
+        }
         if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
             return Optional.of(AmendmentRejection.NOT_BEFORE_PICKUP);
         }
@@ -236,8 +240,59 @@ public final class Booking {
         if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
             return refusedDecision(AmendmentDecisionRejection.NOT_BEFORE_PICKUP);
         }
-        return decide(request, AmendmentStatus.APPROVED, BookingStatus.CANCELLED, decidedBy, decidedAt, note);
+        return decide(
+                request,
+                AmendmentStatus.APPROVED,
+                BookingStatus.CANCELLED,
+                versions,
+                new Decision(decidedBy, decidedAt, note, Optional.empty()));
     }
+
+    /**
+     * 変更の申請を承認する（US-05 AC4。Bolt 65-1）。料金か経路に影響すれば、版を保持したまま現在の版の写しを次の版として足し、予約を
+     * 変更中にする（B-INV-08）。影響がなければ確定済みのまま。追跡の実績の確かめは呼び手が行う（B-INV-06。ADR-024）。
+     *
+     * @param requestNo 申請番号（ある番号を呼び手が確かめる）
+     * @param decidedBy 承認する営業担当者の利用者 ID
+     * @param decidedAt 承認の時刻
+     * @param note 判断の理由（前後の空白を除いて 1〜4,000 文字）
+     * @param impact 料金と経路への影響
+     * @return 判断した予約と申請か、受け付けない理由
+     */
+    public AmendmentDecisionResult approveChange(
+            int requestNo, UUID decidedBy, UtcInstant decidedAt, String note, AmendmentImpact impact) {
+        Objects.requireNonNull(impact, "impact");
+        AmendmentRequest request = amendmentRequest(requestNo);
+        if (request.status() != AmendmentStatus.PENDING) {
+            return refusedDecision(AmendmentDecisionRejection.ALREADY_DECIDED);
+        }
+        if (request.kind() != AmendmentKind.CHANGE) {
+            return refusedDecision(AmendmentDecisionRejection.NOT_CHANGE);
+        }
+        if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
+            return refusedDecision(AmendmentDecisionRejection.NOT_BEFORE_PICKUP);
+        }
+        Decision decision = new Decision(decidedBy, decidedAt, note, Optional.of(impact));
+        if (!impact.any()) {
+            return decide(request, AmendmentStatus.APPROVED, status, versions, decision);
+        }
+        BookingVersion amending = BookingVersion.underAmendment(
+                currentVersion().versionNo() + 1, currentVersion().terms());
+        List<BookingVersion> added =
+                Stream.concat(versions.stream(), Stream.of(amending)).toList();
+        return decide(request, AmendmentStatus.APPROVED, BookingStatus.AMENDING, added, decision);
+    }
+
+    /** 現在の合意の予約版（確定した版のうち予約版番号がいちばん大きいもの）。 */
+    public BookingVersion agreedVersion() {
+        return versions.reversed().stream()
+                .filter(BookingVersion::agreed)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("確定した予約版がありません: " + id.value()));
+    }
+
+    /** 判断の入力。 */
+    private record Decision(UUID decidedBy, UtcInstant decidedAt, String note, Optional<AmendmentImpact> impact) {}
 
     /**
      * 申請を却下する（US-05 AC5。Bolt 65）。予約の状態は変えないので、集荷の後に残った申請も却下できる。
@@ -247,30 +302,35 @@ public final class Booking {
         if (request.status() != AmendmentStatus.PENDING) {
             return refusedDecision(AmendmentDecisionRejection.ALREADY_DECIDED);
         }
-        return decide(request, AmendmentStatus.REJECTED, status, decidedBy, decidedAt, note);
+        return decide(
+                request,
+                AmendmentStatus.REJECTED,
+                status,
+                versions,
+                new Decision(decidedBy, decidedAt, note, Optional.empty()));
     }
 
     private AmendmentDecisionResult decide(
             AmendmentRequest request,
             AmendmentStatus decidedStatus,
             BookingStatus newStatus,
-            UUID decidedBy,
-            UtcInstant decidedAt,
-            String note) {
-        String stripped = note.strip();
+            List<BookingVersion> newVersions,
+            Decision decision) {
+        String stripped = decision.note().strip();
         if (stripped.isEmpty()) {
             return refusedDecision(AmendmentDecisionRejection.NOTE_REQUIRED);
         }
         if (stripped.codePointCount(0, stripped.length()) > MAX_DECISION_NOTE_LENGTH) {
             return refusedDecision(AmendmentDecisionRejection.NOTE_TOO_LONG);
         }
-        AmendmentRequest decided =
-                request.decided(decidedStatus, new AmendmentDecision(decidedBy, decidedAt, stripped));
+        AmendmentRequest decided = request.decided(
+                decidedStatus,
+                new AmendmentDecision(decision.decidedBy(), decision.decidedAt(), stripped, decision.impact()));
         List<AmendmentRequest> replaced = amendmentRequests.stream()
                 .map(each -> each.requestNo() == decided.requestNo() ? decided : each)
                 .toList();
         return new AmendmentDecisionResult.Decided(
-                new Booking(id, trackingNumber, newStatus, transportPhase, versions, aggregateVersion, replaced),
+                new Booking(id, trackingNumber, newStatus, transportPhase, newVersions, aggregateVersion, replaced),
                 decided);
     }
 

@@ -15,4 +15,6 @@ public record AmendmentRequestRow(
         String reason,
         UUID decidedBy,
         OffsetDateTime decidedAt,
-        String decisionNote) {}
+        String decisionNote,
+        Boolean priceAffected,
+        Boolean routeAffected) {}

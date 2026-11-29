@@ -776,11 +776,7 @@ public final class TrackingRecord {
         if (bookingStatus == TrackedBookingStatus.CANCELLED) {
             return new TrackingCancellation.AlreadyCancelled();
         }
-        boolean moved = bookingStatus == TrackedBookingStatus.COMPLETED
-                || milestones.stream()
-                        .anyMatch(milestone -> milestone.state() == MilestoneState.ADOPTED
-                                || milestone.state() == MilestoneState.UNDER_REVIEW);
-        if (moved) {
+        if (cargoMoved()) {
             return new TrackingCancellation.CargoMoved();
         }
         return new TrackingCancellation.Cancelled(new TrackingRecord(
@@ -799,6 +795,14 @@ public final class TrackingRecord {
                 voyageArrival,
                 startedAt,
                 aggregateVersion));
+    }
+
+    /** 貨物が動いたか。採用済みか確認中の実績があるか、予約状態が完了（下書きと保持のみは数えない。ADR-024）。 */
+    public boolean cargoMoved() {
+        return bookingStatus == TrackedBookingStatus.COMPLETED
+                || milestones.stream()
+                        .anyMatch(milestone -> milestone.state() == MilestoneState.ADOPTED
+                                || milestone.state() == MilestoneState.UNDER_REVIEW);
     }
 
     private TrackingRecord withMilestones(List<Milestone> newMilestones, DerivedStatus newCurrent) {

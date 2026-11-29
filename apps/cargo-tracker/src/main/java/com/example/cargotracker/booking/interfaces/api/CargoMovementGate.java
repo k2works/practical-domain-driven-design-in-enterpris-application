@@ -14,4 +14,13 @@ public interface CargoMovementGate {
      * @return 結果。業務の理由で取り消せないときも例外にしない
      */
     CargoCancellationReceipt cancelBeforePickup(CargoCancellationRequest request);
+
+    /**
+     * 採用済みか確認中の実績がないかを確かめる。追跡は変えない（変更の承認。Bolt 65-1）。追跡の記録の行を押さえるので、呼び手のトランザクションが
+     * 終わるまで実績の採用は待つ。
+     *
+     * @param request 確かめる予約
+     * @return 結果
+     */
+    CargoMovementReceipt checkBeforePickup(CargoCancellationRequest request);
 }

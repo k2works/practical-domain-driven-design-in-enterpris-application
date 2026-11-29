@@ -9,8 +9,10 @@ import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
+import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
@@ -69,6 +71,40 @@ public class AmendmentDecisionSteps {
         decide(trackingNumber, requestNo, true, "取消し", SUPPORT);
     }
 
+    @もし("^営業担当者が追跡番号 \"([^\"]*)\" の申請 (\\d+) を料金の影響 \"(あり|なし)\"・経路の影響 \"(あり|なし)\"・理由 \"([^\"]*)\" で承認する$")
+    public void 影響を示して承認する(String trackingNumber, int requestNo, String price, String route, String note) {
+        lastTrackingNumber = trackingNumber;
+        lastOutcome = commandService.decide(new DecideAmendmentCommand(
+                trackingNumber, requestNo, true, "あり".equals(price), "あり".equals(route), note, SALES));
+    }
+
+    @ならば("予約版 1 は確定したまま残り、予約版 2 は版 1 の内容の写しで確定していない")
+    public void 予約版が増える() {
+        Booking booking = booking(lastTrackingNumber);
+        assertThat(booking.versions()).hasSize(2);
+        BookingVersion agreed = booking.versions().getFirst();
+        BookingVersion amending = booking.currentVersion();
+        assertThat(agreed.agreed()).isTrue();
+        assertThat(booking.agreedVersion()).isEqualTo(agreed);
+        assertThat(amending.versionNo()).isEqualTo(2);
+        assertThat(amending.terms()).isEqualTo(agreed.terms());
+        assertThat(amending.agreed()).isFalse();
+        assertThat(amending.confirmedBy()).isNull();
+        assertThat(amending.committedAt()).isNull();
+    }
+
+    @ならば("予約版は {int} つだけである")
+    public void 予約版の数(int count) {
+        assertThat(booking(lastTrackingNumber).versions()).hasSize(count);
+    }
+
+    @ならば("申請 {int} の影響は料金 {string}・経路 {string} である")
+    public void 申請の影響(int requestNo, String price, String route) {
+        assertThat(request(requestNo).decision())
+                .hasValueSatisfying(decision -> assertThat(decision.impact())
+                        .contains(new AmendmentImpact("あり".equals(price), "あり".equals(route))));
+    }
+
     /** 予約サガを追跡の開始を待つ状態にする（確定の直後と同じ）。 */
     @前提("追跡番号 {string} の予約の追跡の開始は処理中である")
     public void 追跡の開始は処理中である(String trackingNumber) {
@@ -81,7 +117,7 @@ public class AmendmentDecisionSteps {
     @ならば("判断の結果は {string} である")
     public void 判断の結果(String result) {
         switch (result) {
-            case "判断した" -> assertThat(lastOutcome).isEqualTo(new AmendmentDecisionOutcome.Decided());
+            case "判断した" -> assertThat(lastOutcome).isInstanceOf(AmendmentDecisionOutcome.Decided.class);
             case "集荷の実績がある" -> rejected(AmendmentDecisionRejection.CARGO_MOVED);
             case "追跡の開始を待っている" -> rejected(AmendmentDecisionRejection.TRACKING_NOT_STARTED);
             case "判断の理由が必要" -> rejected(AmendmentDecisionRejection.NOTE_REQUIRED);

@@ -8,6 +8,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
@@ -16,6 +17,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -112,6 +114,7 @@ final class BookingViews {
      * @param trackingStart 追跡の開始（予約サガの状態）
      * @param trackingStartPending 追跡の開始が処理中か（完了の知らせ方を案内する）
      * @param amendments 変更・取消しの申請（申請番号の順）
+     * @param amendingVersionNo 確定していない（変更中の）予約版の番号（なければ null）。ほかの版の項目は現在の合意の版
      */
     record DetailView(
             String trackingNumber,
@@ -123,11 +126,12 @@ final class BookingViews {
             String cargoSummary,
             String trackingStart,
             boolean trackingStartPending,
-            List<AmendmentView> amendments) {}
+            List<AmendmentView> amendments,
+            Integer amendingVersionNo) {}
 
     static DetailView detail(BookingDetail detail) {
         Booking booking = detail.booking();
-        BookingVersion version = booking.currentVersion();
+        BookingVersion version = booking.agreedVersion();
         return new DetailView(
                 booking.trackingNumber().value(),
                 booking.transportRequestNumber(),
@@ -140,7 +144,8 @@ final class BookingViews {
                 trackingStartPending(detail.sagaStatus()),
                 booking.amendmentRequests().stream()
                         .map(BookingViews::staffAmendment)
-                        .toList());
+                        .toList(),
+                amendingVersionNo(booking));
     }
 
     /**
@@ -154,6 +159,7 @@ final class BookingViews {
      * @param pending 承認待ちか（社内の画面が判断の入口を出す）
      * @param decisionNote 判断の理由（承認待ちなら null）
      * @param decidedAt 判断の日時（承認待ちなら null。判断した営業担当者は画面に出さない）
+     * @param needs 承認した変更の申請で必要な対応（ほかは空）
      */
     record AmendmentView(
             int requestNo,
@@ -163,7 +169,8 @@ final class BookingViews {
             String detail,
             boolean pending,
             String decisionNote,
-            String decidedAt) {}
+            String decidedAt,
+            List<String> needs) {}
 
     private static AmendmentView amendment(
             AmendmentRequest request, String pendingLabel, Function<UtcInstant, String> dateTime) {
@@ -188,7 +195,30 @@ final class BookingViews {
                 request.decision().map(AmendmentDecision::note).orElse(null),
                 request.decision()
                         .map(decision -> dateTime.apply(decision.decidedAt()))
-                        .orElse(null));
+                        .orElse(null),
+                request.decision()
+                        .flatMap(AmendmentDecision::impact)
+                        .map(BookingViews::needs)
+                        .orElse(List.of()));
+    }
+
+    /** 変更の影響から必要になる対応（US-05 AC4。Bolt 65-1）。 */
+    private static List<String> needs(AmendmentImpact impact) {
+        List<String> needs = new ArrayList<>();
+        if (impact.priceAffected()) {
+            needs.add("再見積りと荷主の再承認が必要です");
+        }
+        if (impact.routeAffected()) {
+            needs.add("経路の再設計が必要です");
+        }
+        return needs.isEmpty() ? List.of("料金と経路に影響はありません") : List.copyOf(needs);
+    }
+
+    /** 確定していない予約版の番号。なければ null。 */
+    private static Integer amendingVersionNo(Booking booking) {
+        return booking.currentVersion().agreed()
+                ? null
+                : booking.currentVersion().versionNo();
     }
 
     /** 社内の判断の画面の申請の表示（Bolt 65）。 */
@@ -215,10 +245,11 @@ final class BookingViews {
             String cargoSummary,
             List<AmendmentView> amendments,
             boolean amendable,
-            String amendmentNotice) {}
+            String amendmentNotice,
+            Integer amendingVersionNo) {}
 
     static CustomerDetailView customerDetail(Booking booking, BookingSagaStatus sagaStatus) {
-        BookingVersion version = booking.currentVersion();
+        BookingVersion version = booking.agreedVersion();
         Optional<AmendmentRejection> refused = booking.checkAmendable();
         return new CustomerDetailView(
                 booking.trackingNumber().value(),
@@ -235,7 +266,8 @@ final class BookingViews {
                         .map(request -> amendment(request, "営業の承認待ち", at -> DateTimeDisplay.customer(at.instant())))
                         .toList(),
                 refused.isEmpty(),
-                refused.map(BookingViews::amendmentNotice).orElse(null));
+                refused.map(BookingViews::amendmentNotice).orElse(null),
+                amendingVersionNo(booking));
     }
 
     /** 申請できない理由の荷主への案内。内容と理由の誤りは申請の画面で示すので、ここでは受けない。 */
@@ -243,6 +275,7 @@ final class BookingViews {
         return switch (rejection) {
             case ALREADY_PENDING -> "承認待ちの申請があります。営業担当者の判断をお待ちください。";
             case CANCELLED -> "この予約は取り消されました。";
+            case UNDER_AMENDMENT -> "この予約は変更中です。担当営業からの連絡をお待ちください。";
             case NOT_BEFORE_PICKUP -> "集荷の後は変更・取消しを申請できません。担当営業にご連絡ください。";
             case DETAIL_REQUIRED -> "内容と理由を入力してください";
             case DETAIL_TOO_LONG -> "内容と理由は 4,000 文字以内で入力してください";

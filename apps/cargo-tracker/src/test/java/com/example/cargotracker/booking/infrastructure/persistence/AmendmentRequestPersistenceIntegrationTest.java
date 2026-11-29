@@ -22,7 +22,6 @@ import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.ProcessedCommand;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
-import com.example.cargotracker.booking.interfaces.api.CargoCancellationReceipt;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.Role;
@@ -178,7 +177,8 @@ class AmendmentRequestPersistenceIntegrationTest {
         return new AmendmentCommandService(
                 repository,
                 sagaRepository,
-                new TrackingCargoMovements(request -> new CargoCancellationReceipt.Cancelled()),
+                new TrackingCargoMovements(org.mockito.Mockito.mock(
+                        com.example.cargotracker.booking.interfaces.api.CargoMovementGate.class)),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

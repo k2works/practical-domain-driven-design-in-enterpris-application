@@ -1,11 +1,13 @@
 package com.example.cargotracker.booking.application.internal.commandservices;
 
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 
 /** 申請の判断の結果（US-05 AC5。Bolt 65）。 */
 public sealed interface AmendmentDecisionOutcome {
 
-    record Decided() implements AmendmentDecisionOutcome {}
+    /** 判断した。{@code bookingStatus} は判断の後の予約の状態（取消済み・変更中・確定済み）。 */
+    record Decided(BookingStatus bookingStatus) implements AmendmentDecisionOutcome {}
 
     record Rejected(AmendmentDecisionRejection rejection) implements AmendmentDecisionOutcome {}
 

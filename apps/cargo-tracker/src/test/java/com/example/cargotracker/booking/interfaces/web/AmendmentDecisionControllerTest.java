@@ -126,15 +126,49 @@ class AmendmentDecisionControllerTest {
                 .contains(">判断を記録する</button>");
     }
 
-    /** 変更の申請の承認は Bolt 65-1 で足す。 */
     @Test
-    void 変更の申請の判断の画面は却下だけを選べる() throws Exception {
+    void 変更の申請の判断の画面は料金と経路への影響の欄と戻せないことを示し確認のチェックは置かない() throws Exception {
         pageIs(request(AmendmentKind.CHANGE));
 
         assertThat(body(mockMvc.perform(get(DECISION))))
-                .contains("変更の申請の承認は準備中です。")
+                .contains("料金か経路に影響する変更を承認すると、予約は変更中になります。今は、確定済みに戻す操作はありません。")
+                .contains("value=\"APPROVE\"")
                 .contains("value=\"REJECT\"")
-                .doesNotContain("value=\"APPROVE\"");
+                .contains("承認するときの影響（影響がなければ、どちらも選びません）")
+                .contains("料金に影響する（再見積りと荷主の再承認が必要）")
+                .contains("経路に影響する（経路の再設計が必要）")
+                .doesNotContain("name=\"confirm\"");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "yes, '', true, false, AMENDING, '申請 1 を承認し、予約を変更中にしました'",
+        "'', yes, false, true, AMENDING, '申請 1 を承認し、予約を変更中にしました'",
+        "'', '', false, false, CONFIRMED, 申請 1 を承認しました（予約は確定済みのままです）"
+    })
+    void 変更の承認は確認のチェックがなくても影響を渡して記録し結果を示す(
+            String price,
+            String route,
+            boolean priceAffected,
+            boolean routeAffected,
+            BookingStatus status,
+            String result)
+            throws Exception {
+        pageIs(request(AmendmentKind.CHANGE));
+        given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided(status));
+
+        mockMvc.perform(post(DECISION)
+                        .param("decision", "APPROVE")
+                        .param("note", "受ける")
+                        .param("priceAffected", price)
+                        .param("routeAffected", route))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("result", result));
+
+        ArgumentCaptor<DecideAmendmentCommand> command = ArgumentCaptor.forClass(DecideAmendmentCommand.class);
+        verify(commandService).decide(command.capture());
+        assertThat(command.getValue().priceAffected()).isEqualTo(priceAffected);
+        assertThat(command.getValue().routeAffected()).isEqualTo(routeAffected);
     }
 
     @Test
@@ -163,9 +197,9 @@ class AmendmentDecisionControllerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"APPROVE, true, '申請 1 を承認し、予約を取り消しました'", "REJECT, false, 申請 1 を却下しました"})
-    void 判断を記録すると詳細に戻り結果を示す(String decision, boolean approve, String result) throws Exception {
-        given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided());
+    @CsvSource({"APPROVE, true, CANCELLED, '申請 1 を承認し、予約を取り消しました'", "REJECT, false, CONFIRMED, 申請 1 を却下しました"})
+    void 判断を記録すると詳細に戻り結果を示す(String decision, boolean approve, BookingStatus status, String result) throws Exception {
+        given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided(status));
 
         mockMvc.perform(post(DECISION)
                         .param("decision", decision)
@@ -197,7 +231,7 @@ class AmendmentDecisionControllerTest {
 
     @Test
     void 却下は確認のチェックがなくても記録する() throws Exception {
-        given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided());
+        given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided(BookingStatus.CONFIRMED));
 
         mockMvc.perform(post(DECISION).param("decision", "REJECT").param("note", "手配済み"))
                 .andExpect(redirectedUrl(DETAIL));
@@ -221,11 +255,13 @@ class AmendmentDecisionControllerTest {
             names = {"NOTE_REQUIRED", "NOTE_TOO_LONG"},
             mode = EnumSource.Mode.EXCLUDE)
     void 判断できなくなっていた申請は詳細に戻して理由を示す(AmendmentDecisionRejection rejection) throws Exception {
+        pageIs(request(AmendmentKind.CANCELLATION));
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Rejected(rejection));
         String message =
                 switch (rejection) {
                     case ALREADY_DECIDED -> "申請 1 は判断が済んでいます";
-                    case NOT_CANCELLATION -> "変更の申請の承認は準備中です";
+                    case NOT_CANCELLATION -> "申請の種類が違います";
+                    case NOT_CHANGE -> "申請の種類が違います";
                     case NOT_BEFORE_PICKUP, CARGO_MOVED -> "集荷の実績があるため、取消しを承認できません。申請は承認待ちのままです。有人の例外対応で扱ってください。";
                     case TRACKING_NOT_STARTED -> "追跡の開始を待っているため、取消しを承認できません。追跡の開始が完了してから、もう一度判断してください。";
                     case NOTE_REQUIRED, NOTE_TOO_LONG -> throw new IllegalStateException();

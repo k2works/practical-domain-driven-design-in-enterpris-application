@@ -6,6 +6,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber
 import com.example.cargotracker.booking.interfaces.api.CargoCancellationReceipt;
 import com.example.cargotracker.booking.interfaces.api.CargoCancellationRequest;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
+import com.example.cargotracker.booking.interfaces.api.CargoMovementReceipt;
 import java.util.Optional;
 
 /**
@@ -31,6 +32,21 @@ public class TrackingCargoMovements {
             case CargoCancellationReceipt.Cancelled _ -> Optional.empty();
             case CargoCancellationReceipt.CargoMoved _ -> Optional.of(AmendmentDecisionRejection.CARGO_MOVED);
             case CargoCancellationReceipt.TrackingNotStarted _ ->
+                Optional.of(AmendmentDecisionRejection.TRACKING_NOT_STARTED);
+        };
+    }
+
+    /**
+     * 貨物が動いていないかを確かめる（変更の承認。Bolt 65-1）。呼び手のトランザクションの中で呼ぶ。
+     *
+     * @return 承認できなければその理由。できれば空
+     */
+    public Optional<AmendmentDecisionRejection> checkBeforePickup(BookingId bookingId, TrackingNumber trackingNumber) {
+        return switch (gate.checkBeforePickup(
+                new CargoCancellationRequest(bookingId.value(), trackingNumber.value()))) {
+            case CargoMovementReceipt.NotMoved _ -> Optional.empty();
+            case CargoMovementReceipt.Moved _ -> Optional.of(AmendmentDecisionRejection.CARGO_MOVED);
+            case CargoMovementReceipt.TrackingNotStarted _ ->
                 Optional.of(AmendmentDecisionRejection.TRACKING_NOT_STARTED);
         };
     }

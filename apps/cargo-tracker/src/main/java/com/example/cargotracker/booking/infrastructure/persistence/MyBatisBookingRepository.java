@@ -6,6 +6,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBooking
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
@@ -181,6 +182,8 @@ public class MyBatisBookingRepository implements BookingRepository {
                 request.detail(),
                 null,
                 null,
+                null,
+                null,
                 null));
     }
 
@@ -195,10 +198,18 @@ public class MyBatisBookingRepository implements BookingRepository {
                 request.status().name(),
                 decision.decidedBy(),
                 decision.decidedAt().instant().atOffset(ZoneOffset.UTC),
-                decision.note());
+                decision.note(),
+                decision.impact().map(AmendmentImpact::priceAffected).orElse(null),
+                decision.impact().map(AmendmentImpact::routeAffected).orElse(null));
         if (decided == 0) {
             throw new OptimisticLockingFailureException(
                     "承認待ちの申請がない: " + booking.id().value() + "、申請 " + request.requestNo());
+        }
+        // 影響のある変更の承認は、確定していない予約版を 1 つ足している（US-05 AC4）
+        if (decision.impact().map(AmendmentImpact::any).orElse(false)) {
+            BookingVersion amending = booking.currentVersion();
+            mapper.insertBookingVersion(toRow(booking.id(), amending));
+            mapper.updateCurrentVersionNo(booking.id().value(), amending.versionNo());
         }
     }
 
@@ -268,7 +279,11 @@ public class MyBatisBookingRepository implements BookingRepository {
                 new UtcInstant(row.requestedAt().toInstant()),
                 Optional.ofNullable(row.decidedBy())
                         .map(decidedBy -> new AmendmentDecision(
-                                decidedBy, new UtcInstant(row.decidedAt().toInstant()), row.decisionNote())));
+                                decidedBy,
+                                new UtcInstant(row.decidedAt().toInstant()),
+                                row.decisionNote(),
+                                Optional.ofNullable(row.priceAffected())
+                                        .map(price -> new AmendmentImpact(price, row.routeAffected())))));
     }
 
     private static BookingVersion toVersion(BookingRow booking, BookingVersionRow row) {
@@ -288,7 +303,9 @@ public class MyBatisBookingRepository implements BookingRepository {
                         row.cargoSummary(),
                         row.shipperApproverId()),
                 row.confirmedBy(),
-                new UtcInstant(row.committedAt().toInstant()));
+                row.committedAt() == null
+                        ? null
+                        : new UtcInstant(row.committedAt().toInstant()));
     }
 
     private static BookingVersionRow toRow(BookingId bookingId, BookingVersion version) {
@@ -306,6 +323,6 @@ public class MyBatisBookingRepository implements BookingRepository {
                 terms.cargoSummary(),
                 terms.shipperApproverId(),
                 version.confirmedBy(),
-                version.committedAt().instant().atOffset(ZoneOffset.UTC));
+                version.agreed() ? version.committedAt().instant().atOffset(ZoneOffset.UTC) : null);
     }
 }

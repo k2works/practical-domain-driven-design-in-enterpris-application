@@ -5,11 +5,15 @@ import static com.example.cargotracker.booking.domain.model.BookingFixture.TRACK
 import static com.example.cargotracker.booking.domain.model.BookingFixture.allConditions;
 import static com.example.cargotracker.booking.domain.model.BookingFixture.terms;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
+import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
@@ -17,9 +21,11 @@ import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** 取消しの申請の承認と、申請の却下（US-05 AC5、B-INV-06。Bolt 65）。 */
@@ -108,6 +114,63 @@ class BookingAmendmentDecisionTest {
                 .isInstanceOf(AmendmentDecisionResult.Decided.class);
         assertThat(booking.approveCancellation(1, DECIDER, DECIDED_AT, "あ".repeat(4001)))
                 .isEqualTo(refused(AmendmentDecisionRejection.NOTE_TOO_LONG));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, false", "false, true", "true, true"})
+    void 料金か経路に影響する変更の承認は版1を残して写しの版2を足し変更中にする(boolean price, boolean route) {
+        Booking requested = requested(AmendmentKind.CHANGE);
+
+        AmendmentDecisionResult result =
+                requested.approveChange(1, DECIDER, DECIDED_AT, "受ける", new AmendmentImpact(price, route));
+
+        assertThat(result).isInstanceOfSatisfying(AmendmentDecisionResult.Decided.class, decided -> {
+            Booking booking = decided.booking();
+            assertThat(booking.status()).isEqualTo(BookingStatus.AMENDING);
+            assertThat(booking.versions()).hasSize(2);
+            assertThat(booking.agreedVersion()).isEqualTo(requested.currentVersion());
+            assertThat(booking.currentVersion())
+                    .isEqualTo(BookingVersion.underAmendment(
+                            2, requested.currentVersion().terms()));
+            assertThat(booking.currentVersion().agreed()).isFalse();
+            assertThat(decided.request().decision())
+                    .contains(new AmendmentDecision(
+                            DECIDER, DECIDED_AT, "受ける", Optional.of(new AmendmentImpact(price, route))));
+            assertThat(booking.checkAmendable()).contains(AmendmentRejection.UNDER_AMENDMENT);
+        });
+    }
+
+    @Test
+    void 影響のない変更の承認は確定済みのまま版を足さない() {
+        Booking requested = requested(AmendmentKind.CHANGE);
+
+        assertThat(requested.approveChange(1, DECIDER, DECIDED_AT, "受ける", new AmendmentImpact(false, false)))
+                .isInstanceOfSatisfying(AmendmentDecisionResult.Decided.class, decided -> {
+                    assertThat(decided.booking().status()).isEqualTo(BookingStatus.CONFIRMED);
+                    assertThat(decided.booking().versions()).isEqualTo(requested.versions());
+                    assertThat(decided.request().status()).isEqualTo(AmendmentStatus.APPROVED);
+                });
+    }
+
+    @Test
+    void 取消しの申請は変更として承認できず集荷の後の変更も承認できない() {
+        assertThat(requested(AmendmentKind.CANCELLATION)
+                        .approveChange(1, DECIDER, DECIDED_AT, "受ける", new AmendmentImpact(true, false)))
+                .isEqualTo(refused(AmendmentDecisionRejection.NOT_CHANGE));
+        Booking pickedUp =
+                ((TransportPhaseChange.Changed) requested(AmendmentKind.CHANGE).recordPickup()).booking();
+        assertThat(pickedUp.approveChange(1, DECIDER, DECIDED_AT, "受ける", new AmendmentImpact(true, false)))
+                .isEqualTo(refused(AmendmentDecisionRejection.NOT_BEFORE_PICKUP));
+    }
+
+    @Test
+    void 確定していない版は確定者と時刻の片方だけを持てない() {
+        BookingVersion confirmed = confirmed().currentVersion();
+
+        assertThatThrownBy(() -> new BookingVersion(2, confirmed.terms(), confirmed.confirmedBy(), null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new BookingVersion(2, confirmed.terms(), null, confirmed.committedAt()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static AmendmentDecisionResult refused(AmendmentDecisionRejection rejection) {

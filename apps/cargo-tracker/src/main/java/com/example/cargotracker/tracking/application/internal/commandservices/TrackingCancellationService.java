@@ -25,9 +25,7 @@ public class TrackingCancellationService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public TrackingCancellationOutcome cancelBeforePickup(UUID bookingId, TrackingNumber trackingNumber) {
-        Optional<TrackingRecord> found = repository
-                .findByTrackingNumberForUpdate(trackingNumber)
-                .filter(trackingRecord -> trackingRecord.bookingId().equals(bookingId));
+        Optional<TrackingRecord> found = locked(bookingId, trackingNumber);
         if (found.isEmpty()) {
             return TrackingCancellationOutcome.TRACKING_NOT_STARTED;
         }
@@ -39,5 +37,20 @@ public class TrackingCancellationService {
             case TrackingCancellation.AlreadyCancelled _ -> TrackingCancellationOutcome.CANCELLED;
             case TrackingCancellation.CargoMoved _ -> TrackingCancellationOutcome.CARGO_MOVED;
         };
+    }
+
+    /** 貨物が動いたかを確かめる。追跡は変えない（変更の承認。Bolt 65-1）。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CargoMovementOutcome checkBeforePickup(UUID bookingId, TrackingNumber trackingNumber) {
+        return locked(bookingId, trackingNumber)
+                .map(trackingRecord ->
+                        trackingRecord.cargoMoved() ? CargoMovementOutcome.MOVED : CargoMovementOutcome.NOT_MOVED)
+                .orElse(CargoMovementOutcome.TRACKING_NOT_STARTED);
+    }
+
+    private Optional<TrackingRecord> locked(UUID bookingId, TrackingNumber trackingNumber) {
+        return repository
+                .findByTrackingNumberForUpdate(trackingNumber)
+                .filter(trackingRecord -> trackingRecord.bookingId().equals(bookingId));
     }
 }

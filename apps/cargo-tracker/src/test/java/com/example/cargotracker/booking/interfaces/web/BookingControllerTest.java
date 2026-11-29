@@ -749,6 +749,42 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString("<td>なし</td>")));
     }
 
+    /** 変更中の予約は、現在の合意の版と、確定していない版を分けて示し、必要な対応を示す（US-05 AC4。Bolt 65-1）。 */
+    @Test
+    void 予約の詳細は変更中の予約の合意の版と確定していない版と必要な対応を示す() throws Exception {
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(amending(confirmedBooking()), BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString(">変更中</dd>")))
+                .andExpect(content().string(containsString("予約版 1（現在の合意）")))
+                .andExpect(content()
+                        .string(containsString("2026-10-08 09:30 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 00:30）")))
+                .andExpect(content().string(containsString("予約版 2（変更中）")))
+                .andExpect(content().string(containsString("版 2 はまだ確定していません。内容は再見積りと再設計で決まります。")))
+                .andExpect(content().string(containsString(">再見積りと荷主の再承認が必要です</li>")))
+                .andExpect(content().string(containsString(">経路の再設計が必要です</li>")));
+    }
+
+    private static Booking amending(Booking confirmed) {
+        Booking requested = ((com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult.Accepted)
+                        confirmed.requestAmendment(
+                                com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind.CHANGE,
+                                "揚地を変えたい",
+                                UUID.randomUUID(),
+                                new UtcInstant(Instant.parse("2026-10-09T01:00:00Z"))))
+                .booking();
+        return ((com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult.Decided)
+                        requested.approveChange(
+                                1,
+                                UUID.randomUUID(),
+                                new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")),
+                                "受ける",
+                                new com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact(
+                                        true, true)))
+                .booking();
+    }
+
     private static Booking confirmedBooking() {
         return Booking.confirm(
                         new BookingId(UUID.randomUUID()),

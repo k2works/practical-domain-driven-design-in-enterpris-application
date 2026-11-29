@@ -29,7 +29,7 @@
         <p><a th:href="@{/staff/bookings/{trackingNumber}(trackingNumber=${booking.trackingNumber()})}"
               th:text="|${booking.trackingNumber()} の予約の詳細を開き直す|">CTABCDEFGH2345 の予約の詳細を開き直す</a></p>
     </div>
-    <h2 class="h4" th:text="|予約版 ${booking.versionNo()}|">予約版 1</h2>
+    <h2 class="h4" th:text="${booking.amendingVersionNo() == null} ? |予約版 ${booking.versionNo()}| : |予約版 ${booking.versionNo()}（現在の合意）|">予約版 1</h2>
     <dl class="row">
         <dt class="col-sm-3">確定時刻</dt>
         <dd class="col-sm-9" th:text="${booking.committedAt()}">2026-10-08 09:30 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 00:30）</dd>
@@ -38,6 +38,11 @@
         <dt class="col-sm-3">貨物</dt>
         <dd class="col-sm-9" th:text="${booking.cargoSummary()}">一般 / パレット × 12 / 8,400 kg / 32.5 m3</dd>
     </dl>
+    <!--/* 変更中の版は、版の内容が決まっていないので項目を出さない（US-05 AC4。Bolt 65-1） */-->
+    <th:block th:if="${booking.amendingVersionNo() != null}">
+        <h2 class="h4" th:text="|予約版 ${booking.amendingVersionNo()}（変更中）|">予約版 2（変更中）</h2>
+        <p th:text="|版 ${booking.amendingVersionNo()} はまだ確定していません。内容は再見積りと再設計で決まります。|">版 2 はまだ確定していません。内容は再見積りと再設計で決まります。</p>
+    </th:block>
     <!--/* 荷主の変更・取消しの申請（US-05 AC3・AC5。Bolt 64・65）。承認待ちは判断の画面を開ける */-->
     <h2 class="h4">変更・取消しの申請</h2>
     <p th:if="${#lists.isEmpty(booking.amendments())}">申請はありません。</p>
@@ -52,6 +57,10 @@
             <dd class="col-sm-9" th:text="${amendment.requestedAt()}">2026-10-09 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 01:00）</dd>
             <dt class="col-sm-3">内容と理由</dt>
             <dd class="col-sm-9 app-preline" th:text="${amendment.detail()}">揚地を変えたい</dd>
+            <th:block th:unless="${#lists.isEmpty(amendment.needs())}">
+                <dt class="col-sm-3">必要な対応</dt>
+                <dd class="col-sm-9"><ul class="mb-0"><li th:each="need : ${amendment.needs()}" th:text="${need}">経路の再設計が必要です</li></ul></dd>
+            </th:block>
             <th:block th:unless="${amendment.pending()}">
                 <dt class="col-sm-3">判断の理由</dt>
                 <dd class="col-sm-9 app-preline" th:text="${amendment.decisionNote()}">荷主の都合</dd>

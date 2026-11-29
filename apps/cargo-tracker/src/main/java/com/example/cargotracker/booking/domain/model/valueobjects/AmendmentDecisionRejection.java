@@ -5,6 +5,8 @@ public enum AmendmentDecisionRejection {
     ALREADY_DECIDED,
     /** 取消しでない申請を取消しとして承認しようとした。 */
     NOT_CANCELLATION,
+    /** 変更でない申請を変更として承認しようとした。 */
+    NOT_CHANGE,
     /** 確定済みで集荷の前の予約でない（B-INV-06）。 */
     NOT_BEFORE_PICKUP,
     /** 追跡に採用済みか確認中の実績がある（承認の時点の同期の確かめ。ADR-024）。 */

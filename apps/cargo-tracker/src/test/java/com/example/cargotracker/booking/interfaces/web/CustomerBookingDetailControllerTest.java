@@ -175,6 +175,51 @@ class CustomerBookingDetailControllerTest {
     }
 
     @Test
+    void 変更中の予約は合意の版と確定していない版と必要な対応と案内を示し申請の入口を出さない() throws Exception {
+        Booking requested = confirmedBooking(pending());
+        found(((com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult.Decided)
+                        requested.approveChange(
+                                1,
+                                UUID.randomUUID(),
+                                new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")),
+                                "受ける",
+                                new com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact(
+                                        true, false)))
+                .booking());
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains("<dd>変更中</dd>")
+                .contains("予約版 1（現在の合意）")
+                .contains("2026-10-08 09:30 Asia/Tokyo（UTC+09:00）")
+                .contains("予約版 2（変更中）")
+                .contains("版 2 はまだ確定していません。内容は再見積りと再設計で決まります。")
+                .contains(">再見積りと荷主の再承認が必要です</li>")
+                .doesNotContain("経路の再設計が必要です")
+                .contains("この予約は変更中です。担当営業からの連絡をお待ちください。")
+                .doesNotContain("集荷の後は")
+                .doesNotContain(REQUEST_LINK);
+    }
+
+    @Test
+    void 影響のない変更を承認した申請は影響がないことを示し版の見出しは変えない() throws Exception {
+        Booking requested = confirmedBooking(pending());
+        found(((com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult.Decided)
+                        requested.approveChange(
+                                1,
+                                UUID.randomUUID(),
+                                new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")),
+                                "受ける",
+                                com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact.NONE))
+                .booking());
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains(">料金と経路に影響はありません</li>")
+                .contains(">予約版 1</h2>")
+                .doesNotContain("（変更中）")
+                .contains(REQUEST_LINK);
+    }
+
+    @Test
     void 存在しない予約と形式の違う追跡番号は404で記録しない() throws Exception {
         given(queryService.detail(any(), any())).willReturn(new CustomerBookingPage.NotFound());
 

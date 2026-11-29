@@ -91,7 +91,7 @@ class CancellationApprovalIntegrationTest {
     void 取消しを承認すると判断と取消済みを保存し追跡の予約状態も取消済みになる() {
         Booking booking = requestedCancellation();
 
-        assertThat(approve(booking)).isEqualTo(new AmendmentDecisionOutcome.Decided());
+        assertThat(approve(booking)).isEqualTo(new AmendmentDecisionOutcome.Decided(BookingStatus.CANCELLED));
 
         Booking saved = read(booking);
         assertThat(saved.status()).isEqualTo(BookingStatus.CANCELLED);
@@ -102,6 +102,42 @@ class CancellationApprovalIntegrationTest {
             assertThat(decision.note()).isEqualTo("荷主の都合による取消し");
         });
         assertThat(trackingOf(booking).bookingStatus()).isEqualTo(TrackedBookingStatus.CANCELLED);
+    }
+
+    @Test
+    void 影響のある変更を承認すると確定していない予約版2と影響を保存し追跡は確定のままにする() {
+        Booking booking = requestedAmendment(AmendmentKind.CHANGE);
+
+        assertThat(amendments.decide(new DecideAmendmentCommand(
+                        booking.trackingNumber().value(),
+                        1,
+                        true,
+                        true,
+                        false,
+                        "揚地の変更を受ける",
+                        actor(SALES_USER, Role.SALES, booking.shipperCompanyId(), Set.of(booking.shipperCompanyId())))))
+                .isEqualTo(new AmendmentDecisionOutcome.Decided(BookingStatus.AMENDING));
+
+        Booking saved = read(booking);
+        assertThat(saved.status()).isEqualTo(BookingStatus.AMENDING);
+        assertThat(saved.versions()).hasSize(2);
+        // 時刻は DB でマイクロ秒に切られるので、版の番号と内容で比べる
+        assertThat(saved.agreedVersion().versionNo()).isEqualTo(1);
+        assertThat(saved.agreedVersion().terms())
+                .isEqualTo(booking.currentVersion().terms());
+        assertThat(saved.currentVersion().agreed()).isFalse();
+        assertThat(saved.currentVersion().terms())
+                .isEqualTo(booking.currentVersion().terms());
+        assertThat(saved.amendmentRequests().getFirst().decision())
+                .hasValueSatisfying(decision -> assertThat(decision.impact()).hasValueSatisfying(impact -> {
+                    assertThat(impact.priceAffected()).isTrue();
+                    assertThat(impact.routeAffected()).isFalse();
+                }));
+        assertThat(trackingOf(booking).bookingStatus()).isEqualTo(TrackedBookingStatus.CONFIRMED);
+        // 版 2 があっても一覧は最初の確定の時刻で出る
+        assertThat(bookings.findRecentSummariesByShipper(booking.shipperCompanyId(), 10))
+                .singleElement()
+                .satisfies(summary -> assertThat(summary.amendmentPending()).isFalse());
     }
 
     @Test
@@ -211,8 +247,12 @@ class CancellationApprovalIntegrationTest {
         return bookings.findByTrackingNumber(booking.trackingNumber()).orElseThrow();
     }
 
-    /** 追跡が始まっていて、取消しの申請が承認待ちの予約。テストごとに新しい。 */
     private Booking requestedCancellation() {
+        return requestedAmendment(AmendmentKind.CANCELLATION);
+    }
+
+    /** 追跡が始まっていて、申請が承認待ちの予約。テストごとに新しい。 */
+    private Booking requestedAmendment(AmendmentKind kind) {
         BookingTerms base = BookingFixture.terms();
         CompanyId shipper = new CompanyId(UUID.randomUUID());
         BookingTerms terms = new BookingTerms(
@@ -256,7 +296,7 @@ class CancellationApprovalIntegrationTest {
         });
         assertThat(amendments.request(new RequestAmendmentCommand(
                         booking.trackingNumber().value(),
-                        AmendmentKind.CANCELLATION,
+                        kind,
                         "出荷を取りやめた",
                         actor(UUID.randomUUID(), Role.SHIPPER, shipper, Set.of()))))
                 .isNotNull();

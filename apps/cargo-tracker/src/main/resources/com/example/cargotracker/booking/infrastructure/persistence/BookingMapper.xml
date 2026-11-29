@@ -68,6 +68,8 @@
             <arg column="decided_by" name="decidedBy" javaType="java.util.UUID"/>
             <arg column="decided_at" name="decidedAt" javaType="java.time.OffsetDateTime"/>
             <arg column="decision_note" name="decisionNote" javaType="String"/>
+            <arg column="price_affected" name="priceAffected" javaType="java.lang.Boolean"/>
+            <arg column="route_affected" name="routeAffected" javaType="java.lang.Boolean"/>
         </constructor>
     </resultMap>
 
@@ -82,15 +84,23 @@
     <!-- 承認待ちの申請にだけ判断を書く（US-05 AC5。Bolt 65） -->
     <update id="decideAmendmentRequest">
         UPDATE booking.amendment_request
-           SET status = #{status}, decided_by = #{decidedBy}, decided_at = #{decidedAt}, decision_note = #{decisionNote}
+           SET status = #{status}, decided_by = #{decidedBy}, decided_at = #{decidedAt}, decision_note = #{decisionNote},
+               price_affected = #{priceAffected}, route_affected = #{routeAffected}
          WHERE booking_id = #{bookingId}
            AND request_no = #{requestNo}
            AND status = 'PENDING'
     </update>
 
+    <!-- 変更の承認で版を足した後に、現在の予約版の番号を進める（Bolt 65-1） -->
+    <update id="updateCurrentVersionNo">
+        UPDATE booking.booking
+           SET current_version_no = #{currentVersionNo}
+         WHERE id = #{id}
+    </update>
+
     <select id="findAmendmentRequests" resultMap="amendmentRequestRow">
         SELECT id, booking_id, request_no, kind, status, requested_by, requested_at, reason, decided_by, decided_at,
-               decision_note
+               decision_note, price_affected, route_affected
           FROM booking.amendment_request
          WHERE booking_id = #{bookingId}
          ORDER BY request_no

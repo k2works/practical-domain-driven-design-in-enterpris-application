@@ -76,6 +76,58 @@ public class DecideAmendmentUiSteps {
         assertThat(link("変更・取消しを申請する")).hasCount(0);
     }
 
+    @もし("変更の申請を内容と理由 {string} で送る")
+    public void 変更の申請を送る(String detail) {
+        page().getByLabel("変更", new Page.GetByLabelOptions().setExact(true)).check();
+        page().getByLabel("内容と理由（必須。4,000 文字まで）").fill(detail);
+        page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("申請する"))
+                .click();
+        page().waitForURL("**/customer/bookings/" + state.trackingNumber());
+    }
+
+    @もし("キー操作だけで申請 {int} の判断を開き、承認と料金の影響を選んで理由 {string} を入れて記録する")
+    public void キー操作だけで変更を承認する(int requestNo, String note) {
+        page().locator("body").focus();
+        browser.tabUntilFocused(link("申請 " + requestNo + " を判断する"));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/amendment-requests/" + requestNo + "/decision");
+        browser.checkAccessibility();
+        assertThat(page().locator("#decision-notice")).containsText("今は、確定済みに戻す操作はありません。");
+        page().locator("body").focus();
+        browser.tabUntilFocused(page().getByLabel("承認する", new Page.GetByLabelOptions().setExact(true)));
+        page().keyboard().press("Space");
+        browser.tabUntilFocused(page().getByLabel("判断の理由（必須。4,000 文字まで。荷主にも示します）"));
+        page().keyboard().type(note);
+        browser.tabUntilFocused(page().getByLabel("料金に影響する（再見積りと荷主の再承認が必要）"));
+        page().keyboard().press("Space");
+        browser.tabUntilFocused(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("判断を記録する")));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/staff/bookings/" + state.trackingNumber());
+        browser.checkAccessibility();
+    }
+
+    @ならば("社内の予約の詳細は変更中で、現在の合意の版 1 と変更中の版 2 と必要な対応 {string} が示される")
+    public void 社内の詳細は変更中(String need) {
+        assertThat(page().getByRole(AriaRole.STATUS)).containsText("申請 1 を承認し、予約を変更中にしました");
+        assertThat(page().locator("dt:text-is('状態') + dd")).hasText("変更中");
+        assertThat(heading("予約版 1（現在の合意）")).isVisible();
+        assertThat(heading("予約版 2（変更中）")).isVisible();
+        assertThat(page().locator("dt:text-is('必要な対応') + dd li")).hasText(need);
+    }
+
+    @ならば("荷主の予約の詳細は変更中で、必要な対応 {string} と担当営業の連絡を待つ案内が示される")
+    public void 荷主の詳細は変更中(String need) {
+        assertThat(page().locator("dt:text-is('状態') + dd")).hasText("変更中");
+        assertThat(heading("予約版 2（変更中）")).isVisible();
+        assertThat(page().locator("dt:text-is('必要な対応') + dd li")).hasText(need);
+        assertThat(page().locator("main")).containsText("この予約は変更中です。担当営業からの連絡をお待ちください。");
+        assertThat(link("変更・取消しを申請する")).hasCount(0);
+    }
+
+    private Locator heading(String name) {
+        return page().getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName(name));
+    }
+
     @もし("申請 {int} の判断の画面の URL を開く")
     public void 判断の画面を開く(int requestNo) {
         browser.navigate(baseUrl + "/staff/bookings/" + state.trackingNumber() + "/amendment-requests/" + requestNo
