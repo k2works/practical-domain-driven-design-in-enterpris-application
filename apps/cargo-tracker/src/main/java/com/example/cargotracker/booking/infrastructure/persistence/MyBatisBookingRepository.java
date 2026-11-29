@@ -6,6 +6,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBooking
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
@@ -181,14 +182,32 @@ public class MyBatisBookingRepository implements BookingRepository {
                 request.requestedAt().instant().atOffset(ZoneOffset.UTC),
                 request.detail(),
                 null,
+                request.handover()
+                        .map(handover -> handover.handedOverAt().instant().atOffset(ZoneOffset.UTC))
+                        .orElse(null),
                 null,
                 null,
                 null,
-                null));
+                request.handover().map(AmendmentHandover::caseNumber).orElse(null)));
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public void saveAmendmentHandover(Booking booking, AmendmentRequest request, UUID operator) {
+        update(booking, operator);
+        AmendmentHandover handover = request.handover().orElseThrow();
+        int handedOver = mapper.handOverAmendmentRequest(
+                booking.id().value(),
+                request.requestNo(),
+                handover.handedOverAt().instant().atOffset(ZoneOffset.UTC),
+                handover.caseNumber());
+        if (handedOver == 0) {
+            throw new OptimisticLockingFailureException(
+                    "承認待ちの申請がない: " + booking.id().value() + "、申請 " + request.requestNo());
+        }
+    }
+
+    @Override
     public void saveAmendmentDecision(Booking booking, AmendmentRequest request, UUID operator) {
         update(booking, operator);
         AmendmentDecision decision = request.decision().orElseThrow();
@@ -283,7 +302,10 @@ public class MyBatisBookingRepository implements BookingRepository {
                                 new UtcInstant(row.decidedAt().toInstant()),
                                 row.decisionNote(),
                                 Optional.ofNullable(row.priceAffected())
-                                        .map(price -> new AmendmentImpact(price, row.routeAffected())))));
+                                        .map(price -> new AmendmentImpact(price, row.routeAffected())))),
+                Optional.ofNullable(row.serviceCaseNumber())
+                        .map(caseNumber -> new AmendmentHandover(
+                                new UtcInstant(row.decidedAt().toInstant()), caseNumber)));
     }
 
     private static BookingVersion toVersion(BookingRow booking, BookingVersionRow row) {

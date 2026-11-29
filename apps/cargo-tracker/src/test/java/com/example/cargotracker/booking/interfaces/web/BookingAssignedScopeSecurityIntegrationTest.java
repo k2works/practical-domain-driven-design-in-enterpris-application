@@ -13,6 +13,7 @@ import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
+import com.example.cargotracker.booking.domain.model.aggregates.TransportPhaseChange;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
@@ -389,6 +390,58 @@ class BookingAssignedScopeSecurityIntegrationTest {
         assertThat(pendingOf(booking)).isOne();
     }
 
+    /** 集荷の後の依頼は、認可のない起票に届くので、実際のフィルターで入口を確かめる（Bolt 66。ADR-025、CP-66-5）。 */
+    @Test
+    void 集荷の後の依頼は自社の荷主担当者だけが送れて有人案件になり他社は404で記録し営業は断る() throws Exception {
+        companies.add(Company.of(shipperA, "荷主 A", CompanyKind.SHIPPER, true));
+        companies.add(Company.of(shipperB, "荷主 B", CompanyKind.SHIPPER, true));
+        TrackingNumber booking = pickedUp(booked(shipperA, nextNumber()));
+        String url = "/customer/bookings/" + booking.value() + "/amendment-requests/new";
+        Cookie own = login(shipperUser(shipperA));
+        UserId ownUser = lastSales;
+        Cookie other = login(shipperUser(shipperB));
+        UserId otherUser = lastSales;
+
+        mvc.perform(get(url).cookie(other)).andExpect(status().isNotFound());
+        mvc.perform(amendment(url).cookie(other)).andExpect(status().isNotFound());
+        mvc.perform(amendment(url).cookie(login(sales(shipperA)))).andExpect(status().isForbidden());
+        assertThat(casesOf(booking)).isZero();
+        lastSales = otherUser;
+        assertThat(bookingDeniedOf(booking.value())).isEqualTo(2);
+
+        assertThat(body(own, url)).contains("引き継ぎを依頼する");
+        mvc.perform(amendment(url).cookie(own)).andExpect(status().is3xxRedirection());
+
+        assertThat(casesOf(booking)).isOne();
+        assertThat(jdbc.queryForObject(
+                        "SELECT created_by FROM tracking.service_case WHERE tracking_number = ?",
+                        UUID.class,
+                        booking.value()))
+                .isEqualTo(ownUser.value());
+    }
+
+    private static MockHttpServletRequestBuilder amendment(String url) {
+        return post(url).with(csrf()).param("kind", "CANCELLATION").param("detail", "出荷を取りやめた");
+    }
+
+    private TrackingNumber pickedUp(TrackingNumber trackingNumber) {
+        Booking booking = bookings.findByTrackingNumber(trackingNumber).orElseThrow();
+        Booking changed = ((TransportPhaseChange.Changed) booking.recordPickup()).booking();
+        transactionTemplate.executeWithoutResult(status -> bookings.update(changed, UUID.randomUUID()));
+        return trackingNumber;
+    }
+
+    private int casesOf(TrackingNumber trackingNumber) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM tracking.service_case WHERE tracking_number = ?",
+                Integer.class,
+                trackingNumber.value());
+    }
+
+    private String shipperUser(CompanyId shipper) {
+        return user(shipper, Role.SHIPPER);
+    }
+
     private TrackingNumber requestedCancellation(CompanyId shipper) {
         TrackingNumber trackingNumber = booked(shipper, nextNumber());
         Booking booking = bookings.findByTrackingNumber(trackingNumber).orElseThrow();
@@ -425,12 +478,21 @@ class BookingAssignedScopeSecurityIntegrationTest {
     }
 
     private String staff(Role role, CompanyId... assigned) {
+        String email = user(operator.id(), role);
+        for (CompanyId company : assigned) {
+            AdministrationFixtures.assignCompany(jdbc, lastSales, company);
+        }
+        return email;
+    }
+
+    /** TOTP を登録した利用中の利用者を作る。作った利用者 ID は {@code lastSales} に残る。 */
+    private String user(CompanyId companyId, Role role) {
         String email = "booking-scope-test-" + UUID.randomUUID() + "@example.com";
         UserId userId = new UserId(UUID.randomUUID());
         lastSales = userId;
         users.add(User.of(
                 userId,
-                operator.id(),
+                companyId,
                 EmailAddress.of(email),
                 "営業 一郎",
                 passwordEncoder.encode(PASSWORD),
@@ -438,9 +500,6 @@ class BookingAssignedScopeSecurityIntegrationTest {
                 Set.of(role)));
         totpCredentials.add(TotpCredential.enroll(
                 userId, cipher.encrypt(TOTP_SECRET.clone(), userId), new UtcInstant(clock.instant())));
-        for (CompanyId company : assigned) {
-            AdministrationFixtures.assignCompany(jdbc, userId, company);
-        }
         return email;
     }
 

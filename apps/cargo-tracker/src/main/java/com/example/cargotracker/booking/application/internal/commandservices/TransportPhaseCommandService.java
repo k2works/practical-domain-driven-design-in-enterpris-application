@@ -1,10 +1,15 @@
 package com.example.cargotracker.booking.application.internal.commandservices;
 
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentHandoverResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.TransportPhaseChange;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhaseRefusal;
+import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,9 +33,14 @@ public class TransportPhaseCommandService {
     private static final Logger LOG = LoggerFactory.getLogger(TransportPhaseCommandService.class);
 
     private final BookingRepository repository;
+    private final TrackingAmendmentEscalations escalations;
+    private final Clock clock;
 
-    public TransportPhaseCommandService(BookingRepository repository) {
+    public TransportPhaseCommandService(
+            BookingRepository repository, TrackingAmendmentEscalations escalations, Clock clock) {
         this.repository = repository;
+        this.escalations = escalations;
+        this.clock = clock;
     }
 
     /**
@@ -78,12 +88,24 @@ public class TransportPhaseCommandService {
         }
         return switch (recording.apply(found.get())) {
             case TransportPhaseChange.Changed(Booking changed) -> {
-                repository.update(changed, operator);
+                save(changed, operator);
                 yield TransportPhaseOutcome.RECORDED;
             }
             case TransportPhaseChange.Unchanged _ -> TransportPhaseOutcome.ALREADY_RECORDED;
             case TransportPhaseChange.Refused(TransportPhaseRefusal reason) -> refused(reason);
         };
+    }
+
+    /** 進めた予約を保存する。承認待ちの申請があれば、承認できなくなったので同じ保存で有人対応へ引き継ぐ（US-05 AC6。B-INV-07）。 */
+    private void save(Booking changed, UUID operator) {
+        Optional<AmendmentRequest> pending = changed.pendingRequest();
+        if (pending.isEmpty()) {
+            repository.update(changed, operator);
+            return;
+        }
+        AmendmentHandoverResult handedOver =
+                AmendmentHandovers.handOver(escalations, changed, pending.get(), new UtcInstant(clock.instant()));
+        repository.saveAmendmentHandover(handedOver.booking(), handedOver.request(), operator);
     }
 
     private static TransportPhaseOutcome refused(TransportPhaseRefusal reason) {

@@ -77,6 +77,11 @@ class RandomTrackingNumberIssuerTest {
         }
 
         @Override
+        public void saveAmendmentHandover(Booking booking, AmendmentRequest request, UUID operator) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void saveAmendmentDecision(Booking booking, AmendmentRequest request, UUID operator) {
             throw new UnsupportedOperationException();
         }

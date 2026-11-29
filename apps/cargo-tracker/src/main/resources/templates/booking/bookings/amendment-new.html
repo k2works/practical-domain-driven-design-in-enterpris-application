@@ -10,7 +10,7 @@
 <main>
     <h1 th:text="|変更・取消しの申請 ${trackingNumber}|">変更・取消しの申請 CTABCDEFGH2345</h1>
     <!--/* 本予約の後の申請（US-05 AC3。Bolt 64）。この画面自体を確かめる領域にする（BR-13）。申請は営業が却下でき、取り消せない操作ではないので、確認のチェックは置かない */-->
-    <p id="amendment-notice">申請しても予約は変わりません。営業担当者が承認するまで、現在の内容のままです。</p>
+    <p id="amendment-notice" th:text="${handover} ? '集荷の後のため、通常の変更・取消しは受け付けられません。送ると内容と理由を記録し、担当者の対応に引き継ぎます。' : '申請しても予約は変わりません。営業担当者が承認するまで、現在の内容のままです。'">申請しても予約は変わりません。営業担当者が承認するまで、現在の内容のままです。</p>
     <p th:if="${amendmentProblem}" class="alert alert-danger" role="alert" th:text="${amendmentProblem}">内容と理由を入力してください</p>
     <form th:action="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${trackingNumber})}"
           method="post" aria-describedby="amendment-notice">
@@ -32,7 +32,7 @@
             <textarea id="amendment-detail" name="detail" class="form-control" rows="6" maxlength="4000" required
                       th:text="${amendmentDetail}"></textarea>
         </div>
-        <button type="submit" class="btn btn-primary">申請する</button>
+        <button type="submit" class="btn btn-primary" th:text="${handover} ? '引き継ぎを依頼する' : '申請する'">申請する</button>
     </form>
     <p><a th:href="@{/customer/bookings/{trackingNumber}(trackingNumber=${trackingNumber})}">予約の詳細へ戻る</a></p>
 </main>

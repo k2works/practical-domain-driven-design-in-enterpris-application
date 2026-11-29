@@ -7,6 +7,9 @@ public sealed interface AmendmentRequestOutcome {
 
     record Requested(int requestNo) implements AmendmentRequestOutcome {}
 
+    /** 集荷の実績があるので、申請を記録して有人対応へ引き継いだ（US-05 AC6。Bolt 66）。 */
+    record HandedOver(int requestNo, String caseNumber) implements AmendmentRequestOutcome {}
+
     record Rejected(AmendmentRejection rejection) implements AmendmentRequestOutcome {}
 
     /** 追跡番号の予約がない。 */

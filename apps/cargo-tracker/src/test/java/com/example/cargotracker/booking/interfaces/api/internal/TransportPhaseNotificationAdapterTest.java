@@ -9,13 +9,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.booking.acceptance.InMemoryBookingRepository;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase;
+import com.example.cargotracker.booking.interfaces.api.AmendmentEscalationReceipt;
 import com.example.cargotracker.booking.interfaces.api.TransportPhaseNotificationReceipt;
 import com.example.cargotracker.booking.interfaces.api.TransportPhaseNotificationRequest;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -33,7 +36,10 @@ class TransportPhaseNotificationAdapterTest {
 
     private final InMemoryBookingRepository repository = new InMemoryBookingRepository();
     private final TransportPhaseNotificationAdapter adapter =
-            new TransportPhaseNotificationAdapter(new TransportPhaseCommandService(repository));
+            new TransportPhaseNotificationAdapter(new TransportPhaseCommandService(
+                    repository,
+                    new TrackingAmendmentEscalations(request -> new AmendmentEscalationReceipt("SC-2026-0001")),
+                    Clock.systemUTC()));
 
     private void saved(BookingStatus status) {
         Booking booking = Booking.confirm(ID, allConditions(), terms(), TRACKING_NUMBER, SALES, COMMITTED_AT)

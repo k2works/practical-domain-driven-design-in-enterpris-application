@@ -139,14 +139,67 @@ class CustomerBookingDetailControllerTest {
                 .doesNotContain("申請はありません。");
     }
 
-    @Test
-    void 集荷の後は申請の入口を出さず担当営業への連絡を案内する() throws Exception {
-        found(booking(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP));
+    @ParameterizedTest
+    @CsvSource({"IN_TRANSIT, AFTER_PICKUP, 輸送中", "COMPLETED, COMPLETED, 輸送完了"})
+    void 集荷の後の予約は引き継ぐことを案内して依頼の入口を出す(BookingStatus status, TransportPhase phase, String label) throws Exception {
+        found(booking(status, phase));
 
         assertThat(body(mockMvc.perform(get(DETAIL))))
-                .contains("<dd>輸送中</dd>")
-                .contains("集荷の後は変更・取消しを申請できません。担当営業にご連絡ください。")
+                .contains("<dd>" + label + "</dd>")
+                .contains("集荷の後のため、通常の変更・取消しは受け付けられません。依頼は内容と理由を記録して、担当者の対応に引き継ぎます。")
+                .contains("href=\"" + REQUEST + "\">変更・取消しを依頼する</a>")
                 .doesNotContain(REQUEST_LINK);
+    }
+
+    @Test
+    void 集荷の後の依頼の画面は引き継ぐことを示して種類と内容と理由を受ける() throws Exception {
+        found(booking(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP));
+
+        assertThat(body(mockMvc.perform(get(REQUEST))))
+                .contains("集荷の後のため、通常の変更・取消しは受け付けられません。送ると内容と理由を記録し、担当者の対応に引き継ぎます。")
+                .contains("value=\"CHANGE\"")
+                .contains("value=\"CANCELLATION\"")
+                .contains(">引き継ぎを依頼する</button>")
+                .doesNotContain("営業担当者が承認するまで");
+    }
+
+    @Test
+    void 集荷の後の依頼の描き直しも引き継ぐことを示す() throws Exception {
+        found(booking(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP));
+
+        assertThat(body(mockMvc.perform(post(REQUEST).param("detail", "引渡し先を変えたい"))))
+                .contains("申請の種類を選んでください")
+                .contains(">引き継ぎを依頼する</button>");
+    }
+
+    @Test
+    void 引き継いだ依頼は詳細に戻り受付番号を示す() throws Exception {
+        given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.HandedOver(1, "SC-2026-0001"));
+
+        mockMvc.perform(post(REQUEST).param("kind", "CANCELLATION").param("detail", "出荷を取りやめた"))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute(
+                                "result",
+                                "集荷の後のため、通常の手続きでは受け付けられません。内容と理由を記録し、担当者の対応に引き継ぎました（申請 1、受付番号 SC-2026-0001）。"));
+    }
+
+    @Test
+    void 引き継いだ申請は受付番号と問い合わせの詳細への入口と引き継ぎの日時を示し判断の欄を出さない() throws Exception {
+        found(booking(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP, handedOver()));
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains("<dd>有人対応へ引き継ぎ</dd>")
+                .contains("href=\"/customer/inquiries/SC-2026-0001\">SC-2026-0001</a>")
+                .contains("引き継ぎの日時")
+                .contains("2026-10-09 11:00 Asia/Tokyo（UTC+09:00）")
+                .doesNotContain("判断の理由")
+                .doesNotContain("判断の日時");
+    }
+
+    private static AmendmentRequest handedOver() {
+        return pending()
+                .handedOver(new com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover(
+                        new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")), "SC-2026-0001"));
     }
 
     /** 荷主には判断と理由と日時を示し、判断した営業担当者は示さない（CP-65-3。Bolt 65）。 */

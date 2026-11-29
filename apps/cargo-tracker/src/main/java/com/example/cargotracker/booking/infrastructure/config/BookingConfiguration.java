@@ -7,6 +7,7 @@ import com.example.cargotracker.booking.application.internal.commandservices.Tra
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
@@ -14,6 +15,7 @@ import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.TrackingNumberIssuer;
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
+import com.example.cargotracker.booking.interfaces.api.AmendmentEscalation;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.BookingNotification;
@@ -78,8 +80,16 @@ public class BookingConfiguration {
             BookingRepository repository,
             BookingSagaRepository sagaRepository,
             TrackingCargoMovements trackingCargoMovements,
+            TrackingAmendmentEscalations trackingAmendmentEscalations,
             Clock clock) {
-        return new AmendmentCommandService(repository, sagaRepository, trackingCargoMovements, clock);
+        return new AmendmentCommandService(
+                repository, sagaRepository, trackingCargoMovements, trackingAmendmentEscalations, clock);
+    }
+
+    /** 追跡が実装する予約の公開 API（集荷の後の申請の有人対応への引き継ぎ）を呼ぶ腐敗防止層（ADR-025。Bolt 66）。 */
+    @Bean
+    TrackingAmendmentEscalations trackingAmendmentEscalations(AmendmentEscalation amendmentEscalation) {
+        return new TrackingAmendmentEscalations(amendmentEscalation);
     }
 
     /** 追跡が実装する予約の公開 API（貨物の動きの確かめと取消しの反映）を呼ぶ腐敗防止層（ADR-024。Bolt 65）。 */
@@ -96,8 +106,9 @@ public class BookingConfiguration {
 
     /** 集荷・引渡しの通知で予約の状態と輸送段階を進める入力ポート。予約の公開 API のインバウンドアダプターが委ねる（ADR-014。Bolt 39g2）。 */
     @Bean
-    TransportPhaseCommandService transportPhaseCommandService(BookingRepository repository) {
-        return new TransportPhaseCommandService(repository);
+    TransportPhaseCommandService transportPhaseCommandService(
+            BookingRepository repository, TrackingAmendmentEscalations trackingAmendmentEscalations, Clock clock) {
+        return new TransportPhaseCommandService(repository, trackingAmendmentEscalations, clock);
     }
 
     @Bean

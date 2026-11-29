@@ -21,6 +21,7 @@ import com.example.cargotracker.shared.acceptance.DeferredEventDelivery;
 import com.example.cargotracker.shared.acceptance.MutableClock;
 import com.example.cargotracker.tracking.acceptance.InMemoryRejectedMilestoneRepository;
 import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordRepository;
+import com.example.cargotracker.tracking.domain.model.aggregates.InMemoryServiceCaseRepository;
 import io.cucumber.java.Before;
 import java.time.Instant;
 
@@ -50,6 +51,7 @@ public class ScenarioReset {
     private final InMemoryReceivedRecordRepository receivedRecordRepository;
     private final InMemoryAdoptedValueRepository adoptedValueRepository;
     private final InMemoryExternalPayloadStorage externalPayloadStorage;
+    private final InMemoryServiceCaseRepository serviceCaseRepository;
 
     public ScenarioReset(
             MutableClock clock,
@@ -72,7 +74,8 @@ public class ScenarioReset {
             InMemoryExternalRecordRepository externalRecordRepository,
             InMemoryReceivedRecordRepository receivedRecordRepository,
             InMemoryAdoptedValueRepository adoptedValueRepository,
-            InMemoryExternalPayloadStorage externalPayloadStorage) {
+            InMemoryExternalPayloadStorage externalPayloadStorage,
+            InMemoryServiceCaseRepository serviceCaseRepository) {
         this.clock = clock;
         this.transportRequestRepository = transportRequestRepository;
         this.transportRequestNumberIssuer = transportRequestNumberIssuer;
@@ -94,6 +97,7 @@ public class ScenarioReset {
         this.receivedRecordRepository = receivedRecordRepository;
         this.adoptedValueRepository = adoptedValueRepository;
         this.externalPayloadStorage = externalPayloadStorage;
+        this.serviceCaseRepository = serviceCaseRepository;
     }
 
     @Before
@@ -118,6 +122,7 @@ public class ScenarioReset {
         externalRecordRepository.clear();
         receivedRecordRepository.clear();
         adoptedValueRepository.clear();
+        serviceCaseRepository.clear();
         externalPayloadStorage.clear();
     }
 }

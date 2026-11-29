@@ -135,6 +135,9 @@
     かつ 画面を "05-tracking-result" として撮る
     かつ 画面 "/customer/tracking-records/CTZZZZZZZZZZZZ" を開く
     かつ 画面を "05-tracking-not-found" として撮る
+    # 5 章 5.4 集荷の後に有人対応へ引き継がれた申請（US-05 AC6。Bolt 66）。上で承認待ちにした申請は、集荷の通知で引き継がれている
+    かつ 画面 "/customer/bookings/{追跡番号}" を開く
+    かつ 画面を "05-booking-detail-handed-over" として撮る
     # 10 章 KPI 計測記録
     かつ 画面 "/staff/kpi-observations" を開く
     かつ 画面を "10-kpi-observations" として撮る

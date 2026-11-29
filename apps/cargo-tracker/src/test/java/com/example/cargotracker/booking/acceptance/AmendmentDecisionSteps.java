@@ -118,7 +118,7 @@ public class AmendmentDecisionSteps {
     public void 判断の結果(String result) {
         switch (result) {
             case "判断した" -> assertThat(lastOutcome).isInstanceOf(AmendmentDecisionOutcome.Decided.class);
-            case "集荷の実績がある" -> rejected(AmendmentDecisionRejection.CARGO_MOVED);
+            case "有人対応へ引き継いだ" -> assertThat(lastOutcome).isInstanceOf(AmendmentDecisionOutcome.HandedOver.class);
             case "追跡の開始を待っている" -> rejected(AmendmentDecisionRejection.TRACKING_NOT_STARTED);
             case "判断の理由が必要" -> rejected(AmendmentDecisionRejection.NOTE_REQUIRED);
             case "判断が済んでいる" -> rejected(AmendmentDecisionRejection.ALREADY_DECIDED);

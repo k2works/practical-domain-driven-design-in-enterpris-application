@@ -22,6 +22,13 @@ public final class InMemoryServiceCaseRepository implements ServiceCaseRepositor
     /** 真なら次の更新を競合にする。 */
     public boolean failNextUpdate;
 
+    /** 保存した案件と起票元キーを消す（受入シナリオの初期化）。 */
+    public void clear() {
+        cases.clear();
+        origins.clear();
+        failNextUpdate = false;
+    }
+
     /** 保存した案件を重複終了にする（重複の判定の確かめ用）。 */
     public void markDuplicateClosed(CaseNumber number) {
         cases.put(number.value(), cases.get(number.value()).markDuplicate());

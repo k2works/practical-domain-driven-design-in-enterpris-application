@@ -76,6 +76,17 @@ public interface BookingRepository {
     void saveAmendmentDecision(Booking booking, AmendmentRequest request, UUID operator);
 
     /**
+     * 有人対応へ引き継いだ承認待ちの申請を書き、予約の状態を保存して版を期待版で 1 進める（US-05 AC6。Bolt 66）。承認待ちでない申請は
+     * 書き換えない。
+     *
+     * @param booking 引き継ぎを反映した予約
+     * @param request 引き継いだ申請
+     * @param operator 引き継ぎを起こした操作の利用者 ID
+     * @throws org.springframework.dao.OptimisticLockingFailureException 予約の版が違うか、申請が承認待ちでないとき
+     */
+    void saveAmendmentHandover(Booking booking, AmendmentRequest request, UUID operator);
+
+    /**
      * 荷主企業の集合（営業担当者の担当企業）の予約の要約を、確定時刻（予約版 1 の commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に
      * 上限まで返す（S-10。Bolt 25b。Bolt 38f2 で全件の口から置き換えた）。
      *

@@ -61,7 +61,14 @@
                 <dt class="col-sm-3">必要な対応</dt>
                 <dd class="col-sm-9"><ul class="mb-0"><li th:each="need : ${amendment.needs()}" th:text="${need}">経路の再設計が必要です</li></ul></dd>
             </th:block>
-            <th:block th:unless="${amendment.pending()}">
+            <th:block th:if="${amendment.caseNumber()}">
+                <dt class="col-sm-3">受付番号</dt>
+                <dd class="col-sm-9"><a th:href="@{/staff/service-cases/{caseNumber}(caseNumber=${amendment.caseNumber()})}"
+                       th:text="${amendment.caseNumber()}">SC-2026-0001</a></dd>
+                <dt class="col-sm-3">引き継ぎの日時</dt>
+                <dd class="col-sm-9" th:text="${amendment.handedOverAt()}">2026-10-09 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 02:00）</dd>
+            </th:block>
+            <th:block th:if="${amendment.decidedAt()}">
                 <dt class="col-sm-3">判断の理由</dt>
                 <dd class="col-sm-9 app-preline" th:text="${amendment.decisionNote()}">荷主の都合</dd>
                 <dt class="col-sm-3">判断の日時</dt>

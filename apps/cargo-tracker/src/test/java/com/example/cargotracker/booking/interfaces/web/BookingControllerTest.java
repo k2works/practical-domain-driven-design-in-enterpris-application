@@ -684,6 +684,38 @@ class BookingControllerTest {
                                                 "href=\"/staff/bookings/CTABCDEFGH2345/amendment-requests/1/decision\">申請 1 を判断する</a>")));
     }
 
+    /** 引き継いだ申請は受付番号と有人案件への入口を示し、判断の入口を出さない（US-05 AC6。Bolt 66）。 */
+    @Test
+    void 予約の詳細は引き継いだ申請の受付番号と有人案件への入口と引き継ぎの日時を示す() throws Exception {
+        Booking requested = ((com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult.Accepted)
+                        confirmedBooking()
+                                .requestAmendment(
+                                        com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind
+                                                .CANCELLATION,
+                                        "出荷を取りやめた",
+                                        UUID.randomUUID(),
+                                        new UtcInstant(Instant.parse("2026-10-09T01:00:00Z"))))
+                .booking();
+        Booking handedOver = requested
+                .handOver(
+                        1,
+                        new com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover(
+                                new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")), "SC-2026-0001"))
+                .booking();
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(handedOver, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString(">有人対応へ引き継ぎ</dd>")))
+                .andExpect(
+                        content().string(containsString("href=\"/staff/service-cases/SC-2026-0001\">SC-2026-0001</a>")))
+                .andExpect(content().string(containsString("引き継ぎの日時")))
+                .andExpect(content()
+                        .string(containsString("2026-10-09 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 02:00）")))
+                .andExpect(content().string(not(containsString("判断の理由"))))
+                .andExpect(content().string(not(containsString("を判断する</a>"))));
+    }
+
     /** 判断した申請は判断の理由と日時を示し、判断の入口を出さない（US-05 AC5。Bolt 65）。 */
     @Test
     void 予約の詳細は承認した取消しの理由と日時を示し取消済みにする() throws Exception {

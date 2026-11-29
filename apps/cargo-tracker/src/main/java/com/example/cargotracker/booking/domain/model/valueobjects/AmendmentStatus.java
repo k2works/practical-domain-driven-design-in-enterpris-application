@@ -5,5 +5,7 @@ public enum AmendmentStatus {
     /** 営業の承認待ち。 */
     PENDING,
     APPROVED,
-    REJECTED
+    REJECTED,
+    /** 集荷の実績があるので自動の手続きを受け付けず、有人対応へ引き継いだ（B-INV-07。Bolt 66）。 */
+    ESCALATED
 }

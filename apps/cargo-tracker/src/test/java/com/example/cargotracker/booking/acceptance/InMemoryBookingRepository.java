@@ -116,6 +116,12 @@ public class InMemoryBookingRepository implements BookingRepository {
         update(booking, operator);
     }
 
+    /** 期待版で版を 1 進め、引き継ぎを反映した予約を保存する（Bolt 66）。 */
+    @Override
+    public synchronized void saveAmendmentHandover(Booking booking, AmendmentRequest request, UUID operator) {
+        update(booking, operator);
+    }
+
     /** 最後に {@link #update} した操作者（予約の更新者。Bolt 39g2 の行 4）。 */
     public synchronized UUID updatedBy(BookingId id) {
         return updatedBy.get(id);

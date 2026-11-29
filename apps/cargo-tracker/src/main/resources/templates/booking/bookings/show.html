@@ -57,7 +57,14 @@
                 <dt>必要な対応</dt>
                 <dd><ul class="mb-0"><li th:each="need : ${amendment.needs()}" th:text="${need}">経路の再設計が必要です</li></ul></dd>
             </th:block>
-            <th:block th:unless="${amendment.pending()}">
+            <th:block th:if="${amendment.caseNumber()}">
+                <dt>受付番号</dt>
+                <dd><a th:href="@{/customer/inquiries/{caseNumber}(caseNumber=${amendment.caseNumber()})}"
+                       th:text="${amendment.caseNumber()}">SC-2026-0001</a></dd>
+                <dt>引き継ぎの日時</dt>
+                <dd th:text="${amendment.handedOverAt()}">2026-10-09 11:00 Asia/Tokyo（UTC+09:00）</dd>
+            </th:block>
+            <th:block th:if="${amendment.decidedAt()}">
                 <dt>判断の理由</dt>
                 <dd class="app-preline" th:text="${amendment.decisionNote()}">荷主の都合</dd>
                 <dt>判断の日時</dt>
@@ -67,6 +74,7 @@
     </th:block>
     <p th:if="${booking.amendmentNotice()}" th:text="${booking.amendmentNotice()}">承認待ちの申請があります。営業担当者の判断をお待ちください。</p>
     <p th:if="${booking.amendable()}"><a th:href="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${booking.trackingNumber()})}">変更・取消しを申請する</a></p>
+    <p th:if="${booking.handover()}"><a th:href="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${booking.trackingNumber()})}">変更・取消しを依頼する</a></p>
     <p><a th:href="@{/customer/bookings}">予約一覧へ戻る</a></p>
 </main>
 </body>

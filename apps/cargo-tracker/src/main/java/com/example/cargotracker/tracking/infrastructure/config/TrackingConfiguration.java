@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.infrastructure.config;
 import com.example.cargotracker.booking.interfaces.api.TrackingStartNotification;
 import com.example.cargotracker.booking.interfaces.api.TransportPhaseNotification;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
+import com.example.cargotracker.tracking.application.internal.commandservices.AmendmentCaseOpener;
 import com.example.cargotracker.tracking.application.internal.commandservices.InquiryRecordingService;
 import com.example.cargotracker.tracking.application.internal.commandservices.RejectedMilestoneCaseOpener;
 import com.example.cargotracker.tracking.application.internal.commandservices.ServiceCaseActionService;
@@ -192,6 +193,12 @@ public class TrackingConfiguration {
     @Bean
     ServiceCaseQueryService serviceCaseQueryService(ServiceCaseRepository repository, Clock clock) {
         return new ServiceCaseQueryService(repository, clock, ServiceCaseAuthorization::canOperate);
+    }
+
+    /** 集荷の後の変更・取消しの申請を有人案件にする入力ポート。予約の公開 API の追跡の実装が委ねる（ADR-025。Bolt 66）。 */
+    @Bean
+    AmendmentCaseOpener amendmentCaseOpener(SystemServiceCaseOpener systemServiceCaseOpener) {
+        return new AmendmentCaseOpener(systemServiceCaseOpener);
     }
 
     /** 予約の取消しを追跡に反映する入力ポート。予約の公開 API の追跡の実装が委ねる（ADR-024。Bolt 65）。 */

@@ -9,10 +9,13 @@ import com.example.cargotracker.booking.application.internal.commandservices.Ame
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseOutcome;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.aggregates.TransportPhaseChange;
+import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
@@ -27,6 +30,9 @@ import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import com.example.cargotracker.tracking.domain.model.aggregates.ServiceCaseRepository;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CaseNumber;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ServiceCaseKind;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -67,7 +73,53 @@ class AmendmentRequestPersistenceIntegrationTest {
     @Autowired
     MyBatisBookingSagaRepository sagaRepository;
 
+    @Autowired
+    TrackingAmendmentEscalations escalations;
+
+    @Autowired
+    ServiceCaseRepository serviceCases;
+
     private final Random random = new Random();
+
+    @Test
+    void 引き継いだ申請は引き継ぎの時刻と受付番号を保存して読み直せる() {
+        Booking saved = savedBooking();
+
+        AmendmentRequestOutcome outcome = transactionTemplate.execute(status -> {
+            repository.findByIdForUpdate(saved.id()).orElseThrow();
+            repository.update(pickedUp(saved), UUID.randomUUID());
+            return service().request(command(saved));
+        });
+
+        AmendmentRequest read = read(saved).amendmentRequests().getFirst();
+        assertThat(read.status()).isEqualTo(AmendmentStatus.ESCALATED);
+        assertThat(read.decision()).isEmpty();
+        assertThat(read.handover()).hasValueSatisfying(handover -> {
+            assertThat(handover.handedOverAt().instant()).isEqualTo(NOW);
+            assertThat(outcome).isEqualTo(new AmendmentRequestOutcome.HandedOver(1, handover.caseNumber()));
+            assertThat(serviceCases.findByNumber(new CaseNumber(handover.caseNumber())))
+                    .hasValueSatisfying(
+                            serviceCase -> assertThat(serviceCase.kind()).isEqualTo(ServiceCaseKind.AMENDMENT));
+        });
+    }
+
+    @Test
+    void 起票に失敗したら引き継ぐ申請は残らない() {
+        Booking saved = savedBooking();
+        transactionTemplate.executeWithoutResult(status -> repository.update(pickedUp(saved), UUID.randomUUID()));
+        AmendmentCommandService failing = service(new TrackingAmendmentEscalations(request -> {
+            throw new IllegalStateException("起票できない");
+        }));
+
+        assertThatThrownBy(() -> transactionTemplate.execute(status -> failing.request(command(saved))))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(read(saved).amendmentRequests()).isEmpty();
+    }
+
+    private static Booking pickedUp(Booking booking) {
+        return ((TransportPhaseChange.Changed) booking.recordPickup()).booking();
+    }
 
     @Test
     void 申請を保存すると読み直せて予約の版が進み状態と予約版は変わらない() {
@@ -129,9 +181,10 @@ class AmendmentRequestPersistenceIntegrationTest {
     }
 
     @Test
-    void コミットの前の申請に重なる集荷の通知は待ってから記録され申請も残る() throws Exception {
+    void コミットの前の申請に重なる集荷の通知は待ってから記録され承認待ちの申請は引き継がれる() throws Exception {
         Booking saved = savedBooking();
-        TransportPhaseCommandService phases = new TransportPhaseCommandService(repository);
+        TransportPhaseCommandService phases =
+                new TransportPhaseCommandService(repository, escalations, Clock.fixed(NOW, ZoneOffset.UTC));
 
         Object pickup = whileRequestUncommitted(
                 saved,
@@ -141,9 +194,10 @@ class AmendmentRequestPersistenceIntegrationTest {
         assertThat(pickup).isEqualTo(TransportPhaseOutcome.RECORDED);
         Booking read = read(saved);
         assertThat(read.status()).isEqualTo(BookingStatus.IN_TRANSIT);
-        assertThat(read.amendmentRequests())
-                .singleElement()
-                .satisfies(found -> assertThat(found.status()).isEqualTo(AmendmentStatus.PENDING));
+        assertThat(read.amendmentRequests()).singleElement().satisfies(found -> {
+            assertThat(found.status()).isEqualTo(AmendmentStatus.ESCALATED);
+            assertThat(found.handover()).isPresent();
+        });
     }
 
     /** 申請を保存してコミットせずに止め、その間に別のトランザクションで {@code other} を始める。待たされることを確かめてから進める。 */
@@ -174,11 +228,16 @@ class AmendmentRequestPersistenceIntegrationTest {
     }
 
     private AmendmentCommandService service() {
+        return service(escalations);
+    }
+
+    private AmendmentCommandService service(TrackingAmendmentEscalations handover) {
         return new AmendmentCommandService(
                 repository,
                 sagaRepository,
                 new TrackingCargoMovements(org.mockito.Mockito.mock(
                         com.example.cargotracker.booking.interfaces.api.CargoMovementGate.class)),
+                handover,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

@@ -276,6 +276,19 @@ class AmendmentDecisionControllerTest {
     }
 
     @Test
+    void 承認の時点で引き継いだら詳細に戻り理由と受付番号を示す() throws Exception {
+        pageIs(request(AmendmentKind.CANCELLATION));
+        given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.HandedOver("SC-2026-0001"));
+
+        mockMvc.perform(post(DECISION)
+                        .param("decision", "APPROVE")
+                        .param("note", "x")
+                        .param("confirm", "yes"))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("result", "集荷の実績があるため承認せず、申請 1 を有人対応へ引き継ぎました（受付番号 SC-2026-0001）"));
+    }
+
+    @Test
     void 判断の結果が対象なしと権限なしと担当の外なら404か403にする() throws Exception {
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.NotFound());
         mockMvc.perform(post(DECISION).param("decision", "REJECT").param("note", "x"))

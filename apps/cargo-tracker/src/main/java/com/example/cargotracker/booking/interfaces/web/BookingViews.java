@@ -8,6 +8,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
@@ -160,6 +161,8 @@ final class BookingViews {
      * @param decisionNote 判断の理由（承認待ちなら null）
      * @param decidedAt 判断の日時（承認待ちなら null。判断した営業担当者は画面に出さない）
      * @param needs 承認した変更の申請で必要な対応（ほかは空）
+     * @param caseNumber 引き継いだ有人案件の受付番号（引き継いでいなければ null）
+     * @param handedOverAt 引き継ぎの日時（引き継いでいなければ null）
      */
     record AmendmentView(
             int requestNo,
@@ -170,7 +173,9 @@ final class BookingViews {
             boolean pending,
             String decisionNote,
             String decidedAt,
-            List<String> needs) {}
+            List<String> needs,
+            String caseNumber,
+            String handedOverAt) {}
 
     private static AmendmentView amendment(
             AmendmentRequest request, String pendingLabel, Function<UtcInstant, String> dateTime) {
@@ -184,6 +189,7 @@ final class BookingViews {
                     case PENDING -> pendingLabel;
                     case APPROVED -> "承認";
                     case REJECTED -> "却下";
+                    case ESCALATED -> "有人対応へ引き継ぎ";
                 };
         return new AmendmentView(
                 request.requestNo(),
@@ -199,7 +205,11 @@ final class BookingViews {
                 request.decision()
                         .flatMap(AmendmentDecision::impact)
                         .map(BookingViews::needs)
-                        .orElse(List.of()));
+                        .orElse(List.of()),
+                request.handover().map(AmendmentHandover::caseNumber).orElse(null),
+                request.handover()
+                        .map(handover -> dateTime.apply(handover.handedOverAt()))
+                        .orElse(null));
     }
 
     /** 変更の影響から必要になる対応（US-05 AC4。Bolt 65-1）。 */
@@ -230,7 +240,8 @@ final class BookingViews {
      * C-07 予約の詳細（荷主）の表示。
      *
      * @param amendable いま変更・取消しを申請できるか
-     * @param amendmentNotice 申請できない理由の案内（申請できれば null）
+     * @param amendmentNotice 申請できない理由の案内（申請できれば null）。集荷の後は、依頼を引き継ぐことの案内
+     * @param handover 集荷の後で、依頼を有人対応へ引き継ぐ入口を出すか（US-05 AC6）
      */
     record CustomerDetailView(
             String trackingNumber,
@@ -246,7 +257,8 @@ final class BookingViews {
             List<AmendmentView> amendments,
             boolean amendable,
             String amendmentNotice,
-            Integer amendingVersionNo) {}
+            Integer amendingVersionNo,
+            boolean handover) {}
 
     static CustomerDetailView customerDetail(Booking booking, BookingSagaStatus sagaStatus) {
         BookingVersion version = booking.agreedVersion();
@@ -266,9 +278,14 @@ final class BookingViews {
                         .map(request -> amendment(request, "営業の承認待ち", at -> DateTimeDisplay.customer(at.instant())))
                         .toList(),
                 refused.isEmpty(),
-                refused.map(BookingViews::amendmentNotice).orElse(null),
-                amendingVersionNo(booking));
+                booking.afterPickup()
+                        ? HANDOVER_NOTICE
+                        : refused.map(BookingViews::amendmentNotice).orElse(null),
+                amendingVersionNo(booking),
+                booking.afterPickup());
     }
+
+    private static final String HANDOVER_NOTICE = "集荷の後のため、通常の変更・取消しは受け付けられません。依頼は内容と理由を記録して、担当者の対応に引き継ぎます。";
 
     /** 申請できない理由の荷主への案内。内容と理由の誤りは申請の画面で示すので、ここでは受けない。 */
     static String amendmentNotice(AmendmentRejection rejection) {

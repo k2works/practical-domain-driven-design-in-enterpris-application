@@ -81,10 +81,11 @@ public class CustomerBookingController {
             RedirectAttributes redirectAttributes) {
         Booking booking = find(trackingNumber, actor).booking();
         Optional<AmendmentRejection> refused = booking.checkAmendable();
-        if (refused.isPresent()) {
+        // 集荷の後の予約も同じ画面で受け、有人対応へ引き継ぐ（US-05 AC6）
+        if (refused.isPresent() && !booking.afterPickup()) {
             return backToDetail(booking.trackingNumber().value(), refused.get(), redirectAttributes);
         }
-        return showAmendment(booking.trackingNumber().value(), "", "", null, model);
+        return showAmendment(booking, "", "", null, model);
     }
 
     /** 変更・取消しを申請する（PRG）。入力の誤りは、選んだ種類と入力を残して描き直す。 */
@@ -100,9 +101,7 @@ public class CustomerBookingController {
                 .filter(value -> value.name().equals(kind))
                 .findFirst();
         if (selected.isEmpty()) {
-            String number =
-                    find(trackingNumber, actor).booking().trackingNumber().value();
-            return showAmendment(number, "", detail, "申請の種類を選んでください", model);
+            return showAmendment(find(trackingNumber, actor).booking(), "", detail, "申請の種類を選んでください", model);
         }
         return switch (commandService.request(
                 new RequestAmendmentCommand(trackingNumber, selected.get(), detail, actor))) {
@@ -111,14 +110,18 @@ public class CustomerBookingController {
                         RESULT, "変更・取消しの申請を受け付けました（申請 " + requestNo + "）。営業担当者の承認をお待ちください。");
                 yield redirectToDetail(trackingNumber);
             }
+            case AmendmentRequestOutcome.HandedOver(int requestNo, String caseNumber) -> {
+                redirectAttributes.addFlashAttribute(
+                        RESULT,
+                        "集荷の後のため、通常の手続きでは受け付けられません。内容と理由を記録し、担当者の対応に引き継ぎました（申請 " + requestNo + "、受付番号 " + caseNumber
+                                + "）。");
+                yield redirectToDetail(trackingNumber);
+            }
             case AmendmentRequestOutcome.Rejected(AmendmentRejection rejection) ->
                 switch (rejection) {
                     case DETAIL_REQUIRED, DETAIL_TOO_LONG ->
                         showAmendment(
-                                find(trackingNumber, actor)
-                                        .booking()
-                                        .trackingNumber()
-                                        .value(),
+                                find(trackingNumber, actor).booking(),
                                 kind,
                                 detail,
                                 BookingViews.amendmentNotice(rejection),
@@ -142,9 +145,9 @@ public class CustomerBookingController {
         };
     }
 
-    private static String showAmendment(
-            String trackingNumber, String kind, String detail, String problem, Model model) {
-        model.addAttribute("trackingNumber", trackingNumber);
+    private static String showAmendment(Booking booking, String kind, String detail, String problem, Model model) {
+        model.addAttribute("trackingNumber", booking.trackingNumber().value());
+        model.addAttribute("handover", booking.afterPickup());
         model.addAttribute("selectedKind", kind);
         model.addAttribute("amendmentDetail", detail);
         model.addAttribute("amendmentProblem", problem);

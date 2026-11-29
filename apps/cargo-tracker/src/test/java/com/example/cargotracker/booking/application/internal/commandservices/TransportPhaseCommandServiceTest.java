@@ -12,11 +12,14 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.example.cargotracker.booking.acceptance.InMemoryBookingRepository;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase;
+import com.example.cargotracker.booking.interfaces.api.AmendmentEscalationReceipt;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -35,7 +38,10 @@ class TransportPhaseCommandServiceTest {
     private static final UtcInstant COMMITTED_AT = new UtcInstant(Instant.parse("2026-10-08T08:59:00Z"));
 
     private final InMemoryBookingRepository repository = new InMemoryBookingRepository();
-    private final TransportPhaseCommandService service = new TransportPhaseCommandService(repository);
+    private final TransportPhaseCommandService service = new TransportPhaseCommandService(
+            repository,
+            new TrackingAmendmentEscalations(request -> new AmendmentEscalationReceipt("SC-2026-0001")),
+            Clock.systemUTC());
 
     private final Logger logger = (Logger) LoggerFactory.getLogger(TransportPhaseCommandService.class);
     private final ListAppender<ILoggingEvent> logs = new ListAppender<>();

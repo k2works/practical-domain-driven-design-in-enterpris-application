@@ -6,6 +6,7 @@ import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.rules.BookableCargoPolicy;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
@@ -169,7 +170,9 @@ public final class Booking {
     }
 
     /**
-     * 変更・取消しを申請する（US-05 AC3。Bolt 64）。予約の状態は変えず、申請が営業の承認待ちになる（B-INV-06）。
+     * 変更・取消しを申請する（US-05 AC3。Bolt 64）。予約の状態は変えず、申請が営業の承認待ちになる（B-INV-06）。集荷の後の予約も申請を
+     * 記録する（AC6）。そのときは承認を待たせず、呼び手が同じ処理で有人対応へ引き継ぐ（{@link #afterPickup()}・{@link #handOver}。
+     * B-INV-07）。
      *
      * @param kind 種類
      * @param detail 内容と理由（前後の空白を除いて 1〜4,000 文字）
@@ -179,7 +182,7 @@ public final class Booking {
      */
     public AmendmentRequestResult requestAmendment(
             AmendmentKind kind, String detail, UUID requestedBy, UtcInstant requestedAt) {
-        Optional<AmendmentRejection> refused = checkAmendable();
+        Optional<AmendmentRejection> refused = afterPickup() ? Optional.empty() : checkAmendable();
         if (refused.isPresent()) {
             return new AmendmentRequestResult.Refused(refused.get());
         }
@@ -198,8 +201,43 @@ public final class Booking {
                 new Booking(id, trackingNumber, status, transportPhase, versions, aggregateVersion, added), request);
     }
 
+    /** 集荷の後の予約か（輸送中か完了。通常の変更・取消しは受け付けず、有人対応へ引き継ぐ。B-INV-07）。 */
+    public boolean afterPickup() {
+        return status == BookingStatus.IN_TRANSIT || status == BookingStatus.COMPLETED;
+    }
+
+    /** 承認待ちの申請。なければ空（予約につき 1 件まで。B-INV-13）。 */
+    public Optional<AmendmentRequest> pendingRequest() {
+        return amendmentRequests.stream()
+                .filter(request -> request.status() == AmendmentStatus.PENDING)
+                .findFirst();
+    }
+
     /**
-     * いま変更・取消しを申請できるか（画面が入口を出すかの判定にも使う）。
+     * 承認待ちの申請を有人対応へ引き継ぐ（US-05 AC6、B-INV-07。Bolt 66）。予約の状態は変えない。
+     *
+     * @param requestNo 承認待ちの申請の番号
+     * @param handover 引き継いだ時刻と有人案件の受付番号
+     * @return 引き継いだ予約と申請
+     * @throws IllegalStateException 申請が承認待ちでないとき
+     */
+    public AmendmentHandoverResult handOver(int requestNo, AmendmentHandover handover) {
+        AmendmentRequest handedOver = amendmentRequest(requestNo).handedOver(handover);
+        return new AmendmentHandoverResult(
+                new Booking(
+                        id, trackingNumber, status, transportPhase, versions, aggregateVersion, replacing(handedOver)),
+                handedOver);
+    }
+
+    private List<AmendmentRequest> replacing(AmendmentRequest changed) {
+        return amendmentRequests.stream()
+                .map(each -> each.requestNo() == changed.requestNo() ? changed : each)
+                .toList();
+    }
+
+    /**
+     * いま営業の承認を待つ変更・取消しを申請できるか（画面が入口を出すかの判定にも使う。集荷の後の引き継ぎの入口は
+     * {@link #afterPickup()}）。
      *
      * @return 申請できなければその理由。できれば空
      */
@@ -213,7 +251,7 @@ public final class Booking {
         if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
             return Optional.of(AmendmentRejection.NOT_BEFORE_PICKUP);
         }
-        if (amendmentRequests.stream().anyMatch(request -> request.status() == AmendmentStatus.PENDING)) {
+        if (pendingRequest().isPresent()) {
             return Optional.of(AmendmentRejection.ALREADY_PENDING);
         }
         return Optional.empty();
@@ -326,11 +364,15 @@ public final class Booking {
         AmendmentRequest decided = request.decided(
                 decidedStatus,
                 new AmendmentDecision(decision.decidedBy(), decision.decidedAt(), stripped, decision.impact()));
-        List<AmendmentRequest> replaced = amendmentRequests.stream()
-                .map(each -> each.requestNo() == decided.requestNo() ? decided : each)
-                .toList();
         return new AmendmentDecisionResult.Decided(
-                new Booking(id, trackingNumber, newStatus, transportPhase, newVersions, aggregateVersion, replaced),
+                new Booking(
+                        id,
+                        trackingNumber,
+                        newStatus,
+                        transportPhase,
+                        newVersions,
+                        aggregateVersion,
+                        replacing(decided)),
                 decided);
     }
 

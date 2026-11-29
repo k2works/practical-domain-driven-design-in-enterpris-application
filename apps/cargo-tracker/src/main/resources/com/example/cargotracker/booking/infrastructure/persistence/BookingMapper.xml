@@ -70,15 +70,18 @@
             <arg column="decision_note" name="decisionNote" javaType="String"/>
             <arg column="price_affected" name="priceAffected" javaType="java.lang.Boolean"/>
             <arg column="route_affected" name="routeAffected" javaType="java.lang.Boolean"/>
+            <arg column="service_case_number" name="serviceCaseNumber" javaType="String"/>
         </constructor>
     </resultMap>
 
     <!-- 変更・取消申請（US-05 AC3。Bolt 64） -->
     <insert id="insertAmendmentRequest">
         INSERT INTO booking.amendment_request
-            (id, booking_id, request_no, kind, status, requested_by, requested_at, reason)
+            (id, booking_id, request_no, kind, status, requested_by, requested_at, reason, decided_at,
+             service_case_number)
         VALUES
-            (#{id}, #{bookingId}, #{requestNo}, #{kind}, #{status}, #{requestedBy}, #{requestedAt}, #{reason})
+            (#{id}, #{bookingId}, #{requestNo}, #{kind}, #{status}, #{requestedBy}, #{requestedAt}, #{reason},
+             #{decidedAt}, #{serviceCaseNumber})
     </insert>
 
     <!-- 承認待ちの申請にだけ判断を書く（US-05 AC5。Bolt 65） -->
@@ -86,6 +89,15 @@
         UPDATE booking.amendment_request
            SET status = #{status}, decided_by = #{decidedBy}, decided_at = #{decidedAt}, decision_note = #{decisionNote},
                price_affected = #{priceAffected}, route_affected = #{routeAffected}
+         WHERE booking_id = #{bookingId}
+           AND request_no = #{requestNo}
+           AND status = 'PENDING'
+    </update>
+
+    <!-- 承認待ちの申請だけを有人対応へ引き継ぐ（US-05 AC6。Bolt 66） -->
+    <update id="handOverAmendmentRequest">
+        UPDATE booking.amendment_request
+           SET status = 'ESCALATED', decided_at = #{handedOverAt}, service_case_number = #{caseNumber}
          WHERE booking_id = #{bookingId}
            AND request_no = #{requestNo}
            AND status = 'PENDING'
@@ -100,7 +112,7 @@
 
     <select id="findAmendmentRequests" resultMap="amendmentRequestRow">
         SELECT id, booking_id, request_no, kind, status, requested_by, requested_at, reason, decided_by, decided_at,
-               decision_note, price_affected, route_affected
+               decision_note, price_affected, route_affected, service_case_number
           FROM booking.amendment_request
          WHERE booking_id = #{bookingId}
          ORDER BY request_no

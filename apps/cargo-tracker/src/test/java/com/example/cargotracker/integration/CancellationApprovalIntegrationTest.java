@@ -35,9 +35,12 @@ import com.example.cargotracker.tracking.application.internal.commands.RegisterM
 import com.example.cargotracker.tracking.application.internal.commandservices.MilestoneRegistrationOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.domain.model.TrackingFixture;
+import com.example.cargotracker.tracking.domain.model.aggregates.ServiceCaseRepository;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CaseNumber;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ServicePriority;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackedBookingStatus;
 import java.time.Instant;
 import java.util.Random;
@@ -86,6 +89,9 @@ class CancellationApprovalIntegrationTest {
 
     @Autowired
     TransactionTemplate transactionTemplate;
+
+    @Autowired
+    ServiceCaseRepository serviceCases;
 
     @Test
     void 取消しを承認すると判断と取消済みを保存し追跡の予約状態も取消済みになる() {
@@ -162,14 +168,42 @@ class CancellationApprovalIntegrationTest {
     }
 
     @Test
-    void コミットの前の集荷の実績の登録に重なる承認は待ってから集荷の実績があると断られる() throws Exception {
+    void コミットの前の集荷の実績の登録に重なる承認は待ってから承認せず有人案件へ引き継ぐ() throws Exception {
         Booking booking = requestedCancellation();
 
         Object approval = whileUncommitted(() -> registerPickup(booking), () -> approve(booking));
 
-        assertThat(approval).isEqualTo(new AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection.CARGO_MOVED));
-        assertThat(read(booking).amendmentRequests().getFirst().status()).isEqualTo(AmendmentStatus.PENDING);
+        assertThat(approval).isInstanceOf(AmendmentDecisionOutcome.HandedOver.class);
+        assertHandedOver(booking);
         assertThat(trackingOf(booking).bookingStatus()).isEqualTo(TrackedBookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void 承認待ちの申請は集荷の実績の登録の通知で予約が輸送中になるときに引き継ぐ() throws Exception {
+        Booking booking = requestedCancellation();
+
+        assertThat(registerPickup(booking)).isInstanceOf(MilestoneRegistrationOutcome.Registered.class);
+
+        // 通知はコミットの後に別のスレッドで届く
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
+        while (read(booking).status() != BookingStatus.IN_TRANSIT && System.nanoTime() < deadline) {
+            TimeUnit.MILLISECONDS.sleep(100);
+        }
+        assertThat(read(booking).status()).isEqualTo(BookingStatus.IN_TRANSIT);
+        assertHandedOver(booking);
+    }
+
+    private void assertHandedOver(Booking booking) {
+        AmendmentRequest request = read(booking).amendmentRequests().getFirst();
+        assertThat(request.status()).isEqualTo(AmendmentStatus.ESCALATED);
+        assertThat(request.handover())
+                .hasValueSatisfying(handover -> assertThat(
+                                serviceCases.findByNumber(new CaseNumber(handover.caseNumber())))
+                        .hasValueSatisfying(serviceCase -> {
+                            assertThat(serviceCase.bookingId())
+                                    .contains(booking.id().value());
+                            assertThat(serviceCase.priority()).isEqualTo(ServicePriority.HIGH);
+                        }));
     }
 
     /**

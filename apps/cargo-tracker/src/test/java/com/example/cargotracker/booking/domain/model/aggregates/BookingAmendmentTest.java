@@ -5,8 +5,10 @@ import static com.example.cargotracker.booking.domain.model.BookingFixture.TRACK
 import static com.example.cargotracker.booking.domain.model.BookingFixture.allConditions;
 import static com.example.cargotracker.booking.domain.model.BookingFixture.terms;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
@@ -75,13 +77,59 @@ class BookingAmendmentTest {
                         accepted -> assertThat(accepted.request().requestNo()).isEqualTo(2));
     }
 
-    @ParameterizedTest
-    @CsvSource({"IN_TRANSIT, AFTER_PICKUP", "COMPLETED, COMPLETED", "CONFIRMED, AFTER_PICKUP"})
-    void 確定済みで集荷の前でなければ申請を受け付けない(BookingStatus status, TransportPhase phase) {
-        Booking booking = withRequests(status, phase, List.of());
+    @Test
+    void 確定済みで輸送段階が集荷の後の食い違う予約は申請を受け付けない() {
+        Booking booking = withRequests(BookingStatus.CONFIRMED, TransportPhase.AFTER_PICKUP, List.of());
 
         assertThat(booking.requestAmendment(AmendmentKind.CHANGE, "出荷の予定が変わった", SHIPPER_USER, REQUESTED_AT))
                 .isEqualTo(new AmendmentRequestResult.Refused(AmendmentRejection.NOT_BEFORE_PICKUP));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"IN_TRANSIT, AFTER_PICKUP", "COMPLETED, COMPLETED"})
+    void 集荷の後の予約の申請は引き継ぐために記録し承認待ちがあっても次を受け付ける(BookingStatus status, TransportPhase phase) {
+        Booking booking = withRequests(status, phase, List.of());
+
+        assertThat(booking.afterPickup()).isTrue();
+        // 入口の判定（承認を待てる申請ができるか）は、今も「集荷の前でない」
+        assertThat(booking.checkAmendable()).contains(AmendmentRejection.NOT_BEFORE_PICKUP);
+        Booking first = accepted(booking);
+        assertThat(first.requestAmendment(AmendmentKind.CANCELLATION, "出荷を取りやめた", SHIPPER_USER, REQUESTED_AT))
+                .isInstanceOfSatisfying(
+                        AmendmentRequestResult.Accepted.class,
+                        accepted -> assertThat(accepted.request().requestNo()).isEqualTo(2));
+    }
+
+    @Test
+    void 集荷の前の予約は集荷の後ではない() {
+        assertThat(confirmed().afterPickup()).isFalse();
+    }
+
+    @Test
+    void 承認待ちの申請を引き継ぐと引き継ぎの記録が残り予約の状態と版は変わらない() {
+        Booking pending = accepted(confirmed());
+        AmendmentHandover handover = new AmendmentHandover(REQUESTED_AT, "SC-2026-0001");
+
+        AmendmentHandoverResult result = pending.handOver(1, handover);
+
+        assertThat(result.request().status()).isEqualTo(AmendmentStatus.ESCALATED);
+        assertThat(result.request().handover()).contains(handover);
+        assertThat(result.request().decision()).isEmpty();
+        assertThat(result.booking().amendmentRequests()).containsExactly(result.request());
+        assertThat(result.booking().status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(result.booking().versions()).isEqualTo(pending.versions());
+        assertThat(result.booking().aggregateVersion()).isEqualTo(pending.aggregateVersion());
+        assertThat(result.booking().pendingRequest()).isEmpty();
+        assertThat(pending.pendingRequest())
+                .contains(pending.amendmentRequests().getFirst());
+    }
+
+    @Test
+    void 承認待ちでない申請は引き継げない() {
+        AmendmentHandover handover = new AmendmentHandover(REQUESTED_AT, "SC-2026-0001");
+        Booking handedOver = accepted(confirmed()).handOver(1, handover).booking();
+
+        assertThatIllegalStateException().isThrownBy(() -> handedOver.handOver(1, handover));
     }
 
     @Test

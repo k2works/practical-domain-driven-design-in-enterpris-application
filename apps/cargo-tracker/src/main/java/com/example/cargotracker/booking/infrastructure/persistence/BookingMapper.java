@@ -53,6 +53,13 @@ public interface BookingMapper {
 
     void insertAmendmentRequest(AmendmentRequestRow row);
 
+    /** 承認待ちの申請を有人対応へ引き継ぐ（Bolt 66）。更新した行の数（0 なら承認待ちでない）。 */
+    int handOverAmendmentRequest(
+            @Param("bookingId") UUID bookingId,
+            @Param("requestNo") int requestNo,
+            @Param("handedOverAt") OffsetDateTime handedOverAt,
+            @Param("caseNumber") String caseNumber);
+
     /** 承認待ちの申請に判断を書く（Bolt 65）。更新した行の数（0 なら承認待ちでない）。 */
     int decideAmendmentRequest(
             @Param("bookingId") UUID bookingId,

@@ -11,6 +11,9 @@ public sealed interface AmendmentDecisionOutcome {
 
     record Rejected(AmendmentDecisionRejection rejection) implements AmendmentDecisionOutcome {}
 
+    /** 集荷の実績があるので承認せず、申請を有人対応へ引き継いだ（US-05 AC6。Bolt 66）。 */
+    record HandedOver(String caseNumber) implements AmendmentDecisionOutcome {}
+
     /** 追跡番号の予約か申請番号の申請がない。 */
     record NotFound() implements AmendmentDecisionOutcome {}
 

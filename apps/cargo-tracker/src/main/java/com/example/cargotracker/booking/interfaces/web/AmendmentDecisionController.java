@@ -91,6 +91,8 @@ public class AmendmentDecisionController {
                 decided(target, approve, status, redirectAttributes);
             case AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection rejection) ->
                 rejected(target, rejection, input, model, redirectAttributes);
+            case AmendmentDecisionOutcome.HandedOver(String caseNumber) ->
+                handedOver(target, caseNumber, redirectAttributes);
             case AmendmentDecisionOutcome.OutOfScope _ ->
                 throw outOfScope.recordBookingAndNotFound(actor, trackingNumber);
             case AmendmentDecisionOutcome.NotFound _ -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -118,6 +120,13 @@ public class AmendmentDecisionController {
             Target target, boolean approve, BookingStatus status, RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute(
                 "result", "申請 " + target.requestNo() + (approve ? approved(status) : " を却下しました"));
+        return redirectToDetail(target.trackingNumber());
+    }
+
+    /** 承認の時点で集荷の実績があったので、承認せず有人対応へ引き継いだ（US-05 AC6）。 */
+    private static String handedOver(Target target, String caseNumber, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute(
+                "result", "集荷の実績があるため承認せず、申請 " + target.requestNo() + " を有人対応へ引き継ぎました（受付番号 " + caseNumber + "）");
         return redirectToDetail(target.trackingNumber());
     }
 
