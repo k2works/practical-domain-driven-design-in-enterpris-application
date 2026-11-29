@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-28T10:28:15Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-28T12:55:17Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -373,6 +373,8 @@ q |o--o| q : 置換
 
 `transport_request` の取下げの 3 列（`withdrawal_reason`・`withdrawn_by`・`withdrawn_at`。Bolt 63。移行 `V20261128110000`）は、そろって空かそろって値を持ち、値を持つのは `status` が `WITHDRAWN` のときだけ（`ck_transport_request_withdrawal`）。値があれば荷主の取下げ、なければ見積りの辞退で終了（US-24）。
 
+`amendment_request`（Bolt 64。移行 `V20261128120000`）は、`request_no` が予約の中の 1 からの申請番号で、`(booking_id, request_no)` が一意。`status` は `PENDING`・`APPROVED`・`REJECTED` で、`decided_by`・`decided_at`・`decision_note` は `PENDING` のときだけ空（`ck_amendment_request_decision`）。承認待ちを予約につき 1 件にする制約は DB に置かず、予約の行のロックと予約の版で守る（B-INV-13）。判断の列は Bolt 65、`service_case_number` は Bolt 66 で書く。
+
 ### 経路設計（`routing`）
 
 ```plantuml
@@ -582,6 +584,7 @@ entity "amendment_request\n変更取消申請" as ar {
   * id : UUID <<PK>>
   --
   * booking_id : UUID <<FK>>
+  * request_no : INTEGER
   * kind : VARCHAR(30)
   * status : VARCHAR(30)
   * requested_by : UUID
