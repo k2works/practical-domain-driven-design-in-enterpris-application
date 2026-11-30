@@ -4,12 +4,14 @@ title: "W11 計画 - 予約の変更・取消しと監査照会"
 description: "cargo-tracker の W11（2026-12-14〜12-18）の Bolt 計画。US-05（8 SP）と US-17（3 SP）の 11 SP を、番号 62〜69 の 8 本の Bolt に分け、分単位の見積りを付けて稼働と比べる。ウイルス検査（Bolt 60）は W12 へ移した。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-28T09:40:12Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T04:01:40Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-11-28T06:19:26Z }
 ---
 
 # W11 計画 - 予約の変更・取消しと監査照会
+
+> **注記（2026-11-30。Bolt 68 の開始準備）。** 見積り、経路、予約、追跡、有人案件の業務の操作の監査記録は、まだないことが分かった。下の「各 Bolt で確認した前提」の 68 の行と、Bolt 68 の見積りは、この記録があることを置いていた。human:kakimomokuri の決定（「段階に分ける」）で、Bolt 68 は照会の画面と権限のない照会の記録、68-1 は業務の操作の記録の方式と追加、68-2 は欠落の表示にする。US-17（3 SP）は 3 本がそろうまで締めない（[Bolt 68 計画](bolt_68_plan.md)）。
 
 > **改訂（2026-11-28）。** Bolt 57・58・59・61 を [W10-1 計画](iteration_plan-W10-1.md)で終えたこと（2026-11-27 に移し、2026-11-28 に締めの報告を承認）と、[Bolt 56-1](bolt_56-1_plan.md) の議題の #50 の仕分けを終えたことに合わせて、本文を直した。同日、CP-1 を変えて、ウイルス検査の Bolt 60 を W12 へ移した（human:kakimomokuri の指示）。初版からの差は更新履歴にある。
 

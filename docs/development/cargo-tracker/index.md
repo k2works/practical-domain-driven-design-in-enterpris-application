@@ -225,7 +225,7 @@ Bolt がイテレーションに当たります。ふりかえりは各 Bolt の
 | 65・65-1 | [変更・取消しの申請の営業の承認（US-05 AC4・AC5）](bolt_65_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-29） |
 | 66 | [集荷の後の変更・取消しの引き継ぎ（US-05 AC6）](bolt_66_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-30） |
 | 67 | [古い版からの変更の拒否と US-05 の締め（US-05 AC7）](bolt_67_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-30） |
-| 68 | [監査証跡の照会の画面と権限外の照会の記録（US-17 の一部）](bolt_68_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 実施中（計画は承認済み 2026-11-30） |
+| 68 | [監査証跡の照会の画面と権限外の照会の記録（US-17 の一部）](bolt_68_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-30） |
 | 40-16 | [W8 の受入条件の照合とマニュアル・動画の総点検（US-11・US-20 を締める）](bolt_40-16_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-16_report.md) | W8 | 完了（承認済み） |
 | 40-15 | [照会の記録（S-23）と有人案件への引き継ぎ（US-11 AC2）](bolt_40-15_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-15_report.md)（[動画](../../assets/demo/bolt-40-15/inquiry-handoff.webm){:target="_blank"}） | W8 | 完了（承認済み） |
 
@@ -275,6 +275,7 @@ Bolt を始めるときに行を追加します。
 | 66 | 集荷の後の変更・取消しの引き継ぎ | 荷主がキー操作だけで集荷の後の取消しを依頼すると受付番号が示され、社内は有人案件を開ける | [hand-over-cancellation.webm](../../assets/demo/bolt-66/hand-over-cancellation.webm){:target="_blank"} |
 | 66-1 | 追跡の画面の取消済み | 取消しを承認した予約は、荷主の予約一覧と追跡の照会と社内の追跡の画面で取消済みと示される | [cancelled-tracking.webm](../../assets/demo/bolt-66-1/cancelled-tracking.webm){:target="_blank"} |
 | 67 | 古い版からの申請の拒否 | 申請の画面を開いた後に集荷が記録されると古い画面からの申請は断られ、送り直すと引き継がれる | [refuse-stale-request.webm](../../assets/demo/bolt-67/refuse-stale-request.webm){:target="_blank"} |
+| 68 | 監査証跡の照会 | 営業担当者の権限のない照会は拒まれ、監査担当者は今日の監査証跡でその試行を確かめられる | [audit-trail.webm](../../assets/demo/bolt-68/audit-trail.webm){:target="_blank"} |
 
 ### 進捗サマリー
 
