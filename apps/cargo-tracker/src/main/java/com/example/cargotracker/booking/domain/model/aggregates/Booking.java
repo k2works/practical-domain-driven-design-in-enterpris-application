@@ -182,7 +182,7 @@ public final class Booking {
      */
     public AmendmentRequestResult requestAmendment(
             AmendmentKind kind, String detail, UUID requestedBy, UtcInstant requestedAt) {
-        Optional<AmendmentRejection> refused = afterPickup() ? Optional.empty() : checkAmendable();
+        Optional<AmendmentRejection> refused = checkRequestable();
         if (refused.isPresent()) {
             return new AmendmentRequestResult.Refused(refused.get());
         }
@@ -244,6 +244,21 @@ public final class Booking {
     }
 
     /**
+     * いま荷主が変更・取消しの依頼を送れるか。集荷の後の依頼は有人対応へ引き継ぐので受け付ける（US-05 AC6）。集荷の前は
+     * {@link #checkAmendable()} のとおり。
+     *
+     * @return 送れなければその理由。送れれば空
+     */
+    public Optional<AmendmentRejection> checkRequestable() {
+        return afterPickup() ? Optional.empty() : checkAmendable();
+    }
+
+    /** 確定済みで、まだ集荷していないか（承認を待つ申請と、申請の承認の前提。B-INV-06）。 */
+    private boolean confirmedBeforePickup() {
+        return status == BookingStatus.CONFIRMED && transportPhase == TransportPhase.BEFORE_PICKUP;
+    }
+
+    /**
      * いま営業の承認を待つ変更・取消しを申請できるか（画面が入口を出すかの判定にも使う。集荷の後の引き継ぎの入口は
      * {@link #afterPickup()}）。
      *
@@ -256,7 +271,7 @@ public final class Booking {
         if (status == BookingStatus.AMENDING) {
             return Optional.of(AmendmentRejection.UNDER_AMENDMENT);
         }
-        if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
+        if (!confirmedBeforePickup()) {
             return Optional.of(AmendmentRejection.NOT_BEFORE_PICKUP);
         }
         if (pendingRequest().isPresent()) {
@@ -283,7 +298,7 @@ public final class Booking {
         if (request.kind() != AmendmentKind.CANCELLATION) {
             return refusedDecision(AmendmentDecisionRejection.NOT_CANCELLATION);
         }
-        if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
+        if (!confirmedBeforePickup()) {
             return refusedDecision(AmendmentDecisionRejection.NOT_BEFORE_PICKUP);
         }
         return decide(
@@ -315,7 +330,7 @@ public final class Booking {
         if (request.kind() != AmendmentKind.CHANGE) {
             return refusedDecision(AmendmentDecisionRejection.NOT_CHANGE);
         }
-        if (status != BookingStatus.CONFIRMED || transportPhase != TransportPhase.BEFORE_PICKUP) {
+        if (!confirmedBeforePickup()) {
             return refusedDecision(AmendmentDecisionRejection.NOT_BEFORE_PICKUP);
         }
         Decision decision = new Decision(decidedBy, decidedAt, note, Optional.of(impact));

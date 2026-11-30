@@ -80,9 +80,9 @@ public class CustomerBookingController {
             Model model,
             RedirectAttributes redirectAttributes) {
         Booking booking = find(trackingNumber, actor).booking();
-        Optional<AmendmentRejection> refused = booking.checkAmendable();
         // 集荷の後の予約も同じ画面で受け、有人対応へ引き継ぐ（US-05 AC6）
-        if (refused.isPresent() && !booking.afterPickup()) {
+        Optional<AmendmentRejection> refused = booking.checkRequestable();
+        if (refused.isPresent()) {
             return backToDetail(booking.trackingNumber().value(), refused.get(), redirectAttributes);
         }
         return showAmendment(booking, new Form(booking.aggregateVersion(), "", ""), null, model);
@@ -171,7 +171,7 @@ public class CustomerBookingController {
      * （US-05 AC7）。
      */
     private static String stale(Booking latest, Form form, View view) {
-        Optional<AmendmentRejection> refused = latest.afterPickup() ? Optional.empty() : latest.checkAmendable();
+        Optional<AmendmentRejection> refused = latest.checkRequestable();
         if (refused.isPresent()) {
             view.redirectAttributes()
                     .addFlashAttribute(

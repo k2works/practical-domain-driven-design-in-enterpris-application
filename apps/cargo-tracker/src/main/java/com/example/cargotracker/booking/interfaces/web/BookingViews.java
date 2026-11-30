@@ -262,7 +262,7 @@ final class BookingViews {
 
     static CustomerDetailView customerDetail(Booking booking, BookingSagaStatus sagaStatus) {
         BookingVersion version = booking.agreedVersion();
-        Optional<AmendmentRejection> refused = booking.checkAmendable();
+        Optional<AmendmentRejection> refused = booking.checkRequestable();
         return new CustomerDetailView(
                 booking.trackingNumber().value(),
                 booking.transportRequestNumber(),
@@ -277,7 +277,7 @@ final class BookingViews {
                 booking.amendmentRequests().stream()
                         .map(request -> amendment(request, "営業の承認待ち", at -> DateTimeDisplay.customer(at.instant())))
                         .toList(),
-                refused.isEmpty(),
+                refused.isEmpty() && !booking.afterPickup(),
                 booking.afterPickup()
                         ? HANDOVER_NOTICE
                         : refused.map(BookingViews::amendmentNotice).orElse(null),
