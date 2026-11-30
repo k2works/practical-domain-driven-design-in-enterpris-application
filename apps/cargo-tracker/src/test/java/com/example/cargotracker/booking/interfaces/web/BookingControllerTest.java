@@ -120,7 +120,8 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString("この表示は開いた時刻での確認です。有効期限の判定は確定の時刻で行い、期限と同時刻以後は確定できません。")))
                 .andExpect(content().string(containsString("本予約を確定しますか")))
                 .andExpect(content().string(containsString("本予約を確定し、追跡番号を発行します")))
-                .andExpect(content().string(containsString("集荷前なら変更・取消しを申請できます（申請の画面は準備中です）")))
+                .andExpect(content().string(containsString("集荷前なら変更・取消しを申請できます</dd>")))
+                .andExpect(content().string(not(containsString("申請の画面は準備中"))))
                 .andExpect(content().string(containsString("name=\"staffConfirmed\"")))
                 .andExpect(content().string(containsString("本予約を確定する")))
                 .andExpect(content().string(not(containsString(BookingFixture.QUOTATION.toString()))))
@@ -852,7 +853,7 @@ class BookingControllerTest {
         String html = mockMvc.perform(get("/staff/bookings"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<h1>予約一覧</h1>")))
-                .andExpect(content().string(containsString("確定した予約（確定時刻の新しい順）")))
+                .andExpect(content().string(containsString("確定した予約（承認待ちの申請がある予約が先。それぞれ確定時刻の新しい順）")))
                 .andExpect(content()
                         .string(containsString("<a href=\"/staff/bookings/CTABCDEFGH2345\">CTABCDEFGH2345</a>")))
                 .andExpect(content().string(containsString("TR-2026-0002 見積 1")))
@@ -860,7 +861,7 @@ class BookingControllerTest {
                         .string(containsString("2026-10-08 09:30 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 00:30）")))
                 .andExpect(content().string(containsString(">完了<")))
                 .andExpect(content().string(containsString(">処理中<")))
-                .andExpect(content().string(not(containsString("新しい 50 件だけを示しています"))))
+                .andExpect(content().string(not(containsString("件だけを示しています"))))
                 .andExpect(content().string(not(containsString("確定した予約はまだありません"))))
                 .andReturn()
                 .getResponse()
@@ -881,7 +882,7 @@ class BookingControllerTest {
     }
 
     @Test
-    void 上限を超えたら新しい50件だけを示していることを示す() throws Exception {
+    void 上限を超えたら50件だけを示していることを示す() throws Exception {
         given(queryService.recent(any()))
                 .willReturn(new RecentBookings(
                         List.of(recent(
@@ -895,7 +896,7 @@ class BookingControllerTest {
 
         mockMvc.perform(get("/staff/bookings"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("新しい 50 件だけを示しています。")));
+                .andExpect(content().string(containsString(">50 件だけを示しています。</p>")));
     }
 
     /** 追跡の開始の表示は UI 設計の共通部品「処理中表示」にそろえる。失敗は処理中のまま示す（Bolt 25b の確認ポイント 6。T-57）。 */

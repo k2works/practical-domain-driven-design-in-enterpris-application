@@ -11,7 +11,9 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
@@ -230,6 +232,36 @@ class BookingQueryServiceTest {
         assertThat(recent.rows())
                 .extracting(RecentBookings.Row::transportRequestNumber)
                 .doesNotContain("TR-2026-0001");
+    }
+
+    /** 古い予約でも承認待ちの申請があれば、上限で欠けずに先頭に出る（Bolt 69-1）。承認待ちの中と残りは、それぞれ確定時刻の新しい順。 */
+    @Test
+    void 承認待ちの申請がある予約は上限より古くても先頭に示す() {
+        Booking oldestPending = booked(1, "2026-10-01T00:00:00Z");
+        Booking newerPending = booked(2, "2026-10-01T00:01:00Z");
+        for (int i = 3; i <= 52; i++) {
+            booked(i, Instant.parse("2026-10-02T00:00:00Z").plusSeconds(i * 60L).toString());
+        }
+        requestCancellation(oldestPending);
+        requestCancellation(newerPending);
+
+        RecentBookings recent = service.recent(HANDLER);
+
+        assertThat(recent.rows()).hasSize(50);
+        assertThat(recent.truncated()).isTrue();
+        assertThat(recent.rows())
+                .extracting(RecentBookings.Row::transportRequestNumber)
+                .startsWith("TR-2026-0002", "TR-2026-0001", "TR-2026-0052")
+                .doesNotContain("TR-2026-0003", "TR-2026-0004");
+    }
+
+    private void requestCancellation(Booking booking) {
+        AmendmentRequestResult.Accepted accepted = (AmendmentRequestResult.Accepted) booking.requestAmendment(
+                AmendmentKind.CANCELLATION,
+                "出荷を取りやめた",
+                UUID.randomUUID(),
+                new UtcInstant(Instant.parse("2026-10-09T00:00:00Z")));
+        bookings.saveAmendmentRequest(accepted.booking(), accepted.request(), UUID.randomUUID());
     }
 
     /** 上限ちょうどは超えていない（off-by-one の境界。Bolt 25b レビュー P-1）。 */

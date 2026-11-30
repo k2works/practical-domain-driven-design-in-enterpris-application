@@ -286,6 +286,20 @@ class AmendmentDecisionControllerTest {
     }
 
     @Test
+    void 追跡の開始の前に変更を承認しようとすると変更を承認できないと示す() throws Exception {
+        pageIs(request(AmendmentKind.CHANGE));
+        given(commandService.decide(any()))
+                .willReturn(new AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection.TRACKING_NOT_STARTED));
+
+        mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
+                        .param("decision", "APPROVE")
+                        .param("note", "x"))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("problem", "追跡の開始を待っているため、変更を承認できません。追跡の開始が完了してから、もう一度判断してください。"));
+    }
+
+    @Test
     void 承認の時点で引き継いだら詳細に戻り理由と受付番号を示す() throws Exception {
         pageIs(request(AmendmentKind.CANCELLATION));
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.HandedOver("SC-2026-0001"));

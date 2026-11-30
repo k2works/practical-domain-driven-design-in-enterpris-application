@@ -87,8 +87,9 @@ public interface BookingRepository {
     void saveAmendmentHandover(Booking booking, AmendmentRequest request, UUID operator);
 
     /**
-     * 荷主企業の集合（営業担当者の担当企業）の予約の要約を、確定時刻（予約版 1 の commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に
-     * 上限まで返す（S-10。Bolt 25b。Bolt 38f2 で全件の口から置き換えた）。
+     * 荷主企業の集合（営業担当者の担当企業）の予約の要約を、承認待ちの申請がある予約を先に、その中と残りはそれぞれ確定時刻（予約版 1 の
+     * commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に上限まで返す（S-10。Bolt 25b。Bolt 38f2 で全件の口から置き換えた。承認待ちを
+     * 先にするのは Bolt 69-1）。
      *
      * @param shipperCompanyIds 荷主企業 ID の集合（空なら空を返す。照会のサービスも先に空を守る）
      * @param limit 上限の件数
@@ -98,7 +99,7 @@ public interface BookingRepository {
 
     /**
      * 荷主企業の予約の要約を、確定時刻（予約版 1 の commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に上限まで返す（C-06。他社の予約は
-     * 返さない。BR-07。Bolt 27b）。
+     * 返さない。BR-07。Bolt 27b）。承認待ちの申請では並びを変えない。
      *
      * @param shipperCompanyId 荷主企業 ID
      * @param limit 上限の件数

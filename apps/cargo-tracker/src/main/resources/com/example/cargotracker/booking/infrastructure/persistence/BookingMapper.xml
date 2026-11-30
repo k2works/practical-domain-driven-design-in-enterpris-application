@@ -258,7 +258,8 @@
 
     <!-- S-10 予約一覧（Bolt 25b）。確定時刻は予約版 1 の commit 時刻（最初の確定の時刻）。同じ時刻は追跡番号の順で、追跡番号は英大文字と
          数字だけなので、DB の照合順序でもメモリの実装（String.compareTo の文字コード順）と同じ並びになる。Bolt 38f2 から営業担当者の
-         担当企業（荷主企業の集合。空でない）で絞る -->
+         担当企業（荷主企業の集合。空でない）で絞る。Bolt 69-1 から、承認待ちの申請がある予約を先に並べる（古い予約の
+         申請が上限で一覧から欠けないように） -->
     <select id="findRecentSummaries" resultMap="bookingSummaryRow">
         SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
                <include refid="amendmentPending"/>,
@@ -266,11 +267,11 @@
           FROM booking.booking b
           JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
          WHERE b.shipper_company_id IN <include refid="shipperCompanyIn"/>
-         ORDER BY v.committed_at DESC, b.tracking_number
+         ORDER BY amendment_pending DESC, v.committed_at DESC, b.tracking_number
          LIMIT #{limit}
     </select>
 
-    <!-- C-06 予約一覧（荷主。Bolt 27b）。荷主企業で絞る（BR-07）。並びと上限は S-10 と同じ。索引 ix_booking_shipper_status -->
+    <!-- C-06 予約一覧（荷主。Bolt 27b）。荷主企業で絞る（BR-07）。確定時刻の新しい順（承認待ちを先にする S-10 の並びは使わない）。上限は S-10 と同じ。索引 ix_booking_shipper_status -->
     <select id="findRecentSummariesByShipper" resultMap="bookingSummaryRow">
         SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
                <include refid="amendmentPending"/>,

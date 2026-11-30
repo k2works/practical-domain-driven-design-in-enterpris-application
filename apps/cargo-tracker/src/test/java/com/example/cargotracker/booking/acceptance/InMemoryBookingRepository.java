@@ -140,21 +140,30 @@ public class InMemoryBookingRepository implements BookingRepository {
                 byTrackingNumber.values().stream()
                         .filter(booking -> booking.shipperCompanyId().equals(shipperCompanyId))
                         .toList(),
+                NEWEST_FIRST,
                 limit);
     }
 
-    /** 確定時刻（予約版 1）の新しい順、同じ時刻なら追跡番号の順に、上限までの要約の写しを返す（MyBatis の実装と同じ。T-61）。 */
+    /** 承認待ちの申請がある予約を先に、それぞれ確定時刻（予約版 1）の新しい順に、上限までの要約の写しを返す（MyBatis の実装と同じ。T-61）。 */
     @Override
     public synchronized List<BookingSummary> findRecentSummaries(Set<CompanyId> shipperCompanyIds, int limit) {
         return summaries(
                 byTrackingNumber.values().stream()
                         .filter(booking -> shipperCompanyIds.contains(booking.shipperCompanyId()))
                         .toList(),
+                Comparator.comparing((BookingSummary summary) -> !summary.amendmentPending())
+                        .thenComparing(NEWEST_FIRST),
                 limit);
     }
 
-    /** 確定時刻の新しい順（同じ時刻なら追跡番号の順）に上限まで。値の写しを返す（T-61）。 */
-    private static List<BookingSummary> summaries(List<Booking> found, int limit) {
+    /** 確定時刻の新しい順（同じ時刻なら追跡番号の順）。 */
+    private static final Comparator<BookingSummary> NEWEST_FIRST = Comparator.comparing(
+                    (BookingSummary summary) -> summary.committedAt().instant())
+            .reversed()
+            .thenComparing(summary -> summary.trackingNumber().value());
+
+    /** 与えた並びで上限まで。値の写しを返す（T-61）。 */
+    private static List<BookingSummary> summaries(List<Booking> found, Comparator<BookingSummary> order, int limit) {
         return found.stream()
                 .map(booking -> new BookingSummary(
                         booking.id(),
@@ -165,10 +174,7 @@ public class InMemoryBookingRepository implements BookingRepository {
                         booking.amendmentRequests().stream()
                                 .anyMatch(request -> request.status() == AmendmentStatus.PENDING),
                         booking.status() == BookingStatus.CANCELLED))
-                .sorted(Comparator.comparing((BookingSummary summary) ->
-                                summary.committedAt().instant())
-                        .reversed()
-                        .thenComparing(summary -> summary.trackingNumber().value()))
+                .sorted(order)
                 .limit(limit)
                 .toList();
     }

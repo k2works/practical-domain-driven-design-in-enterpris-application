@@ -8,9 +8,11 @@ import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.application.sagas.ConcurrentBookingSagaUpdateException;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBookingException;
 import com.example.cargotracker.booking.domain.model.aggregates.TransportPhaseChange;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
@@ -234,6 +236,27 @@ class MyBatisBookingRepositoriesIntegrationTest {
                 .containsExactly(summary(sameTimeFirst, "2099-12-02T00:00:00Z"));
         assertThat(repository.findRecentSummaries(Set.of(shipperB), 10))
                 .containsExactly(summary(sameTimeLater, "2099-12-02T00:00:00Z"));
+    }
+
+    /** S-10 は、承認待ちの申請がある予約を、確定が古くても上限の中の先頭に返す（Bolt 69-1）。荷主の C-06 の並びは変えない。 */
+    @Test
+    void 社内の予約一覧は承認待ちの申請がある予約を確定が古くても先に返す() {
+        CompanyId shipper = new CompanyId(UUID.randomUUID());
+        Booking oldest = savedAt("2099-11-01T00:00:00Z", TrackingNumber.generate(random), shipper);
+        Booking newer = savedAt("2099-11-02T00:00:00Z", TrackingNumber.generate(random), shipper);
+        AmendmentRequestResult.Accepted accepted = (AmendmentRequestResult.Accepted)
+                oldest.requestAmendment(AmendmentKind.CANCELLATION, "出荷を取りやめた", UUID.randomUUID(), COMMITTED_AT);
+        repository.saveAmendmentRequest(accepted.booking(), accepted.request(), UUID.randomUUID());
+
+        assertThat(repository.findRecentSummaries(Set.of(shipper), 1))
+                .extracting(BookingSummary::bookingId)
+                .containsExactly(oldest.id());
+        assertThat(repository.findRecentSummaries(Set.of(shipper), 10))
+                .extracting(BookingSummary::bookingId)
+                .containsExactly(oldest.id(), newer.id());
+        assertThat(repository.findRecentSummariesByShipper(shipper, 10))
+                .extracting(BookingSummary::bookingId)
+                .containsExactly(newer.id(), oldest.id());
     }
 
     @Test

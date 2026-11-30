@@ -349,24 +349,23 @@ public class BookingUiSteps {
         page().waitForURL("**/staff/transport-requests");
     }
 
-    @ならば("予約一覧の先頭に確定した予約が見積り {int} と追跡の開始とともに示される")
-    public void 予約一覧の先頭に確定した予約が示される(int quotationNo) {
+    @ならば("予約一覧に確定した予約が見積り {int} と追跡の開始とともに示される")
+    public void 予約一覧に確定した予約が示される(int quotationNo) {
         assertThat(page().getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("予約一覧")))
                 .isVisible();
-        Locator firstRow = bookingList().locator("tbody tr").first();
-        assertThat(firstRow.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(confirmedTrackingNumber)))
+        // 承認待ちの申請がある予約が先に並ぶので、ほかのシナリオが残した予約より下になりうる。追跡番号で行を選ぶ（Bolt 69-1）
+        Locator row = confirmedRow();
+        assertThat(row.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(confirmedTrackingNumber)))
                 .isVisible();
-        assertThat(firstRow).containsText(subject(quotationNo));
-        assertThat(firstRow.locator("td").nth(3)).hasText(Pattern.compile("^(処理中|完了)$"));
+        assertThat(row).containsText(subject(quotationNo));
+        assertThat(row.locator("td").nth(3)).hasText(Pattern.compile("^(処理中|完了)$"));
         browser.checkAccessibility();
     }
 
-    @もし("キー操作だけで予約一覧の先頭の予約の詳細を開く")
+    @もし("キー操作だけで予約一覧の確定した予約の詳細を開く")
     public void 予約一覧から予約の詳細を開く() {
         page().locator("body").focus();
-        browser.tabUntilFocused(bookingList()
-                .locator("tbody tr")
-                .first()
+        browser.tabUntilFocused(confirmedRow()
                 .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(confirmedTrackingNumber)));
         page().keyboard().press("Enter");
         page().waitForURL("**/staff/bookings/" + confirmedTrackingNumber);
@@ -389,8 +388,15 @@ public class BookingUiSteps {
         page().waitForURL("**/staff/bookings");
     }
 
+    private Locator confirmedRow() {
+        return bookingList()
+                .locator("tbody tr")
+                .filter(new Locator.FilterOptions().setHasText(confirmedTrackingNumber));
+    }
+
     private Locator bookingList() {
-        return page().getByRole(AriaRole.TABLE, new Page.GetByRoleOptions().setName("確定した予約（確定時刻の新しい順）"));
+        return page().getByRole(
+                        AriaRole.TABLE, new Page.GetByRoleOptions().setName("確定した予約（承認待ちの申請がある予約が先。それぞれ確定時刻の新しい順）"));
     }
 
     private Locator detailLink() {

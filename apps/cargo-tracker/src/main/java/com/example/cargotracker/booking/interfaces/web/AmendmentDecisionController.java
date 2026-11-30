@@ -154,7 +154,9 @@ public class AmendmentDecisionController {
             Input input,
             Model model,
             RedirectAttributes redirectAttributes) {
-        String problem = message(rejection, target.requestNo());
+        String problem = rejection == AmendmentDecisionRejection.TRACKING_NOT_STARTED
+                ? trackingNotStarted(find(target.trackingNumber(), target.requestNo(), target.actor()))
+                : message(rejection, target.requestNo());
         return switch (rejection) {
             case STALE_VERSION -> stale(target, input, model, redirectAttributes);
             case NOTE_REQUIRED, NOTE_TOO_LONG -> redraw(target, input, problem, model);
@@ -201,13 +203,19 @@ public class AmendmentDecisionController {
         return VIEW;
     }
 
+    /** 追跡の開始の前に承認できない理由は、申請の種類（変更・取消し）に合わせる（Bolt 69-1）。 */
+    private static String trackingNotStarted(AmendmentDecisionPage.Found page) {
+        String kind = isCancellation(page) ? "取消し" : "変更";
+        return "追跡の開始を待っているため、" + kind + "を承認できません。追跡の開始が完了してから、もう一度判断してください。";
+    }
+
     private static String message(AmendmentDecisionRejection rejection, int requestNo) {
         return switch (rejection) {
             case ALREADY_DECIDED -> "申請 " + requestNo + " は判断が済んでいます";
             case STALE_VERSION -> BookingViews.STALE_NOTICE;
             case NOT_CANCELLATION, NOT_CHANGE -> "申請の種類が違います";
             case NOT_BEFORE_PICKUP, CARGO_MOVED -> CARGO_MOVED_MESSAGE;
-            case TRACKING_NOT_STARTED -> "追跡の開始を待っているため、取消しを承認できません。追跡の開始が完了してから、もう一度判断してください。";
+            case TRACKING_NOT_STARTED -> throw new IllegalArgumentException("申請の種類に合わせて文を作る: " + rejection);
             case NOTE_REQUIRED -> "判断の理由を入力してください";
             case NOTE_TOO_LONG -> "判断の理由は 4,000 文字以内で入力してください";
         };
