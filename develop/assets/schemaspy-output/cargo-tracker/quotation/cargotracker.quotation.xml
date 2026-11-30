@@ -172,6 +172,9 @@
          <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="current_version_no" nullable="false" remarks="現在の版番号" size="10" type="int4" typeCode="4"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="version" nullable="false" remarks="楽観ロックの版（業務の版番号とは別）" size="19" type="int8" typeCode="-5"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="request_number" nullable="false" remarks="業務番号" size="20" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="withdrawal_reason" nullable="true" remarks="取下げの理由（荷主が取り下げたとき）" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="withdrawn_by" nullable="true" remarks="取り下げた荷主担当者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="8" name="withdrawn_at" nullable="true" remarks="取下げの時刻" size="35" type="timestamptz" typeCode="93"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="pk_transport_request" unique="true">
             <column ascending="true" name="id"/>
@@ -187,6 +190,7 @@
             <column ascending="true" name="request_number"/>
          </index>
          <checkConstraint constraint="((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'UNDER_REVIEW'::character varying, 'QUOTING'::character varying, 'QUOTED'::character varying, 'ROUTING'::character varying, 'AWAITING_APPROVAL'::character varying, 'READY_TO_BOOK'::character varying, 'BOOKED'::character varying, 'WITHDRAWN'::character varying])::text[]))" name="ck_transport_request_status"/>
+         <checkConstraint constraint="(((withdrawal_reason IS NULL) AND (withdrawn_by IS NULL) AND (withdrawn_at IS NULL)) OR ((withdrawal_reason IS NOT NULL) AND (withdrawn_by IS NOT NULL) AND (withdrawn_at IS NOT NULL) AND ((status)::text = 'WITHDRAWN'::text)))" name="ck_transport_request_withdrawal"/>
       </table>
       <table name="transport_request_number_counter" remarks="業務番号の採番" schema="quotation" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="number_year" nullable="false" remarks="業務番号の年" size="5" type="int2" typeCode="5"/>

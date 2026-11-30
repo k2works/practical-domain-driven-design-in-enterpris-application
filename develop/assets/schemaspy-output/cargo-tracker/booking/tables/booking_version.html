@@ -277,7 +277,7 @@
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                         </table>
                                     </td>
-                                    <td><p>貨物区分（見積りの写し）</p></td>
+                                    <td><p>貨物種別（見積りの写し）</p></td>
                                 </tr>
                                 <tr>
                                     <td><span id="cargo_summary">cargo_summary</span></td>
@@ -317,7 +317,7 @@
                                     <td><span id="confirmed_by">confirmed_by</span></td>
                                     <td>uuid</td>
                                     <td>2147483647</td>
-                                    <td title=''></td>
+                                    <td title='nullable'>√</td>
                                     <td title=''></td>
                                     <td>null</td>
                                     <td>
@@ -334,7 +334,7 @@
                                     <td><span id="committed_at">committed_at</span></td>
                                     <td>timestamptz</td>
                                     <td>35,6</td>
-                                    <td title=''></td>
+                                    <td title='nullable'>√</td>
                                     <td title=''></td>
                                     <td>null</td>
                                     <td>
@@ -416,12 +416,16 @@
                                     <td>(booking_version_no &gt;&#61; 1)</td>
                                 </tr>
                                 <tr>
+                                    <td>ck_booking_version_route_version_no</td>
+                                    <td>(route_version_no &gt;&#61; 1)</td>
+                                </tr>
+                                <tr>
                                     <td>ck_booking_version_request_version_no</td>
                                     <td>(transport_request_version_no &gt;&#61; 1)</td>
                                 </tr>
                                 <tr>
-                                    <td>ck_booking_version_route_version_no</td>
-                                    <td>(route_version_no &gt;&#61; 1)</td>
+                                    <td>ck_booking_version_confirmation</td>
+                                    <td>(((confirmed_by IS NULL) AND (committed_at IS NULL)) OR ((confirmed_by IS NOT NULL) AND (committed_at IS NOT NULL)))</td>
                                 </tr>
                                 </tbody>
                             </table>

@@ -12249,6 +12249,181 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_64_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 64 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_65_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 65 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_66_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 66 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_67_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 67 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_68_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/bolt_49_plan/" class="md-nav__link">
         
   
@@ -17869,6 +18044,76 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-024 承認の時点の集荷の確かめと依存の逆転
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/cargo-tracker/025-booking-opens-case-by-inverted-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-025 有人対応への引き継ぎの起票と依存の逆転
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -20665,6 +20910,7 @@
 <li>現在状態は、採用した主要実績から決まります（例: 集荷の実績で「集荷済み」）。追跡管理者が登録した実績は「採用」になります。ただし、採用済みの実績と時系列に反する実績は「確認中」、完了した追跡に登録した実績は「保持のみ」になります（<a href="#93-主要実績の登録">9.3</a>）</li>
 <li>時系列に反するとは、実績の種類の進み（集荷 → 搬入 → 出発・積替 → 到着 → 引渡し）と発生時刻の前後が、採用済みの実績のどれかと逆になることです。出発と積替は同じ進みとして扱います。発生時刻が同じなら反しません</li>
 <li>確認中の追跡は、荷主の追跡の照会でも現在状態が「確認中」と示されます。確認中の実績そのものは荷主に示されません</li>
+<li>予約が取り消された追跡は、追跡一覧と追跡の詳細の現在状態が「取消済み」になり、「確認中」と「鮮度超過」の印と鮮度超過の警告は出ません。「実績を登録」の入口は残りますが、登録しようとすると「取消済みの予約には主要実績を登録できません。」と示されます</li>
 <li>データ責任者が外部データの取込（<a href="../12-%E5%A4%96%E9%83%A8%E3%83%87%E3%83%BC%E3%82%BF/">12 章</a>）で採用した主要実績は、状態「下書き」で届きます。届くまで少し時間がかかります。下書きは現在状態を変えず、荷主の追跡の照会にも示されません</li>
 <li>提供元の記録の発生時刻がいまより後でも、下書きで届きます。提供元の記録をそのまま残すためです。未来の時刻を登録できないのは、主要実績の登録（<a href="#93-主要実績の登録">9.3</a>）だけです</li>
 <li>下書きは、採用するまで現在状態を変えません。採用すると、採用した人と時刻が記録されます</li>

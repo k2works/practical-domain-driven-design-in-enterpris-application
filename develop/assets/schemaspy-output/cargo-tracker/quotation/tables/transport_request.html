@@ -228,6 +228,57 @@
                                     </td>
                                     <td><p>業務番号</p></td>
                                 </tr>
+                                <tr>
+                                    <td><span id="withdrawal_reason">withdrawal_reason</span></td>
+                                    <td>varchar</td>
+                                    <td>4000</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>取下げの理由（荷主が取り下げたとき）</p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="withdrawn_by">withdrawn_by</span></td>
+                                    <td>uuid</td>
+                                    <td>2147483647</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>取り下げた荷主担当者</p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="withdrawn_at">withdrawn_at</span></td>
+                                    <td>timestamptz</td>
+                                    <td>35,6</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>取下げの時刻</p></td>
+                                </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -310,6 +361,10 @@
                                 </tr>
                                 </thead>
                                 <tbody>
+                                <tr>
+                                    <td>ck_transport_request_withdrawal</td>
+                                    <td>(((withdrawal_reason IS NULL) AND (withdrawn_by IS NULL) AND (withdrawn_at IS NULL)) OR ((withdrawal_reason IS NOT NULL) AND (withdrawn_by IS NOT NULL) AND (withdrawn_at IS NOT NULL) AND ((status)::text &#61; &#39;WITHDRAWN&#39;::text)))</td>
+                                </tr>
                                 <tr>
                                     <td>ck_transport_request_status</td>
                                     <td>((status)::text &#61; ANY ((ARRAY[&#39;DRAFT&#39;::character varying, &#39;UNDER_REVIEW&#39;::character varying, &#39;QUOTING&#39;::character varying, &#39;QUOTED&#39;::character varying, &#39;ROUTING&#39;::character varying, &#39;AWAITING_APPROVAL&#39;::character varying, &#39;READY_TO_BOOK&#39;::character varying, &#39;BOOKED&#39;::character varying, &#39;WITHDRAWN&#39;::character varying])::text[]))</td>

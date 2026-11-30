@@ -131,6 +131,11 @@
                                     <td>
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                             <tr>
+                                                <td title="amendment_request.booking_id references booking.id via fk_amendment_request_booking"><a href='amendment_request.html'>amendment_request</a><span class='relatedKey'>.booking_id</span></td>
+                                                <td class="constraint detail">fk_amendment_request_booking</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
+                                            <tr>
                                                 <td title="booking_saga.booking_id references booking.id via fk_booking_saga_booking"><a href='booking_saga.html'>booking_saga</a><span class='relatedKey'>.booking_id</span></td>
                                                 <td class="constraint detail">fk_booking_saga_booking</td>
                                                 <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
@@ -464,20 +469,20 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_booking_current_version_no</td>
-                                    <td>(current_version_no &gt;&#61; 1)</td>
+                                    <td>ck_booking_status</td>
+                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;CONFIRMED&#39;::character varying, &#39;AMENDING&#39;::character varying, &#39;CANCELLED&#39;::character varying, &#39;IN_TRANSIT&#39;::character varying, &#39;COMPLETED&#39;::character varying])::text[]))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_booking_quotation_no</td>
                                     <td>(quotation_no &gt;&#61; 1)</td>
                                 </tr>
                                 <tr>
-                                    <td>ck_booking_status</td>
-                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;CONFIRMED&#39;::character varying, &#39;AMENDMENT_PENDING&#39;::character varying, &#39;CANCELLATION_PENDING&#39;::character varying, &#39;AMENDING&#39;::character varying, &#39;CANCELLED&#39;::character varying, &#39;IN_TRANSIT&#39;::character varying, &#39;COMPLETED&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_booking_transport_phase</td>
                                     <td>((transport_phase)::text &#61; ANY ((ARRAY[&#39;BEFORE_PICKUP&#39;::character varying, &#39;AFTER_PICKUP&#39;::character varying, &#39;COMPLETED&#39;::character varying])::text[]))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_booking_current_version_no</td>
+                                    <td>(current_version_no &gt;&#61; 1)</td>
                                 </tr>
                                 </tbody>
                             </table>

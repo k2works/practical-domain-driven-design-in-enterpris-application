@@ -1,4 +1,5 @@
 processed_command
 booking_version
 booking_saga
+amendment_request
 booking

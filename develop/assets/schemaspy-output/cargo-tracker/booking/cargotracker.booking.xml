@@ -1,8 +1,40 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <database name="cargotracker" schema="booking" type="PostgreSQL - 18.6 (Debian 18.6-1.pgdg13+2)">
    <tables>
+      <table name="amendment_request" remarks="変更取消申請" schema="booking" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="申請の ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="booking_id" nullable="false" remarks="予約 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_amendment_request_booking" implied="false" onDeleteCascade="false" schema="booking" table="booking"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="request_no" nullable="false" remarks="申請番号（予約の中の連番）" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="kind" nullable="false" remarks="種類（変更・取消し）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="status" nullable="false" remarks="状態" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="requested_by" nullable="false" remarks="申請した荷主担当者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="6" name="requested_at" nullable="false" remarks="申請の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="reason" nullable="false" remarks="申請の内容と理由" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="decided_by" nullable="true" remarks="判断した営業担当者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="9" name="decided_at" nullable="true" remarks="判断の時刻（引き継いだ申請は引き継ぎの時刻）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="decision_note" nullable="true" remarks="判断の理由" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="service_case_number" nullable="true" remarks="引き継いだ有人案件の受付番号" size="20" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="12" name="price_affected" nullable="true" remarks="料金に影響する（承認した変更の申請）" size="1" type="bool" typeCode="-7"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="13" name="route_affected" nullable="true" remarks="経路に影響する（承認した変更の申請）" size="1" type="bool" typeCode="-7"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_amendment_request" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="uk_amendment_request_no" unique="true">
+            <column ascending="true" name="booking_id"/>
+            <column ascending="true" name="request_no"/>
+         </index>
+         <checkConstraint constraint="((((status)::text = 'PENDING'::text) AND (decided_by IS NULL) AND (decided_at IS NULL) AND (decision_note IS NULL) AND (service_case_number IS NULL)) OR (((status)::text = ANY ((ARRAY['APPROVED'::character varying, 'REJECTED'::character varying])::text[])) AND (decided_by IS NOT NULL) AND (decided_at IS NOT NULL) AND (service_case_number IS NULL)) OR (((status)::text = 'ESCALATED'::text) AND (decided_by IS NULL) AND (decided_at IS NOT NULL) AND (decision_note IS NULL) AND (service_case_number IS NOT NULL)))" name="ck_amendment_request_decision"/>
+         <checkConstraint constraint="(((price_affected IS NULL) AND (route_affected IS NULL) AND (NOT (((kind)::text = 'CHANGE'::text) AND ((status)::text = 'APPROVED'::text)))) OR ((price_affected IS NOT NULL) AND (route_affected IS NOT NULL) AND ((kind)::text = 'CHANGE'::text) AND ((status)::text = 'APPROVED'::text)))" name="ck_amendment_request_impact"/>
+         <checkConstraint constraint="((kind)::text = ANY ((ARRAY['CHANGE'::character varying, 'CANCELLATION'::character varying])::text[]))" name="ck_amendment_request_kind"/>
+         <checkConstraint constraint="(request_no &gt;= 1)" name="ck_amendment_request_no"/>
+         <checkConstraint constraint="((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'ESCALATED'::character varying])::text[]))" name="ck_amendment_request_status"/>
+      </table>
       <table name="booking" remarks="貨物予約" schema="booking" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="予約 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="booking_id" foreignKey="fk_amendment_request_booking" implied="false" onDeleteCascade="false" schema="booking" table="amendment_request"/>
             <child column="booking_id" foreignKey="fk_booking_saga_booking" implied="false" onDeleteCascade="false" schema="booking" table="booking_saga"/>
             <child column="booking_id" foreignKey="fk_booking_version_booking" implied="false" onDeleteCascade="false" schema="booking" table="booking_version"/>
          </column>
@@ -42,7 +74,7 @@
          </index>
          <checkConstraint constraint="(current_version_no &gt;= 1)" name="ck_booking_current_version_no"/>
          <checkConstraint constraint="(quotation_no &gt;= 1)" name="ck_booking_quotation_no"/>
-         <checkConstraint constraint="((status)::text = ANY ((ARRAY['CONFIRMED'::character varying, 'AMENDMENT_PENDING'::character varying, 'CANCELLATION_PENDING'::character varying, 'AMENDING'::character varying, 'CANCELLED'::character varying, 'IN_TRANSIT'::character varying, 'COMPLETED'::character varying])::text[]))" name="ck_booking_status"/>
+         <checkConstraint constraint="((status)::text = ANY ((ARRAY['CONFIRMED'::character varying, 'AMENDING'::character varying, 'CANCELLED'::character varying, 'IN_TRANSIT'::character varying, 'COMPLETED'::character varying])::text[]))" name="ck_booking_status"/>
          <checkConstraint constraint="((transport_phase)::text = ANY ((ARRAY['BEFORE_PICKUP'::character varying, 'AFTER_PICKUP'::character varying, 'COMPLETED'::character varying])::text[]))" name="ck_booking_transport_phase"/>
       </table>
       <table name="booking_saga" remarks="予約サガ" schema="booking" type="TABLE">
@@ -81,17 +113,18 @@
          <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="routing_case_number" nullable="false" remarks="案件番号（見積りが割り当てた経路の写し）" size="20" type="varchar" typeCode="12"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="route_version_no" nullable="false" remarks="経路版番号（見積りが割り当てた経路の写し）" size="10" type="int4" typeCode="4"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="consignee_company_id" nullable="false" remarks="荷受人企業 ID（見積りの写し）" size="2147483647" type="uuid" typeCode="1111"/>
-         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="cargo_category" nullable="false" remarks="貨物区分（見積りの写し）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="cargo_category" nullable="false" remarks="貨物種別（見積りの写し）" size="30" type="varchar" typeCode="12"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="cargo_summary" nullable="false" remarks="貨物の要約（見積りの写し）" size="1000" type="varchar" typeCode="12"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="shipper_approver_id" nullable="false" remarks="荷主承認者" size="2147483647" type="uuid" typeCode="1111"/>
-         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="confirmed_by" nullable="false" remarks="確定者" size="2147483647" type="uuid" typeCode="1111"/>
-         <column autoUpdated="false" defaultValue="null" digits="6" id="12" name="committed_at" nullable="false" remarks="commit 時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="confirmed_by" nullable="true" remarks="確定者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="12" name="committed_at" nullable="true" remarks="commit 時刻" size="35" type="timestamptz" typeCode="93"/>
          <primaryKey column="booking_id" sequenceNumberInPK="1"/>
          <primaryKey column="booking_version_no" sequenceNumberInPK="2"/>
          <index name="pk_booking_version" unique="true">
             <column ascending="true" name="booking_id"/>
             <column ascending="true" name="booking_version_no"/>
          </index>
+         <checkConstraint constraint="(((confirmed_by IS NULL) AND (committed_at IS NULL)) OR ((confirmed_by IS NOT NULL) AND (committed_at IS NOT NULL)))" name="ck_booking_version_confirmation"/>
          <checkConstraint constraint="(booking_version_no &gt;= 1)" name="ck_booking_version_no"/>
          <checkConstraint constraint="(transport_request_version_no &gt;= 1)" name="ck_booking_version_request_version_no"/>
          <checkConstraint constraint="(route_version_no &gt;= 1)" name="ck_booking_version_route_version_no"/>

@@ -12965,6 +12965,181 @@
   
   
     <li class="md-nav__item">
+      <a href="../bolt_64_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 64 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_65_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 65 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_66_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 66 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_67_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 67 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_68_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../bolt_49_plan/" class="md-nav__link">
         
   
@@ -18250,6 +18425,76 @@
   
   
     <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-024 承認の時点の集荷の確かめと依存の逆転
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/025-booking-opens-case-by-inverted-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-025 有人対応への引き継ぎの起票と依存の逆転
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -24678,6 +24923,24 @@
 <td style="text-align: left;">業務責任者に確かめる（Release 1.0 のパイロットの前。辞退で終了でよいか。値引きの交渉で同じ条件の出し直しを営業の現場で認めるか）</td>
 <td style="text-align: left;">人が決めた（2026-11-15。human:kakimomokuri。選択肢「辞退で終了にする」「再見積り待ちにする」から選んだ。業務責任者の確認は未）</td>
 </tr>
+<tr>
+<td style="text-align: left;">D-174</td>
+<td style="text-align: left;">集荷の後の変更・取消しの申請から起票する有人案件の内容（US-05 AC6。W11 の Bolt 66）</td>
+<td style="text-align: left;">種類は変更・取消し、<strong>優先度は高</strong>、担当部門は<strong>営業部</strong>。内容は見出し（集荷の後の取消し（変更）の申請、追跡番号、申請番号）と申請の内容と理由で、4,000 文字を超える分は切る。起票者は申請した荷主担当者。旧版は「予約版 N」、新版は「申請 N（新しい版なし）」（D-158 の必須項目は変えない）。確認中の実績も「実績がある」に数える（ADR-024 と同じ）</td>
+<td style="text-align: left;">domain_model（B-INV-07）、user_story</td>
+<td style="text-align: left;"><a href="../bolt_66_plan/">Bolt 66 計画</a> の CP-66-2・CP-66-4</td>
+<td style="text-align: left;">業務責任者に確かめる（仮。優先度、担当部門、確認中の実績の扱い）</td>
+<td style="text-align: left;">人が推奨を承認した（2026-11-30。human:kakimomokuri。業務責任者の確認は未）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-175</td>
+<td style="text-align: left;">監査証跡を照会できる人と範囲（US-17。W11 の Bolt 68）</td>
+<td style="text-align: left;"><strong>監査担当者だけが、すべての企業のすべての監査記録を照会できる。</strong>監査担当者の照会そのものは記録せず、監査担当者でない利用者の試行だけを記録する。保持期間は定めず、消さない</td>
+<td style="text-align: left;">ui_design（S-21）、domain_model</td>
+<td style="text-align: left;"><a href="../bolt_68_plan/">Bolt 68 計画</a> の CP-68-1・CP-68-2</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮。監査担当の範囲と保持期間は OQ-07 の残り）</td>
+<td style="text-align: left;">人が推奨を承認した（2026-11-30。human:kakimomokuri。責任者の確認は未）</td>
+</tr>
 </tbody>
 </table>
 <p>D-141・D-142 の注（Bolt 39h3 の開始準備）: 版の逆転の判定（D-142）と比べる相手の選び方（D-141・D-105）は、差異の規則から <code>isVersionReversed</code>・<code>inUseOf</code>・<code>partnerOf</code> として取り出し、取込の差異の判定・古い外部版の警告・判断の画面の領域が共有する（定義は変えない）。D-146 の注（同）: 書き分けは注記と S-16 の文に限り、判断の画面は隔離にも「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。D-147 の注（同）: 分類で絞る操作は足さないと決めた（D-152）。D-148 の注（同）: 判断の画面の値の領域に、受け取った値に加えて「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。【前の決定の変更】(29): Bolt 39d3 の決定 (10) の判断の画面の値の型の名前を <code>UndecidedRecordValues</code> に改める。</p>
@@ -27404,6 +27667,46 @@
 <tr>
 <td style="text-align: left;">2026-11-28</td>
 <td style="text-align: left;">W11 の <a href="../bolt_63_plan/">Bolt 63 計画</a>を作り、2026-11-28 に承認を受けた</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-28</td>
+<td style="text-align: left;">W11 の Bolt 63（US-05 AC2。本予約の前の取下げ）を終え、報告の承認を受けた</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-29</td>
+<td style="text-align: left;">W11 の Bolt 64（US-05 AC3。本予約の後の変更・取消しの申請）を終え、報告の承認を受けた</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-29</td>
+<td style="text-align: left;">W11 の Bolt 65（US-05 AC5。取消しの申請の承認と却下、ADR-024）を終え、報告の承認を受けた。追跡の画面に取消済みを示すことを Bolt 66 に足す</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-29</td>
+<td style="text-align: left;">W11 の Bolt 65-1（US-05 AC4。変更の申請の承認と予約版 2）を終え、報告の承認を受けた。変更中の予約を確定済みに戻す道は #56（Release 1.1。SP と週は未定）。W11 の残りは Bolt 66〜69 で、Bolt 66 は追跡の画面の取消済みの表示を含む</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-30</td>
+<td style="text-align: left;">W11 の Bolt 66（US-05 AC6。集荷の後の申請の有人対応への引き継ぎ、ADR-025、台帳 D-174）を終え、報告の承認を受けた。追跡の画面の取消済みは Bolt 66-1</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-30</td>
+<td style="text-align: left;">W11 の Bolt 66-1（追跡の画面の取消済み）を終え、報告の承認を受けた。W11 の残りは Bolt 67〜69</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-30</td>
+<td style="text-align: left;">W11 の Bolt 67（US-05 AC7。古い版からの変更の拒否）を終え、報告の承認を受けた。US-05（8 SP）は受入条件 7 件がそろった（週の実績の表は W11 の締めで直す）。#29 は push の後に閉じる。W11 の残りは Bolt 68・69</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-11-30</td>
+<td style="text-align: left;">W11 の Bolt 68（US-17 の一部。S-21 の照会の画面と権限のない照会の記録、台帳 D-175）を終え、報告の承認を受けた。業務の操作の監査記録がまだないので、US-17 は締めない（Bolt 68-1・68-2）。照会が 200 件を超えると新しい記録が出ない点は、68-1 の開始準備でページ送りを決める。W11 はここで区切った。残りは 68-1・68-2 を W11 に入れるかの決定と Bolt 69（週の締め）</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>

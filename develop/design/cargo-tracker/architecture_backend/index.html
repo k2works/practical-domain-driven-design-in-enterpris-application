@@ -12526,6 +12526,181 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_64_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 64 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_65_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 65 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_66_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 66 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_67_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 67 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_49_plan/" class="md-nav__link">
         
   
@@ -17821,6 +17996,76 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-024 承認の時点の集荷の確かめと依存の逆転
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/025-booking-opens-case-by-inverted-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-025 有人対応への引き継ぎの起票と依存の逆転
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -20651,6 +20896,12 @@
 <td style="text-align: left;">T → B</td>
 <td style="text-align: left;">下流の listener が上流の公開 API を呼ぶ（<a href="../../../adr/cargo-tracker/014-downstream-to-upstream-notification/">ADR-014</a>）</td>
 <td style="text-align: left;">集荷実績の採用（DE-09）と引渡しの確認（DE-10）を追跡の listener（<code>BookingTransportPhaseNotificationEventHandler</code>）が受け、予約の公開 API（<code>booking.interfaces.api.TransportPhaseNotification</code>）で予約の状態と輸送段階を進める。予約は追跡のイベント・公開 API・内部に依存しない（<a href="../domain_model/">ドメインモデル</a> DE-09、DE-10）。第 2 章の Booking が Cargo Handled を購読する形は、<code>booking → tracking :: events</code> が ADR-015 の依存の向きと循環するので採らず、Bolt 39g2 で ADR-014 の形にそろえた（<code>tracking</code> の <code>allowedDependencies</code> の <code>booking :: api</code> は Bolt 25 から）</td>
+</tr>
+<tr>
+<td style="text-align: left;">予約 → 追跡（逆転した公開 API）</td>
+<td style="text-align: left;">B → T（依存は T → B）</td>
+<td style="text-align: left;">上流の公開 API に置いたインターフェースを下流が実装する（<a href="../../../adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface/">ADR-024</a>）</td>
+<td style="text-align: left;">取消しの承認の時点で、予約が <code>booking.interfaces.api.CargoMovementGate</code> を呼び、追跡の <code>interfaces.api.internal</code> の実装が実績を確かめて追跡の予約状態を取消済みにする（B-INV-06。同じトランザクション）</td>
 </tr>
 <tr>
 <td style="text-align: left;">予約 → 見積り（下流から上流への通知）</td>

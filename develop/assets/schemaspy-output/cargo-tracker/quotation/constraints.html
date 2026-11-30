@@ -421,6 +421,11 @@
                                         <td>ck_transport_request_status</td>
                                         <td>((status)::text &#61; ANY ((ARRAY[&#39;DRAFT&#39;::character varying, &#39;UNDER_REVIEW&#39;::character varying, &#39;QUOTING&#39;::character varying, &#39;QUOTED&#39;::character varying, &#39;ROUTING&#39;::character varying, &#39;AWAITING_APPROVAL&#39;::character varying, &#39;READY_TO_BOOK&#39;::character varying, &#39;BOOKED&#39;::character varying, &#39;WITHDRAWN&#39;::character varying])::text[]))</td>
                                     </tr>
+                                    <tr>
+                                        <td><a href='tables/transport_request.html'>transport_request</a></td>
+                                        <td>ck_transport_request_withdrawal</td>
+                                        <td>(((withdrawal_reason IS NULL) AND (withdrawn_by IS NULL) AND (withdrawn_at IS NULL)) OR ((withdrawal_reason IS NOT NULL) AND (withdrawn_by IS NOT NULL) AND (withdrawn_at IS NOT NULL) AND ((status)::text &#61; &#39;WITHDRAWN&#39;::text)))</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
