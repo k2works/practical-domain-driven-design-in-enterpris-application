@@ -121,10 +121,18 @@ jobs:
     # 手動の性能の計測（job=performance）では動かさない。deploy-demo は check・ui に依存するので、あわせて動かない
     if: inputs.job != 'performance'
     runs-on: ubuntu-latest
-    # W6 で 15〜19 分かかり時間切れが出たので 30 分にした（Bolt 37f）。25 分を超えたら分けて並べることを諮る（テスト戦略）
+    # W6 で 15〜19 分かかり時間切れが出たので 30 分にした（Bolt 37f）。2026-11-30 に 30 分を超えて打ち切られたので、シナリオを 2 組に
+    # 分けて別のランナーで並べて動かす（Bolt 72）。分け方は Gradle の -PuiShard（Feature ファイルの単位）。組ごとに 25 分を超えたら
+    # 組を増やすことを諮る（テスト戦略）。deploy-demo は両方の組の成功を待つ
+    name: ui (${{ matrix.shard }}/2)
     timeout-minutes: 30
+    strategy:
+      # 片方の組が失敗しても、もう片方の結果を見られるようにする
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     concurrency:
-      group: cargo-tracker-ci-${{ github.ref }}-ui
+      group: cargo-tracker-ci-${{ github.ref }}-ui-${{ matrix.shard }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - name: リポジトリを取得する
@@ -149,13 +157,13 @@ jobs:
         run: ./gradlew playwrightInstall
 
       - name: 画面の層の受入シナリオ（@ui）を動かす
-        run: ./gradlew uiTest
+        run: ./gradlew uiTest -PuiShard=${{ matrix.shard }}/2
 
       - name: 画面の層の受入シナリオの結果を保存する
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: cargo-tracker-ui-reports
+          name: cargo-tracker-ui-reports-${{ matrix.shard }}
           path: |
             apps/cargo-tracker/build/reports/cucumber-ui/
             apps/cargo-tracker/build/reports/tests/uiTest/

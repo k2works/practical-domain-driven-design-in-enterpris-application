@@ -4,7 +4,7 @@ title: "アプリケーション開発環境セットアップ手順書 - cargo-
 description: "cargo-tracker（A 社国際貨物輸送管理システム）を、開発者の PC で起動・テスト・品質チェックするための手順を示す。"
 tags: [operation,playbook,setup]
 status: stable
-generated: { by: anthropic/claude-opus-5-5, at: 2026-11-05T08:04:01Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T07:16:58Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-02T01:37:59Z }
   - { by: human:kakimomokuri, at: 2026-10-02T07:02:38Z }
@@ -131,7 +131,7 @@ npx gulp sonar-local:hotspots # セキュリティのホットスポットの一
 
 ER 図は、`apps/cargo-tracker/docker-compose.yml` の使い捨ての PostgreSQL 18.6 にアプリと同じ Flyway のマイグレーションを当て、SchemaSpy で作る。`npx gulp docs:generate` で ER 図と JIG をまとめて作り、`npx gulp docs:build` で続けてドキュメントサイトを作る。公開サイトのビルド（`.github/workflows/mkdocs.yml`）も同じタスクを使う。`main` は GitHub Pages のルート、`develop` は `develop/` に公開し、同時デプロイは直列化する。
 
-生成物はリポジトリにコミットしない。CI（`.github/workflows/cargo-tracker-ci.yml`）では、成果物 `cargo-tracker-reports`・`cargo-tracker-ui-reports` に 14 日残る。
+生成物はリポジトリにコミットしない。CI（`.github/workflows/cargo-tracker-ci.yml`）では、成果物 `cargo-tracker-reports` と、画面の層の 2 組の `cargo-tracker-ui-reports-1`・`cargo-tracker-ui-reports-2` に 14 日残る。CI で失敗した組を手元で再現するときは、`./gradlew uiTest -PuiShard=1/2`（または `2/2`）を実行する。
 
 ## 6. ディレクトリ構造
 

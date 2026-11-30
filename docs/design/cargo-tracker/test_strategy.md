@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T02:41:46Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T07:16:58Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -479,7 +479,7 @@ stop
 
 Pull Request ではステージングへの配備の前までを実行する。E2E は main へのマージ後にステージングで実行する。実行時間が目標を超えたら、テストを減らす前に、下のレベルへ移せないかを見直す。
 
-画面の層の受入シナリオの `ui` ジョブ（`./gradlew uiTest`）は、W6 で 15〜19 分かかり、目標を超えている。Bolt 37f で `ui` ジョブの上限（`timeout-minutes`）を 20 分から 30 分にした。25 分を超えたら、シナリオを分けて並べて動かすことを諮る。
+画面の層の受入シナリオの `ui` ジョブ（`./gradlew uiTest`）は、W6 で 15〜19 分かかり、目標を超えている。Bolt 37f で `ui` ジョブの上限（`timeout-minutes`）を 20 分から 30 分にした。25 分を超えたら、シナリオを分けて並べて動かすことを諮る。2026-11-30 に push の CI が 30 分を超えて打ち切られたので、Bolt 72 でシナリオを 2 組に分け、別のランナー（別のアプリケーションと DB）で並べて動かす。分ける単位は `features/ui` の Feature ファイルで、シナリオの定義の数（シナリオアウトラインは例の数によらず 1）が近くなるように実行のたびに割り振る（`ui.sharding.UiShard`。組は `-PuiShard=1/2` で指定し、指定しなければ全部を動かす）。全部の Feature がちょうど 1 つの組に入ることは、`check` の `UiShardTest` で守る。組ごとの上限は 30 分で、25 分を超えたら組を増やすことを諮る。割り振りは Feature の増減で変わるので、シナリオは同じ組の前のシナリオが作るデータに頼らずに書く。
 
 Bolt 2 の時点の実装（`.github/workflows/cargo-tracker-ci.yml`）は、配備の前までを 1 つのジョブの `./gradlew check` で動かす。段階を分けていないのは、全体で約 2 分と目標（合計 8 分）に収まっているためで、目標を超えたら段階に分ける。コンテナイメージのビルド・配備は運用準備、E2E は Bolt 3 で足す。書式（Spotless）・静的解析（Checkstyle・SpotBugs）・AT-06 も同じジョブで検証する。
 

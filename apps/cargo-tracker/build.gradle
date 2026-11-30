@@ -92,7 +92,8 @@ dependencies {
 	testImplementation 'com.deque.html.axe-core:playwright:4.13.0'
 	// H2 のスモークテスト（テスト戦略）で dev プロファイルの起動とマイグレーションを確かめる。本番の成果物には含めない
 	testRuntimeOnly 'com.h2database:h2'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	// 画面の層のシナリオの組分け（ui.sharding.UiShardFilter。Bolt 72）がコンパイルで使う
+	testImplementation 'org.junit.platform:junit-platform-launcher'
 }
 
 dependencyManagement {
@@ -138,6 +139,10 @@ tasks.register('uiTest', Test) {
 		// ユーザーマニュアルの撮影（@manual）は manualScreenshots で動かす
 		excludeTags 'manual'
 		excludeEngines 'archunit'
+	}
+	// CI は -PuiShard=1/2 の形で組を指定し、組ごとに別のランナーで動かす。指定しなければ全部を動かす（Bolt 72）
+	if (project.hasProperty('uiShard')) {
+		systemProperty 'cargotracker.ui.shard', project.property('uiShard')
 	}
 	shouldRunAfter 'test'
 }
