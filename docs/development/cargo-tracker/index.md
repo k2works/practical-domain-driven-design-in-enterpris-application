@@ -228,6 +228,7 @@ Bolt がイテレーションに当たります。ふりかえりは各 Bolt の
 | 67 | [古い版からの変更の拒否と US-05 の締め（US-05 AC7）](bolt_67_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-30） |
 | 68 | [監査証跡の照会の画面と権限外の照会の記録（US-17 の一部）](bolt_68_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 完了（承認済み 2026-11-30） |
 | 69 | [W11 の締め](bolt_69_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 実行中（計画は承認済み 2026-11-30） |
+| 69-1 | [週全体レビューで見つけた画面の直し](bolt_69-1_plan.md)（[W11 計画](iteration_plan-W11.md)） | 計画に報告を含む | W11 | 実行中（計画は承認済み 2026-11-30） |
 | 40-16 | [W8 の受入条件の照合とマニュアル・動画の総点検（US-11・US-20 を締める）](bolt_40-16_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-16_report.md) | W8 | 完了（承認済み） |
 | 40-15 | [照会の記録（S-23）と有人案件への引き継ぎ（US-11 AC2）](bolt_40-15_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-15_report.md)（[動画](../../assets/demo/bolt-40-15/inquiry-handoff.webm){:target="_blank"}） | W8 | 完了（承認済み） |
 

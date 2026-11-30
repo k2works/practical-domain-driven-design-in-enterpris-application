@@ -424,6 +424,7 @@ nav:
           - Bolt 67 計画: development/cargo-tracker/bolt_67_plan.md
           - Bolt 68 計画: development/cargo-tracker/bolt_68_plan.md
           - Bolt 69 計画: development/cargo-tracker/bolt_69_plan.md
+          - Bolt 69-1 計画: development/cargo-tracker/bolt_69-1_plan.md
           - Bolt 49 計画: development/cargo-tracker/bolt_49_plan.md
           - Bolt 49 終了報告: development/cargo-tracker/bolt_49_report.md
           - Bolt 49-1 計画: development/cargo-tracker/bolt_49-1_plan.md
@@ -546,6 +547,7 @@ nav:
           - Bolt 21 開発成果物レビュー（2026-10-08）: review/cargo-tracker/bolt_21_review_20261008.md
           - W9 週全体レビュー（2026-11-15）: review/cargo-tracker/w9_review_20261115.md
           - W10 週全体レビュー（2026-11-16）: review/cargo-tracker/w10_review_20261116.md
+          - W11 週全体レビュー（2026-11-30）: review/cargo-tracker/w11_review_20261130.md
           - W8 週全体レビュー（2026-11-14）: review/cargo-tracker/w8_review_20261114.md
           - W6 横断の開発成果物レビュー（2026-11-02）: review/cargo-tracker/w6_review_20261102.md
   - ADR:
