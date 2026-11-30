@@ -36,14 +36,18 @@ public class AmendmentCaseOpener {
                 .withVersions("予約版 " + command.bookingVersionNo(), "申請 " + command.requestNo() + "（新しい版なし）");
         String originRef = "AMENDMENT_REQUEST:" + command.trackingNumber().value() + ":" + command.requestNo();
         return switch (opener.open(draft, command.requestedBy(), originRef)) {
-            case OpenServiceCaseOutcome.Opened opened -> opened.number();
-            case OpenServiceCaseOutcome.Duplicate duplicate -> duplicate.existing();
+            case OpenServiceCaseOutcome.Opened opened -> numberOf(opened);
+            case OpenServiceCaseOutcome.Duplicate(var existing) -> existing;
             case OpenServiceCaseOutcome.CalendarNotRegistered _ ->
                 throw new IllegalStateException("営業カレンダーが未登録のため、集荷の後の申請の有人案件を起票できない");
-            case OpenServiceCaseOutcome.Incomplete incomplete ->
-                throw new IllegalStateException("集荷の後の申請の有人案件の必須項目が足りない: " + incomplete.missing());
+            case OpenServiceCaseOutcome.Incomplete(var missing) ->
+                throw new IllegalStateException("集荷の後の申請の有人案件の必須項目が足りない: " + missing);
             case OpenServiceCaseOutcome.NotPermitted _ -> throw new IllegalStateException("システムの起票が権限で拒まれた（起こり得ない）");
         };
+    }
+
+    private static CaseNumber numberOf(OpenServiceCaseOutcome.Opened opened) {
+        return opened.number();
     }
 
     /** 案件の内容。見出しの後に申請の内容と理由を続け、上限を超える分は切る（全文は予約の申請にある）。 */

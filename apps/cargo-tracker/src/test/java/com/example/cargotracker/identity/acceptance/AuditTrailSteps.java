@@ -102,16 +102,16 @@ public class AuditTrailSteps {
         List<Map<String, String>> expected = table.asMaps();
         assertThat(entries())
                 .map(entry -> Map.of(
-                        "時刻", entry.record().occurredAt().instant().toString(),
-                        "操作", entry.record().action().name(),
+                        "時刻", entry.auditRecord().occurredAt().instant().toString(),
+                        "操作", entry.auditRecord().action().name(),
                         "主体", entry.actorName().orElse("なし"),
                         "企業", entry.companyName().orElse("なし"),
                         "対象",
-                                entry.record().target() == null
+                                entry.auditRecord().target() == null
                                         ? "なし"
-                                        : entry.record().target().type() + " "
-                                                + entry.record().target().id(),
-                        "結果", entry.record().result().name().equals("SUCCESS") ? "成功" : "失敗"))
+                                        : entry.auditRecord().target().type() + " "
+                                                + entry.auditRecord().target().id(),
+                        "結果", entry.auditRecord().result().name().equals("SUCCESS") ? "成功" : "失敗"))
                 .containsExactlyElementsOf(expected);
     }
 

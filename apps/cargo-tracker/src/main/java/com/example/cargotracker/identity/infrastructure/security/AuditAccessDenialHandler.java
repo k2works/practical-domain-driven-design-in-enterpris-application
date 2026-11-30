@@ -35,7 +35,7 @@ public class AuditAccessDenialHandler implements AccessDeniedHandler {
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
             throws IOException, ServletException {
         if (isAuditQuery(request) && !(exception instanceof CsrfException)) {
-            record(SecurityContextHolder.getContext().getAuthentication());
+            recordAttempt(SecurityContextHolder.getContext().getAuthentication());
         }
         delegate.handle(request, response, exception);
     }
@@ -45,7 +45,7 @@ public class AuditAccessDenialHandler implements AccessDeniedHandler {
         return path.equals(AUDIT_PATH) || path.startsWith(AUDIT_PATH + "/");
     }
 
-    private void record(Authentication authentication) {
+    private void recordAttempt(Authentication authentication) {
         if (authentication == null
                 || !(authentication.getPrincipal() instanceof CargoUserDetails details)
                 || !AuthenticationFactors.fullyAuthenticated(authentication)) {

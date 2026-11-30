@@ -17,6 +17,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejec
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Instant;
@@ -167,9 +168,13 @@ class BookingAmendmentDecisionTest {
     void 確定していない版は確定者と時刻の片方だけを持てない() {
         BookingVersion confirmed = confirmed().currentVersion();
 
-        assertThatThrownBy(() -> new BookingVersion(2, confirmed.terms(), confirmed.confirmedBy(), null))
+        BookingTerms terms = confirmed.terms();
+        UUID confirmedBy = confirmed.confirmedBy();
+        UtcInstant committedAt = confirmed.committedAt();
+
+        assertThatThrownBy(() -> new BookingVersion(2, terms, confirmedBy, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new BookingVersion(2, confirmed.terms(), null, confirmed.committedAt()))
+        assertThatThrownBy(() -> new BookingVersion(2, terms, null, committedAt))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

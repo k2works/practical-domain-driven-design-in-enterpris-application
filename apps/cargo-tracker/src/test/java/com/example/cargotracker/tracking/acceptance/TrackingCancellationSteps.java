@@ -24,6 +24,7 @@ public class TrackingCancellationSteps {
                     default -> throw new IllegalArgumentException("知らない予約状態: " + status);
                 };
         assertThat(repository.findByTrackingNumber(new TrackingNumber(trackingNumber)))
-                .hasValueSatisfying(record -> assertThat(record.bookingStatus()).isEqualTo(expected));
+                .hasValueSatisfying(
+                        tracked -> assertThat(tracked.bookingStatus()).isEqualTo(expected));
     }
 }

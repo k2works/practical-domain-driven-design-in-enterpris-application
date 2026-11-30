@@ -76,13 +76,13 @@ public class AmendmentCommandService {
                 command.operator().userId().value(),
                 new UtcInstant(clock.instant()))) {
             case AmendmentRequestResult.Accepted accepted ->
-                record(accepted, command.operator().userId().value());
+                save(accepted, command.operator().userId().value());
             case AmendmentRequestResult.Refused(var rejection) -> new AmendmentRequestOutcome.Rejected(rejection);
         };
     }
 
     /** 受け付けた申請を保存する。集荷の実績があれば、承認を待たせず有人対応へ引き継いで保存する（US-05 AC6。B-INV-07）。 */
-    private AmendmentRequestOutcome record(AmendmentRequestResult.Accepted accepted, UUID operator) {
+    private AmendmentRequestOutcome save(AmendmentRequestResult.Accepted accepted, UUID operator) {
         int requestNo = accepted.request().requestNo();
         if (!cargoMoved(accepted.booking())) {
             repository.saveAmendmentRequest(accepted.booking(), accepted.request(), operator);

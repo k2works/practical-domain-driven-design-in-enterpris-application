@@ -7,8 +7,6 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
  * 本予約の前の輸送条件の変更（US-05 AC1。Bolt 62-1）の画面の層のステップ。C-04 から C-03 の変更の画面を開き、送る前の案内を確かめる。
@@ -21,16 +19,10 @@ public class ChangeTransportRequestUiSteps {
 
     private final BrowserSession browser;
     private final UiScenarioState state;
-    private final String baseUrl;
 
-    public ChangeTransportRequestUiSteps(
-            BrowserSession browser,
-            UiScenarioState state,
-            @LocalServerPort int port,
-            @Value("${ui.base-url:}") String configuredBaseUrl) {
+    public ChangeTransportRequestUiSteps(BrowserSession browser, UiScenarioState state) {
         this.browser = browser;
         this.state = state;
-        this.baseUrl = configuredBaseUrl.isBlank() ? "http://localhost:" + port : configuredBaseUrl;
     }
 
     private Page page() {

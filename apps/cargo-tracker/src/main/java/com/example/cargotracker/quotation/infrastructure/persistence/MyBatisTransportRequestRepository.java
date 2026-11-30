@@ -210,21 +210,22 @@ public class MyBatisTransportRequestRepository implements TransportRequestReposi
                 new UserId(row.submittedBy()),
                 new UtcInstant(row.submittedAt().toInstant()));
         return TransportRequest.reconstitute(
-                new TransportRequestId(row.id()),
-                TransportRequestNumber.parse(row.requestNumber()),
-                new CompanyId(row.shipperCompanyId()),
-                TransportRequestStatus.valueOf(row.status()),
-                version,
-                mapper.selectReviewRecords(row.id()).stream()
-                        .map(MyBatisTransportRequestRepository::toReviewRecord)
-                        .toList(),
-                row.version(),
-                row.withdrawnAt() == null
-                        ? null
-                        : new Withdrawal(
-                                row.withdrawalReason(),
-                                new UserId(row.withdrawnBy()),
-                                new UtcInstant(row.withdrawnAt().toInstant())));
+                        new TransportRequestId(row.id()),
+                        TransportRequestNumber.parse(row.requestNumber()),
+                        new CompanyId(row.shipperCompanyId()),
+                        TransportRequestStatus.valueOf(row.status()),
+                        version,
+                        mapper.selectReviewRecords(row.id()).stream()
+                                .map(MyBatisTransportRequestRepository::toReviewRecord)
+                                .toList(),
+                        row.version())
+                .withRecordedWithdrawal(
+                        row.withdrawnAt() == null
+                                ? null
+                                : new Withdrawal(
+                                        row.withdrawalReason(),
+                                        new UserId(row.withdrawnBy()),
+                                        new UtcInstant(row.withdrawnAt().toInstant())));
     }
 
     private static RequiredDocument toDocument(RequiredDocumentRow row) {

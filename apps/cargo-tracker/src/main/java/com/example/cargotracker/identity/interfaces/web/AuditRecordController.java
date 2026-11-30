@@ -44,25 +44,35 @@ public class AuditRecordController {
         model.addAttribute("to", to);
         model.addAttribute("targetType", targetType);
         model.addAttribute("targetId", targetId);
-        if (from == null && to == null) {
-            return VIEW;
+        // 期間を指定するまでは、照会せずに入力の欄だけを示す
+        if (from != null || to != null) {
+            search(new Input(from, to, targetType, targetId), actor, model);
         }
-        Optional<LocalDate> start = date(from);
-        Optional<LocalDate> end = date(to);
-        if (start.isEmpty() || end.isEmpty()) {
-            model.addAttribute(PROBLEM, DATE_PROBLEM);
-            return VIEW;
-        }
-        show(queryService.search(actor, new AuditTrailQuery(start.get(), end.get(), targetType, targetId)), model);
         return VIEW;
     }
 
+    private void search(Input input, AuthenticatedActor actor, Model model) {
+        Optional<LocalDate> start = date(input.from());
+        Optional<LocalDate> end = date(input.to());
+        if (start.isEmpty() || end.isEmpty()) {
+            model.addAttribute(PROBLEM, DATE_PROBLEM);
+            return;
+        }
+        show(
+                queryService.search(
+                        actor, new AuditTrailQuery(start.get(), end.get(), input.targetType(), input.targetId())),
+                model);
+    }
+
+    /** 画面に入れられた照会の条件。 */
+    private record Input(String from, String to, String targetType, String targetId) {}
+
     private static void show(AuditTrailResult result, Model model) {
         switch (result) {
-            case AuditTrailResult.Found found -> {
-                model.addAttribute("entries", AuditTrailViews.rows(found.entries()));
-                model.addAttribute("truncated", found.truncated());
-                model.addAttribute("limit", found.limit());
+            case AuditTrailResult.Found(var entries, var truncated, var limit) -> {
+                model.addAttribute("entries", AuditTrailViews.rows(entries));
+                model.addAttribute("truncated", truncated);
+                model.addAttribute("limit", limit);
             }
             case AuditTrailResult.Invalid(var problem) -> model.addAttribute(PROBLEM, AuditTrailViews.message(problem));
             case AuditTrailResult.Forbidden _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);

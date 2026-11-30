@@ -77,8 +77,10 @@ class AuditTrailQueryServiceTest {
                 .isInstanceOfSatisfying(
                         AuditTrailResult.Found.class,
                         found -> assertThat(found.entries())
-                                .extracting(entry ->
-                                        entry.record().occurredAt().instant().toString())
+                                .extracting(entry -> entry.auditRecord()
+                                        .occurredAt()
+                                        .instant()
+                                        .toString())
                                 .containsExactly("2026-10-31T15:00:00Z", "2026-11-01T14:59:59.999999Z"));
     }
 
@@ -120,7 +122,7 @@ class AuditTrailQueryServiceTest {
         assertThat(search("2026-11-01", "2026-11-01", "", ""))
                 .isInstanceOfSatisfying(
                         AuditTrailResult.Found.class,
-                        found -> assertThat(found.entries()).allSatisfy(entry -> {
+                        found -> assertThat(found.entries()).hasSize(2).allSatisfy(entry -> {
                             assertThat(entry.actorName()).isEmpty();
                             assertThat(entry.companyName()).isEmpty();
                         }));

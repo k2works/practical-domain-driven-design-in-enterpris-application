@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-11-30
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [14-問い合わせの追跡](/manual/14-問い合わせの追跡.md) を更新（anthropic/claude-sonnet-5-5）

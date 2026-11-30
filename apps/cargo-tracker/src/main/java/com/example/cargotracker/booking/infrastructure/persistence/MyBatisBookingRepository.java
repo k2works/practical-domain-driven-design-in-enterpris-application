@@ -212,7 +212,7 @@ public class MyBatisBookingRepository implements BookingRepository {
     public void saveAmendmentDecision(Booking booking, AmendmentRequest request, UUID operator) {
         update(booking, operator);
         AmendmentDecision decision = request.decision().orElseThrow();
-        int decided = mapper.decideAmendmentRequest(
+        int decided = mapper.decideAmendmentRequest(new BookingMapper.AmendmentDecisionRow(
                 booking.id().value(),
                 request.requestNo(),
                 request.status().name(),
@@ -220,7 +220,7 @@ public class MyBatisBookingRepository implements BookingRepository {
                 decision.decidedAt().instant().atOffset(ZoneOffset.UTC),
                 decision.note(),
                 decision.impact().map(AmendmentImpact::priceAffected).orElse(null),
-                decision.impact().map(AmendmentImpact::routeAffected).orElse(null));
+                decision.impact().map(AmendmentImpact::routeAffected).orElse(null)));
         if (decided == 0) {
             throw new OptimisticLockingFailureException(
                     "承認待ちの申請がない: " + booking.id().value() + "、申請 " + request.requestNo());

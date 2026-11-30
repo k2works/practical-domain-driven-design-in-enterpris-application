@@ -135,7 +135,9 @@ class BookingCommandServiceTest {
     void 見積りが予約確定済みを受け付けなければ確定を失敗させDE07を発行しない_Bolt62() {
         receipt = new BookingNotificationReceipt.NotBooked(BookingNotificationReceipt.NotBooked.NOT_READY_TO_BOOK);
 
-        assertThatThrownBy(() -> service.confirm(command(Role.SALES, true)))
+        var salesCommand = command(Role.SALES, true);
+
+        assertThatThrownBy(() -> service.confirm(salesCommand))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("NOT_READY_TO_BOOK");
 

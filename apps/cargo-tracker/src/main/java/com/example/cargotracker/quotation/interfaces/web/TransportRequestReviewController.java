@@ -16,6 +16,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.ReviewDecisi
 import com.example.cargotracker.quotation.domain.model.valueobjects.ReviewRejection;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestSummary;
+import com.example.cargotracker.quotation.domain.model.valueobjects.Withdrawal;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.ScopedResourceKind;
 import com.example.cargotracker.shared.domain.UserId;
@@ -261,8 +262,7 @@ public class TransportRequestReviewController {
         model.addAttribute("number", request.number().text());
         model.addAttribute("statusLabel", TransportRequestLabels.status(request));
         model.addAttribute(
-                "withdrawalReason",
-                request.withdrawal().map(withdrawal -> withdrawal.reason()).orElse(null));
+                "withdrawalReason", request.withdrawal().map(Withdrawal::reason).orElse(null));
         model.addAttribute("terms", rows);
         model.addAttribute(
                 "history",

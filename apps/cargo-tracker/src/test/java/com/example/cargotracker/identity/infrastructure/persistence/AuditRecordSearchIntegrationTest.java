@@ -37,9 +37,9 @@ class AuditRecordSearchIntegrationTest {
     }
 
     private AuditRecord denied(String time, String type, String id) {
-        AuditRecord record = AuditRecord.assignedScopeDenied(USER, COMPANY, type, id, at(time));
-        auditRecords.append(record);
-        return record;
+        AuditRecord denied = AuditRecord.assignedScopeDenied(USER, COMPANY, type, id, at(time));
+        auditRecords.append(denied);
+        return denied;
     }
 
     private List<AuditRecord> search(Optional<String> type, Optional<String> id, int limit) {

@@ -31,11 +31,11 @@ class TrackingRecordCancellationTest {
 
         assertThat(started.cancelBeforePickup())
                 .isInstanceOfSatisfying(TrackingCancellation.Cancelled.class, cancelled -> {
-                    TrackingRecord record = cancelled.trackingRecord();
-                    assertThat(record.bookingStatus()).isEqualTo(TrackedBookingStatus.CANCELLED);
-                    assertThat(record.currentStatus()).isEqualTo(started.currentStatus());
-                    assertThat(record.milestones()).isEmpty();
-                    assertThat(record.aggregateVersion()).isEqualTo(started.aggregateVersion());
+                    TrackingRecord saved = cancelled.trackingRecord();
+                    assertThat(saved.bookingStatus()).isEqualTo(TrackedBookingStatus.CANCELLED);
+                    assertThat(saved.currentStatus()).isEqualTo(started.currentStatus());
+                    assertThat(saved.milestones()).isEmpty();
+                    assertThat(saved.aggregateVersion()).isEqualTo(started.aggregateVersion());
                 });
     }
 
@@ -73,8 +73,8 @@ class TrackingRecordCancellationTest {
                 .trackingRecord();
     }
 
-    private static TrackingRecord register(TrackingRecord record, MilestoneKind kind, String occurredAt) {
-        return record.registerMilestone(
+    private static TrackingRecord register(TrackingRecord current, MilestoneKind kind, String occurredAt) {
+        return current.registerMilestone(
                         kind,
                         new Location("JPTYO"),
                         at(occurredAt),

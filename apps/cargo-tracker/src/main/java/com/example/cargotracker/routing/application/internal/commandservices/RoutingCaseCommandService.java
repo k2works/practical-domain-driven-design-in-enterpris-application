@@ -128,7 +128,7 @@ public class RoutingCaseCommandService {
         if (routingCase.aggregateVersion() != command.expectedVersion()) {
             return new RouteConfirmationOutcome.Conflict();
         }
-        if (conditionsChanged(routingCase)) {
+        if (notCurrentVersion(routingCase)) {
             return new RouteConfirmationOutcome.Rejected(RouteConfirmationRejectionReason.CONDITIONS_CHANGED);
         }
         RouteConfirmed confirmed;
@@ -161,6 +161,10 @@ public class RoutingCaseCommandService {
      */
     @Transactional(readOnly = true)
     public boolean conditionsChanged(RoutingCase routingCase) {
+        return notCurrentVersion(routingCase);
+    }
+
+    private boolean notCurrentVersion(RoutingCase routingCase) {
         return routeConditions
                 .find(routingCase.transportRequestId(), routingCase.transportRequestVersionNo())
                 .isEmpty();

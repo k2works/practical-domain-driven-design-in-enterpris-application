@@ -152,15 +152,15 @@ public class InMemoryTransportRequestRepository implements TransportRequestRepos
         store.put(
                 id,
                 TransportRequest.reconstitute(
-                        stored.id(),
-                        stored.number(),
-                        stored.shipperCompanyId(),
-                        stored.status(),
-                        new TransportRequestVersion(
-                                version.versionNo(), replaced, version.submittedBy(), version.submittedAt()),
-                        stored.reviewRecords(),
-                        stored.aggregateVersion(),
-                        stored.withdrawal().orElse(null)));
+                                stored.id(),
+                                stored.number(),
+                                stored.shipperCompanyId(),
+                                stored.status(),
+                                new TransportRequestVersion(
+                                        version.versionNo(), replaced, version.submittedBy(), version.submittedAt()),
+                                stored.reviewRecords(),
+                                stored.aggregateVersion())
+                        .withRecordedWithdrawal(stored.withdrawal().orElse(null)));
     }
 
     /** シナリオの開始時に記録を消す。 */
@@ -175,13 +175,13 @@ public class InMemoryTransportRequestRepository implements TransportRequestRepos
 
     private static TransportRequest snapshot(TransportRequest request, long aggregateVersion) {
         return TransportRequest.reconstitute(
-                request.id(),
-                request.number(),
-                request.shipperCompanyId(),
-                request.status(),
-                request.currentVersion(),
-                request.reviewRecords(),
-                aggregateVersion,
-                request.withdrawal().orElse(null));
+                        request.id(),
+                        request.number(),
+                        request.shipperCompanyId(),
+                        request.status(),
+                        request.currentVersion(),
+                        request.reviewRecords(),
+                        aggregateVersion)
+                .withRecordedWithdrawal(request.withdrawal().orElse(null));
     }
 }

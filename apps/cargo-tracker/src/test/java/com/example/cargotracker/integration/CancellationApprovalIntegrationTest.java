@@ -2,6 +2,7 @@ package com.example.cargotracker.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.booking.application.internal.commands.DecideAmendmentCommand;
@@ -43,6 +44,7 @@ import com.example.cargotracker.tracking.domain.model.valueobjects.CaseNumber;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ServicePriority;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackedBookingStatus;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Random;
 import java.util.Set;
@@ -227,17 +229,14 @@ class CancellationApprovalIntegrationTest {
     }
 
     @Test
-    void 承認待ちの申請は集荷の実績の登録の通知で予約が輸送中になるときに引き継ぐ() throws Exception {
+    void 承認待ちの申請は集荷の実績の登録の通知で予約が輸送中になるときに引き継ぐ() {
         Booking booking = requestedCancellation();
 
         assertThat(registerPickup(booking)).isInstanceOf(MilestoneRegistrationOutcome.Registered.class);
 
         // 通知はコミットの後に別のスレッドで届く
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
-        while (read(booking).status() != BookingStatus.IN_TRANSIT && System.nanoTime() < deadline) {
-            TimeUnit.MILLISECONDS.sleep(100);
-        }
-        assertThat(read(booking).status()).isEqualTo(BookingStatus.IN_TRANSIT);
+        await().atMost(Duration.ofSeconds(TIMEOUT_SECONDS))
+                .untilAsserted(() -> assertThat(read(booking).status()).isEqualTo(BookingStatus.IN_TRANSIT));
         assertHandedOver(booking);
     }
 

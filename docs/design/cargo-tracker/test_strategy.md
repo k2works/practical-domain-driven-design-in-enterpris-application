@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T07:16:58Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T12:52:38Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -518,7 +518,7 @@ Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し�
 | US-03 根拠付き見積りを提示する | Must | 5 | quotation/ | ○ |
 | US-24 見積りと経路に回答・承認する | Must | 5 | quotation/ | ○ |
 | US-04 予約を確定する | Must | 5 | booking/ | ○ |
-| US-05 予約を変更・取消しする | Should | 7 | booking/ | — |
+| US-05 予約を変更・取消しする | Should | 7 | booking/ | ○ |
 | US-06 経路候補を比較する | Must | 4 + Golden | routing/ | ○ |
 | US-07 専門判断を伴う経路を確定する | Must | 5 | routing/ | ○ |
 | US-08 経路を再設計する | Should | 4 | routing/ | — |

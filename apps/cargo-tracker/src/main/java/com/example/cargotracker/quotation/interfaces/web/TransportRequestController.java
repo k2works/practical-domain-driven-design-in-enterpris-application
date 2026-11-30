@@ -61,6 +61,11 @@ public class TransportRequestController {
     private static final String WITHDRAWAL_VIEW = "quotation/transport-requests/withdrawal";
     private static final String RESULT = "result";
     private static final String PROBLEM = "problem";
+    private static final String SUBMIT_LABEL = "submitLabel";
+    private static final String FORM_ACTION = "formAction";
+    private static final String FORM_TITLE = "formTitle";
+    private static final String RESELECT_DOCUMENTS = "reselectDocuments";
+    private static final String VERSION_NOTICE = "versionNotice";
 
     private final TransportRequestCommandService commandService;
     private final TransportRequestQueryService queryService;
@@ -127,7 +132,7 @@ public class TransportRequestController {
         // 希望到着期限は引き継がない（提出の日に合わせて入れ直す）。必要書類はファイルなので、そもそも引き継げない
         copied.setArrivalDeadline("");
         model.addAttribute("transportRequestForm", copied);
-        model.addAttribute("versionNotice", source.number().text() + " の輸送条件を引き継ぎました。希望到着期限と必要書類は再入力してください。");
+        model.addAttribute(VERSION_NOTICE, source.number().text() + " の輸送条件を引き継ぎました。希望到着期限と必要書類は再入力してください。");
         return showCreateForm(model);
     }
 
@@ -376,7 +381,7 @@ public class TransportRequestController {
 
     private String showReviseFormWithErrors(
             TransportRequest request, int baseVersionNo, TransportRequestForm form, Model model) {
-        model.addAttribute("reselectDocuments", RequiredDocumentViews.hasSelectedFiles(form));
+        model.addAttribute(RESELECT_DOCUMENTS, RequiredDocumentViews.hasSelectedFiles(form));
         return showReviseForm(request, baseVersionNo, model);
     }
 
@@ -384,12 +389,12 @@ public class TransportRequestController {
     private String showReviseForm(TransportRequest request, int baseVersionNo, Model model) {
         String number = request.number().text();
         model.addAttribute("carriedDocuments", RequiredDocumentViews.rows(request, BASE_PATH));
-        model.addAttribute("formTitle", "見積依頼の条件の変更");
-        model.addAttribute("formAction", BASE_PATH + "/" + number + "/versions");
-        model.addAttribute("submitLabel", "条件を変更して送る");
+        model.addAttribute(FORM_TITLE, "見積依頼の条件の変更");
+        model.addAttribute(FORM_ACTION, BASE_PATH + "/" + number + "/versions");
+        model.addAttribute(SUBMIT_LABEL, "条件を変更して送る");
         model.addAttribute("baseVersionNo", baseVersionNo);
         model.addAttribute(
-                "versionNotice",
+                VERSION_NOTICE,
                 number + " の条件を変更します。送ると版 " + (baseVersionNo + 1)
                         + " になり、担当者の審査からやり直します。これまでの見積りと経路の承認は使えなくなります。業務番号は変わりません。");
         return FORM_VIEW;
@@ -501,21 +506,21 @@ public class TransportRequestController {
     public record WithdrawalView(String reason, String withdrawnAt) {}
 
     private String showCreateForm(Model model) {
-        model.addAttribute("formTitle", "見積依頼の作成");
-        model.addAttribute("formAction", BASE_PATH);
-        model.addAttribute("submitLabel", "提出する");
+        model.addAttribute(FORM_TITLE, "見積依頼の作成");
+        model.addAttribute(FORM_ACTION, BASE_PATH);
+        model.addAttribute(SUBMIT_LABEL, "提出する");
         return FORM_VIEW;
     }
 
     /** 誤りのある作成画面。ファイルを選んでいたら、選び直しを案内する（R-02）。 */
     private String showCreateFormWithErrors(TransportRequestForm form, Model model) {
-        model.addAttribute("reselectDocuments", RequiredDocumentViews.hasSelectedFiles(form));
+        model.addAttribute(RESELECT_DOCUMENTS, RequiredDocumentViews.hasSelectedFiles(form));
         return showCreateForm(model);
     }
 
     /** 誤りのある編集画面。ファイルを選んでいたら、選び直しを案内する（R-02）。 */
     private String showEditFormWithErrors(TransportRequest request, TransportRequestForm form, Model model) {
-        model.addAttribute("reselectDocuments", RequiredDocumentViews.hasSelectedFiles(form));
+        model.addAttribute(RESELECT_DOCUMENTS, RequiredDocumentViews.hasSelectedFiles(form));
         return showEditForm(request, model);
     }
 
@@ -526,11 +531,11 @@ public class TransportRequestController {
     }
 
     private String showEditForm(TransportRequestNumber number, int nextVersionNo, Model model) {
-        model.addAttribute("formTitle", "見積依頼の編集");
-        model.addAttribute("formAction", BASE_PATH + "/" + number.text() + "/versions");
-        model.addAttribute("submitLabel", "出し直す");
+        model.addAttribute(FORM_TITLE, "見積依頼の編集");
+        model.addAttribute(FORM_ACTION, BASE_PATH + "/" + number.text() + "/versions");
+        model.addAttribute(SUBMIT_LABEL, "出し直す");
         model.addAttribute(
-                "versionNotice", number.text() + " を直して出し直します。出し直すと版 " + nextVersionNo + " になります。業務番号は変わりません。");
+                VERSION_NOTICE, number.text() + " を直して出し直します。出し直すと版 " + nextVersionNo + " になります。業務番号は変わりません。");
         return FORM_VIEW;
     }
 

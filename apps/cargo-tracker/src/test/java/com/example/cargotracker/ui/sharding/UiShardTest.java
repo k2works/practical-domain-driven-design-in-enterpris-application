@@ -53,7 +53,7 @@ class UiShardTest {
     }
 
     @Test
-    void 組のシナリオの数の差は一番大きいFeatureの数を超えない() throws IOException {
+    void 組のシナリオの数の差は一番大きいFeatureの数を超えない() {
         Map<String, Integer> weights = UiFeatureWeights.read(FEATURES);
         List<Integer> totals = IntStream.rangeClosed(1, 2)
                 .mapToObj(index -> weights.entrySet().stream()
@@ -86,11 +86,10 @@ class UiShardTest {
     }
 
     @Test
-    void Featureの重みはシナリオとシナリオアウトラインの数で撮影用は数えない() throws IOException {
+    void Featureの重みはシナリオとシナリオアウトラインの数で撮影用は数えない() {
         Map<String, Integer> weights = UiFeatureWeights.read(FEATURES);
 
-        assertThat(weights.get("audit_trail_ui.feature")).isEqualTo(2);
-        assertThat(weights).containsKey("manual_screenshots.feature");
+        assertThat(weights).containsEntry("audit_trail_ui.feature", 2).containsKey("manual_screenshots.feature");
     }
 
     @ParameterizedTest

@@ -91,26 +91,27 @@ final class AuditTrailViews {
     }
 
     private static Row row(AuditTrailEntry entry) {
-        AuditRecord record = entry.record();
-        Optional<AuditTarget> target = Optional.ofNullable(record.target());
+        AuditRecord auditRecord = entry.auditRecord();
+        Optional<AuditTarget> target = Optional.ofNullable(auditRecord.target());
         return new Row(
-                DateTimeDisplay.staff(record.occurredAt().instant()),
-                ACTION_NAMES.getOrDefault(record.action(), record.action().name()),
+                DateTimeDisplay.staff(auditRecord.occurredAt().instant()),
+                ACTION_NAMES.getOrDefault(
+                        auditRecord.action(), auditRecord.action().name()),
                 actor(entry),
                 target.map(AuditTrailViews::target).orElse(NONE),
-                record.result() == AuditResult.SUCCESS ? "成功" : "失敗",
-                Optional.ofNullable(record.reason()).orElse(""),
+                auditRecord.result() == AuditResult.SUCCESS ? "成功" : "失敗",
+                Optional.ofNullable(auditRecord.reason()).orElse(""),
                 target.map(AuditTarget::beforeState).orElse(null),
                 target.map(AuditTarget::afterState).orElse(null));
     }
 
     private static String actor(AuditTrailEntry entry) {
-        if (entry.record().actorUserId() == null) {
+        if (entry.auditRecord().actorUserId() == null) {
             return NONE;
         }
         // 利用者の行がなければ、利用者の ID を示す（主体がいた事実を落とさない）
         String name = entry.actorName()
-                .orElseGet(() -> "利用者 " + entry.record().actorUserId().value());
+                .orElseGet(() -> "利用者 " + entry.auditRecord().actorUserId().value());
         return entry.companyName().map(company -> name + "（" + company + "）").orElse(name);
     }
 

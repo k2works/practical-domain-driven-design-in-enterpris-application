@@ -134,23 +134,14 @@ public final class TransportRequest {
     }
 
     /**
-     * 取下げの記録を持つ保存されている状態から輸送要求を組み立てる（取り下げていなければ {@code withdrawal} は null）。
+     * 復元した輸送要求に、保存されている取下げの記録を足す。{@code reconstitute} に続けて、保存の層とその代わりの実装だけが使う。
      *
-     * @param withdrawal 取下げの記録（なければ null）
+     * @param recorded 取下げの記録（取り下げていなければ null）
+     * @return この輸送要求
      */
-    public static TransportRequest reconstitute(
-            TransportRequestId id,
-            TransportRequestNumber number,
-            CompanyId shipperCompanyId,
-            TransportRequestStatus status,
-            TransportRequestVersion currentVersion,
-            List<ReviewRecord> reviewRecords,
-            long aggregateVersion,
-            Withdrawal withdrawal) {
-        TransportRequest request =
-                reconstitute(id, number, shipperCompanyId, status, currentVersion, reviewRecords, aggregateVersion);
-        request.withdrawal = withdrawal;
-        return request;
+    public TransportRequest withRecordedWithdrawal(Withdrawal recorded) {
+        this.withdrawal = recorded;
+        return this;
     }
 
     /**
