@@ -12179,6 +12179,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_72_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 72 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_62_plan/" class="md-nav__link">
         
   
@@ -20787,7 +20822,7 @@ npx<span class="w"> </span>gulp<span class="w"> </span>sonar-local:hotspots<span
 </tbody>
 </table>
 <p>ER 図は、<code>apps/cargo-tracker/docker-compose.yml</code> の使い捨ての PostgreSQL 18.6 にアプリと同じ Flyway のマイグレーションを当て、SchemaSpy で作る。<code>npx gulp docs:generate</code> で ER 図と JIG をまとめて作り、<code>npx gulp docs:build</code> で続けてドキュメントサイトを作る。公開サイトのビルド（<code>.github/workflows/mkdocs.yml</code>）も同じタスクを使う。<code>main</code> は GitHub Pages のルート、<code>develop</code> は <code>develop/</code> に公開し、同時デプロイは直列化する。</p>
-<p>生成物はリポジトリにコミットしない。CI（<code>.github/workflows/cargo-tracker-ci.yml</code>）では、成果物 <code>cargo-tracker-reports</code>・<code>cargo-tracker-ui-reports</code> に 14 日残る。</p>
+<p>生成物はリポジトリにコミットしない。CI（<code>.github/workflows/cargo-tracker-ci.yml</code>）では、成果物 <code>cargo-tracker-reports</code> と、画面の層の 2 組の <code>cargo-tracker-ui-reports-1</code>・<code>cargo-tracker-ui-reports-2</code> に 14 日残る。CI で失敗した組を手元で再現するときは、<code>./gradlew uiTest -PuiShard=1/2</code>（または <code>2/2</code>）を実行する。</p>
 <h2 id="6">6. ディレクトリ構造<a class="headerlink" href="#6" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>apps/cargo-tracker/
 ├── build.gradle                  依存、品質チェック、カバレッジの閾値（CI の閾値の正）

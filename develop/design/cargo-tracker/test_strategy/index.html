@@ -12594,6 +12594,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_72_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 72 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_62_plan/" class="md-nav__link">
         
   
@@ -22030,7 +22065,7 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 </tbody>
 </table>
 <p>Pull Request ではステージングへの配備の前までを実行する。E2E は main へのマージ後にステージングで実行する。実行時間が目標を超えたら、テストを減らす前に、下のレベルへ移せないかを見直す。</p>
-<p>画面の層の受入シナリオの <code>ui</code> ジョブ（<code>./gradlew uiTest</code>）は、W6 で 15〜19 分かかり、目標を超えている。Bolt 37f で <code>ui</code> ジョブの上限（<code>timeout-minutes</code>）を 20 分から 30 分にした。25 分を超えたら、シナリオを分けて並べて動かすことを諮る。</p>
+<p>画面の層の受入シナリオの <code>ui</code> ジョブ（<code>./gradlew uiTest</code>）は、W6 で 15〜19 分かかり、目標を超えている。Bolt 37f で <code>ui</code> ジョブの上限（<code>timeout-minutes</code>）を 20 分から 30 分にした。25 分を超えたら、シナリオを分けて並べて動かすことを諮る。2026-11-30 に push の CI が 30 分を超えて打ち切られたので、Bolt 72 でシナリオを 2 組に分け、別のランナー（別のアプリケーションと DB）で並べて動かす。分ける単位は <code>features/ui</code> の Feature ファイルで、シナリオの定義の数（シナリオアウトラインは例の数によらず 1）が近くなるように実行のたびに割り振る（<code>ui.sharding.UiShard</code>。組は <code>-PuiShard=1/2</code> で指定し、指定しなければ全部を動かす）。全部の Feature がちょうど 1 つの組に入ることは、<code>check</code> の <code>UiShardTest</code> で守る。組ごとの上限は 30 分で、25 分を超えたら組を増やすことを諮る。割り振りは Feature の増減で変わるので、シナリオは同じ組の前のシナリオが作るデータに頼らずに書く。</p>
 <p>Bolt 2 の時点の実装（<code>.github/workflows/cargo-tracker-ci.yml</code>）は、配備の前までを 1 つのジョブの <code>./gradlew check</code> で動かす。段階を分けていないのは、全体で約 2 分と目標（合計 8 分）に収まっているためで、目標を超えたら段階に分ける。コンテナイメージのビルド・配備は運用準備、E2E は Bolt 3 で足す。書式（Spotless）・静的解析（Checkstyle・SpotBugs）・AT-06 も同じジョブで検証する。</p>
 <p>Bolt 3 から、画面の層の受入シナリオ（<code>@ui</code>）を同じワークフローの <code>ui</code> ジョブ（<code>./gradlew uiTest</code>）で動かす。ステージングがまだないため、アプリケーションを CI の中で起動し（PostgreSQL は Testcontainers）、Playwright の Chromium をヘッドレスで操作する。表示したすべての画面を axe-core で検査する。ステージングができたら、E2E を main へのマージ後にステージングで実行する形に移す（2026-10-02 に human:kakimomokuri が承認）。画面の層のアプリは、本番と同じくアプリケーション利用者（最小の権限）で PostgreSQL に接続し、Flyway だけを所有者で動かす。最小の権限で主要な流れが通ることを、この層で確かめる（Bolt 3 レビュー R-01）。<code>ui.base-url</code> を与えると、起動したアプリの代わりにその URL を操作する（ステージングへ移す継ぎ目）。</p>
 <p>Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し、受入条件の達成状況を示す生きたドキュメントにする（ADR-009）。</p>
