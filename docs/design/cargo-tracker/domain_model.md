@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T23:13:11Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T00:30:41Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -189,7 +189,7 @@ quadrantChart
 | 予定 | Schedule | 追跡が採用した確定した経路版（案件番号・経路版番号）と予定区間の列。実績とは混同しない（T-INV-08。Bolt 25） | 追跡 |
 | 予定区間 | ScheduledLeg | 予定の 1 区間。航海番号、積地、揚地、出発予定、到着予定。区間番号は列の順に 1 から（T-INV-12。Bolt 25） | 追跡 |
 | 追跡状態 | TrackingStatus | 追跡記録の現在状態の値。予約確定 `BOOKED`、集荷予定 `PICKUP_SCHEDULED`、集荷済み `PICKED_UP`、出発地搬入済み `RECEIVED_AT_ORIGIN`、輸送中 `IN_TRANSIT`、積替え中 `TRANSSHIPPING`、目的地到着 `ARRIVED_AT_DESTINATION`、引渡し可能 `READY_FOR_DELIVERY`、引渡し済み `DELIVERED`、確認中 `UNDER_REVIEW`（要件定義の追跡状態モデル。状態名は業務責任者の確認前の候補。Bolt 25 は予定を採用した直後の集荷予定だけを使う。画面の表示名は日本語の名前のまま。Bolt 26 で S-11・S-12 に出し、確認は Bolt 26 の終了報告の議題に置いた） | 追跡 |
-| 追跡の予約状態 | TrackedBookingStatus | 追跡記録が持つ予約の状態の写し。確定 `CONFIRMED`、取消済み `CANCELLED`、完了 `COMPLETED`（T-INV-04・T-INV-05 の判定に使う。Bolt 25）。Bolt 39g2 で、DE-10 の後も完了は書かないと決めた（完了後の判定は採用済みの実績から導いた状態で効く。写しの形は DE-08 の W11 で決め直す） | 追跡 |
+| 追跡の予約状態 | TrackedBookingStatus | 追跡記録が持つ予約の状態の写し。確定 `CONFIRMED`、取消済み `CANCELLED`、完了 `COMPLETED`（T-INV-04・T-INV-05 の判定に使う。Bolt 25）。Bolt 39g2 で、DE-10 の後も完了は書かないと決めた（完了後の判定は採用済みの実績から導いた状態で効く。写しの形は DE-08 の W11 で決め直す）。取消済みは予約の取消しの承認で書く（ADR-024。Bolt 65）。照会の画面は、取消済みなら現在状態の代わりに「取消済み」を示す（現在状態の導き方と保存する値は変えない。Bolt 66-1） | 追跡 |
 | 集荷実績を採用した | PickupMilestoneAdopted | DE-09。状態が採用になった集荷の実績ごとに出す追跡のイベント（`tracking.domain.events`、`@DomainEvent`。Bolt 39g2）。追跡の listener が予約の公開 API の集荷の通知を呼ぶ | 追跡 |
 | 引渡しを確認した | DeliveryConfirmed | DE-10。状態が採用になった引渡しの実績ごとに出す追跡のイベント（`tracking.domain.events`、`@DomainEvent`。Bolt 39g2）。追跡の listener が予約の公開 API の引渡しの通知を呼ぶ | 追跡 |
 | 主要実績 | Milestone | 出典と発生時刻を伴う、集荷・搬入・出発・積替・到着・引渡しの事実。追跡記録の中で実績番号（1 から）で識別する。追跡管理者が登録した実績は採用（Bolt 26b）。Bolt 39g で、外部原本から受けた実績に外部の識別（`ExternalOrigin`）を足した（出典が外部原本の実績だけが持ち、ほかの出典の実績は持たない。そろわない組は作れない）。外部原本から受けた実績は下書きか保持のみで作る（下の Bolt 39g で決めたこと） | 追跡 |

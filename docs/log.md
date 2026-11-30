@@ -1,5 +1,15 @@
 # Docs Update Log
 
+## 2026-11-30
+* **Verification**: [bolt_66_plan](/development/cargo-tracker/bolt_66_plan.md) を human:kakimomokuri が検証
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_66_plan](/development/cargo-tracker/bolt_66_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [09-追跡管理](/manual/09-追跡管理.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [05-予約一覧と追跡の照会](/manual/05-予約一覧と追跡の照会.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_66_plan](/development/cargo-tracker/bolt_66_plan.md) を更新（anthropic/claude-sonnet-5-5）
+
 ## 2026-11-29
 * **Verification**: [025-booking-opens-case-by-inverted-interface](/adr/cargo-tracker/025-booking-opens-case-by-inverted-interface.md) を human:kakimomokuri が検証
 * **Verification**: [bolt_66_plan](/development/cargo-tracker/bolt_66_plan.md) を human:kakimomokuri が検証

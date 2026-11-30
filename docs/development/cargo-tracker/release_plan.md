@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-29T23:50:51Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T01:28:23Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1770,3 +1770,4 @@ xychart-beta
 | 2026-11-29 | W11 の Bolt 65（US-05 AC5。取消しの申請の承認と却下、ADR-024）を終え、報告の承認を受けた。追跡の画面に取消済みを示すことを Bolt 66 に足す | anthropic/claude-sonnet-5-5 |
 | 2026-11-29 | W11 の Bolt 65-1（US-05 AC4。変更の申請の承認と予約版 2）を終え、報告の承認を受けた。変更中の予約を確定済みに戻す道は #56（Release 1.1。SP と週は未定）。W11 の残りは Bolt 66〜69 で、Bolt 66 は追跡の画面の取消済みの表示を含む | anthropic/claude-sonnet-5-5 |
 | 2026-11-30 | W11 の Bolt 66（US-05 AC6。集荷の後の申請の有人対応への引き継ぎ、ADR-025、台帳 D-174）を終え、報告の承認を受けた。追跡の画面の取消済みは Bolt 66-1 | anthropic/claude-sonnet-5-5 |
+| 2026-11-30 | W11 の Bolt 66-1（追跡の画面の取消済み）を終え、報告の承認を受けた。W11 の残りは Bolt 67〜69 | anthropic/claude-sonnet-5-5 |
