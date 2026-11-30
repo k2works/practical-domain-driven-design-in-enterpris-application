@@ -51,6 +51,9 @@ public final class AuditRecord {
     /** 理由: 管理範囲外（`ADMIN_SCOPE_DENIED` の理由。Bolt 34b）。 */
     static final String OUT_OF_SCOPE = "OUT_OF_SCOPE";
 
+    /** 理由: 監査担当者でない（`AUDIT_ACCESS_DENIED` の理由。Bolt 68）。 */
+    private static final String NOT_AUDITOR = "NOT_AUDITOR";
+
     /** 管理者による TOTP の解除の理由（Bolt 38c。別経路の本人確認をした）。 */
     static final String IDENTITY_VERIFIED = "IDENTITY_VERIFIED";
 
@@ -636,6 +639,21 @@ public final class AuditRecord {
     /** ログアウトを記録する。 */
     public static AuditRecord logout(UserId user, CompanyId company, UtcInstant at) {
         return new AuditRecord(UUID.randomUUID(), at, user, company, AuditAction.LOGOUT, AuditResult.SUCCESS, null);
+    }
+
+    /** 監査担当者でない利用者の監査証跡の照会の試行を記録する（US-17 AC2。Bolt 68）。 */
+    public static AuditRecord auditAccessDenied(UserId actor, CompanyId actorCompany, UtcInstant at) {
+        Objects.requireNonNull(actor, USER_ARGUMENT);
+        Objects.requireNonNull(actorCompany, COMPANY_ARGUMENT);
+        return new AuditRecord(
+                UUID.randomUUID(),
+                at,
+                actor,
+                actorCompany,
+                AuditAction.AUDIT_ACCESS_DENIED,
+                AuditResult.FAILURE,
+                NOT_AUDITOR,
+                new AuditTarget("AUDIT_TRAIL", "audit-records", null, null, null));
     }
 
     /** 保存されている状態から組み立てる（リポジトリが使う）。 */

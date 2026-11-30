@@ -86,6 +86,14 @@ public interface IdentityMapper {
 
     void insertAuditRecord(AuditRecordRow row);
 
+    /** 監査証跡の検索（US-17。Bolt 68）。対象の条件は null なら絞らない。 */
+    List<AuditRecordRow> searchAuditRecords(
+            @Param("from") java.time.OffsetDateTime from,
+            @Param("until") java.time.OffsetDateTime until,
+            @Param("targetType") String targetType,
+            @Param("targetId") String targetId,
+            @Param("limit") int limit);
+
     List<AuditRecordRow> selectAuditRecordsByActor(UUID actorUserId);
 
     /** 対象の利用者の今の停止の記録を、操作者の今の表示名とともに読む（Bolt 38c2）。対象の ID は文字列（列が VARCHAR）。 */

@@ -49,6 +49,12 @@
                 </th:block>
                 <li class="nav-item"
                     th:if="${currentActor != null and currentActor.hasRole(T(com.example.cargotracker.shared.domain.Role).AUDITOR)}">
+                    <a class="nav-link" th:classappend="${active == 'audit-records'} ? 'fw-bold'"
+                       th:attr="aria-current=${active == 'audit-records'} ? 'page' : null"
+                       th:href="@{/staff/audit-records}">監査証跡</a>
+                </li>
+                <li class="nav-item"
+                    th:if="${currentActor != null and currentActor.hasRole(T(com.example.cargotracker.shared.domain.Role).AUDITOR)}">
                     <a class="nav-link" th:classappend="${active == 'kpi-observations'} ? 'fw-bold'"
                        th:attr="aria-current=${active == 'kpi-observations'} ? 'page' : null"
                        th:href="@{/staff/kpi-observations}">KPI 計測記録</a>

@@ -654,6 +654,12 @@ class ExternalRecordAuditEventHandlerTest {
         }
 
         @Override
+        public java.util.List<AuditRecord> search(
+                com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria criteria, int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public boolean existsByActionAndTarget(AuditAction action, String targetType, String targetId) {
             existsQueries.add(action + "|" + targetType + "|" + targetId);
             return appended.stream()

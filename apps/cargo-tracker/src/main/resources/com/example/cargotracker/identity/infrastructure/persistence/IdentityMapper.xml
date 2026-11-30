@@ -270,6 +270,20 @@
                 #{targetType}, #{targetId}, #{targetVersion}, #{beforeState}, #{afterState})
     </insert>
 
+    <!-- 監査証跡の検索（US-17。Bolt 68）。期間は始まりを含み終わりを含まない。索引は ix_audit_record_occurred_at と
+         ix_audit_record_target -->
+    <select id="searchAuditRecords" resultMap="auditRecordRow">
+        SELECT id, occurred_at, actor_user_id, actor_company_id, action, result, reason,
+               target_type, target_id, target_version, before_state, after_state
+          FROM identity.audit_record
+         WHERE occurred_at &gt;= #{from}
+           AND occurred_at &lt; #{until}
+        <if test="targetType != null">AND target_type = #{targetType}</if>
+        <if test="targetId != null">AND target_id = #{targetId}</if>
+         ORDER BY occurred_at, id
+         LIMIT #{limit}
+    </select>
+
     <select id="selectAuditRecordsByActor" resultMap="auditRecordRow">
         SELECT id, occurred_at, actor_user_id, actor_company_id, action, result, reason,
                target_type, target_id, target_version, before_state, after_state

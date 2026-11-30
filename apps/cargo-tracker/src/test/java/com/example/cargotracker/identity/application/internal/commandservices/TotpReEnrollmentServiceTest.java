@@ -151,6 +151,12 @@ class TotpReEnrollmentServiceTest {
         }
 
         @Override
+        public java.util.List<AuditRecord> search(
+                com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria criteria, int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public boolean existsByActionAndTarget(AuditAction action, String targetType, String targetId) {
             return false;
         }

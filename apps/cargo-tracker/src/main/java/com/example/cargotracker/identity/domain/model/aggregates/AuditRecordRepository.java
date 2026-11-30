@@ -1,6 +1,7 @@
 package com.example.cargotracker.identity.domain.model.aggregates;
 
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.identity.domain.model.valueobjects.SuspensionRecord;
 import com.example.cargotracker.shared.domain.UserId;
 import java.util.List;
@@ -28,4 +29,9 @@ public interface AuditRecordRepository {
      * listener が追記の前に引く。前提は「（操作、対象）ごとにイベントは 1 つ」。
      */
     boolean existsByActionAndTarget(AuditAction action, String targetType, String targetId);
+
+    /**
+     * 条件に合う監査記録を、発生時刻の古い順（同じ時刻は ID の順）に上限まで返す（US-17。Bolt 68）。
+     */
+    List<AuditRecord> search(AuditSearchCriteria criteria, int limit);
 }

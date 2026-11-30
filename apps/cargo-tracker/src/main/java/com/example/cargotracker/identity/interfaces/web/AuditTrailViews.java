@@ -1,0 +1,137 @@
+package com.example.cargotracker.identity.interfaces.web;
+
+import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailEntry;
+import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailProblem;
+import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditResult;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
+import com.example.cargotracker.platform.web.DateTimeDisplay;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** S-21 の表示の値（Bolt 68）。 */
+final class AuditTrailViews {
+
+    private static final String NONE = "なし";
+
+    /** 対象の種類の値と表示名（画面の選択肢の順）。 */
+    private static final Map<String, String> TARGET_TYPES = targetTypeNames();
+
+    /** 操作の表示名。すべての操作に名前があることは画面のテストが確かめる。 */
+    private static final Map<AuditAction, String> ACTION_NAMES = Map.ofEntries(
+            Map.entry(AuditAction.PASSWORD_VERIFIED, "password の確認"),
+            Map.entry(AuditAction.LOGIN_SUCCEEDED, "ログインの成功"),
+            Map.entry(AuditAction.LOGIN_FAILED, "ログインの失敗"),
+            Map.entry(AuditAction.TOTP_ENROLLED, "認証アプリの登録"),
+            Map.entry(AuditAction.TOTP_RE_ENROLLED, "認証アプリの再登録"),
+            Map.entry(AuditAction.TOTP_RESET_BY_ADMIN, "管理者による認証アプリの登録の解除"),
+            Map.entry(AuditAction.RECOVERY_CODE_USED, "回復コードの使用"),
+            Map.entry(AuditAction.ACCOUNT_LOCKED, "ロック"),
+            Map.entry(AuditAction.ACCOUNT_UNLOCKED, "ロックの解除"),
+            Map.entry(AuditAction.SESSION_REVOKED, "session の取消し"),
+            Map.entry(AuditAction.LOGOUT, "ログアウト"),
+            Map.entry(AuditAction.PASSWORD_RESET_REQUESTED, "password の再設定の依頼"),
+            Map.entry(AuditAction.PASSWORD_RESET_COMPLETED, "password の再設定の完了"),
+            Map.entry(AuditAction.INITIAL_PASSWORD_SET, "初回の password の設定"),
+            Map.entry(AuditAction.ROLES_CHANGED, "役割の変更"),
+            Map.entry(AuditAction.ADMIN_SCOPE_DENIED, "管理範囲の外の試行"),
+            Map.entry(AuditAction.ASSIGNED_SCOPE_DENIED, "担当範囲の外の試行"),
+            Map.entry(AuditAction.USER_REGISTERED, "利用者の登録"),
+            Map.entry(AuditAction.USER_SUSPENDED, "利用の停止"),
+            Map.entry(AuditAction.USER_REACTIVATED, "利用の再開"),
+            Map.entry(AuditAction.ASSIGNMENTS_CHANGED, "担当範囲の変更"),
+            Map.entry(AuditAction.EXTERNAL_RECORD_ADOPTED, "外部原本の採用"),
+            Map.entry(AuditAction.EXTERNAL_RECORD_QUARANTINED, "外部原本の隔離"),
+            Map.entry(AuditAction.EXTERNAL_RECORD_DISCREPANCY_FOUND, "外部原本の差異の検出"),
+            Map.entry(AuditAction.EXTERNAL_RECORD_DECIDED, "受信記録の判断"),
+            Map.entry(AuditAction.DATA_SOURCE_RESUMED, "情報源の再開"),
+            Map.entry(AuditAction.AUDIT_ACCESS_DENIED, "権限のない監査証跡の照会"));
+
+    private AuditTrailViews() {}
+
+    /**
+     * 監査証跡の表の 1 行。
+     *
+     * @param occurredAt 時刻
+     * @param action 操作の名前
+     * @param actor 主体（表示名と企業名。いなければ「なし」）
+     * @param target 対象（種類・ID・版。なければ「なし」）
+     * @param result 結果
+     * @param reason 理由（記録の値。なければ空）
+     * @param before 変更前（なければ null）
+     * @param after 変更後（なければ null）
+     */
+    record Row(
+            String occurredAt,
+            String action,
+            String actor,
+            String target,
+            String result,
+            String reason,
+            String before,
+            String after) {}
+
+    static List<Row> rows(List<AuditTrailEntry> entries) {
+        return entries.stream().map(AuditTrailViews::row).toList();
+    }
+
+    static Map<String, String> targetTypes() {
+        return TARGET_TYPES;
+    }
+
+    static String message(AuditTrailProblem problem) {
+        return switch (problem) {
+            case PERIOD_REVERSED -> "終了日は開始日以後にしてください";
+            case PERIOD_TOO_LONG -> "期間は 31 日以内にしてください";
+            case TARGET_TYPE_REQUIRED -> "対象の ID を指定するときは、対象の種類を選んでください";
+        };
+    }
+
+    private static Row row(AuditTrailEntry entry) {
+        AuditRecord record = entry.record();
+        Optional<AuditTarget> target = Optional.ofNullable(record.target());
+        return new Row(
+                DateTimeDisplay.staff(record.occurredAt().instant()),
+                ACTION_NAMES.getOrDefault(record.action(), record.action().name()),
+                actor(entry),
+                target.map(AuditTrailViews::target).orElse(NONE),
+                record.result() == AuditResult.SUCCESS ? "成功" : "失敗",
+                Optional.ofNullable(record.reason()).orElse(""),
+                target.map(AuditTarget::beforeState).orElse(null),
+                target.map(AuditTarget::afterState).orElse(null));
+    }
+
+    private static String actor(AuditTrailEntry entry) {
+        if (entry.record().actorUserId() == null) {
+            return NONE;
+        }
+        // 利用者の行がなければ、利用者の ID を示す（主体がいた事実を落とさない）
+        String name = entry.actorName()
+                .orElseGet(() -> "利用者 " + entry.record().actorUserId().value());
+        return entry.companyName().map(company -> name + "（" + company + "）").orElse(name);
+    }
+
+    private static String target(AuditTarget target) {
+        String text = TARGET_TYPES.getOrDefault(target.type(), target.type()) + " " + target.id();
+        return target.version() == null ? text : text + "（版 " + target.version() + "）";
+    }
+
+    private static Map<String, String> targetTypeNames() {
+        Map<String, String> names = new LinkedHashMap<>();
+        names.put("USER", "利用者");
+        names.put("COMPANY", "企業");
+        names.put("TRANSPORT_REQUEST", "見積依頼");
+        names.put("QUOTATION", "見積り");
+        names.put("ROUTING_CASE", "経路設計案件");
+        names.put("BOOKING", "予約");
+        names.put("TRACKING_RECORD", "追跡記録");
+        names.put("SERVICE_CASE", "有人案件");
+        names.put("RECEIVED_RECORD", "受信記録");
+        names.put("DATA_SOURCE", "情報源");
+        names.put("AUDIT_TRAIL", "監査証跡");
+        return java.util.Collections.unmodifiableMap(names);
+    }
+}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'audit-records')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>監査証跡の照会 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1>監査証跡の照会</h1>
+    <!--/* S-21（US-17。Bolt 68）。記録の範囲を示す。業務の操作の記録は Bolt 68-1、欠落の表示はその後 */-->
+    <div id="audit-scope" class="alert alert-info">
+        <p class="mb-1">示すのは、認証、利用者の管理、担当や管理の範囲の外の試行、外部原本の採否、情報源の再開、権限のない監査証跡の照会の記録です。</p>
+        <p class="mb-0">業務の操作（見積り、経路、予約、追跡、有人案件）はまだ記録していません。記録がないことは、操作がなかったことを意味しません。</p>
+    </div>
+    <p th:if="${problem}" class="alert alert-danger" role="alert" th:text="${problem}">期間は 31 日以内にしてください</p>
+    <form th:action="@{/staff/audit-records}" method="get" aria-describedby="audit-scope" class="mb-4">
+        <div class="mb-2">
+            <label for="audit-from" class="form-label">開始日（必須）</label>
+            <input type="date" id="audit-from" name="from" class="form-control w-auto" required th:value="${from}">
+        </div>
+        <div class="mb-2">
+            <label for="audit-to" class="form-label">終了日（必須。開始日から 31 日以内）</label>
+            <input type="date" id="audit-to" name="to" class="form-control w-auto" required th:value="${to}">
+        </div>
+        <div class="mb-2">
+            <label for="audit-target-type" class="form-label">対象の種類</label>
+            <select id="audit-target-type" name="targetType" class="form-select w-auto">
+                <option value="">指定しない</option>
+                <option th:each="type : ${targetTypes}" th:value="${type.key}" th:text="${type.value}"
+                        th:selected="${type.key == targetType}">見積依頼</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="audit-target-id" class="form-label">対象の ID（対象の種類を選んだとき）</label>
+            <input type="text" id="audit-target-id" name="targetId" class="form-control" maxlength="100" th:value="${targetId}">
+        </div>
+        <button type="submit" class="btn btn-primary">照会する</button>
+    </form>
+    <th:block th:if="${entries != null}">
+        <p th:if="${#lists.isEmpty(entries)}" role="status">条件に合う監査記録はありません。</p>
+        <p th:if="${truncated}" role="status" th:text="|古い方から ${limit} 件だけを示しています。条件を絞ってください。|">古い方から 200 件だけを示しています。条件を絞ってください。</p>
+        <div th:unless="${#lists.isEmpty(entries)}" class="table-scroll" tabindex="0" role="region"
+             aria-labelledby="audit-caption">
+            <table class="table">
+                <caption id="audit-caption">監査記録（発生時刻の古い順）</caption>
+                <thead>
+                <tr>
+                    <th scope="col">時刻</th>
+                    <th scope="col" class="text-nowrap">操作</th>
+                    <th scope="col">主体</th>
+                    <th scope="col">対象</th>
+                    <th scope="col" class="text-nowrap">結果</th>
+                    <th scope="col" class="text-nowrap">理由</th>
+                    <th scope="col">変更前後</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="entry : ${entries}">
+                    <td th:text="${entry.occurredAt()}">2026-11-01 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 01:00）</td>
+                    <td class="text-nowrap" th:text="${entry.action()}">役割の変更</td>
+                    <td th:text="${entry.actor()}">管理 花子（A 社）</td>
+                    <td class="text-break" th:text="${entry.target()}">利用者 u-1（版 3）</td>
+                    <td class="text-nowrap" th:text="${entry.result()}">成功</td>
+                    <td class="text-break" th:text="${entry.reason()}">NOT_AUDITOR</td>
+                    <td class="text-break"><span th:if="${entry.before() != null}" th:text="|前: ${entry.before()}|">前: SALES</span><br th:if="${entry.before() != null and entry.after() != null}"><span th:if="${entry.after() != null}" th:text="|後: ${entry.after()}|">後: SALES,AUDITOR</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>

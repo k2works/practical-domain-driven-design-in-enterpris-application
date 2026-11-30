@@ -1,5 +1,6 @@
 package com.example.cargotracker.identity.infrastructure.config;
 
+import com.example.cargotracker.identity.application.internal.commandservices.AuditAccessDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.LoginAttemptService;
 import com.example.cargotracker.identity.application.internal.commandservices.RecoveryCodeVerificationService;
 import com.example.cargotracker.identity.application.internal.commandservices.SessionRevalidationService;
@@ -8,6 +9,7 @@ import com.example.cargotracker.identity.application.internal.session.SessionPat
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
+import com.example.cargotracker.identity.infrastructure.security.AuditAccessDenialHandler;
 import com.example.cargotracker.identity.infrastructure.security.AuthenticationAuditListener;
 import com.example.cargotracker.identity.infrastructure.security.CargoUserDetailsService;
 import com.example.cargotracker.identity.infrastructure.security.ExpiredSessionRequestSaver;
@@ -218,6 +220,7 @@ public class SecurityConfiguration {
             AuthenticationManager authenticationManager,
             TotpVerificationService totpVerificationService,
             SessionRevalidationService sessionRevalidationService,
+            AuditAccessDenialService auditAccessDenialService,
             Clock clock) {
         ExpiredSessionRequestSaver requestSaver = new ExpiredSessionRequestSaver(returnablePages());
         return http.authenticationManager(authenticationManager)
@@ -259,6 +262,9 @@ public class SecurityConfiguration {
                         // KPI の照会（S-22）と基準値の登録は監査担当者だけ（US-21。W9 の Bolt 44-1。人が選んだ。台帳 D-171。/staff/** より先に書く）
                         .requestMatchers("/staff/kpi-observations", "/staff/kpi-observations/**")
                         .hasRole(Role.AUDITOR.name())
+                        // 監査証跡の照会（S-21）は監査担当者だけ（US-17。Bolt 68 の CP-68-1。台帳 D-175。/staff/** より先に書く）
+                        .requestMatchers("/staff/audit-records", "/staff/audit-records/**")
+                        .hasRole(Role.AUDITOR.name())
                         .requestMatchers("/staff/**")
                         .hasRole(Role.SALES.name())
                         .anyRequest()
@@ -285,7 +291,7 @@ public class SecurityConfiguration {
                         new SessionRevalidationFilter(sessionRevalidationService, publicRequests()),
                         SessionLifetimeFilter.class)
                 // 足りない要素の画面へ導く。TOTP が足りなければ A-02、password が足りなければ A-01
-                .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(
+                .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(new AuditAccessDenialHandler(
                         markingCsrfRejection(DelegatingMissingAuthorityAccessDeniedHandler.builder()
                                 .addEntryPointFor(
                                         new LoginUrlAuthenticationEntryPoint(TotpAuthenticationFilter.URL),
@@ -293,7 +299,8 @@ public class SecurityConfiguration {
                                 .addEntryPointFor(
                                         new LoginUrlAuthenticationEntryPoint(LOGIN_URL),
                                         FactorGrantedAuthority.PASSWORD_AUTHORITY)
-                                .build())))
+                                .build()),
+                        auditAccessDenialService)))
                 .headers(headers -> headers.frameOptions(frame -> frame.deny())
                         .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
                 .build();

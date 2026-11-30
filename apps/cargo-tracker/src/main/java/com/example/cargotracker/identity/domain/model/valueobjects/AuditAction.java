@@ -113,5 +113,10 @@ public enum AuditAction {
      * （運用の SQL）、理由は {@code OPERATIONS_PROCEDURE}、対象は情報源（{@code DATA_SOURCE}、情報源 ID、更新した後の版）、変更前は
      * {@code SUSPENDED}、変更後は {@code APPROVED: <再開の理由>}。状態を変える運用が監査記録を残さない変更にならないようにする。
      */
-    DATA_SOURCE_RESUMED
+    DATA_SOURCE_RESUMED,
+    /**
+     * 監査担当者でない利用者が監査証跡の照会を開いた（US-17 AC2。Bolt 68）。結果は失敗、理由は {@code NOT_AUDITOR}、対象は監査証跡
+     * （{@code AUDIT_TRAIL}、{@code audit-records}）。指定した検索の条件は書かない。1 回の request につき 1 行。
+     */
+    AUDIT_ACCESS_DENIED
 }

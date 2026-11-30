@@ -4,6 +4,7 @@ import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditResult;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.identity.domain.model.valueobjects.SuspensionReason;
 import com.example.cargotracker.identity.domain.model.valueobjects.SuspensionRecord;
@@ -72,6 +73,20 @@ public class MyBatisAuditRecordRepository implements AuditRecordRepository {
     @Override
     public boolean existsByActionAndTarget(AuditAction action, String targetType, String targetId) {
         return mapper.existsAuditRecordByActionAndTarget(action.name(), targetType, targetId);
+    }
+
+    @Override
+    public List<AuditRecord> search(AuditSearchCriteria criteria, int limit) {
+        return mapper
+                .searchAuditRecords(
+                        criteria.from().instant().atOffset(ZoneOffset.UTC),
+                        criteria.until().instant().atOffset(ZoneOffset.UTC),
+                        criteria.targetType().orElse(null),
+                        criteria.targetId().orElse(null),
+                        limit)
+                .stream()
+                .map(MyBatisAuditRecordRepository::toAggregate)
+                .toList();
     }
 
     private static AuditRecord toAggregate(AuditRecordRow row) {

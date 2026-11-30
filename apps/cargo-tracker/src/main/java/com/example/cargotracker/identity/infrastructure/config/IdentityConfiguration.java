@@ -2,6 +2,7 @@ package com.example.cargotracker.identity.infrastructure.config;
 
 import com.example.cargotracker.identity.application.internal.commandservices.AdministrationScopeDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.AssignedScopeDenialService;
+import com.example.cargotracker.identity.application.internal.commandservices.AuditAccessDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.KpiBaselineCommandService;
 import com.example.cargotracker.identity.application.internal.commandservices.LoginAttemptService;
 import com.example.cargotracker.identity.application.internal.commandservices.PasswordResetCompletionService;
@@ -30,6 +31,7 @@ import com.example.cargotracker.identity.application.internal.outboundservices.a
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationTotpResetMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationUserInvitationMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.TrackingInquiryStatistics;
+import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiComparisonQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiWeeklyQueryService;
@@ -276,6 +278,20 @@ public class IdentityConfiguration {
     AssignedScopeDenialService assignedScopeDenialService(
             AuditRecordRepository auditRecords, Clock clock, TransactionTemplate transactionTemplate) {
         return new AssignedScopeDenialService(auditRecords, clock, transactionTemplate);
+    }
+
+    /** 権限のない監査証跡の照会の試行の記録（US-17 AC2。Bolt 68）。認可の拒否の処理が呼ぶ。 */
+    @Bean
+    AuditAccessDenialService auditAccessDenialService(
+            AuditRecordRepository auditRecords, Clock clock, TransactionTemplate transactionTemplate) {
+        return new AuditAccessDenialService(auditRecords, clock, transactionTemplate);
+    }
+
+    /** 監査証跡の照会（S-21。US-17。Bolt 68）。 */
+    @Bean
+    AuditTrailQueryService auditTrailQueryService(
+            AuditRecordRepository auditRecords, UserRepository users, CompanyRepository companies) {
+        return new AuditTrailQueryService(auditRecords, users, companies);
     }
 
     @Bean
