@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 /** 集荷の後の申請の有人案件の内容と冪等（US-05 AC6。Bolt 66。台帳 D-174）。 */
 class AmendmentCaseOpenerTest {
 
+    private static final String HEADING = "集荷の後の取消しの申請（追跡番号 CTABCDEFGH2345、申請 1）\n";
+
     private final InMemoryServiceCaseRepository repository = new InMemoryServiceCaseRepository();
     private final AmendmentCaseOpener opener = new AmendmentCaseOpener(new SystemServiceCaseOpener(
             repository,
@@ -49,6 +51,22 @@ class AmendmentCaseOpenerTest {
         assertThat(cause)
                 .startsWith("集荷の後の取消しの申請（追跡番号 CTABCDEFGH2345、申請 1）\n𠮷")
                 .endsWith("𠮷…（続きは予約の申請に残っています）");
+    }
+
+    @Test
+    void 見出しと内容がちょうど四千文字なら切らない() {
+        int room = 4000 - HEADING.length();
+
+        CaseNumber number = opener.open(command("あ".repeat(room)));
+
+        assertThat(repository.cases.get(number.value()).cause()).isEqualTo(HEADING + "あ".repeat(room));
+    }
+
+    @Test
+    void 見出しと内容が四千文字を一文字超えたら切る() {
+        CaseNumber number = opener.open(command("あ".repeat(4001 - HEADING.length())));
+
+        assertThat(repository.cases.get(number.value()).cause()).hasSize(4000).endsWith("…（続きは予約の申請に残っています）");
     }
 
     @Test

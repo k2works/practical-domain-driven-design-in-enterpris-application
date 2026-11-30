@@ -374,6 +374,15 @@ class BookingAssignedScopeSecurityIntegrationTest {
         assertThat(bookingDeniedOf(outOfScope.value())).isEqualTo(2);
         assertThat(pendingOf(outOfScope)).isOne();
         assertThat(body(session, decisionUrl(inScope))).contains(inScope.value());
+        // 担当の営業担当者の判断は、本物のフィルター（CSRF と URL の規則）を通って記録される（Bolt 69 の週全体レビュー）
+        mvc.perform(post(decisionUrl(inScope))
+                        .cookie(session)
+                        .with(csrf())
+                        .param("expectedVersion", "1")
+                        .param("decision", "REJECT")
+                        .param("note", "却下"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(pendingOf(inScope)).isZero();
     }
 
     @Test

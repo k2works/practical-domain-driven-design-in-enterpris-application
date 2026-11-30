@@ -2,12 +2,17 @@ package com.example.cargotracker.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doReturn;
 
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.booking.application.internal.commands.ConfirmBookingCommand;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingConfirmationOutcome;
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationUnavailability;
 import com.example.cargotracker.quotation.application.internal.commands.ApproveQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.commands.ApproveTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.CalculateQuotationCommand;
@@ -61,6 +66,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -87,6 +93,9 @@ class TransportRequestRevisionIntegrationTest {
 
     @MockitoBean
     BookingConfirmedEventHandler delayedBookingNotification;
+
+    @MockitoSpyBean
+    QuotationBookingNotifications bookingNotificationGate;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -177,6 +186,62 @@ class TransportRequestRevisionIntegrationTest {
     @Test
     void 本予約の確定のコミットの前に始めた条件の変更は成立しない() throws Exception {
         assertCannotWinAgainstUncommittedBooking(this::revise, RevisionOutcome.Revised.class);
+    }
+
+    /** 逆の向き。無効にした見積りで本予約が確定しないこと（Bolt 69 の週全体レビュー）。 */
+    @Test
+    void 条件の変更のコミットの前に始めた本予約の確定は待ってから無効の見積りで断られ予約を残さない() throws Exception {
+        Submitted submitted = approvedByShipper();
+        CountDownLatch revisedNotCommitted = new CountDownLatch(1);
+        CountDownLatch commit = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> revision = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+                revise(submitted);
+                revisedNotCommitted.countDown();
+                awaitLatch(commit);
+            }));
+            awaitLatch(revisedNotCommitted);
+            Future<BookingConfirmationOutcome> booking = executor.submit(() -> confirm(submitted));
+            assertThatThrownBy(() -> booking.get(2, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+            commit.countDown();
+
+            revision.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            assertThat(booking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                    .isEqualTo(new BookingConfirmationOutcome.QuotationUnavailable(QuotationUnavailability.VOIDED));
+        } finally {
+            commit.countDown();
+            executor.shutdownNow();
+        }
+        assertThat(bookingRowsOf(submitted)).isZero();
+        assertThat(quotationOf(submitted, 1).status()).isEqualTo(QuotationStatus.VOIDED);
+    }
+
+    /** 確定は予約を保存した後に見積りへ知らせる。知らせが進まなければ、保存した予約ごと戻る（Bolt 69 の週全体レビュー）。 */
+    @Test
+    void 見積りが予約確定済みにできなければ予約と予約サガと処理済みコマンドを残さない() {
+        Submitted submitted = approvedByShipper();
+        doReturn("NOT_READY_TO_BOOK").when(bookingNotificationGate).notifyBooked(any(), anyInt(), any(), any());
+        int sagasBefore = rowsOf("booking.booking_saga");
+        int commandsBefore = rowsOf("booking.processed_command");
+
+        assertThatThrownBy(() -> confirm(submitted)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(bookingRowsOf(submitted)).isZero();
+        assertThat(rowsOf("booking.booking_saga")).isEqualTo(sagasBefore);
+        assertThat(rowsOf("booking.processed_command")).isEqualTo(commandsBefore);
+        assertThat(requestOf(submitted).status()).isEqualTo(TransportRequestStatus.READY_TO_BOOK);
+    }
+
+    private int bookingRowsOf(Submitted submitted) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM booking.booking WHERE transport_request_number = ?",
+                Integer.class,
+                submitted.number().text());
+    }
+
+    private int rowsOf(String table) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
     }
 
     private void assertCannotWinAgainstUncommittedBooking(Function<Submitted, Object> change, Class<?> success)

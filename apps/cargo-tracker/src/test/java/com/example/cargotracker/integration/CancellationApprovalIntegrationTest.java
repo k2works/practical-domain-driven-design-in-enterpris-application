@@ -8,6 +8,7 @@ import com.example.cargotracker.booking.application.internal.commands.DecideAmen
 import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentDecisionOutcome;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
 import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
@@ -192,6 +193,18 @@ class CancellationApprovalIntegrationTest {
         assertThat(trackingOf(booking).bookingStatus()).isEqualTo(TrackedBookingStatus.CONFIRMED);
     }
 
+    /** 申請の経路も追跡の行を押さえて確かめる（US-05 AC6 の申請の時点。Bolt 69 の週全体レビュー）。 */
+    @Test
+    void コミットの前の集荷の実績の登録に重なる申請は待ってから有人案件へ引き継ぐ() throws Exception {
+        Booking booking = startedBooking();
+
+        Object requested =
+                whileUncommitted(() -> registerPickup(booking), () -> request(booking, AmendmentKind.CANCELLATION));
+
+        assertThat(requested).isInstanceOf(AmendmentRequestOutcome.HandedOver.class);
+        assertHandedOver(booking);
+    }
+
     @Test
     void 古い版を指定した承認は何も書かず追跡も確定のままにする() {
         Booking booking = requestedCancellation();
@@ -323,6 +336,22 @@ class CancellationApprovalIntegrationTest {
 
     /** 追跡が始まっていて、申請が承認待ちの予約。テストごとに新しい。 */
     private Booking requestedAmendment(AmendmentKind kind) {
+        Booking booking = startedBooking();
+        assertThat(request(booking, kind)).isNotNull();
+        return booking;
+    }
+
+    private AmendmentRequestOutcome request(Booking booking, AmendmentKind kind) {
+        return amendments.request(new RequestAmendmentCommand(
+                booking.trackingNumber().value(),
+                read(booking).aggregateVersion(),
+                kind,
+                "出荷を取りやめた",
+                actor(UUID.randomUUID(), Role.SHIPPER, booking.shipperCompanyId(), Set.of())));
+    }
+
+    /** 追跡が始まった、申請のない予約。テストごとに新しい。 */
+    private Booking startedBooking() {
         BookingTerms base = BookingFixture.terms();
         CompanyId shipper = new CompanyId(UUID.randomUUID());
         BookingTerms terms = new BookingTerms(
@@ -364,13 +393,6 @@ class CancellationApprovalIntegrationTest {
                             confirmedAt)
                     .trackingRecord());
         });
-        assertThat(amendments.request(new RequestAmendmentCommand(
-                        booking.trackingNumber().value(),
-                        read(booking).aggregateVersion(),
-                        kind,
-                        "出荷を取りやめた",
-                        actor(UUID.randomUUID(), Role.SHIPPER, shipper, Set.of()))))
-                .isNotNull();
         return booking;
     }
 
