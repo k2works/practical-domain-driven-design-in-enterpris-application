@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-16T02:25:31Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T02:41:46Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -626,6 +626,20 @@ Release 1.0 の Must の受入条件のうち、閉じたストーリーから�
 | US-09 | AC3 | `@US-09-AC3` |
 
 注: 部分的に確かめる受入条件をタグの照合の数に「完全」と読ませない。US-12 AC4 の「有人例外案件へ引き継ぐ」は W8（US-20）で、取り込みの分（39g）と手入力の分（39gc）の「拒否」だけを AC4 のタグで照合する。US-14 AC5 の「差異としてデータ責任者へ示される」は、取込の分類（39h）と却下（39h2）だけを確かめる（採用は Release 1.0 では作らない。D-144）。US-14 AC4 の古い外部版の警告は 39h3（`adopt_old_version_quarantine_ui.feature`）で確かめる。
+
+### Release 1.1 の受入条件の照合の表
+
+Release 1.1 で締めたストーリーの受入条件を、確かめるシナリオのタグに対応させます（`AcceptanceCriteriaCoverageTest` が読みます。Bolt 67）。
+
+| ストーリー | 受入条件 | 確かめるもの |
+| :--- | :--- | :--- |
+| US-05 | AC1 | `@US-05-AC1` |
+| US-05 | AC2 | `@US-05-AC2` |
+| US-05 | AC3 | `@US-05-AC3` |
+| US-05 | AC4 | `@US-05-AC4` |
+| US-05 | AC5 | `@US-05-AC5` |
+| US-05 | AC6 | `@US-05-AC6` |
+| US-05 | AC7 | `@US-05-AC7` |
 
 ### Release 1.0 の照合の表の前の対応
 
