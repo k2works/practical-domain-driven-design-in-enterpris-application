@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T05:18:56Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T06:05:32Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1774,3 +1774,4 @@ xychart-beta
 | 2026-11-30 | W11 の Bolt 66-1（追跡の画面の取消済み）を終え、報告の承認を受けた。W11 の残りは Bolt 67〜69 | anthropic/claude-sonnet-5-5 |
 | 2026-11-30 | W11 の Bolt 67（US-05 AC7。古い版からの変更の拒否）を終え、報告の承認を受けた。US-05（8 SP）は受入条件 7 件がそろった（週の実績の表は W11 の締めで直す）。#29 は push の後に閉じる。W11 の残りは Bolt 68・69 | anthropic/claude-sonnet-5-5 |
 | 2026-11-30 | W11 の Bolt 68（US-17 の一部。S-21 の照会の画面と権限のない照会の記録、台帳 D-175）を終え、報告の承認を受けた。業務の操作の監査記録がまだないので、US-17 は締めない（Bolt 68-1・68-2）。照会が 200 件を超えると新しい記録が出ない点は、68-1 の開始準備でページ送りを決める。W11 はここで区切った。残りは 68-1・68-2 を W11 に入れるかの決定と Bolt 69（週の締め） | anthropic/claude-sonnet-5-5 |
+| 2026-11-30 | Bolt 68-1（業務の操作の監査記録）と 68-2（欠落の表示）を W11 から外し、後の週で計画すると決めた（週は未定）。US-17（3 SP）は W11 の実績に数えない。PR #55（develop → main）はマージせずに閉じ、開発は develop で続ける。push の CI の ui ジョブが 30 分の上限を超えて打ち切られたので、Bolt 72 で分けて並べる | anthropic/claude-sonnet-5-5 |
