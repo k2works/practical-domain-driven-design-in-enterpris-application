@@ -1,6 +1,19 @@
 # Docs Update Log
 
 ## 2026-11-30
+* **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [14-問い合わせの追跡](/manual/14-問い合わせの追跡.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [13-有人案件](/manual/13-有人案件.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [10-KPI計測記録](/manual/10-KPI計測記録.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [05-予約一覧と追跡の照会](/manual/05-予約一覧と追跡の照会.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [01-業務フロー](/manual/01-業務フロー.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [00-はじめに](/manual/00-はじめに.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [architecture_backend](/design/cargo-tracker/architecture_backend.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [024-booking-asks-tracking-by-inverted-interface](/adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_69-1_plan](/development/cargo-tracker/bolt_69-1_plan.md) を human:kakimomokuri が検証
 * **Creation**: [w11_review_20261130](/review/cargo-tracker/w11_review_20261130.md) を作成（anthropic/claude-sonnet-5-5）
 * **Creation**: [bolt_69-1_plan](/development/cargo-tracker/bolt_69-1_plan.md) を作成（anthropic/claude-sonnet-5-5）
