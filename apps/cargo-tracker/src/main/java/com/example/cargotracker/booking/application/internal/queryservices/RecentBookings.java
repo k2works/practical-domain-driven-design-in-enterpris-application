@@ -56,7 +56,8 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
                         summary.committedAt(),
                         Optional.ofNullable(statuses.get(summary.bookingId()))
                                 .orElseThrow(() -> missingSaga(summary.bookingId())),
-                        summary.amendmentPending()))
+                        summary.amendmentPending(),
+                        summary.cancelled()))
                 .toList();
         return new RecentBookings(rows, found.size() > MAX_ROWS, MAX_ROWS);
     }
@@ -75,6 +76,7 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
      * @param committedAt 確定時刻（予約版 1 の commit 時刻。最初の確定の時刻）
      * @param sagaStatus 予約サガの状態（追跡の開始の表示に使う）
      * @param amendmentPending 承認待ちの変更・取消しの申請があるか（S-10。Bolt 64）
+     * @param cancelled 予約が取消済みか（C-06 の追跡の状況。Bolt 66-1）
      */
     public record Row(
             TrackingNumber trackingNumber,
@@ -82,7 +84,19 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
             int quotationNo,
             UtcInstant committedAt,
             BookingSagaStatus sagaStatus,
-            boolean amendmentPending) {
+            boolean amendmentPending,
+            boolean cancelled) {
+
+        /** 取り消していない予約の行。 */
+        public Row(
+                TrackingNumber trackingNumber,
+                String transportRequestNumber,
+                int quotationNo,
+                UtcInstant committedAt,
+                BookingSagaStatus sagaStatus,
+                boolean amendmentPending) {
+            this(trackingNumber, transportRequestNumber, quotationNo, committedAt, sagaStatus, amendmentPending, false);
+        }
 
         /** 承認待ちの変更・取消しの申請がない行。 */
         public Row(

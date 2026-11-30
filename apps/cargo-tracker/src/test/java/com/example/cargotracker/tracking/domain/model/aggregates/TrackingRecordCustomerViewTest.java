@@ -131,6 +131,18 @@ class TrackingRecordCustomerViewTest {
     }
 
     @Test
+    void 取り消した予約の追跡の照会結果は取消済みを持つ() {
+        TrackingRecord confirmed = withMilestones(TrackingStatus.PICKUP_SCHEDULED, List.of());
+        assertThat(confirmed.customerView().cancelled()).isFalse();
+
+        TrackingRecord cancelled = ((TrackingCancellation.Cancelled) confirmed.cancelBeforePickup()).trackingRecord();
+
+        assertThat(cancelled.customerView().cancelled()).isTrue();
+        assertThat(cancelled.customerView().withFreshnessExceeded(true).cancelled())
+                .isTrue();
+    }
+
+    @Test
     void 荷主向けの照会結果の項目は開示してよいものだけ() {
         // 見張りのテスト。経路版・実績番号・実績の状態・登録者・企業 ID を足すと、画面に出せてしまうので落ちる（BR-07、T-INV-09。
         // Bolt 27 の開発レビュー）。項目を足すときは開示してよいかを決めてから、ここも直す
@@ -146,7 +158,9 @@ class TrackingRecordCustomerViewTest {
                         "milestones",
                         // Bolt 47（US-09 AC2・AC3）。次の予定の実績の予定時刻は予定の一部、鮮度超過は表示の印で、どちらも開示してよい（台帳 D-167）
                         "nextExpectedAt",
-                        "freshnessExceeded");
+                        "freshnessExceeded",
+                        // Bolt 66-1。自社の予約の取消しは予約の画面で示しているので、開示してよい
+                        "cancelled");
         assertThat(Arrays.stream(CustomerMilestone.class.getRecordComponents()).map(RecordComponent::getName))
                 .containsExactly("kind", "location", "occurredAt", "source");
     }

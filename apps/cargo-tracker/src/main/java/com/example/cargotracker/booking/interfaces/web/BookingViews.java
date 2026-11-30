@@ -269,7 +269,7 @@ final class BookingViews {
                 quotation(booking.quotationNo()),
                 status(booking.status()),
                 tracked(sagaStatus),
-                customerTracking(sagaStatus),
+                customerTracking(sagaStatus, booking.status() == BookingStatus.CANCELLED),
                 version.versionNo(),
                 DateTimeDisplay.customer(version.committedAt().instant()),
                 route(version.terms()),
@@ -367,7 +367,7 @@ final class BookingViews {
                         row.transportRequestNumber(),
                         quotation(row.quotationNo()),
                         DateTimeDisplay.customer(row.committedAt().instant()),
-                        customerTracking(row.sagaStatus())))
+                        customerTracking(row.sagaStatus(), row.cancelled())))
                 .toList();
     }
 
@@ -376,7 +376,10 @@ final class BookingViews {
      * 失敗は共通部品「処理中表示」と同じく利用者には開始待ちと示し、有人確認要は人が確認することを示す。「準備中」は準備中の画面の語なので
      * 使わない。
      */
-    static String customerTracking(BookingSagaStatus status) {
+    static String customerTracking(BookingSagaStatus status, boolean cancelled) {
+        if (cancelled) {
+            return status(BookingStatus.CANCELLED);
+        }
         return switch (status) {
             case IN_PROGRESS, FAILED -> "追跡の開始待ち";
             case COMPLETED -> "追跡中";

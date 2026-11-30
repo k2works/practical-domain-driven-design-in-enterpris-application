@@ -465,6 +465,7 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
                 utc(row.latestEta()),
                 Optional.ofNullable(row.lastAcquiredAt()).map(MyBatisTrackingRecordRepository::utc),
                 Optional.ofNullable(row.nextExpectedAt()).map(MyBatisTrackingRecordRepository::utc),
-                utc(row.createdAt()));
+                utc(row.createdAt()),
+                TrackedBookingStatus.valueOf(row.bookingStatus()) == TrackedBookingStatus.CANCELLED);
     }
 }

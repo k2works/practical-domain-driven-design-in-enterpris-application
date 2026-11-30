@@ -222,6 +222,8 @@ class CustomerBookingDetailControllerTest {
                 .contains(">荷主の都合</dd>")
                 .contains("2026-10-09 11:00 Asia/Tokyo（UTC+09:00）")
                 .contains("この予約は取り消されました。")
+                .containsPattern("<dt>追跡の状況</dt>\\s*<dd><a [^>]*>取消済み</a></dd>")
+                .doesNotContain("追跡中")
                 .doesNotContain("集荷の後は")
                 .doesNotContain(decider.toString())
                 .doesNotContain(REQUEST_LINK);

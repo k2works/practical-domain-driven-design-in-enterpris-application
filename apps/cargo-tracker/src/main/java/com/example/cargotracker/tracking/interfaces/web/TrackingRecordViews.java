@@ -17,6 +17,7 @@ import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneStat
 import com.example.cargotracker.tracking.domain.model.valueobjects.Schedule;
 import com.example.cargotracker.tracking.domain.model.valueobjects.SchedulePoint;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ScheduledLeg;
+import com.example.cargotracker.tracking.domain.model.valueobjects.TrackedBookingStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingStatus;
 import java.time.Duration;
@@ -82,6 +83,10 @@ final class TrackingRecordViews {
         }
     }
 
+    private static String shownStatus(TrackingStatus status, boolean cancelled) {
+        return cancelled ? CANCELLED : status(status);
+    }
+
     static String status(TrackingStatus status) {
         return name(STATUS_NAMES, status, "追跡状態");
     }
@@ -129,6 +134,9 @@ final class TrackingRecordViews {
             boolean underReview,
             boolean freshnessExceeded) {}
 
+    /** 予約が取り消された追跡の、現在の状態の代わりの語。追跡の状態の導き方と保存する値は変えない（表示だけ。Bolt 66-1）。 */
+    static final String CANCELLED = "取消済み";
+
     /** S-11 の最終取得時刻のないセルの文（本計画 CP-5。Bolt 39g3）。 */
     static final String NO_LAST_ACQUIRED_IN_LIST = "なし";
 
@@ -139,13 +147,13 @@ final class TrackingRecordViews {
         return recent.rows().stream()
                 .map(summary -> new Row(
                         summary.trackingNumber().value(),
-                        status(summary.currentStatus()),
+                        shownStatus(summary.currentStatus(), summary.cancelled()),
                         staff(summary.originalEta()),
                         staff(summary.latestEta()),
                         summary.lastAcquiredAt().map(TrackingRecordViews::staff).orElse(NO_LAST_ACQUIRED_IN_LIST),
                         staff(summary.startedAt()),
-                        summary.currentStatus() == TrackingStatus.UNDER_REVIEW,
-                        recent.freshnessExceeded(summary)))
+                        !summary.cancelled() && summary.currentStatus() == TrackingStatus.UNDER_REVIEW,
+                        !summary.cancelled() && recent.freshnessExceeded(summary)))
                 .toList();
     }
 
@@ -285,15 +293,16 @@ final class TrackingRecordViews {
     static DetailView detail(TrackingRecordDetail found, UserId viewer, UtcInstant now) {
         TrackingRecord trackingRecord = found.trackingRecord();
         Schedule schedule = trackingRecord.schedule();
+        boolean cancelled = trackingRecord.bookingStatus() == TrackedBookingStatus.CANCELLED;
         return new DetailView(
                 trackingRecord.trackingNumber().value(),
-                status(trackingRecord.currentStatus()),
+                shownStatus(trackingRecord.currentStatus(), cancelled),
                 staff(trackingRecord.originalEta()),
                 staff(trackingRecord.latestEta()),
                 latestEstimateBasis(trackingRecord),
                 trackingRecord.lastAcquiredAt().map(TrackingRecordViews::staff).orElse(NO_LAST_ACQUIRED_YET),
                 trackingRecord.nextExpectedAt().map(TrackingRecordViews::staff).orElse(NO_NEXT_EXPECTED),
-                found.freshnessExceeded() ? freshnessWarning(found.freshnessTolerance()) : null,
+                found.freshnessExceeded() && !cancelled ? freshnessWarning(found.freshnessTolerance()) : null,
                 schedule.routingCaseNumber() + " 版 " + schedule.routeVersionNo(),
                 legs(schedule.legs(), TrackingRecordViews::staff, TrackingRecordViews::legSummary),
                 trackingRecord.milestones().stream()
@@ -303,7 +312,7 @@ final class TrackingRecordViews {
                         .map(milestone -> milestone(trackingRecord, milestone, viewer, now))
                         .toList(),
                 trackingRecord.aggregateVersion(),
-                trackingRecord.currentStatus() == TrackingStatus.UNDER_REVIEW,
+                !cancelled && trackingRecord.currentStatus() == TrackingStatus.UNDER_REVIEW,
                 underReviewNote(trackingRecord));
     }
 
@@ -463,7 +472,7 @@ final class TrackingRecordViews {
         return recent.rows().stream()
                 .map(summary -> new CustomerRow(
                         summary.trackingNumber().value(),
-                        status(summary.currentStatus()),
+                        shownStatus(summary.currentStatus(), summary.cancelled()),
                         customer(summary.latestEta())))
                 .toList();
     }
@@ -505,7 +514,7 @@ final class TrackingRecordViews {
     static CustomerDetailView customerDetail(CustomerTrackingView view) {
         return new CustomerDetailView(
                 view.trackingNumber().value(),
-                status(view.currentStatus()),
+                shownStatus(view.currentStatus(), view.cancelled()),
                 customer(view.originalEta()),
                 customer(view.latestEta()),
                 view.lastAcquiredAt().map(TrackingRecordViews::customer).orElse(NO_LAST_ACQUIRED_YET),
@@ -514,8 +523,8 @@ final class TrackingRecordViews {
                         .map(TrackingRecordViews::customerMilestone)
                         .toList(),
                 // 確認中と鮮度超過のお知らせ（US-09 AC2・AC3。W9 の Bolt 47）。確認中の実績の中身は荷主に出さない（開示の範囲）
-                view.currentStatus() == TrackingStatus.UNDER_REVIEW,
-                view.freshnessExceeded(),
+                !view.cancelled() && view.currentStatus() == TrackingStatus.UNDER_REVIEW,
+                !view.cancelled() && view.freshnessExceeded(),
                 lastAdoptedText(view),
                 view.nextExpectedAt().map(TrackingRecordViews::customer).orElse(NEXT_UPDATE_UNDECIDED));
     }

@@ -130,7 +130,8 @@ public class MyBatisBookingRepository implements BookingRepository {
                 row.transportRequestNumber(),
                 row.quotationNo(),
                 new UtcInstant(row.committedAt().toInstant()),
-                row.amendmentPending());
+                row.amendmentPending(),
+                row.cancelled());
     }
 
     @Override

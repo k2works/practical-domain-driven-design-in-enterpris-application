@@ -13,6 +13,8 @@ import java.util.Objects;
  * @param transportRequestNumber 業務番号の表記
  * @param quotationNo 見積り番号
  * @param committedAt 確定時刻（予約版 1 の commit 時刻。最初の確定の時刻）
+ * @param amendmentPending 承認待ちの変更・取消しの申請があるか
+ * @param cancelled 予約が取消済みか（C-06 の追跡の状況。Bolt 66-1）
  */
 public record BookingSummary(
         BookingId bookingId,
@@ -20,7 +22,19 @@ public record BookingSummary(
         String transportRequestNumber,
         int quotationNo,
         UtcInstant committedAt,
-        boolean amendmentPending) {
+        boolean amendmentPending,
+        boolean cancelled) {
+
+    /** 取り消していない予約の要約。 */
+    public BookingSummary(
+            BookingId bookingId,
+            TrackingNumber trackingNumber,
+            String transportRequestNumber,
+            int quotationNo,
+            UtcInstant committedAt,
+            boolean amendmentPending) {
+        this(bookingId, trackingNumber, transportRequestNumber, quotationNo, committedAt, amendmentPending, false);
+    }
 
     /** 承認待ちの変更・取消しの申請がない要約。 */
     public BookingSummary(

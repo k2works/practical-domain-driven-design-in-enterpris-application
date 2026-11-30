@@ -108,6 +108,19 @@ class CancellationApprovalIntegrationTest {
             assertThat(decision.note()).isEqualTo("荷主の都合による取消し");
         });
         assertThat(trackingOf(booking).bookingStatus()).isEqualTo(TrackedBookingStatus.CANCELLED);
+        // 一覧の読み取りも取消済みを持つ（Bolt 66-1）
+        assertThat(bookings.findRecentSummariesByShipper(booking.shipperCompanyId(), 10))
+                .singleElement()
+                .satisfies(summary -> assertThat(summary.cancelled()).isTrue());
+        assertThat(bookings.findRecentSummaries(Set.of(booking.shipperCompanyId()), 10))
+                .singleElement()
+                .satisfies(summary -> assertThat(summary.cancelled()).isTrue());
+        assertThat(trackingRecords.findRecentSummaries(Set.of(booking.shipperCompanyId()), 10))
+                .singleElement()
+                .satisfies(summary -> assertThat(summary.cancelled()).isTrue());
+        assertThat(trackingRecords.findRecentSummariesByShipper(booking.shipperCompanyId(), 10))
+                .singleElement()
+                .satisfies(summary -> assertThat(summary.cancelled()).isTrue());
     }
 
     @Test

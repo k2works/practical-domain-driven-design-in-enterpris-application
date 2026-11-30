@@ -245,6 +245,7 @@
             <arg column="quotation_no" name="quotationNo" javaType="_int"/>
             <arg column="committed_at" name="committedAt" javaType="java.time.OffsetDateTime"/>
             <arg column="amendment_pending" name="amendmentPending" javaType="_boolean"/>
+            <arg column="cancelled" name="cancelled" javaType="_boolean"/>
         </constructor>
     </resultMap>
 
@@ -260,7 +261,8 @@
          担当企業（荷主企業の集合。空でない）で絞る -->
     <select id="findRecentSummaries" resultMap="bookingSummaryRow">
         SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
-               <include refid="amendmentPending"/>
+               <include refid="amendmentPending"/>,
+               b.status = 'CANCELLED' AS cancelled
           FROM booking.booking b
           JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
          WHERE b.shipper_company_id IN <include refid="shipperCompanyIn"/>
@@ -271,7 +273,8 @@
     <!-- C-06 予約一覧（荷主。Bolt 27b）。荷主企業で絞る（BR-07）。並びと上限は S-10 と同じ。索引 ix_booking_shipper_status -->
     <select id="findRecentSummariesByShipper" resultMap="bookingSummaryRow">
         SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
-               <include refid="amendmentPending"/>
+               <include refid="amendmentPending"/>,
+               b.status = 'CANCELLED' AS cancelled
           FROM booking.booking b
           JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
          WHERE b.shipper_company_id = #{shipperCompanyId}

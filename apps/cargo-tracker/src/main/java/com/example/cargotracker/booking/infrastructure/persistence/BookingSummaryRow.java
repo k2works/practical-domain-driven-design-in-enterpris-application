@@ -12,4 +12,5 @@ public record BookingSummaryRow(
         String transportRequestNumber,
         int quotationNo,
         OffsetDateTime committedAt,
-        boolean amendmentPending) {}
+        boolean amendmentPending,
+        boolean cancelled) {}

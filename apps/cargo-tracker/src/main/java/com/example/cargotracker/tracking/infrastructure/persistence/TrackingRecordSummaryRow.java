@@ -12,6 +12,7 @@ import java.time.OffsetDateTime;
  * @param lastAcquiredAt 最終取得時刻（NULL 可。Bolt 39g3）
  * @param nextExpectedAt 次の予定の実績の予定時刻（NULL 可。Bolt 39g4）
  * @param createdAt 作成時刻（追跡の開始時刻）
+ * @param bookingStatus 追跡の予約状態（Bolt 66-1）
  */
 public record TrackingRecordSummaryRow(
         String trackingNumber,
@@ -20,4 +21,5 @@ public record TrackingRecordSummaryRow(
         OffsetDateTime latestEta,
         OffsetDateTime lastAcquiredAt,
         OffsetDateTime nextExpectedAt,
-        OffsetDateTime createdAt) {}
+        OffsetDateTime createdAt,
+        String bookingStatus) {}

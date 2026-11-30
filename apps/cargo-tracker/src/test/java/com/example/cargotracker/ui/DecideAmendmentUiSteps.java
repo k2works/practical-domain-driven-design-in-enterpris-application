@@ -67,6 +67,29 @@ public class DecideAmendmentUiSteps {
         assertThat(link(DECISION_LINK)).hasCount(0);
     }
 
+    @ならば("荷主の予約一覧の先頭の予約の追跡の状況は {string} である")
+    public void 荷主の予約一覧の追跡の状況(String tracking) {
+        assertThat(page().locator("tbody tr").first().locator("td").nth(3)).hasText(tracking);
+        browser.checkAccessibility();
+    }
+
+    @もし("荷主担当者が追跡の照会の一覧を開く")
+    public void 追跡の照会の一覧を開く() {
+        page().navigate(baseUrl + "/customer/tracking-records");
+    }
+
+    @ならば("荷主の追跡の照会の一覧と結果は現在の状態が {string} である")
+    public void 荷主の追跡の照会(String status) {
+        Locator row = page().locator("tbody tr").first();
+        assertThat(row.locator("td").nth(1)).hasText(status);
+        browser.checkAccessibility();
+        row.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(state.trackingNumber()))
+                .click();
+        page().waitForURL("**/customer/tracking-records/" + state.trackingNumber());
+        assertThat(page().locator("dt:text-is('現在の状態') + dd")).hasText(status);
+        browser.checkAccessibility();
+    }
+
     @ならば("荷主の予約の詳細は取消済みで、承認と理由 {string} が示され、申請の入口はない")
     public void 荷主の詳細は取消済み(String note) {
         assertThat(page().locator("dt:text-is('状態') + dd")).hasText("取消済み");

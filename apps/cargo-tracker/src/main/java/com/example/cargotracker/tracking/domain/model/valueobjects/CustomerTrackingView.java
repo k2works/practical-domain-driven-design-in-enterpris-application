@@ -23,6 +23,8 @@ import java.util.Optional;
  * @param nextExpectedAt 次の予定の実績の予定時刻（荷主に示す「次回の更新」の目安。なければ空。US-09 AC2・AC3。W9 の Bolt 47）
  * @param freshnessExceeded 鮮度超過か（次の予定の実績の予定時刻に許容範囲を足した時刻以後。外部情報源が止まって更新が届かないときの荷主への
  *     「最新性を保証しない旨」の出し分け。読むときの判定で、集約は持たない。照会のサービスが入れる。US-09 AC3、FRS-02・03）
+ * @param cancelled 予約が取り消されたか（現在の状態の代わりに「取消済み」を示し、確認中と鮮度超過のお知らせを出さない。自社の予約の取消しは
+ *     予約の画面で示しているので、開示してよい。Bolt 66-1）
  */
 @ValueObject
 public record CustomerTrackingView(
@@ -34,7 +36,8 @@ public record CustomerTrackingView(
         List<ScheduledLeg> legs,
         List<CustomerMilestone> milestones,
         Optional<UtcInstant> nextExpectedAt,
-        boolean freshnessExceeded) {
+        boolean freshnessExceeded,
+        boolean cancelled) {
 
     public CustomerTrackingView {
         Objects.requireNonNull(trackingNumber, "trackingNumber");
@@ -65,6 +68,31 @@ public record CustomerTrackingView(
                 legs,
                 milestones,
                 Optional.empty(),
+                false,
+                false);
+    }
+
+    /** 取り消していない予約の照会結果。 */
+    public CustomerTrackingView(
+            TrackingNumber trackingNumber,
+            TrackingStatus currentStatus,
+            UtcInstant originalEta,
+            UtcInstant latestEta,
+            Optional<UtcInstant> lastAcquiredAt,
+            List<ScheduledLeg> legs,
+            List<CustomerMilestone> milestones,
+            Optional<UtcInstant> nextExpectedAt,
+            boolean freshnessExceeded) {
+        this(
+                trackingNumber,
+                currentStatus,
+                originalEta,
+                latestEta,
+                lastAcquiredAt,
+                legs,
+                milestones,
+                nextExpectedAt,
+                freshnessExceeded,
                 false);
     }
 
@@ -79,6 +107,7 @@ public record CustomerTrackingView(
                 legs,
                 milestones,
                 nextExpectedAt,
-                exceeded);
+                exceeded,
+                cancelled);
     }
 }

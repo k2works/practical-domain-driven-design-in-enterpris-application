@@ -95,6 +95,23 @@ class CustomerBookingControllerTest {
                 .andExpect(content().string(containsString("<td>追跡中</td>")));
     }
 
+    @Test
+    void 取り消した予約の追跡の状況は取消済みと示す() throws Exception {
+        recentAre(new RecentBookings.Row(
+                new TrackingNumber(TRACKING),
+                "TR-2026-0002",
+                1,
+                new UtcInstant(Instant.parse("2026-10-08T00:30:00Z")),
+                BookingSagaStatus.COMPLETED,
+                false,
+                true));
+
+        mockMvc.perform(get(LIST))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<td>取消済み</td>")))
+                .andExpect(content().string(not(containsString("<td>追跡中</td>"))));
+    }
+
     /** 追跡の開始を待つ予約も詳細（C-07）は開ける（US-05 AC3。Bolt 64）。 */
     @Test
     void 一覧の行から予約の詳細を開ける() throws Exception {

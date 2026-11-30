@@ -4,6 +4,7 @@ import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrackingRecordUpdateException;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
+import com.example.cargotracker.tracking.domain.model.valueobjects.TrackedBookingStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingRecordSummary;
 import java.util.Comparator;
@@ -135,7 +136,8 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
                         saved.latestEta(),
                         saved.lastAcquiredAt(),
                         saved.nextExpectedAt(),
-                        saved.startedAt()))
+                        saved.startedAt(),
+                        saved.bookingStatus() == TrackedBookingStatus.CANCELLED))
                 .toList();
     }
 

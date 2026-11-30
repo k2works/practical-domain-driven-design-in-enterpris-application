@@ -857,7 +857,8 @@ public final class TrackingRecord {
                 schedule.legs(),
                 adopted,
                 nextExpectedAt,
-                false);
+                false,
+                bookingStatus == TrackedBookingStatus.CANCELLED);
     }
 
     /** 同じ出典識別子（出典の種類と参照）の実績（T-INV-02）。取得時刻は識別子に含めない。 */

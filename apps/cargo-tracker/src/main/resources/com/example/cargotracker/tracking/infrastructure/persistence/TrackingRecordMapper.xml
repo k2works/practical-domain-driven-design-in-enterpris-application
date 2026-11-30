@@ -74,6 +74,7 @@
             <arg column="last_acquired_at" name="lastAcquiredAt" javaType="java.time.OffsetDateTime"/>
             <arg column="next_expected_at" name="nextExpectedAt" javaType="java.time.OffsetDateTime"/>
             <arg column="created_at" name="createdAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="booking_status" name="bookingStatus" javaType="String"/>
         </constructor>
     </resultMap>
 
@@ -197,7 +198,8 @@
     <!-- S-11 追跡一覧（Bolt 26）。追跡の開始時刻は作成時刻。同じ時刻は追跡番号の順で、追跡番号は英大文字と数字だけなので、DB の照合順序でも
          メモリの実装（String.compareTo の文字コード順）と同じ並びになる（予約一覧と同じ） -->
     <select id="findRecentSummaries" resultMap="trackingRecordSummaryRow">
-        SELECT tracking_number, current_status, original_eta, latest_eta, last_acquired_at, next_expected_at, created_at
+        SELECT tracking_number, current_status, original_eta, latest_eta, last_acquired_at, next_expected_at, created_at,
+               booking_status
           FROM tracking.tracking_record
          WHERE shipper_company_id IN <include refid="shipperCompanyIn"/>
          ORDER BY created_at DESC, tracking_number
@@ -206,7 +208,8 @@
 
     <!-- C-10 追跡の照会の一覧（Bolt 27）。荷主企業で絞る（BR-07）。並びと上限は S-11 と同じ。索引 ix_tracking_record_shipper -->
     <select id="findRecentSummariesByShipper" resultMap="trackingRecordSummaryRow">
-        SELECT tracking_number, current_status, original_eta, latest_eta, last_acquired_at, next_expected_at, created_at
+        SELECT tracking_number, current_status, original_eta, latest_eta, last_acquired_at, next_expected_at, created_at,
+               booking_status
           FROM tracking.tracking_record
          WHERE shipper_company_id = #{shipperCompanyId}
          ORDER BY created_at DESC, tracking_number

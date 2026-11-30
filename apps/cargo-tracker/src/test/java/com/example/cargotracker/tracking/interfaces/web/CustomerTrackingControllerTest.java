@@ -102,6 +102,30 @@ class CustomerTrackingControllerTest {
     }
 
     @Test
+    void Bolt661_取り消した予約の照会は現在の状態を取消済みにして確認中と鮮度超過のお知らせを出さない() throws Exception {
+        CustomerTrackingView overdue =
+                notified(TrackingStatus.UNDER_REVIEW, true, Optional.of(TrackingFixture.at("2026-11-17T01:00:00Z")));
+        given(queryService.find(TrackingFixture.TRACKING_NUMBER, TestActors.SHIPPER_COMPANY))
+                .willReturn(Optional.of(new CustomerTrackingView(
+                        overdue.trackingNumber(),
+                        overdue.currentStatus(),
+                        overdue.originalEta(),
+                        overdue.latestEta(),
+                        overdue.lastAcquiredAt(),
+                        overdue.legs(),
+                        overdue.milestones(),
+                        overdue.nextExpectedAt(),
+                        true,
+                        true)));
+
+        mockMvc.perform(get(DETAIL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">取消済み</dd>")))
+                .andExpect(content().string(not(containsString("確認中"))))
+                .andExpect(content().string(not(containsString("最新性についてのお知らせ"))));
+    }
+
+    @Test
     void Bolt47_確認中の照会は判明していることと未確定のことと次の行動と次回の更新と担当窓口を示す_US09_AC2() throws Exception {
         given(queryService.find(TrackingFixture.TRACKING_NUMBER, TestActors.SHIPPER_COMPANY))
                 .willReturn(Optional.of(notified(

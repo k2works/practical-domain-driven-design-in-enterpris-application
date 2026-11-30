@@ -1145,6 +1145,47 @@ class TrackingRecordControllerTest {
         }
 
         @Test
+        void Bolt661_取り消した予約の一覧の行は現在状態を取消済みにして確認中と鮮度超過の印を出さない() throws Exception {
+            TrackingRecordSummary cancelled = new TrackingRecordSummary(
+                    TrackingFixture.TRACKING_NUMBER,
+                    TrackingStatus.UNDER_REVIEW,
+                    TrackingFixture.at("2026-11-15T00:00:00Z"),
+                    TrackingFixture.at("2026-11-15T00:00:00Z"),
+                    Optional.empty(),
+                    Optional.of(TrackingFixture.at("2026-11-01T00:00:00Z")),
+                    TrackingFixture.at("2026-10-26T01:00:00Z"),
+                    true);
+            given(queryService.recent(any()))
+                    .willReturn(new RecentTrackingRecords(
+                            List.of(cancelled), false, 50, Set.of(cancelled.trackingNumber())));
+
+            mockMvc.perform(get(LIST))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<td>取消済み</td>")))
+                    .andExpect(content().string(not(containsString("鮮度超過"))))
+                    .andExpect(content().string(not(containsString("確認中"))));
+        }
+
+        @Test
+        void Bolt661_取り消した予約の詳細は現在状態を取消済みにして鮮度超過の警告を出さない() throws Exception {
+            givenDetail(
+                    ((com.example.cargotracker.tracking.domain.model.aggregates.TrackingCancellation.Cancelled)
+                                    withNextExpectedAt(Optional.of(TrackingFixture.at("2026-11-01T00:00:00Z")))
+                                            .cancelBeforePickup())
+                            .trackingRecord(),
+                    true,
+                    Duration.ofHours(36));
+
+            mockMvc.perform(get(DETAIL))
+                    .andExpect(status().isOk())
+                    .andExpect(content()
+                            .string(matchesPattern(
+                                    "(?s).*<dt class=\"col-sm-3\">現在状態</dt>.*?<dd class=\"col-sm-9\">取消済み</dd>.*")))
+                    .andExpect(content().string(not(containsString(WARNING))))
+                    .andExpect(content().string(not(containsString("集荷予定"))));
+        }
+
+        @Test
         void 行18_鮮度超過なら警告の文と最終取得時刻の次に次の予定の実績の予定時刻() throws Exception {
             givenDetail(
                     withNextExpectedAt(Optional.of(TrackingFixture.at("2026-11-01T00:00:00Z"))),

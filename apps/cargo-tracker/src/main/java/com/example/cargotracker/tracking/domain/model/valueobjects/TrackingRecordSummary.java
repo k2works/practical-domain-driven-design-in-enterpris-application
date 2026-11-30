@@ -15,6 +15,7 @@ import java.util.Optional;
  * @param lastAcquiredAt 最終取得時刻（S-11 に示す。なければ空。Bolt 39g3）
  * @param nextExpectedAt 次の予定の実績の予定時刻（S-11 の鮮度超過の判定に使う。なければ空。Bolt 39g4）
  * @param startedAt 追跡の開始時刻
+ * @param cancelled 予約が取り消されたか（追跡の予約状態が取消済み。一覧は現在状態の代わりに「取消済み」を示す。Bolt 66-1）
  */
 public record TrackingRecordSummary(
         TrackingNumber trackingNumber,
@@ -23,7 +24,20 @@ public record TrackingRecordSummary(
         UtcInstant latestEta,
         Optional<UtcInstant> lastAcquiredAt,
         Optional<UtcInstant> nextExpectedAt,
-        UtcInstant startedAt) {
+        UtcInstant startedAt,
+        boolean cancelled) {
+
+    /** 取り消していない予約の要約。 */
+    public TrackingRecordSummary(
+            TrackingNumber trackingNumber,
+            TrackingStatus currentStatus,
+            UtcInstant originalEta,
+            UtcInstant latestEta,
+            Optional<UtcInstant> lastAcquiredAt,
+            Optional<UtcInstant> nextExpectedAt,
+            UtcInstant startedAt) {
+        this(trackingNumber, currentStatus, originalEta, latestEta, lastAcquiredAt, nextExpectedAt, startedAt, false);
+    }
 
     public TrackingRecordSummary {
         Objects.requireNonNull(trackingNumber, "trackingNumber");

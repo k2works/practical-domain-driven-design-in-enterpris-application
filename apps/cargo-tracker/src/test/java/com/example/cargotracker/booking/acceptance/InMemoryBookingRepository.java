@@ -6,6 +6,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBooking
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
 import com.example.cargotracker.booking.domain.model.valueobjects.ProcessedCommand;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
@@ -162,7 +163,8 @@ public class InMemoryBookingRepository implements BookingRepository {
                         booking.quotationNo(),
                         booking.versions().getFirst().committedAt(),
                         booking.amendmentRequests().stream()
-                                .anyMatch(request -> request.status() == AmendmentStatus.PENDING)))
+                                .anyMatch(request -> request.status() == AmendmentStatus.PENDING),
+                        booking.status() == BookingStatus.CANCELLED))
                 .sorted(Comparator.comparing((BookingSummary summary) ->
                                 summary.committedAt().instant())
                         .reversed()
