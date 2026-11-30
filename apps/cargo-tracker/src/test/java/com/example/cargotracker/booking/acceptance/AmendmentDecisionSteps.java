@@ -75,7 +75,14 @@ public class AmendmentDecisionSteps {
     public void 影響を示して承認する(String trackingNumber, int requestNo, String price, String route, String note) {
         lastTrackingNumber = trackingNumber;
         lastOutcome = commandService.decide(new DecideAmendmentCommand(
-                trackingNumber, requestNo, true, "あり".equals(price), "あり".equals(route), note, SALES));
+                trackingNumber,
+                requestNo,
+                booking(trackingNumber).aggregateVersion(),
+                true,
+                "あり".equals(price),
+                "あり".equals(route),
+                note,
+                SALES));
     }
 
     @ならば("予約版 1 は確定したまま残り、予約版 2 は版 1 の内容の写しで確定していない")
@@ -114,6 +121,18 @@ public class AmendmentDecisionSteps {
                 booking.id(), booking.trackingNumber(), booking.currentVersion().committedAt()));
     }
 
+    @もし("^営業担当者が追跡番号 \"([^\"]*)\" の申請 (\\d+) を古い版を指定して(承認|却下)する$")
+    public void 古い版を指定して判断する(String trackingNumber, int requestNo, String decision) {
+        lastTrackingNumber = trackingNumber;
+        lastOutcome = commandService.decide(new DecideAmendmentCommand(
+                trackingNumber,
+                requestNo,
+                booking(trackingNumber).aggregateVersion() - 1,
+                "承認".equals(decision),
+                "理由",
+                SALES));
+    }
+
     @ならば("判断の結果は {string} である")
     public void 判断の結果(String result) {
         switch (result) {
@@ -122,6 +141,7 @@ public class AmendmentDecisionSteps {
             case "追跡の開始を待っている" -> rejected(AmendmentDecisionRejection.TRACKING_NOT_STARTED);
             case "判断の理由が必要" -> rejected(AmendmentDecisionRejection.NOTE_REQUIRED);
             case "判断が済んでいる" -> rejected(AmendmentDecisionRejection.ALREADY_DECIDED);
+            case "予約が更新されている" -> rejected(AmendmentDecisionRejection.STALE_VERSION);
             case "担当範囲の外" -> assertThat(lastOutcome).isEqualTo(new AmendmentDecisionOutcome.OutOfScope());
             case "判断する権限がない" -> assertThat(lastOutcome).isEqualTo(new AmendmentDecisionOutcome.Forbidden());
             default -> throw new IllegalArgumentException("未知の結果: " + result);
@@ -154,8 +174,8 @@ public class AmendmentDecisionSteps {
 
     private void decide(String trackingNumber, int requestNo, boolean approve, String note, AuthenticatedActor actor) {
         lastTrackingNumber = trackingNumber;
-        lastOutcome =
-                commandService.decide(new DecideAmendmentCommand(trackingNumber, requestNo, approve, note, actor));
+        lastOutcome = commandService.decide(new DecideAmendmentCommand(
+                trackingNumber, requestNo, booking(trackingNumber).aggregateVersion(), approve, note, actor));
     }
 
     private void rejected(AmendmentDecisionRejection rejection) {

@@ -14,6 +14,7 @@
     <p th:if="${amendmentProblem}" class="alert alert-danger" role="alert" th:text="${amendmentProblem}">内容と理由を入力してください</p>
     <form th:action="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${trackingNumber})}"
           method="post" aria-describedby="amendment-notice">
+        <input type="hidden" name="expectedVersion" th:value="${expectedVersion}">
         <fieldset class="mb-3">
             <legend class="fs-6">申請の種類</legend>
             <div class="form-check">

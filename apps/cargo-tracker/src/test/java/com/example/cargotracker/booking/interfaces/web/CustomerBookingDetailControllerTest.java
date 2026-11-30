@@ -167,7 +167,8 @@ class CustomerBookingDetailControllerTest {
     void 集荷の後の依頼の描き直しも引き継ぐことを示す() throws Exception {
         found(booking(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP));
 
-        assertThat(body(mockMvc.perform(post(REQUEST).param("detail", "引渡し先を変えたい"))))
+        assertThat(body(mockMvc.perform(
+                        post(REQUEST).param("expectedVersion", "1").param("detail", "引渡し先を変えたい"))))
                 .contains("申請の種類を選んでください")
                 .contains(">引き継ぎを依頼する</button>");
     }
@@ -176,7 +177,10 @@ class CustomerBookingDetailControllerTest {
     void 引き継いだ依頼は詳細に戻り受付番号を示す() throws Exception {
         given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.HandedOver(1, "SC-2026-0001"));
 
-        mockMvc.perform(post(REQUEST).param("kind", "CANCELLATION").param("detail", "出荷を取りやめた"))
+        mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", "CANCELLATION")
+                        .param("detail", "出荷を取りやめた"))
                 .andExpect(redirectedUrl(DETAIL))
                 .andExpect(flash().attribute(
                                 "result",
@@ -194,6 +198,70 @@ class CustomerBookingDetailControllerTest {
                 .contains("2026-10-09 11:00 Asia/Tokyo（UTC+09:00）")
                 .doesNotContain("判断の理由")
                 .doesNotContain("判断の日時");
+    }
+
+    @Test
+    void 申請の画面は開いたときの予約の版を送る() throws Exception {
+        found(confirmedBooking());
+
+        assertThat(body(mockMvc.perform(get(REQUEST)))).containsPattern("name=\"expectedVersion\" value=\"1\"");
+    }
+
+    @Test
+    void 期待版のない申請は受け付けない() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(REQUEST)
+                        .param("kind", "CHANGE")
+                        .param("detail", "揚地を変えたい"))
+                .andExpect(status().isBadRequest());
+
+        verify(commandService, never()).request(any());
+    }
+
+    @Test
+    void 入力の誤りの描き直しは送られた期待版を残して古い画面を最新にしない() throws Exception {
+        found(confirmedBooking());
+
+        assertThat(body(mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(REQUEST)
+                                .param("expectedVersion", "0")
+                                .param("detail", "揚地を変えたい"))))
+                .contains("申請の種類を選んでください")
+                .containsPattern("name=\"expectedVersion\" value=\"0\"");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CONFIRMED, BEFORE_PICKUP, 申請する", "IN_TRANSIT, AFTER_PICKUP, 引き継ぎを依頼する"})
+    void 古い版の申請は入力を残して最新の版で描き直し更新されたことを示す(BookingStatus status, TransportPhase phase, String button) throws Exception {
+        found(booking(status, phase));
+        given(commandService.request(any()))
+                .willReturn(new AmendmentRequestOutcome.Rejected(AmendmentRejection.STALE_VERSION));
+
+        assertThat(body(mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(REQUEST)
+                                .param("expectedVersion", "0")
+                                .param("kind", "CHANGE")
+                                .param("detail", "揚地を変えたい"))))
+                .contains("この予約はほかの操作で更新されています。最新の内容を確かめてから、もう一度送ってください。")
+                .contains(">" + button + "</button>")
+                .containsPattern("name=\"expectedVersion\" value=\"1\"")
+                .containsPattern("value=\"CHANGE\"[^>]*checked")
+                .containsPattern("<textarea[^>]*>揚地を変えたい</textarea>");
+    }
+
+    @Test
+    void 古い版の申請で最新の状態では申請できなければ詳細に戻して更新と理由を示す() throws Exception {
+        found(confirmedBooking(pending()));
+        given(commandService.request(any()))
+                .willReturn(new AmendmentRequestOutcome.Rejected(AmendmentRejection.STALE_VERSION));
+
+        mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", "CHANGE")
+                        .param("detail", "x"))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute(
+                                "problem",
+                                "この予約はほかの操作で更新されています。最新の内容を確かめてから、もう一度送ってください。承認待ちの申請があります。営業担当者の判断をお待ちください。"));
     }
 
     private static AmendmentRequest handedOver() {
@@ -324,7 +392,10 @@ class CustomerBookingDetailControllerTest {
     void 申請すると詳細に戻り受け付けたことと申請番号を示す() throws Exception {
         given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.Requested(1));
 
-        mockMvc.perform(post(REQUEST).param("kind", "CANCELLATION").param("detail", "出荷を取りやめた"))
+        mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", "CANCELLATION")
+                        .param("detail", "出荷を取りやめた"))
                 .andExpect(redirectedUrl(DETAIL))
                 .andExpect(flash().attribute("result", "変更・取消しの申請を受け付けました（申請 1）。営業担当者の承認をお待ちください。"));
 
@@ -333,6 +404,7 @@ class CustomerBookingDetailControllerTest {
         assertThat(command.getValue().trackingNumber()).isEqualTo(TRACKING);
         assertThat(command.getValue().kind()).isEqualTo(AmendmentKind.CANCELLATION);
         assertThat(command.getValue().detail()).isEqualTo("出荷を取りやめた");
+        assertThat(command.getValue().expectedVersion()).isEqualTo(1);
         assertThat(command.getValue().operator().companyId()).isEqualTo(TestActors.SHIPPER_COMPANY);
     }
 
@@ -341,7 +413,10 @@ class CustomerBookingDetailControllerTest {
     void 種類を選ばない申請は受け付けず入力を残して描き直す(String kind) throws Exception {
         found(confirmedBooking());
 
-        assertThat(body(mockMvc.perform(post(REQUEST).param("kind", kind).param("detail", "出荷を取りやめた"))))
+        assertThat(body(mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", kind)
+                        .param("detail", "出荷を取りやめた"))))
                 .contains("申請の種類を選んでください")
                 .containsPattern("<textarea[^>]*>出荷を取りやめた</textarea>");
 
@@ -354,7 +429,10 @@ class CustomerBookingDetailControllerTest {
         found(confirmedBooking());
         given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.Rejected(rejection));
 
-        assertThat(body(mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "揚地を変えたい"))))
+        assertThat(body(mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", "CHANGE")
+                        .param("detail", "揚地を変えたい"))))
                 .contains(message)
                 .containsPattern("value=\"CHANGE\"[^>]*checked")
                 .containsPattern("<textarea[^>]*>揚地を変えたい</textarea>");
@@ -368,7 +446,10 @@ class CustomerBookingDetailControllerTest {
     void 申請できなくなっていた予約への申請は詳細に戻して理由を示す(AmendmentRejection rejection, String message) throws Exception {
         given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.Rejected(rejection));
 
-        mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "揚地を変えたい"))
+        mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", "CHANGE")
+                        .param("detail", "揚地を変えたい"))
                 .andExpect(redirectedUrl(DETAIL))
                 .andExpect(flash().attribute("problem", message));
     }
@@ -376,7 +457,10 @@ class CustomerBookingDetailControllerTest {
     @Test
     void 他社の予約への申請は404にして試行を記録しない予約への申請も404にする() throws Exception {
         given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.OutOfScope());
-        mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "x"))
+        mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", "CHANGE")
+                        .param("detail", "x"))
                 .andExpect(status().isNotFound());
         verify(recorder)
                 .recordOutOfScope(
@@ -385,7 +469,10 @@ class CustomerBookingDetailControllerTest {
                         org.mockito.ArgumentMatchers.eq(TRACKING));
 
         given(commandService.request(any())).willReturn(new AmendmentRequestOutcome.NotFound());
-        mockMvc.perform(post(REQUEST).param("kind", "CHANGE").param("detail", "x"))
+        mockMvc.perform(post(REQUEST)
+                        .param("expectedVersion", "1")
+                        .param("kind", "CHANGE")
+                        .param("detail", "x"))
                 .andExpect(status().isNotFound());
     }
 }

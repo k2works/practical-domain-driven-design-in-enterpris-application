@@ -130,6 +130,7 @@ class CancellationApprovalIntegrationTest {
         assertThat(amendments.decide(new DecideAmendmentCommand(
                         booking.trackingNumber().value(),
                         1,
+                        read(booking).aggregateVersion(),
                         true,
                         true,
                         false,
@@ -188,6 +189,27 @@ class CancellationApprovalIntegrationTest {
 
         assertThat(approval).isInstanceOf(AmendmentDecisionOutcome.HandedOver.class);
         assertHandedOver(booking);
+        assertThat(trackingOf(booking).bookingStatus()).isEqualTo(TrackedBookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void 古い版を指定した承認は何も書かず追跡も確定のままにする() {
+        Booking booking = requestedCancellation();
+        Booking before = read(booking);
+
+        assertThat(amendments.decide(new DecideAmendmentCommand(
+                        booking.trackingNumber().value(),
+                        1,
+                        before.aggregateVersion() - 1,
+                        true,
+                        "荷主の都合による取消し",
+                        actor(SALES_USER, Role.SALES, booking.shipperCompanyId(), Set.of(booking.shipperCompanyId())))))
+                .isEqualTo(new AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection.STALE_VERSION));
+
+        Booking after = read(booking);
+        assertThat(after.aggregateVersion()).isEqualTo(before.aggregateVersion());
+        assertThat(after.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(after.amendmentRequests().getFirst().status()).isEqualTo(AmendmentStatus.PENDING);
         assertThat(trackingOf(booking).bookingStatus()).isEqualTo(TrackedBookingStatus.CONFIRMED);
     }
 
@@ -257,6 +279,7 @@ class CancellationApprovalIntegrationTest {
         return amendments.decide(new DecideAmendmentCommand(
                 booking.trackingNumber().value(),
                 1,
+                read(booking).aggregateVersion(),
                 approve,
                 note,
                 actor(SALES_USER, Role.SALES, booking.shipperCompanyId(), Set.of(booking.shipperCompanyId()))));
@@ -343,6 +366,7 @@ class CancellationApprovalIntegrationTest {
         });
         assertThat(amendments.request(new RequestAmendmentCommand(
                         booking.trackingNumber().value(),
+                        read(booking).aggregateVersion(),
                         kind,
                         "出荷を取りやめた",
                         actor(UUID.randomUUID(), Role.SHIPPER, shipper, Set.of()))))

@@ -100,6 +100,14 @@ class BookingAmendmentTest {
                         accepted -> assertThat(accepted.request().requestNo()).isEqualTo(2));
     }
 
+    @ParameterizedTest
+    @CsvSource({"2, true", "3, false", "4, true"})
+    void 期待版が今の版と違えば更新されていると判定する(long expectedVersion, boolean updated) {
+        Booking booking = withRequests(BookingStatus.CONFIRMED, TransportPhase.BEFORE_PICKUP, List.of());
+
+        assertThat(booking.differsFrom(expectedVersion)).isEqualTo(updated);
+    }
+
     @Test
     void 集荷の前の予約は集荷の後ではない() {
         assertThat(confirmed().afterPickup()).isFalse();

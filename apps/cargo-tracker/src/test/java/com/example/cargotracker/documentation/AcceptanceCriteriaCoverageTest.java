@@ -39,6 +39,7 @@ class AcceptanceCriteriaCoverageTest {
             Path.of(System.getProperty("cargotracker.features", "src/test/resources/features"));
     private static final String RELEASE_01_HEADING = "### Release 0.1 の受入条件";
     private static final String RELEASE_10_HEADING = "### Release 1.0 の受入条件の照合の表";
+    private static final String RELEASE_11_HEADING = "### Release 1.1 の受入条件の照合の表";
     // 列の前後の空白は [^|]+ に含める（\s* と [^|]+? の両方が空白に当たるとバックトラックが増える。SonarQube の指摘。
     // 2 列目は使わず、3 列目はタグを TAG で探すので、空白が残っても結果は変わらない。Bolt 29b）
     private static final Pattern TABLE_ROW = Pattern.compile("^\\|\\s*(US-\\d+)\\s*\\|([^|]+)\\|([^|]+)\\|$");
@@ -46,7 +47,7 @@ class AcceptanceCriteriaCoverageTest {
     private static final String WIP = "@wip";
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {RELEASE_01_HEADING, RELEASE_10_HEADING})
+    @ValueSource(strings = {RELEASE_01_HEADING, RELEASE_10_HEADING, RELEASE_11_HEADING})
     void 照合の表の受入条件ごとにwipでないシナリオがある(String heading) throws IOException {
         // 表が読めずに空振りすると requiredTags が失敗する（T-85）
         List<String> required = requiredTags(Files.readAllLines(TEST_STRATEGY), heading);
@@ -55,7 +56,7 @@ class AcceptanceCriteriaCoverageTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {RELEASE_01_HEADING, RELEASE_10_HEADING})
+    @ValueSource(strings = {RELEASE_01_HEADING, RELEASE_10_HEADING, RELEASE_11_HEADING})
     void 表の行が書式から外れると黙って落とさずに失敗する(String heading) {
         List<String> lines = List.of(
                 heading,

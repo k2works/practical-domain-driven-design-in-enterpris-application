@@ -25,6 +25,7 @@
     <p th:if="${decisionProblem}" class="alert alert-danger" role="alert" th:text="${decisionProblem}">判断の理由を入力してください</p>
     <form th:action="@{/staff/bookings/{trackingNumber}/amendment-requests/{requestNo}/decision(trackingNumber=${trackingNumber}, requestNo=${request.requestNo()})}"
           method="post" aria-describedby="decision-notice">
+        <input type="hidden" name="expectedVersion" th:value="${expectedVersion}">
         <fieldset class="mb-3">
             <legend class="fs-6">判断</legend>
             <div class="form-check">

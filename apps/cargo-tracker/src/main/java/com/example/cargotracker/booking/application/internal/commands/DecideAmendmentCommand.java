@@ -9,6 +9,7 @@ import java.util.Objects;
  *
  * @param trackingNumber 追跡番号の表記
  * @param requestNo 申請番号
+ * @param expectedVersion 期待版（判断の画面を開いたときの予約の版。B-INV-09）
  * @param approve 承認なら真、却下なら偽
  * @param priceAffected 変更の承認で、料金に影響するか（ほかの判断では使わない）
  * @param routeAffected 変更の承認で、経路に影響するか（ほかの判断では使わない）
@@ -19,6 +20,7 @@ import java.util.Objects;
 public record DecideAmendmentCommand(
         String trackingNumber,
         int requestNo,
+        long expectedVersion,
         boolean approve,
         boolean priceAffected,
         boolean routeAffected,
@@ -27,8 +29,13 @@ public record DecideAmendmentCommand(
 
     /** 影響を示さない判断（取消しの承認と却下）。 */
     public DecideAmendmentCommand(
-            String trackingNumber, int requestNo, boolean approve, String note, AuthenticatedActor operator) {
-        this(trackingNumber, requestNo, approve, false, false, note, operator);
+            String trackingNumber,
+            int requestNo,
+            long expectedVersion,
+            boolean approve,
+            String note,
+            AuthenticatedActor operator) {
+        this(trackingNumber, requestNo, expectedVersion, approve, false, false, note, operator);
     }
 
     public DecideAmendmentCommand {

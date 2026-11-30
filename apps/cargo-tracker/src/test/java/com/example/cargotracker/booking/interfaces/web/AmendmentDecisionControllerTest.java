@@ -158,6 +158,7 @@ class AmendmentDecisionControllerTest {
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided(status));
 
         mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
                         .param("decision", "APPROVE")
                         .param("note", "受ける")
                         .param("priceAffected", price)
@@ -202,6 +203,7 @@ class AmendmentDecisionControllerTest {
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided(status));
 
         mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
                         .param("decision", decision)
                         .param("note", "荷主の都合")
                         .param("confirm", "yes"))
@@ -221,8 +223,10 @@ class AmendmentDecisionControllerTest {
     void 選んでいないか承認の確認がなければ受け付けず入力を残して描き直す(String decision, String message) throws Exception {
         pageIs(request(AmendmentKind.CANCELLATION));
 
-        assertThat(body(mockMvc.perform(
-                        post(DECISION).param("decision", decision).param("note", "荷主の都合"))))
+        assertThat(body(mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
+                        .param("decision", decision)
+                        .param("note", "荷主の都合"))))
                 .contains(message)
                 .containsPattern("<textarea[^>]*>荷主の都合</textarea>");
 
@@ -233,7 +237,10 @@ class AmendmentDecisionControllerTest {
     void 却下は確認のチェックがなくても記録する() throws Exception {
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided(BookingStatus.CONFIRMED));
 
-        mockMvc.perform(post(DECISION).param("decision", "REJECT").param("note", "手配済み"))
+        mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
+                        .param("decision", "REJECT")
+                        .param("note", "手配済み"))
                 .andExpect(redirectedUrl(DETAIL));
     }
 
@@ -243,8 +250,10 @@ class AmendmentDecisionControllerTest {
         pageIs(request(AmendmentKind.CANCELLATION));
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Rejected(rejection));
 
-        assertThat(body(mockMvc.perform(
-                        post(DECISION).param("decision", "REJECT").param("note", "x"))))
+        assertThat(body(mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
+                        .param("decision", "REJECT")
+                        .param("note", "x"))))
                 .contains(message)
                 .containsPattern("value=\"REJECT\"[^>]*checked");
     }
@@ -252,7 +261,7 @@ class AmendmentDecisionControllerTest {
     @ParameterizedTest
     @EnumSource(
             value = AmendmentDecisionRejection.class,
-            names = {"NOTE_REQUIRED", "NOTE_TOO_LONG"},
+            names = {"NOTE_REQUIRED", "NOTE_TOO_LONG", "STALE_VERSION"},
             mode = EnumSource.Mode.EXCLUDE)
     void 判断できなくなっていた申請は詳細に戻して理由を示す(AmendmentDecisionRejection rejection) throws Exception {
         pageIs(request(AmendmentKind.CANCELLATION));
@@ -264,10 +273,11 @@ class AmendmentDecisionControllerTest {
                     case NOT_CHANGE -> "申請の種類が違います";
                     case NOT_BEFORE_PICKUP, CARGO_MOVED -> "集荷の実績があるため、取消しを承認できません。申請は承認待ちのままです。有人の例外対応で扱ってください。";
                     case TRACKING_NOT_STARTED -> "追跡の開始を待っているため、取消しを承認できません。追跡の開始が完了してから、もう一度判断してください。";
-                    case NOTE_REQUIRED, NOTE_TOO_LONG -> throw new IllegalStateException();
+                    case NOTE_REQUIRED, NOTE_TOO_LONG, STALE_VERSION -> throw new IllegalStateException();
                 };
 
         mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
                         .param("decision", "APPROVE")
                         .param("note", "x")
                         .param("confirm", "yes"))
@@ -281,6 +291,7 @@ class AmendmentDecisionControllerTest {
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.HandedOver("SC-2026-0001"));
 
         mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
                         .param("decision", "APPROVE")
                         .param("note", "x")
                         .param("confirm", "yes"))
@@ -289,15 +300,73 @@ class AmendmentDecisionControllerTest {
     }
 
     @Test
+    void 判断の画面は開いたときの予約の版を送りコマンドに渡す() throws Exception {
+        pageIs(request(AmendmentKind.CANCELLATION));
+        given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Decided(BookingStatus.CONFIRMED));
+
+        assertThat(body(mockMvc.perform(get(DECISION)))).containsPattern("name=\"expectedVersion\" value=\"1\"");
+        mockMvc.perform(post(DECISION)
+                .param("expectedVersion", "1")
+                .param("decision", "REJECT")
+                .param("note", "x"));
+
+        ArgumentCaptor<DecideAmendmentCommand> command = ArgumentCaptor.forClass(DecideAmendmentCommand.class);
+        verify(commandService).decide(command.capture());
+        assertThat(command.getValue().expectedVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void 古い版の判断は入力を残し確認のチェックを外して最新の版で描き直す() throws Exception {
+        pageIs(request(AmendmentKind.CANCELLATION));
+        given(commandService.decide(any()))
+                .willReturn(new AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection.STALE_VERSION));
+
+        assertThat(body(mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(DECISION)
+                                .param("expectedVersion", "0")
+                                .param("decision", "APPROVE")
+                                .param("confirm", "yes")
+                                .param("note", "荷主の都合"))))
+                .contains("この予約はほかの操作で更新されています。最新の内容を確かめてから、もう一度送ってください。")
+                .containsPattern("name=\"expectedVersion\" value=\"1\"")
+                .containsPattern("value=\"APPROVE\"[^>]*checked")
+                .containsPattern("<textarea[^>]*>荷主の都合</textarea>")
+                .doesNotContainPattern("name=\"confirm\"[^>]*checked");
+    }
+
+    @Test
+    void 確認のない承認の描き直しは送られた期待版を残す() throws Exception {
+        pageIs(request(AmendmentKind.CANCELLATION));
+
+        assertThat(body(mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(DECISION)
+                                .param("expectedVersion", "0")
+                                .param("decision", "APPROVE")
+                                .param("note", "x"))))
+                .containsPattern("name=\"expectedVersion\" value=\"0\"");
+
+        verify(commandService, never()).decide(any());
+    }
+
+    @Test
     void 判断の結果が対象なしと権限なしと担当の外なら404か403にする() throws Exception {
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.NotFound());
-        mockMvc.perform(post(DECISION).param("decision", "REJECT").param("note", "x"))
+        mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
+                        .param("decision", "REJECT")
+                        .param("note", "x"))
                 .andExpect(status().isNotFound());
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.Forbidden());
-        mockMvc.perform(post(DECISION).param("decision", "REJECT").param("note", "x"))
+        mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
+                        .param("decision", "REJECT")
+                        .param("note", "x"))
                 .andExpect(status().isForbidden());
         given(commandService.decide(any())).willReturn(new AmendmentDecisionOutcome.OutOfScope());
-        mockMvc.perform(post(DECISION).param("decision", "REJECT").param("note", "x"))
+        mockMvc.perform(post(DECISION)
+                        .param("expectedVersion", "1")
+                        .param("decision", "REJECT")
+                        .param("note", "x"))
                 .andExpect(status().isNotFound());
         verify(recorder).recordOutOfScope(any(), eq(ScopedResourceKind.BOOKING), eq(TRACKING));
     }

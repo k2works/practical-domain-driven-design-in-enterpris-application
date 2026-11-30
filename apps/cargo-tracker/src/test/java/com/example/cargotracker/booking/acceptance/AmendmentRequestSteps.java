@@ -19,6 +19,7 @@ import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
+import io.cucumber.java.ja.前提;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
@@ -42,6 +43,7 @@ public class AmendmentRequestSteps {
     private final InMemoryBookingRepository bookings;
     private AmendmentRequestOutcome lastOutcome;
     private String lastTrackingNumber;
+    private Long openedVersion;
 
     public AmendmentRequestSteps(AmendmentCommandService commandService, InMemoryBookingRepository bookings) {
         this.commandService = commandService;
@@ -63,6 +65,19 @@ public class AmendmentRequestSteps {
         request(trackingNumber, "取消し", "出荷を取りやめた", SUPPORT);
     }
 
+    /** 申請の画面を開いたときの予約の版を控える（Bolt 67）。 */
+    @前提("荷主担当者が追跡番号 {string} の予約の申請の画面を開いている")
+    public void 申請の画面を開いている(String trackingNumber) {
+        openedVersion = booking(trackingNumber).aggregateVersion();
+    }
+
+    @もし("^開いたままの画面から追跡番号 \"([^\"]*)\" の予約の(変更|取消し)を内容と理由 \"([^\"]*)\" で申請する$")
+    public void 開いたままの画面から申請する(String trackingNumber, String kind, String detail) {
+        lastTrackingNumber = trackingNumber;
+        lastOutcome = commandService.request(
+                new RequestAmendmentCommand(trackingNumber, openedVersion, kind(kind), detail, SHIPPER));
+    }
+
     @ならば("申請の結果は {string} である")
     public void 申請の結果(String result) {
         switch (result) {
@@ -71,6 +86,7 @@ public class AmendmentRequestSteps {
             case "有人対応へ引き継いだ" -> assertThat(lastOutcome).isInstanceOf(AmendmentRequestOutcome.HandedOver.class);
             case "変更中は申請できない" -> rejected(AmendmentRejection.UNDER_AMENDMENT);
             case "内容と理由が必要" -> rejected(AmendmentRejection.DETAIL_REQUIRED);
+            case "予約が更新されている" -> rejected(AmendmentRejection.STALE_VERSION);
             case "担当範囲の外" -> assertThat(lastOutcome).isEqualTo(new AmendmentRequestOutcome.OutOfScope());
             case "申請する権限がない" -> assertThat(lastOutcome).isEqualTo(new AmendmentRequestOutcome.Forbidden());
             default -> throw new IllegalArgumentException("未知の結果: " + result);
@@ -97,7 +113,8 @@ public class AmendmentRequestSteps {
 
     private void request(String trackingNumber, String kind, String detail, AuthenticatedActor actor) {
         lastTrackingNumber = trackingNumber;
-        lastOutcome = commandService.request(new RequestAmendmentCommand(trackingNumber, kind(kind), detail, actor));
+        lastOutcome = commandService.request(new RequestAmendmentCommand(
+                trackingNumber, booking(trackingNumber).aggregateVersion(), kind(kind), detail, actor));
     }
 
     private void rejected(AmendmentRejection rejection) {

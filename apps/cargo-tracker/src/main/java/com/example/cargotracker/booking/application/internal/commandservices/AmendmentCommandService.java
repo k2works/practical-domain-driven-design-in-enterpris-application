@@ -15,6 +15,7 @@ import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.Role;
@@ -65,6 +66,10 @@ public class AmendmentCommandService {
             return new AmendmentRequestOutcome.OutOfScope();
         }
         Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
+        // ほかの操作で更新された予約への古い画面からの申請は、いまの状態が許しても受け付けない（US-05 AC7）
+        if (locked.differsFrom(command.expectedVersion())) {
+            return new AmendmentRequestOutcome.Rejected(AmendmentRejection.STALE_VERSION);
+        }
         return switch (locked.requestAmendment(
                 command.kind(),
                 command.detail(),
@@ -126,12 +131,21 @@ public class AmendmentCommandService {
             return new AmendmentDecisionOutcome.OutOfScope();
         }
         Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
-        if (locked.findAmendmentRequest(command.requestNo()).isEmpty()) {
+        Optional<AmendmentRequest> target = locked.findAmendmentRequest(command.requestNo());
+        if (target.isEmpty()) {
             return new AmendmentDecisionOutcome.NotFound();
         }
+        return decide(locked, target.get(), command);
+    }
+
+    /** 押さえた予約の申請を判断する。 */
+    private AmendmentDecisionOutcome decide(Booking locked, AmendmentRequest target, DecideAmendmentCommand command) {
+        // 判断の済んだ申請は、そのことを先に示す（集約が断る）。承認待ちなら、古い画面からの判断を受け付けない（US-05 AC7）
+        if (target.status() == AmendmentStatus.PENDING && locked.differsFrom(command.expectedVersion())) {
+            return new AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection.STALE_VERSION);
+        }
         UUID operator = command.operator().userId().value();
-        AmendmentKind kind =
-                locked.findAmendmentRequest(command.requestNo()).orElseThrow().kind();
+        AmendmentKind kind = target.kind();
         return switch (judge(locked, kind, command, operator)) {
             // 集荷の後に残った承認待ちの申請は、承認できないので引き継ぐ（US-05 AC6）
             case AmendmentDecisionResult.Refused(var rejection)

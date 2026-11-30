@@ -85,7 +85,7 @@ public class CustomerBookingController {
         if (refused.isPresent() && !booking.afterPickup()) {
             return backToDetail(booking.trackingNumber().value(), refused.get(), redirectAttributes);
         }
-        return showAmendment(booking, "", "", null, model);
+        return showAmendment(booking, new Form(booking.aggregateVersion(), "", ""), null, model);
     }
 
     /** 変更・取消しを申請する（PRG）。入力の誤りは、選んだ種類と入力を残して描き直す。 */
@@ -94,6 +94,7 @@ public class CustomerBookingController {
             @PathVariable String trackingNumber,
             @RequestParam(defaultValue = "") String kind,
             @RequestParam(defaultValue = "") String detail,
+            @RequestParam long expectedVersion,
             AuthenticatedActor actor,
             Model model,
             RedirectAttributes redirectAttributes) {
@@ -101,10 +102,14 @@ public class CustomerBookingController {
                 .filter(value -> value.name().equals(kind))
                 .findFirst();
         if (selected.isEmpty()) {
-            return showAmendment(find(trackingNumber, actor).booking(), "", detail, "申請の種類を選んでください", model);
+            return showAmendment(
+                    find(trackingNumber, actor).booking(),
+                    new Form(expectedVersion, "", detail),
+                    "申請の種類を選んでください",
+                    model);
         }
         return switch (commandService.request(
-                new RequestAmendmentCommand(trackingNumber, selected.get(), detail, actor))) {
+                new RequestAmendmentCommand(trackingNumber, expectedVersion, selected.get(), detail, actor))) {
             case AmendmentRequestOutcome.Requested(int requestNo) -> {
                 redirectAttributes.addFlashAttribute(
                         RESULT, "変更・取消しの申請を受け付けました（申請 " + requestNo + "）。営業担当者の承認をお待ちください。");
@@ -118,23 +123,39 @@ public class CustomerBookingController {
                 yield redirectToDetail(trackingNumber);
             }
             case AmendmentRequestOutcome.Rejected(AmendmentRejection rejection) ->
-                switch (rejection) {
-                    case DETAIL_REQUIRED, DETAIL_TOO_LONG ->
-                        showAmendment(
-                                find(trackingNumber, actor).booking(),
-                                kind,
-                                detail,
-                                BookingViews.amendmentNotice(rejection),
-                                model);
-                    case ALREADY_PENDING, NOT_BEFORE_PICKUP, CANCELLED, UNDER_AMENDMENT ->
-                        backToDetail(trackingNumber, rejection, redirectAttributes);
-                };
+                refused(
+                        rejection,
+                        new Target(trackingNumber, actor),
+                        new Form(expectedVersion, kind, detail),
+                        new View(model, redirectAttributes));
             case AmendmentRequestOutcome.OutOfScope _ ->
                 throw outOfScope.recordBookingAndNotFound(actor, trackingNumber);
             case AmendmentRequestOutcome.NotFound _ -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             case AmendmentRequestOutcome.Forbidden _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         };
     }
+
+    /** 受け付けなかった申請。入力の誤りは描き直し、いまの状態で申請できないものは詳細に戻して理由を示す。 */
+    private String refused(AmendmentRejection rejection, Target target, Form form, View view) {
+        return switch (rejection) {
+            case DETAIL_REQUIRED, DETAIL_TOO_LONG ->
+                showAmendment(latest(target), form, BookingViews.amendmentNotice(rejection), view.model());
+            case STALE_VERSION -> stale(latest(target), form, view);
+            case ALREADY_PENDING, NOT_BEFORE_PICKUP, CANCELLED, UNDER_AMENDMENT ->
+                backToDetail(target.trackingNumber(), rejection, view.redirectAttributes());
+        };
+    }
+
+    /** 描き直すときにだけ、最新の予約を引く。 */
+    private Booking latest(Target target) {
+        return find(target.trackingNumber(), target.actor()).booking();
+    }
+
+    /** 申請の対象と操作者。 */
+    private record Target(String trackingNumber, AuthenticatedActor actor) {}
+
+    /** 描き直しと、詳細へ戻るときの結果の受け渡し先。 */
+    private record View(Model model, RedirectAttributes redirectAttributes) {}
 
     /** 自社の予約を引く。ない予約と他社の予約は同じ 404 にし、他社の試行は記録する（BR-07）。 */
     private CustomerBookingPage.Found find(String trackingNumber, AuthenticatedActor actor) {
@@ -145,11 +166,34 @@ public class CustomerBookingController {
         };
     }
 
-    private static String showAmendment(Booking booking, String kind, String detail, String problem, Model model) {
+    /**
+     * 古い画面からの申請。入力を残して最新の版で描き直し、更新されたことを示す。最新の状態では申請できなければ、詳細に戻して理由も続けて示す
+     * （US-05 AC7）。
+     */
+    private static String stale(Booking latest, Form form, View view) {
+        Optional<AmendmentRejection> refused = latest.afterPickup() ? Optional.empty() : latest.checkAmendable();
+        if (refused.isPresent()) {
+            view.redirectAttributes()
+                    .addFlashAttribute(
+                            PROBLEM, BookingViews.STALE_NOTICE + BookingViews.amendmentNotice(refused.get()));
+            return redirectToDetail(latest.trackingNumber().value());
+        }
+        return showAmendment(
+                latest,
+                new Form(latest.aggregateVersion(), form.kind(), form.detail()),
+                BookingViews.STALE_NOTICE,
+                view.model());
+    }
+
+    /** 申請の画面の入力。期待版は、画面を開いたときの予約の版。 */
+    private record Form(long expectedVersion, String kind, String detail) {}
+
+    private static String showAmendment(Booking booking, Form form, String problem, Model model) {
+        model.addAttribute("expectedVersion", form.expectedVersion());
         model.addAttribute("trackingNumber", booking.trackingNumber().value());
         model.addAttribute("handover", booking.afterPickup());
-        model.addAttribute("selectedKind", kind);
-        model.addAttribute("amendmentDetail", detail);
+        model.addAttribute("selectedKind", form.kind());
+        model.addAttribute("amendmentDetail", form.detail());
         model.addAttribute("amendmentProblem", problem);
         return AMENDMENT_VIEW;
     }

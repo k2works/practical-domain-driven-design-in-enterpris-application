@@ -2,6 +2,8 @@ package com.example.cargotracker.booking.domain.model.valueobjects;
 
 /** 変更・取消しの申請を受け付けない理由（US-05 AC3。Bolt 64）。 */
 public enum AmendmentRejection {
+    /** 画面を開いた後に、ほかの操作で予約が更新されている（B-INV-09。Bolt 67）。 */
+    STALE_VERSION,
     /** 変更中の予約（Bolt 65-1）。 */
     UNDER_AMENDMENT,
     /** 取り消した予約（Bolt 65）。 */

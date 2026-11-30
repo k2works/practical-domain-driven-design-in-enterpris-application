@@ -62,7 +62,7 @@ public class AmendmentDecisionController {
                     message(AmendmentDecisionRejection.ALREADY_DECIDED, requestNo),
                     redirectAttributes);
         }
-        return show(page, new Input("", "", false, false), null, model);
+        return show(page, new Input(page.booking().aggregateVersion(), "", "", false, false), null, model);
     }
 
     /** 判断を記録する（PRG）。入力の誤りは、選んだ判断と理由を残して描き直す。承認は確認のチェックを要る。 */
@@ -75,18 +75,27 @@ public class AmendmentDecisionController {
             @RequestParam(defaultValue = "") String confirm,
             @RequestParam(defaultValue = "") String priceAffected,
             @RequestParam(defaultValue = "") String routeAffected,
+            @RequestParam long expectedVersion,
             AuthenticatedActor actor,
             Model model,
             RedirectAttributes redirectAttributes) {
         Target target = new Target(trackingNumber, requestNo, actor);
-        Input input = new Input(decision, note, "yes".equals(priceAffected), "yes".equals(routeAffected));
+        Input input =
+                new Input(expectedVersion, decision, note, "yes".equals(priceAffected), "yes".equals(routeAffected));
         Optional<String> problem = inputProblem(target, decision, confirm);
         if (problem.isPresent()) {
             return redraw(target, input, problem.get(), model);
         }
         boolean approve = APPROVE.equals(decision);
         return switch (commandService.decide(new DecideAmendmentCommand(
-                trackingNumber, requestNo, approve, input.priceAffected(), input.routeAffected(), note, actor))) {
+                trackingNumber,
+                requestNo,
+                expectedVersion,
+                approve,
+                input.priceAffected(),
+                input.routeAffected(),
+                note,
+                actor))) {
             case AmendmentDecisionOutcome.Decided(BookingStatus status) ->
                 decided(target, approve, status, redirectAttributes);
             case AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection rejection) ->
@@ -147,10 +156,23 @@ public class AmendmentDecisionController {
             RedirectAttributes redirectAttributes) {
         String problem = message(rejection, target.requestNo());
         return switch (rejection) {
+            case STALE_VERSION -> stale(target, input, model, redirectAttributes);
             case NOTE_REQUIRED, NOTE_TOO_LONG -> redraw(target, input, problem, model);
             case ALREADY_DECIDED, NOT_CANCELLATION, NOT_CHANGE, NOT_BEFORE_PICKUP, CARGO_MOVED, TRACKING_NOT_STARTED ->
                 backWithProblem(target.trackingNumber(), problem, redirectAttributes);
         };
+    }
+
+    /** 古い画面からの判断。入力を残して最新の版で描き直す。確認のチェックは外れる（US-05 AC7）。 */
+    private String stale(Target target, Input input, Model model, RedirectAttributes redirectAttributes) {
+        AmendmentDecisionPage.Found latest = find(target.trackingNumber(), target.requestNo(), target.actor());
+        if (latest.request().status() != AmendmentStatus.PENDING) {
+            return backWithProblem(
+                    target.trackingNumber(),
+                    message(AmendmentDecisionRejection.ALREADY_DECIDED, target.requestNo()),
+                    redirectAttributes);
+        }
+        return show(latest, input.at(latest.booking().aggregateVersion()), BookingViews.STALE_NOTICE, model);
     }
 
     private String redraw(Target target, Input input, String problem, Model model) {
@@ -170,6 +192,7 @@ public class AmendmentDecisionController {
         model.addAttribute("bookingStatus", BookingViews.status(page.booking().status()));
         model.addAttribute("request", BookingViews.staffAmendment(page.request()));
         model.addAttribute("cancellation", isCancellation(page));
+        model.addAttribute("expectedVersion", input.expectedVersion());
         model.addAttribute("priceAffected", input.priceAffected());
         model.addAttribute("routeAffected", input.routeAffected());
         model.addAttribute("selectedDecision", input.decision());
@@ -181,6 +204,7 @@ public class AmendmentDecisionController {
     private static String message(AmendmentDecisionRejection rejection, int requestNo) {
         return switch (rejection) {
             case ALREADY_DECIDED -> "申請 " + requestNo + " は判断が済んでいます";
+            case STALE_VERSION -> BookingViews.STALE_NOTICE;
             case NOT_CANCELLATION, NOT_CHANGE -> "申請の種類が違います";
             case NOT_BEFORE_PICKUP, CARGO_MOVED -> CARGO_MOVED_MESSAGE;
             case TRACKING_NOT_STARTED -> "追跡の開始を待っているため、取消しを承認できません。追跡の開始が完了してから、もう一度判断してください。";
@@ -203,6 +227,12 @@ public class AmendmentDecisionController {
     /** 判断する対象と操作者。 */
     private record Target(String trackingNumber, int requestNo, AuthenticatedActor actor) {}
 
-    /** 送られた判断と理由と影響（描き直しで残す）。 */
-    private record Input(String decision, String note, boolean priceAffected, boolean routeAffected) {}
+    /** 送られた期待版と判断と理由と影響（描き直しで残す）。期待版は、画面を開いたときの予約の版。 */
+    private record Input(
+            long expectedVersion, String decision, String note, boolean priceAffected, boolean routeAffected) {
+
+        Input at(long version) {
+            return new Input(version, decision, note, priceAffected, routeAffected);
+        }
+    }
 }

@@ -287,9 +287,13 @@ final class BookingViews {
 
     private static final String HANDOVER_NOTICE = "集荷の後のため、通常の変更・取消しは受け付けられません。依頼は内容と理由を記録して、担当者の対応に引き継ぎます。";
 
+    /** 画面を開いた後に予約が更新されていたときの案内（申請と判断で同じ。US-05 AC7。Bolt 67）。 */
+    static final String STALE_NOTICE = "この予約はほかの操作で更新されています。最新の内容を確かめてから、もう一度送ってください。";
+
     /** 申請できない理由の荷主への案内。内容と理由の誤りは申請の画面で示すので、ここでは受けない。 */
     static String amendmentNotice(AmendmentRejection rejection) {
         return switch (rejection) {
+            case STALE_VERSION -> STALE_NOTICE;
             case ALREADY_PENDING -> "承認待ちの申請があります。営業担当者の判断をお待ちください。";
             case CANCELLED -> "この予約は取り消されました。";
             case UNDER_AMENDMENT -> "この予約は変更中です。担当営業からの連絡をお待ちください。";

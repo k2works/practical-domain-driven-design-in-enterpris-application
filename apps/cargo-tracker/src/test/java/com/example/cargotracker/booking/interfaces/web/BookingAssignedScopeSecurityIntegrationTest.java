@@ -367,6 +367,7 @@ class BookingAssignedScopeSecurityIntegrationTest {
         mvc.perform(post(decisionUrl(outOfScope))
                         .cookie(session)
                         .with(csrf())
+                        .param("expectedVersion", "1")
                         .param("decision", "REJECT")
                         .param("note", "却下"))
                 .andExpect(status().isNotFound());
@@ -384,6 +385,7 @@ class BookingAssignedScopeSecurityIntegrationTest {
         mvc.perform(post(decisionUrl(booking))
                         .cookie(session)
                         .with(csrf())
+                        .param("expectedVersion", "1")
                         .param("decision", "REJECT")
                         .param("note", "却下"))
                 .andExpect(status().isForbidden());
@@ -421,7 +423,11 @@ class BookingAssignedScopeSecurityIntegrationTest {
     }
 
     private static MockHttpServletRequestBuilder amendment(String url) {
-        return post(url).with(csrf()).param("kind", "CANCELLATION").param("detail", "出荷を取りやめた");
+        return post(url)
+                .with(csrf())
+                .param("expectedVersion", "1")
+                .param("kind", "CANCELLATION")
+                .param("detail", "出荷を取りやめた");
     }
 
     private TrackingNumber pickedUp(TrackingNumber trackingNumber) {

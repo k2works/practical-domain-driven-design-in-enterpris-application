@@ -171,12 +171,12 @@ class AmendmentRequestPersistenceIntegrationTest {
     }
 
     @Test
-    void コミットの前の申請に重なる二つ目の申請は待ってから承認待ちがあると断られる() throws Exception {
+    void コミットの前の申請に重なる二つ目の申請は待ってから古い版として断られる() throws Exception {
         Booking saved = savedBooking();
 
         Object second = whileRequestUncommitted(saved, () -> request(saved));
 
-        assertThat(second).isEqualTo(new AmendmentRequestOutcome.Rejected(AmendmentRejection.ALREADY_PENDING));
+        assertThat(second).isEqualTo(new AmendmentRequestOutcome.Rejected(AmendmentRejection.STALE_VERSION));
         assertThat(read(saved).amendmentRequests()).hasSize(1);
     }
 
@@ -241,9 +241,11 @@ class AmendmentRequestPersistenceIntegrationTest {
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
-    private static RequestAmendmentCommand command(Booking booking) {
+    /** いまコミットされている版を期待版にする（画面を開いたときの版にあたる）。 */
+    private RequestAmendmentCommand command(Booking booking) {
         return new RequestAmendmentCommand(
                 booking.trackingNumber().value(),
+                read(booking).aggregateVersion(),
                 AmendmentKind.CHANGE,
                 "出荷の予定が変わった",
                 new AuthenticatedActor(

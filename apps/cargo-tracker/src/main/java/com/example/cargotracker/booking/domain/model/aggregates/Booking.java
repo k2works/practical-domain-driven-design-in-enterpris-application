@@ -201,6 +201,14 @@ public final class Booking {
                 new Booking(id, trackingNumber, status, transportPhase, versions, aggregateVersion, added), request);
     }
 
+    /**
+     * 期待版（画面を開いたときの予約の版）が、いまの版と違うか。違えば、ほかの操作で更新されているので、変更を受け付けない
+     * （US-05 AC7、B-INV-09。Bolt 67）。
+     */
+    public boolean differsFrom(long expectedVersion) {
+        return aggregateVersion != expectedVersion;
+    }
+
     /** 集荷の後の予約か（輸送中か完了。通常の変更・取消しは受け付けず、有人対応へ引き継ぐ。B-INV-07）。 */
     public boolean afterPickup() {
         return status == BookingStatus.IN_TRANSIT || status == BookingStatus.COMPLETED;
