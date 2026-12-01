@@ -4,16 +4,17 @@ title: "Bolt 69 計画 - W11 の締め"
 description: "W11 計画の Bolt 69（技術、SP 0、見積り 160 分）です。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T10:15:36Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T00:05:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-11-30T10:15:36Z }
+  - { by: human:kakimomokuri, at: 2026-12-01T00:05:17Z }
 ---
 
 # Bolt 69 計画 - W11 の締め
 
 [W11 計画](iteration_plan-W11.md)の Bolt 69（技術、SP 0、見積り 160 分）です。週全体のレビューと品質ゲートを通し、W11 の実績を確定して、次の週へ引き継ぎます。
 
-**状態**: **承認済み（2026-11-30、human:kakimomokuri。「推奨のまま承認」）**。CP-69-1〜CP-69-6 は推奨のとおりです。
+**状態**: **承認済み（2026-11-30、human:kakimomokuri。「推奨のまま承認」）**。CP-69-1〜CP-69-6 は推奨のとおりです。**報告は 2026-12-01 に承認されました（human:kakimomokuri。「承認してコミット」）。**
 
 ## 調べて分かったこと（2026-11-30。計画、各 Bolt の計画と結果、git、GitHub、手元の環境を確かめた）
 
@@ -43,13 +44,13 @@ verified:
 
 作る新しいファイルは、週全体レビュー（`docs/review/cargo-tracker/w11_review_<日付>.md`）と完了報告書（`iteration_report-W11.md`）の 2 つです。
 
-- [ ] (1) 週全体の開発レビュー（CP-69-3）。報告を保存し、指摘を「この Bolt で直した・止まって諮る・持ち越す」に分ける
-- [ ] (2) 品質ゲート。develop の最新で `spotlessApply check documentationTest uiTest` と `manual:build` を流し直す。レビューの直しがあれば、直した後に流す
-- [ ] (3) SonarQube（`npx gulp sonar-local:check`。CP-69-4）。指標を記録する
-- [ ] (4) W11 の完了条件の照合。受入条件の照合の表の US-05 の行、`@ui` と axe-core、マニュアルと動画の食い違い、認可・スキーマの決定の記録
-- [ ] (5) 持ち越しと期限の確認。#53 の担当と期限（W11 の CP-7）、#29 の返済の残り（CP-6）、仮の業務の判断（台帳 D-174・D-175）、期限が来た確認事項（OQ-01、OQ-02 の残り、R-28、OP-05）、#40、W12 の稼働（W11 の R-4。Bolt 60 の 240 分）
-- [ ] (6) #29 の完了の定義を項目ごとに照らし、下書きを直す（GitHub には書かない。CP-69-6）
-- [ ] (7) 完了報告書（指標、Bolt の結果、見積りと実績、KPT、持ち越し、人に諮る議題）と、`release_plan.md` の週の実績・バーンダウン、索引、`mkdocs.yml`、OKF の適用と検査
+- [x] (1) 週全体の開発レビュー（CP-69-3）。報告を保存し、指摘を「この Bolt で直した・止まって諮る・持ち越す」に分ける
+- [x] (2) 品質ゲート。develop の最新で `spotlessApply check documentationTest uiTest` と `manual:build` を流し直す。レビューの直しがあれば、直した後に流す
+- [x] (3) SonarQube（`npx gulp sonar-local:check`。CP-69-4）。指標を記録する
+- [x] (4) W11 の完了条件の照合。受入条件の照合の表の US-05 の行、`@ui` と axe-core、マニュアルと動画の食い違い、認可・スキーマの決定の記録
+- [x] (5) 持ち越しと期限の確認。#53 の担当と期限（W11 の CP-7）、#29 の返済の残り（CP-6）、仮の業務の判断（台帳 D-174・D-175）、期限が来た確認事項（OQ-01、OQ-02 の残り、R-28、OP-05）、#40、W12 の稼働（W11 の R-4。Bolt 60 の 240 分）
+- [x] (6) #29 の完了の定義を項目ごとに照らし、下書きを直す（GitHub には書かない。CP-69-6）
+- [x] (7) 完了報告書（指標、Bolt の結果、見積りと実績、KPT、持ち越し、人に諮る議題）と、`release_plan.md` の週の実績・バーンダウン、索引、`mkdocs.yml`、OKF の適用と検査
 
 予定の区切り（見積りの 160 分は W11 計画のまま。実測の根拠はありません）: (1) の指摘で止まる場合は、そこで中間の報告をします。品質ゲートは 1 回 約 37 分かかります。
 
@@ -63,14 +64,29 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] 週全体レビューの記録があり、高の指摘は直したか、扱いを人が決めた
-- [ ] develop の最新で `check`・`documentationTest`・`uiTest`・`manual:build` が成功する
-- [ ] SonarQube の Quality Gate が PASS
-- [ ] W11 の完了条件を照合し、満たしていないものを完了報告書に書いた
-- [ ] 完了報告書、`release_plan.md`、索引、`mkdocs.yml` が実績と合っている。OKF の検査が ERROR 0
-- [ ] #29・#53・#54 に書く内容の下書きが最新
+- [x] 週全体レビューの記録があり、高の指摘は直したか、扱いを人が決めた
+- [x] develop の最新で `check`・`documentationTest`・`uiTest`・`manual:build` が成功する
+- [x] SonarQube の Quality Gate が PASS
+- [x] W11 の完了条件を照合し、満たしていないものを完了報告書に書いた
+- [x] 完了報告書、`release_plan.md`、索引、`mkdocs.yml` が実績と合っている。OKF の検査が ERROR 0
+- [x] #29・#53・#54 に書く内容の下書きが最新
 
 CI の確認、GitHub の更新、`verify` は、人の push の指示と承認の後に行います。
+
+## 結果（2026-11-30。報告は 2026-12-01 に承認）
+
+実績、品質の値、直した指摘と直していない指摘、持ち越し、人に諮る議題は、[W11 完了報告書](iteration_report-W11.md)にあります。
+
+### 計画と違った点
+
+| # | 内容 |
+| :--- | :--- |
+| 1 | 全部の品質ゲートは 3 回流した（(1) のレビューと並行した直す前の develop、レビューの直しの後、SonarQube の直しの後）。最後に残った SonarQube の 6 件を直した後は、`check` と `documentationTest` だけを流し直した。SonarQube の解析は 3 回で、指摘は 30 件、6 件、0 件 |
+| 2 | 画面の振る舞いに関わる高の指摘は、CP-69-3 のとおり止まって諮り、[Bolt 69-1](bolt_69-1_plan.md) で直した |
+| 3 | 足したテスト（重なり、ロールバック、認可、境界）は、実装の後に書き、失敗を確かめていない |
+| 4 | SonarQube の直しで、名前のない束縛を求める指摘と整形ツールがぶつかり、1 つの分岐を小さなメソッドに渡す形にした。抑止は付けていない |
+| 5 | 移行ファイルのコメントを直すというレビューの案は採らなかった（Flyway のチェックサムが変わる） |
+| 6 | SonarQube の直しのうち、引数を減らすために `BookingMapper` に値の record を足し、`TransportRequest` の復元の口の形を変えた（振る舞いは同じ） |
 
 ## 検証の結果（2026-11-30。承認の前に実施）
 
@@ -87,3 +103,5 @@ CI の確認、GitHub の更新、`verify` は、人の push の指示と承認�
 | :--- | :--- | :--- |
 | 2026-11-30 | 初版（draft。検証の結果を反映） | anthropic/claude-sonnet-5-5 |
 | 2026-11-30 | 人の承認を記録した（CP-69-1〜CP-69-6 は推奨のとおり） | anthropic/claude-sonnet-5-5 |
+| 2026-11-30 | 締めの作業を終え、結果を書いた（報告は承認待ち） | anthropic/claude-sonnet-5-5 |
+| 2026-12-01 | 報告の承認を記録した | anthropic/claude-sonnet-5-5 |

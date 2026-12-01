@@ -1,6 +1,20 @@
 # Docs Update Log
 
+## 2026-12-01
+* **Verification**: [bolt_69-1_plan](/development/cargo-tracker/bolt_69-1_plan.md) を human:kakimomokuri が検証
+* **Verification**: [bolt_69_plan](/development/cargo-tracker/bolt_69_plan.md) を human:kakimomokuri が検証
+* **Verification**: [iteration_report-W11](/development/cargo-tracker/iteration_report-W11.md) を human:kakimomokuri が検証
+* **Update**: [bolt_69-1_plan](/development/cargo-tracker/bolt_69-1_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_69_plan](/development/cargo-tracker/bolt_69_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [iteration_report-W11](/development/cargo-tracker/iteration_report-W11.md) を更新（anthropic/claude-sonnet-5-5）
+
 ## 2026-11-30
+* **Update**: [w11_review_20261130](/review/cargo-tracker/w11_review_20261130.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_69-1_plan](/development/cargo-tracker/bolt_69-1_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_69_plan](/development/cargo-tracker/bolt_69_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Creation**: [iteration_report-W11](/development/cargo-tracker/iteration_report-W11.md) を作成（anthropic/claude-sonnet-5-5）
 * **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
