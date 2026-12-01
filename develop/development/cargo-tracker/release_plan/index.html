@@ -13630,6 +13630,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../iteration_plan-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../bolt_40_plan/" class="md-nav__link">
         
   
@@ -25125,6 +25160,24 @@
 <td style="text-align: left;">業務責任者に確かめる（パイロットの前）</td>
 <td style="text-align: left;">未決（今の実装のまま。2026-11-30 に台帳に足した）</td>
 </tr>
+<tr>
+<td style="text-align: left;">D-177</td>
+<td style="text-align: left;">US-15 AC2（外部接続の timeout の記録と再実行）を、外部 API と接続する段階に送ってよいか（W12 計画の CP-2）</td>
+<td style="text-align: left;">送る。Release 1.1 の US-15 は AC1・AC3・AC4 で締める。取得失敗の型と表は作らない</td>
+<td style="text-align: left;">user_story（US-15）、system_usecase（UC-15 の 1a）、domain_model、data_model、test_strategy</td>
+<td style="text-align: left;"><a href="../iteration_plan-W12/">W12 計画</a>の CP-2</td>
+<td style="text-align: left;">US-15 を締める前（W12 の Bolt 79）</td>
+<td style="text-align: left;">仮（2026-12-01、推奨のとおり。human:kakimomokuri）。データ責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-178</td>
+<td style="text-align: left;">実績の訂正を却下できるようにするか。訂正できる項目の範囲（US-13。W12 計画の CP-3）</td>
+<td style="text-align: left;">却下の操作を作り、理由を必須にする。訂正できるのは種類・場所・発生時刻。予約の状態と通知への影響は Bolt 74 の開始準備で決める</td>
+<td style="text-align: left;">user_story（US-13）、domain_model、data_model、ui_design</td>
+<td style="text-align: left;"><a href="../iteration_plan-W12/">W12 計画</a>の CP-3</td>
+<td style="text-align: left;">W12 の Bolt 74 の開始準備</td>
+<td style="text-align: left;">仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ</td>
+</tr>
 </tbody>
 </table>
 <p>D-141・D-142 の注（Bolt 39h3 の開始準備）: 版の逆転の判定（D-142）と比べる相手の選び方（D-141・D-105）は、差異の規則から <code>isVersionReversed</code>・<code>inUseOf</code>・<code>partnerOf</code> として取り出し、取込の差異の判定・古い外部版の警告・判断の画面の領域が共有する（定義は変えない）。D-146 の注（同）: 書き分けは注記と S-16 の文に限り、判断の画面は隔離にも「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。D-147 の注（同）: 分類で絞る操作は足さないと決めた（D-152）。D-148 の注（同）: 判断の画面の値の領域に、受け取った値に加えて「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。【前の決定の変更】(29): Bolt 39d3 の決定 (10) の判断の画面の値の型の名前を <code>UndecidedRecordValues</code> に改める。</p>
@@ -25441,7 +25494,7 @@
 <td style="text-align: right;">10</td>
 <td style="text-align: right;">-</td>
 <td style="text-align: right;">-</td>
-<td style="text-align: left;">未着手（US-13・US-15 のほかに、W11 から Bolt 60（ウイルス検査。技術、SP 0、見積り 240 分）を移した）</td>
+<td style="text-align: left;">計画済み・未着手（<a href="../iteration_plan-W12/">W12 計画</a>。承認済み 2026-12-01）。US-13・US-15 のほかに、W11 から移した Bolt 60（ウイルス検査。技術、SP 0、見積り 240 分）と、承認待ちの一意制約の Bolt 81。US-15 は AC2 を除く 3 件で締める（D-177）。68-1・68-2 は入れず、週は W13 の計画で決める</td>
 </tr>
 <tr>
 <td style="text-align: left;">W13</td>
@@ -27906,6 +27959,16 @@
 <tr>
 <td style="text-align: left;">2026-12-01</td>
 <td style="text-align: left;">GitHub と同期した（human:kakimomokuri の指示と承認）。#29 を閉じ、#53・#54 にコメントし、Project の項目を直した。「GitHub との同期」を直した</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-01</td>
+<td style="text-align: left;"><a href="../iteration_plan-W12/">W12 計画</a>を作った（承認待ち）。US-15 AC2 の扱い（CP-2）と、68-1・68-2 を入れないこと（CP-1）は、承認で決める</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-01</td>
+<td style="text-align: left;">W12 計画の承認（human:kakimomokuri。CP-1〜CP-8 は推奨のとおり）を記録し、台帳に D-177・D-178 を足した</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>

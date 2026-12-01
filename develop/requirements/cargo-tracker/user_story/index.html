@@ -13058,6 +13058,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/iteration_plan-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -21527,7 +21562,7 @@
 <p>受入条件:</p>
 <ul>
 <li>Given 外部連携が停止中、When 手動情報を登録する、Then 出典、入力者、入力時刻、仮状態が必須となる。</li>
-<li>Given 外部接続が timeout、When 取得に失敗する、Then 失敗と取得時刻が記録され間隔を空けて再実行できる。</li>
+<li>Given 外部接続が timeout、When 取得に失敗する、Then 失敗と取得時刻が記録され間隔を空けて再実行できる。（<strong>後の段階に送った</strong>。2026-12-01 改訂: パイロットは外部 API を使わず（OQ-05）、確かめる接続がないので、外部 API と接続する段階で満たす。Release 1.1 の US-15 は、この条件を除く 3 件で締める。番号をずらさないために行を残す。<a href="../../../development/cargo-tracker/iteration_plan-W12/">W12 計画</a> の CP-2、human:kakimomokuri。データ責任者の確認は台帳の D-177）</li>
 <li>Given 連携が復旧、When 復旧照合する、Then 停止期間の全原本が採用・重複・隔離・差異に分類され、受信件数との照合と手動情報との差異が一覧化される。（2026-11-02 改訂: 分類に差異を足し、「採用済み」を「採用」にそろえた。Bolt 39、W7 の確認ポイント 1）</li>
 <li>Given 停止期間の全原本が分類済み、When 受信件数が一致して手動情報との差異確認が完了する、Then 復旧照合が完了となり完了時刻と確認者が記録される。</li>
 </ul>
