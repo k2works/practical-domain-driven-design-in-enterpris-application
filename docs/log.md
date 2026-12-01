@@ -1,6 +1,17 @@
 # Docs Update Log
 
 ## 2026-12-01
+* **Verification**: [iteration_plan-W12](/development/cargo-tracker/iteration_plan-W12.md) を human:kakimomokuri が検証
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [data_model](/design/cargo-tracker/data_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [system_usecase](/requirements/cargo-tracker/system_usecase.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [user_story](/requirements/cargo-tracker/user_story.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [iteration_plan-W12](/development/cargo-tracker/iteration_plan-W12.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [iteration_plan-W12](/development/cargo-tracker/iteration_plan-W12.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Creation**: [iteration_plan-W12](/development/cargo-tracker/iteration_plan-W12.md) を作成（anthropic/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [iteration_report-W11](/development/cargo-tracker/iteration_report-W11.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [iteration_report-W11](/development/cargo-tracker/iteration_report-W11.md) を更新（anthropic/claude-sonnet-5-5）

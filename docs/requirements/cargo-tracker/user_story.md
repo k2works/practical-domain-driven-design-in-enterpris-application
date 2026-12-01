@@ -4,7 +4,7 @@ title: "cargo-tracker ユーザーストーリー"
 description: "cargo-tracker MVP の価値単位のユーザーストーリー、受入条件、上流要件へのトレーサビリティ。"
 tags: [requirements, user-story]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-15T06:38:28Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T02:43:32Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T05:20:11Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:39Z }
@@ -639,7 +639,7 @@ Bolt 39h4 の決定（2026-11-13。[Bolt 39h4 計画](../../development/cargo-tr
 受入条件:
 
 - Given 外部連携が停止中、When 手動情報を登録する、Then 出典、入力者、入力時刻、仮状態が必須となる。
-- Given 外部接続が timeout、When 取得に失敗する、Then 失敗と取得時刻が記録され間隔を空けて再実行できる。
+- Given 外部接続が timeout、When 取得に失敗する、Then 失敗と取得時刻が記録され間隔を空けて再実行できる。（**後の段階に送った**。2026-12-01 改訂: パイロットは外部 API を使わず（OQ-05）、確かめる接続がないので、外部 API と接続する段階で満たす。Release 1.1 の US-15 は、この条件を除く 3 件で締める。番号をずらさないために行を残す。[W12 計画](../../development/cargo-tracker/iteration_plan-W12.md) の CP-2、human:kakimomokuri。データ責任者の確認は台帳の D-177）
 - Given 連携が復旧、When 復旧照合する、Then 停止期間の全原本が採用・重複・隔離・差異に分類され、受信件数との照合と手動情報との差異が一覧化される。（2026-11-02 改訂: 分類に差異を足し、「採用済み」を「採用」にそろえた。Bolt 39、W7 の確認ポイント 1）
 - Given 停止期間の全原本が分類済み、When 受信件数が一致して手動情報との差異確認が完了する、Then 復旧照合が完了となり完了時刻と確認者が記録される。
 

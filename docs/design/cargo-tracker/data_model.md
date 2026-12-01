@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T04:01:40Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T02:43:32Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -1221,6 +1221,7 @@ entity "reconciliation_discrepancy\n差異" as rd {
   resolved_by : UUID
   resolved_at : TIMESTAMPTZ
 }
+' fetch_failure は外部 API と接続する段階で作る。パイロットでは移行を作らない（2026-12-01、W12 計画の CP-2）
 entity "fetch_failure\n取得失敗" as ff {
   * id : UUID <<PK>>
   --
