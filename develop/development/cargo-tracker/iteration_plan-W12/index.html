@@ -20950,7 +20950,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">W11 の議題 3（デモ環境の配備）</td>
-<td style="text-align: left;">Heroku の利用超過で、リセット待ち（2026-12-01 の人の説明）。Bolt は立てない。配備し直しは人の指示で行う</td>
+<td style="text-align: left;">Heroku の利用超過（2026-12-01 の人の説明）。Bolt は立てない。承認の後の 2026-12-01 の <code>ef070118e0</code> の push で配備が成功した</td>
 </tr>
 <tr>
 <td style="text-align: left;">W11 週全体レビューの直していない指摘（M-8〜M-11、M-13、監査の照会の弱いテスト）</td>
@@ -21233,7 +21233,7 @@
 <li>SonarQube は Bolt 76 の後と締めの 2 回流し、締めで Quality Gate PASS（Try 2）</li>
 <li>CI の結果は、push の実行をジョブ単位（<code>check</code>、<code>ui</code> の 2 組、<code>deploy-demo</code>）で読んで報告する（Try 3）</li>
 <li>認可・スキーマ・外部連携の変更は、選択肢と推奨を示して人が決める</li>
-<li>デモ環境への配備は完了条件に含めない（Heroku の利用枠のリセット待ち）</li>
+<li>デモ環境への配備は完了条件に含めない（承認の時点では Heroku の利用枠のリセット待ちだった。2026-12-01 の <code>ef070118e0</code> の push で配備が成功した）。<code>apps/cargo-tracker/**</code> や <code>docs/design/cargo-tracker/**</code> を push すると配備が動くので、push の前にそのことを伝える</li>
 </ul>
 <h2 id="_7">リスク<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <table>
@@ -21415,6 +21415,11 @@
 <tr>
 <td style="text-align: left;">2026-12-01</td>
 <td style="text-align: left;">人の承認を記録した（CP-1〜CP-8 は推奨のとおり）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-01</td>
+<td style="text-align: left;">デモ環境の配備の成功を反映した（確認ポイントと完了条件の判定は変えていない）</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>

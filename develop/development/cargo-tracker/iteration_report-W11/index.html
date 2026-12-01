@@ -21181,6 +21181,7 @@
 <li><strong>push:</strong> <code>develop</code> を <code>32766c3a10</code> まで push した。</li>
 <li><strong>CI（run 46555663276）:</strong> <code>check</code>、<code>ui (1/2)</code>、<code>ui (2/2)</code> は成功した。<code>deploy-demo</code> は失敗した。デモのイメージの構築で、Maven Central が 429（Too Many Requests）を返し、依存を取得できなかった。<strong>今回の push はデモ環境に配備されていません。</strong> 11-27 の起動の確認の失敗は、そこまで進んでいないので、原因も直ったかどうかも分かりません。ジョブは流し直していません。Deploy MkDocs は成功した。</li>
 <li><strong>配備の失敗の原因（U-1 の続き）:</strong> 2026-12-01 に、人（human:kakimomokuri）が、デモ環境の配備の失敗は Heroku の利用超過で、リセットを待つしかないと説明した。配備の調査の Bolt は立てない。この説明を、起動のログや Heroku の画面では確かめていない。上の 429 は、これとは別の、イメージの構築の失敗である。リセットの後に配備が成功することを確かめる。</li>
+<li><strong>配備の成功（上の 2 件の続き）:</strong> 2026-12-01 の <code>ef070118e0</code> の push で配備が成功した（run 46566304151。<code>check</code>、<code>ui</code> の 2 組、<code>deploy-demo</code> が成功。dyno は起動し、<code>/login</code> は 200）。<strong>W11 の変更はデモ環境に入った。</strong> この push はアプリのコードを変えていないが、<code>docs/design/cargo-tracker/**</code> の変更でも CI と配備が動く。確かめたのは CI の起動の確認までで、デモ環境の画面の操作と、Heroku の利用枠の画面は確かめていない。</li>
 <li><strong>GitHub:</strong> 下書き（Bolt 67 計画と上の追記）を示して承認を受け、#54 と #53 にコメントした。#29 は受入条件 7 件と完了の定義 4 件にチェックを付け、コメントを残して閉じた。完了の定義の支援技術の手動確認は、していないのでチェックしていない。</li>
 <li><strong>GitHub Project:</strong> 同期の差分を示して承認を受け、直した（<a href="../release_plan/">リリース計画</a>の「GitHub との同期」）。</li>
 </ul>
