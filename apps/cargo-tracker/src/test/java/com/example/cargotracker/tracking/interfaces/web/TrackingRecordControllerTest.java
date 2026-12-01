@@ -212,6 +212,57 @@ class TrackingRecordControllerTest {
                 .andExpect(content().string(not(containsString("を訂正する"))));
     }
 
+    @Test
+    void 却下した訂正は実績の下に理由と却下の理由を残して次の訂正のリンクを出す() throws Exception {
+        TrackingRecord registered = TrackingRecord.start(
+                        TrackingFixture.TRACKING_NUMBER,
+                        TrackingFixture.BOOKING_ID,
+                        TrackingFixture.SHIPPER,
+                        TrackingFixture.CONSIGNEE,
+                        TrackingFixture.schedule(),
+                        TrackingFixture.STARTED_AT)
+                .trackingRecord()
+                .registerMilestone(
+                        MilestoneKind.PICKUP,
+                        new com.example.cargotracker.shared.domain.Location("JPTYO"),
+                        TrackingFixture.at("2026-11-01T02:00:00Z"),
+                        new com.example.cargotracker.shared.domain.Source(
+                                com.example.cargotracker.shared.domain.SourceKind.FIELD_RECORD,
+                                "F-118",
+                                TrackingFixture.at("2026-11-01T02:10:00Z")),
+                        new com.example.cargotracker.shared.domain.UserId(UUID.randomUUID()),
+                        TrackingFixture.at("2026-11-01T02:10:00Z"))
+                .trackingRecord();
+        com.example.cargotracker.shared.domain.UserId manager =
+                new com.example.cargotracker.shared.domain.UserId(UUID.randomUUID());
+        TrackingRecord pending =
+                ((com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration.Registered)
+                                registered.registerCorrection(
+                                        1,
+                                        new com.example.cargotracker.tracking.domain.model.valueobjects
+                                                .CorrectedMilestoneValue(
+                                                MilestoneKind.PICKUP,
+                                                new com.example.cargotracker.shared.domain.Location("KRPUS"),
+                                                TrackingFixture.at("2026-11-01T02:00:00Z")),
+                                        "場所の読み違い",
+                                        manager,
+                                        TrackingFixture.at("2026-11-01T03:00:00Z")))
+                        .trackingRecord();
+        TrackingRecord dismissed =
+                ((com.example.cargotracker.tracking.domain.model.aggregates.CorrectionDismissalResult.Dismissed)
+                                pending.dismissCorrection(
+                                        1, manager, "元の記録が正しい", TrackingFixture.at("2026-11-01T04:00:00Z")))
+                        .trackingRecord();
+        given(queryService.detail(any(), any())).willReturn(Optional.of(dismissed));
+
+        mockMvc.perform(get(DETAIL))
+                .andExpect(content().string(containsString("訂正 1（却下）: 集荷、KRPUS")))
+                .andExpect(content().string(containsString("訂正の理由 場所の読み違い")))
+                .andExpect(content().string(containsString("却下の理由 元の記録が正しい")))
+                .andExpect(content().string(containsString("実績 1 を訂正する")))
+                .andExpect(content().string(not(containsString("訂正前の値"))));
+    }
+
     // S-11 追跡一覧
 
     @Test

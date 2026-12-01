@@ -23,6 +23,8 @@ import com.example.cargotracker.tracking.domain.model.rules.VoyageArrivalRule;
 import com.example.cargotracker.tracking.domain.model.valueobjects.AdoptionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionApprovalRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionDismissal;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionDismissalRefusal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
@@ -98,6 +100,7 @@ import java.util.UUID;
 public final class TrackingRecord {
 
     private static final long INITIAL_AGGREGATE_VERSION = 0;
+    private static final int DISMISSAL_REASON_MAX_LENGTH = 4000;
     private static final CurrentStatusDeriver DERIVER = new CurrentStatusDeriver();
     private static final MilestoneSequenceRule SEQUENCE = new MilestoneSequenceRule();
     private static final LatestEstimateRule ESTIMATE = new LatestEstimateRule();
@@ -1025,6 +1028,47 @@ public final class TrackingRecord {
                 .filter(Correction::isPending)
                 .map(correction -> apply(correction, PREVIEW_APPROVER, correction.registeredAt()))
                 .orElseGet(() -> rejectedApproval(CorrectionApprovalRejectionReason.NOT_PENDING));
+    }
+
+    /**
+     * 承認待ちの訂正を理由を付けて却下する（Bolt 74-1。台帳 D-181。仮）。登録した本人も却下できる（取り下げ）。値を変えないので、取消済みと完了した
+     * 追跡の承認待ちも却下できる。却下した後は、同じ実績に次の訂正を登録できる。
+     *
+     * @param correctionNo 訂正番号
+     * @param dismisser 却下する追跡管理者
+     * @param reason 却下の理由
+     * @param dismissedAt 却下の時刻
+     * @return 却下の結果
+     */
+    public CorrectionDismissalResult dismissCorrection(
+            int correctionNo, UserId dismisser, String reason, UtcInstant dismissedAt) {
+        Optional<Correction> found = correctionNumbered(correctionNo);
+        if (found.isEmpty()) {
+            return refusedDismissal(CorrectionDismissalRefusal.NOT_FOUND);
+        }
+        if (!found.get().isPending()) {
+            return refusedDismissal(CorrectionDismissalRefusal.NOT_PENDING);
+        }
+        if (reason.isBlank()) {
+            return refusedDismissal(CorrectionDismissalRefusal.REASON_REQUIRED);
+        }
+        if (reason.length() > DISMISSAL_REASON_MAX_LENGTH) {
+            return refusedDismissal(CorrectionDismissalRefusal.REASON_TOO_LONG);
+        }
+        Correction dismissed = found.get().dismissed(new CorrectionDismissal(dismisser, dismissedAt, reason));
+        TrackingRecord after = relogged(
+                new MilestoneLog(
+                        log.recorded(),
+                        corrections().stream()
+                                .map(correction ->
+                                        correction.correctionNo() == dismissed.correctionNo() ? dismissed : correction)
+                                .toList()),
+                current());
+        return new CorrectionDismissalResult.Dismissed(after, dismissed);
+    }
+
+    private static CorrectionDismissalResult refusedDismissal(CorrectionDismissalRefusal reason) {
+        return new CorrectionDismissalResult.Refused(reason);
     }
 
     private Optional<Correction> correctionNumbered(int correctionNo) {

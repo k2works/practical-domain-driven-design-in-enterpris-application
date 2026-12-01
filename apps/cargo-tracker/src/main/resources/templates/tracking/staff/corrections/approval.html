@@ -1,14 +1,20 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'tracking-records')}">
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{::script}, 'tracking-records')}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="|訂正 ${correction.correctionNo()} の確認 ${correction.trackingNumber()} - cargo-tracker|">訂正の確認 - cargo-tracker</title>
+    <title th:text="${rejectionError} ? |入力内容に誤りがあります - 訂正 ${correction.correctionNo()} の確認 ${correction.trackingNumber()} - cargo-tracker| : |訂正 ${correction.correctionNo()} の確認 ${correction.trackingNumber()} - cargo-tracker|">訂正の確認 - cargo-tracker</title>
+    <!--/* 送信の失敗のときにエラー要約へフォーカスを移す（ほかの入力の画面と同じ） */-->
+    <script th:src="@{/js/transport-request-form.js}" defer></script>
 </head>
 <body>
 <main>
     <h1 th:text="|訂正 ${correction.correctionNo()} の確認 ${correction.trackingNumber()}|">訂正 1 の確認 CTABCDEFGH2345</h1>
+    <div id="error-summary" th:if="${rejectionError}" tabindex="-1" role="alert" aria-labelledby="error-summary-title">
+        <h2 id="error-summary-title">入力内容に 1 件の誤りがあります</h2>
+        <ul><li><a href="#rejectionReason" th:text="|却下の理由: ${rejectionError}|">却下の理由: 入力してください</a></li></ul>
+    </div>
     <!--/* BR-13 の確認の領域。対象、現在状態、変更内容、影響、実行者を示す。承認のチェックは置かない（Bolt 74 の CP-74-4） */-->
     <dl class="row">
         <dt class="col-sm-3">対象</dt>
@@ -49,6 +55,24 @@
         <input type="hidden" name="expectedVersion" th:value="${correction.version()}">
         <p><button type="submit" class="btn btn-primary">訂正を承認する</button></p>
     </form>
+    <!--/* 却下（Bolt 74-1）。登録した本人も、承認できない訂正も却下できる */-->
+    <section th:if="${correction.pending()}" aria-labelledby="rejection-heading">
+        <h2 class="h4" id="rejection-heading">却下する</h2>
+        <p th:if="${selfRegistered}">あなたが登録した訂正を却下すると、取り下げになります。</p>
+        <p>却下した訂正は反映せず、理由と一緒に記録に残ります。実績と現在状態は変わりません。</p>
+        <form method="post" novalidate
+              th:action="@{/staff/tracking-records/{trackingNumber}/corrections/{correctionNo}/rejection(trackingNumber=${correction.trackingNumber()},correctionNo=${correction.correctionNo()})}">
+            <input type="hidden" name="expectedVersion" th:value="${correction.version()}">
+            <div>
+                <label for="rejectionReason">却下の理由</label>
+                <p id="rejectionReason-hint">4000 文字まで</p>
+                <textarea id="rejectionReason" name="rejectionReason" class="form-control" rows="3" th:text="${rejectionReason}"
+                          th:attr="aria-invalid=${rejectionError != null},aria-describedby=${rejectionError != null} ? 'rejectionReason-hint rejectionReason-error' : 'rejectionReason-hint'"></textarea>
+                <p id="rejectionReason-error" th:if="${rejectionError}" th:text="${rejectionError}">入力してください</p>
+            </div>
+            <p><button type="submit" class="btn btn-outline-danger">訂正を却下する</button></p>
+        </form>
+    </section>
     <p><a th:href="@{/staff/tracking-records/{trackingNumber}(trackingNumber=${correction.trackingNumber()})}">追跡の詳細へ戻る</a></p>
 </main>
 </body>

@@ -4,6 +4,7 @@ import com.example.cargotracker.shared.annotation.ddd.Entity;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionDismissal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import java.util.Objects;
 
@@ -20,6 +21,7 @@ import java.util.Objects;
  * @param registeredAt 登録時刻
  * @param approvedBy 承認者（承認していなければ {@code null}）
  * @param approvedAt 承認時刻（承認者と同じときだけ持つ）
+ * @param dismissal 却下の記録（却下の訂正だけが持つ。ほかは {@code null}。Bolt 74-1）
  */
 @Entity
 @SuppressWarnings("java:S107") // 訂正の属性をそのまま持つ（保存の形と同じ）
@@ -32,7 +34,33 @@ public record Correction(
         UserId registeredBy,
         UtcInstant registeredAt,
         UserId approvedBy,
-        UtcInstant approvedAt) {
+        UtcInstant approvedAt,
+        CorrectionDismissal dismissal) {
+
+    /** 却下していない訂正を作る。 */
+    @SuppressWarnings("java:S107") // 訂正の属性をそのまま受け取る
+    public Correction(
+            int correctionNo,
+            int milestoneNo,
+            CorrectedMilestoneValue value,
+            String reason,
+            CorrectionStatus status,
+            UserId registeredBy,
+            UtcInstant registeredAt,
+            UserId approvedBy,
+            UtcInstant approvedAt) {
+        this(
+                correctionNo,
+                milestoneNo,
+                value,
+                reason,
+                status,
+                registeredBy,
+                registeredAt,
+                approvedBy,
+                approvedAt,
+                null);
+    }
 
     public Correction {
         Objects.requireNonNull(value, "value");
@@ -43,6 +71,11 @@ public record Correction(
         // 表の CHECK（ck_correction_approval・ck_correction_approver）と同じ規則
         if ((approvedBy == null) != (approvedAt == null)) {
             throw new IllegalArgumentException("承認者と承認の時刻はそろって持ちます: 訂正 " + correctionNo);
+        }
+        // 表の CHECK（ck_correction_decision）の却下の分と同じ規則（Bolt 74-1）
+        if ((status == CorrectionStatus.REJECTED) != (dismissal != null)
+                || (status == CorrectionStatus.REJECTED && approvedBy != null)) {
+            throw new IllegalArgumentException("却下の訂正だけが却下の記録を持ち、承認の記録は持ちません: 訂正 " + correctionNo);
         }
         if (registeredBy.equals(approvedBy)) {
             throw new IllegalArgumentException("登録者は自分の訂正を承認できません: 訂正 " + correctionNo);
@@ -81,6 +114,21 @@ public record Correction(
                 registeredAt,
                 Objects.requireNonNull(approver, "approver"),
                 Objects.requireNonNull(at, "at"));
+    }
+
+    /** 却下した訂正（登録した本人も却下できる。台帳 D-181。仮。Bolt 74-1）。 */
+    public Correction dismissed(CorrectionDismissal decision) {
+        return new Correction(
+                correctionNo,
+                milestoneNo,
+                value,
+                reason,
+                CorrectionStatus.REJECTED,
+                registeredBy,
+                registeredAt,
+                null,
+                null,
+                Objects.requireNonNull(decision, "decision"));
     }
 
     /** 承認待ちか。 */

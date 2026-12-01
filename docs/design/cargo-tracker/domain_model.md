@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T06:03:44Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T08:10:14Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -220,6 +220,8 @@ quadrantChart
 | 実績の記録 | MilestoneLog | 追跡記録の原実績の列と訂正の列の組（値オブジェクト。`tracking.domain.model.valueobjects`。Bolt 74。ADR-026）。反映済みの訂正の値（同じ実績は訂正番号が最も大きいもの）を重ねた「効く値」の列を作る。原実績の値は変えない | 追跡 |
 | 訂正の反映の後の状態の規則 | CorrectionStateRule | 訂正を反映した後、訂正した実績と確認中の実績の状態を、実績番号の順に時系列の規則で決め直す純粋な関数（`tracking.domain.model.rules`、`@DomainRule`。Bolt 74。台帳 D-179。仮） | 追跡 |
 | 訂正の承認の拒否の理由 | CorrectionApprovalRejectionReason | ない訂正、承認待ちでない、登録者本人、取消済み、完了した追跡（Bolt 76 まで）、反映すると採用の集荷か引渡しがなくなる（台帳 D-180。仮）（Bolt 74） | 追跡 |
+| 訂正の却下 | CorrectionDismissal | 承認待ちの訂正を反映しないと判断した記録（却下した人・時刻・理由）。値オブジェクト（`tracking.domain.model.valueobjects`。Bolt 74-1）。登録した本人も却下できる（取り下げ。台帳 D-181。仮） | 追跡 |
+| 訂正の却下の拒否の理由 | CorrectionDismissalRefusal | ない訂正、承認待ちでない、却下の理由がない、理由が長い（4000 文字まで）（Bolt 74-1） | 追跡 |
 | 鮮度 | Freshness | 次の予定の実績の予定時刻からの経過と、許容範囲を超えたかどうか（Bolt 39g4、【業務の判断】(aq)、【前の決定の変更】(21)。Bolt 37b2 からの定義「最終取得時刻からの経過」を読み替えた）。経路設計の判定は情報鮮度の判定で、追跡の鮮度の判定（FreshnessPolicy）とは許容範囲と決定者が違うので共有しない（Bolt 37b2） | 追跡、経路設計 |
 | 鮮度超過 | — | 判定の時刻が次の予定の実績の予定時刻 + 許容範囲（36 時間）以上であること（ちょうど 36 時間は超過。FRS-02）。状態ではなく読むときの判定で、追跡の現在状態を確認中にしない（Bolt 39g4、【業務の判断】(ar)）。S-11 の現在状態のセルの印と S-12 の警告の文で示す（【業務の判断】(as)）。完了後と次の予定の実績がないときは判定しない | 追跡 |
 | 予定の時点 | SchedulePoint | 予定区間の出発予定・到着予定に、実績の種類（出発・積替・到着）と場所と区間の位置を添えたもの（`tracking.domain.model.valueobjects`、`@ValueObject`。Bolt 39g4）。予定の順に区間 1 の出発、区間 1 の積替（最後の区間なら到着）、区間 2 の出発…と並ぶ。採用の実績はここに結ぶ（最新の到着見込みの規則と次の予定の実績の規則が同じ結び方を使う） | 追跡 |
@@ -1359,6 +1361,7 @@ package "追跡記録集約" {
     + 訂正できない理由(実績番号) : 拒否の理由か空（Bolt 73）
     + 訂正を承認する(訂正番号, 承認者, 承認時刻) : 承認の結果（Bolt 74。反映した効く値で現在状態などを導出し直し、DE-18・DE-09・DE-10）
     + 訂正の影響を確かめる(訂正番号) : 承認の結果（書かない。Bolt 74）
+    + 訂正を却下する(訂正番号, 却下する人, 理由, 時刻) : 却下の結果（値は変えない。Bolt 74-1）
     + 現在状態() : CurrentStatus
     + 顧客向けに表示する(開示範囲) : 照会結果
   }
@@ -1385,6 +1388,7 @@ package "追跡記録集約" {
     登録者・登録時刻
     承認者・承認時刻（Bolt 74 から書く）
     状態（承認待ち・反映済み・却下）
+    却下の記録 : CorrectionDismissal（却下の訂正だけ。Bolt 74-1）
     ※ 反映済みの訂正の値は、原実績を変えずに効く値として重ねる（ADR-026）
   }
   class "現在状態\n(CurrentStatus)" as CS <<値オブジェクト>> {

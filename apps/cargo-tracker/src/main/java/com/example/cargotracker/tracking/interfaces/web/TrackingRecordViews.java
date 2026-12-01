@@ -244,7 +244,18 @@ final class TrackingRecordViews {
             boolean correctable,
             CorrectionView pendingCorrection,
             List<AppliedCorrectionView> appliedCorrections,
-            String recordedValue) {}
+            String recordedValue,
+            List<DismissedCorrectionView> dismissedCorrections) {}
+
+    /**
+     * 実績の下に残す却下した訂正（Bolt 74-1）。
+     *
+     * @param summary 訂正番号・訂正の種類と場所・発生時刻
+     * @param reason 訂正の理由
+     * @param dismissalReason 却下の理由
+     * @param dismissedAt 却下の時刻
+     */
+    record DismissedCorrectionView(String summary, String reason, String dismissalReason, String dismissedAt) {}
 
     /**
      * 実績の下に示す反映済みの訂正（Bolt 74）。
@@ -309,6 +320,21 @@ final class TrackingRecordViews {
                                 + staff(correction.value().occurredAt()),
                         correction.reason(),
                         staff(correction.approvedAt())))
+                .toList();
+    }
+
+    private static List<DismissedCorrectionView> dismissedCorrections(TrackingRecord trackingRecord, int milestoneNo) {
+        return trackingRecord.corrections().stream()
+                .filter(correction ->
+                        correction.milestoneNo() == milestoneNo && correction.status() == CorrectionStatus.REJECTED)
+                .map(correction -> new DismissedCorrectionView(
+                        "訂正 " + correction.correctionNo() + "（却下）: "
+                                + kind(correction.value().kind()) + "、"
+                                + correction.value().location().unLocode() + "、発生 "
+                                + staff(correction.value().occurredAt()),
+                        correction.reason(),
+                        correction.dismissal().reason(),
+                        staff(correction.dismissal().dismissedAt())))
                 .toList();
     }
 
@@ -588,7 +614,8 @@ final class TrackingRecordViews {
                 trackingRecord.correctionBlocker(milestone.milestoneNo()).isEmpty(),
                 pendingCorrection(trackingRecord, milestone.milestoneNo()),
                 appliedCorrections(trackingRecord, milestone.milestoneNo()),
-                recordedValue(trackingRecord, milestone.milestoneNo()));
+                recordedValue(trackingRecord, milestone.milestoneNo()),
+                dismissedCorrections(trackingRecord, milestone.milestoneNo()));
     }
 
     /** 出典の表記（「現場記録 F-118（取得 …）」）。結果の文言にも使う。 */

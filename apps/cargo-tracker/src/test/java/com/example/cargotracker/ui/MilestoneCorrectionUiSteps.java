@@ -173,11 +173,32 @@ public class MilestoneCorrectionUiSteps {
         browser.checkAccessibility();
     }
 
-    /** 送った後の画面（確認の画面か、入力の画面）が読み込み終わってから検査する。どの画面かは次のステップが確かめる。 */
+    @ならば("訂正の承認の画面に却下が取り下げになることが示される")
+    public void 取り下げの案内が示される() {
+        assertThat(page().locator("main")).containsText("却下すると、取り下げになります。");
+    }
+
+    /** 誤りがあれば同じ画面、なければ追跡の詳細に戻る。どちらも読み込み終わってから検査する。 */
+    @もし("キー操作だけで却下の理由を {string} にして訂正を却下する")
+    public void 理由を入れて却下する(String reasonText) {
+        page().locator("body").focus();
+        typeInto(page().getByLabel("却下の理由", new Page.GetByLabelOptions().setExact(true)), reasonText);
+        submit("訂正を却下する");
+    }
+
+    @ならば("追跡の詳細に実績 {int} を訂正するリンクがある")
+    public void 訂正のリンクがある(int milestoneNo) {
+        assertThat(correctionLink(milestoneNo)).isVisible();
+    }
+
+    /**
+     * 送った後の画面が読み込み終わってから検査する。誤りがあれば送り先がそのまま画面を返し、受け付ければ転送先を開くので、どちらも状態 200 の
+     * 画面の応答を待つ（転送の応答で検査を始めると、画面が移る途中になる）。どの画面かは次のステップが確かめる。
+     */
     private void submit(String label) {
         browser.tabUntilFocused(button(label));
         page().waitForResponse(
-                        response -> "POST".equals(response.request().method()),
+                        response -> response.request().isNavigationRequest() && response.status() == 200,
                         () -> page().keyboard().press("Enter"));
         page().waitForLoadState();
         browser.checkAccessibility();

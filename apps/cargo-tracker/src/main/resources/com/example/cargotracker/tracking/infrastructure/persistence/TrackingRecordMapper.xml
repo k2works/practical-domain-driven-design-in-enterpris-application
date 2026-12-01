@@ -59,6 +59,9 @@
             <arg column="registered_at" name="registeredAt" javaType="java.time.OffsetDateTime"/>
             <arg column="approved_by" name="approvedBy" javaType="java.util.UUID"/>
             <arg column="approved_at" name="approvedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="rejected_by" name="rejectedBy" javaType="java.util.UUID"/>
+            <arg column="rejected_at" name="rejectedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="rejection_reason" name="rejectionReason" javaType="String"/>
         </constructor>
     </resultMap>
 
@@ -251,7 +254,10 @@
         UPDATE tracking.correction
            SET status = #{status},
                approved_by = #{approvedBy},
-               approved_at = #{approvedAt}
+               approved_at = #{approvedAt},
+               rejected_by = #{rejectedBy},
+               rejected_at = #{rejectedAt},
+               rejection_reason = #{rejectionReason}
          WHERE tracking_number = #{trackingNumber}
            AND correction_no = #{correctionNo}
            AND status = 'PENDING_APPROVAL'
@@ -260,15 +266,18 @@
     <insert id="insertCorrection">
         INSERT INTO tracking.correction
             (id, tracking_number, correction_no, target_milestone_no, new_kind, new_location_unlocode, new_occurred_at,
-             reason, status, registered_by, registered_at, approved_by, approved_at)
+             reason, status, registered_by, registered_at, approved_by, approved_at, rejected_by, rejected_at,
+             rejection_reason)
         VALUES
             (#{id}, #{trackingNumber}, #{correctionNo}, #{targetMilestoneNo}, #{newKind}, #{newLocationUnlocode},
-             #{newOccurredAt}, #{reason}, #{status}, #{registeredBy}, #{registeredAt}, #{approvedBy}, #{approvedAt})
+             #{newOccurredAt}, #{reason}, #{status}, #{registeredBy}, #{registeredAt}, #{approvedBy}, #{approvedAt},
+             #{rejectedBy}, #{rejectedAt}, #{rejectionReason})
     </insert>
 
     <select id="findCorrections" resultMap="correctionRow">
         SELECT id, tracking_number, correction_no, target_milestone_no, new_kind, new_location_unlocode, new_occurred_at,
-               reason, status, registered_by, registered_at, approved_by, approved_at
+               reason, status, registered_by, registered_at, approved_by, approved_at, rejected_by, rejected_at,
+               rejection_reason
           FROM tracking.correction
          WHERE tracking_number = #{trackingNumber}
          ORDER BY correction_no

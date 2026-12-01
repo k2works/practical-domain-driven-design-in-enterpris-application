@@ -7,6 +7,7 @@ import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionApprovalOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionDismissalOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionRegistrationOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
@@ -32,6 +33,7 @@ public class MilestoneCorrectionSteps {
     private final TrackingRecordCommandService commandService;
     private CorrectionRegistrationOutcome outcome;
     private CorrectionApprovalOutcome approval;
+    private CorrectionDismissalOutcome dismissal;
 
     public MilestoneCorrectionSteps(
             InMemoryTrackingRecordRepository trackingRecords, TrackingRecordCommandService commandService) {
@@ -122,6 +124,31 @@ public class MilestoneCorrectionSteps {
         assertThat(current.recordedMilestones().get(milestoneNo - 1).occurredAt())
                 .isEqualTo(at(recorded));
         assertThat(current.milestones().get(milestoneNo - 1).occurredAt()).isEqualTo(at(effective));
+    }
+
+    @もし("別の追跡管理者が訂正 {int} を理由 {string} で却下する")
+    public void 却下する(int correctionNo, String reason) {
+        TrackingRecord current = onlyTrackingRecord();
+        dismissal = commandService.dismissCorrection(
+                current.trackingNumber(),
+                correctionNo,
+                current.aggregateVersion(),
+                reason,
+                AuthenticatedActorFixture.trackingManagerHandling(ANOTHER_MANAGER, current.shipperCompanyId()));
+    }
+
+    @ならば("訂正 {int} は却下されて理由 {string} が残る")
+    public void 却下されて理由が残る(int correctionNo, String reason) {
+        assertThat(dismissal)
+                .isInstanceOfSatisfying(
+                        CorrectionDismissalOutcome.Dismissed.class,
+                        dismissed -> assertThat(dismissed.correctionNo()).isEqualTo(correctionNo));
+        assertThat(onlyTrackingRecord()
+                        .corrections()
+                        .get(correctionNo - 1)
+                        .dismissal()
+                        .reason())
+                .isEqualTo(reason);
     }
 
     private Correction onlyCorrectionOf(int milestoneNo) {

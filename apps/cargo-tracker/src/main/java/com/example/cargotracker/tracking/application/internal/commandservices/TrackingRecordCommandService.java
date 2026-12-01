@@ -10,6 +10,7 @@ import com.example.cargotracker.tracking.application.internal.queryservices.Trac
 import com.example.cargotracker.tracking.domain.events.TrackingPlacedUnderReview;
 import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrackingRecordUpdateException;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionApproval;
+import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionDismissalResult;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdoption;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneRegistration;
@@ -237,6 +238,63 @@ public class TrackingRecordCommandService {
                 approved.correction().correctionNo(),
                 approved.correction().milestoneNo(),
                 approved.trackingRecord().currentStatus());
+    }
+
+    /**
+     * 追跡管理者が承認待ちの訂正を理由を付けて却下する（Bolt 74-1。台帳 D-181。仮）。承認と同じく、担当範囲を確かめた後に追跡記録の行を押さえて
+     * 読み直し、画面を開いた版と比べる。値は変えないので、イベントは発行しない。
+     *
+     * @param trackingNumber 追跡番号
+     * @param correctionNo 訂正番号
+     * @param expectedVersion 画面を開いたときの追跡記録の版
+     * @param reason 却下の理由
+     * @param operator 操作者
+     * @return 却下の結果
+     */
+    @Transactional
+    public CorrectionDismissalOutcome dismissCorrection(
+            TrackingNumber trackingNumber,
+            int correctionNo,
+            long expectedVersion,
+            String reason,
+            AuthenticatedActor operator) {
+        if (!operator.hasRole(Role.TRACKING_MANAGER)) {
+            return new CorrectionDismissalOutcome.NotPermitted();
+        }
+        switch (scope.find(trackingNumber, operator)) {
+            case TrackingRecordLookup.Found _ -> {
+                // 範囲の中。ロックして読み直す
+            }
+            case TrackingRecordLookup.NotFound _ -> {
+                return new CorrectionDismissalOutcome.NotFound();
+            }
+            case TrackingRecordLookup.OutOfScope _ -> {
+                return new CorrectionDismissalOutcome.OutOfScope();
+            }
+        }
+        TrackingRecord trackingRecord =
+                repository.findByTrackingNumberForUpdate(trackingNumber).orElse(null);
+        if (trackingRecord == null) {
+            return new CorrectionDismissalOutcome.NotFound();
+        }
+        if (trackingRecord.aggregateVersion() != expectedVersion) {
+            return new CorrectionDismissalOutcome.Conflict();
+        }
+        return switch (trackingRecord.dismissCorrection(
+                correctionNo, operator.userId(), reason, new UtcInstant(clock.instant()))) {
+            case CorrectionDismissalResult.Dismissed dismissed -> save(dismissed);
+            case CorrectionDismissalResult.Refused(var refusal) -> new CorrectionDismissalOutcome.Refused(refusal);
+        };
+    }
+
+    private CorrectionDismissalOutcome save(CorrectionDismissalResult.Dismissed dismissed) {
+        try {
+            repository.update(dismissed.trackingRecord());
+        } catch (ConcurrentTrackingRecordUpdateException _) {
+            return new CorrectionDismissalOutcome.Conflict();
+        }
+        return new CorrectionDismissalOutcome.Dismissed(
+                dismissed.correction().correctionNo(), dismissed.correction().milestoneNo());
     }
 
     private CorrectionJudgement judgeCorrection(RegisterCorrectionCommand command, AuthenticatedActor operator) {

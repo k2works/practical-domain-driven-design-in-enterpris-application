@@ -23,6 +23,7 @@ import com.example.cargotracker.shared.domain.Source;
 import com.example.cargotracker.shared.domain.SourceKind;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionApprovalOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionDismissalOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordQueryService;
 import com.example.cargotracker.tracking.domain.model.TrackingFixture;
@@ -30,6 +31,7 @@ import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegis
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionApprovalRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionDismissalRefusal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingStatus;
 import java.util.Optional;
@@ -157,6 +159,91 @@ class CorrectionApprovalControllerTest {
                 .andExpect(status().isNotFound());
 
         verify(commandService, never()).approveCorrection(any(), anyInt(), anyLong(), any());
+    }
+
+    @Test
+    void 承認できる画面にも承認できない画面にも却下の理由の欄と却下のボタンを出す() throws Exception {
+        given(queryService.detail(any(), any()))
+                .willReturn(
+                        Optional.of(pending(MilestoneKind.DELIVERY, OTHER)),
+                        Optional.of(corrected(
+                                registeredMilestone(MilestoneKind.PICKUP), MilestoneKind.RECEIPT_AT_ORIGIN, OTHER)));
+
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(get(CORRECTION))
+                    .andExpect(content().string(containsString("却下の理由")))
+                    .andExpect(content().string(containsString("訂正を却下する")))
+                    .andExpect(content().string(not(containsString("却下すると、取り下げになります。"))));
+        }
+    }
+
+    @Test
+    void 登録者本人の画面は却下が取り下げになることを示す() throws Exception {
+        given(queryService.detail(any(), any()))
+                .willAnswer(invocation -> Optional.of(pending(
+                        MilestoneKind.DELIVERY,
+                        invocation
+                                .<com.example.cargotracker.shared.domain.AuthenticatedActor>getArgument(1)
+                                .userId())));
+
+        mockMvc.perform(get(CORRECTION))
+                .andExpect(content().string(containsString("却下すると、取り下げになります。")))
+                .andExpect(content().string(containsString("訂正を却下する")));
+    }
+
+    @Test
+    void 却下すると詳細に戻して結果を示し理由の改行はそろえる() throws Exception {
+        given(commandService.dismissCorrection(any(), eq(1), eq(0L), eq("1 行目\n2 行目"), any()))
+                .willReturn(new CorrectionDismissalOutcome.Dismissed(1, 1));
+
+        mockMvc.perform(post(CORRECTION + "/rejection")
+                        .param("expectedVersion", "0")
+                        .param("rejectionReason", " 1 行目\r\n2 行目 "))
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("result", "訂正 1 を却下しました。同じ実績の次の訂正を登録できます。"));
+    }
+
+    @Test
+    void 理由の誤りは同じ画面にエラー要約と入力を示す() throws Exception {
+        given(queryService.detail(any(), any())).willReturn(Optional.of(pending(MilestoneKind.DELIVERY, OTHER)));
+        given(commandService.dismissCorrection(any(), anyInt(), anyLong(), any(), any()))
+                .willReturn(
+                        new CorrectionDismissalOutcome.Refused(CorrectionDismissalRefusal.REASON_REQUIRED),
+                        new CorrectionDismissalOutcome.Refused(CorrectionDismissalRefusal.REASON_TOO_LONG));
+
+        mockMvc.perform(post(CORRECTION + "/rejection")
+                        .param("expectedVersion", "0")
+                        .param("rejectionReason", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("却下の理由: 入力してください")))
+                .andExpect(content().string(containsString("id=\"error-summary\"")));
+        mockMvc.perform(post(CORRECTION + "/rejection")
+                        .param("expectedVersion", "0")
+                        .param("rejectionReason", "長い理由"))
+                .andExpect(content().string(containsString("却下の理由: 4000 文字までで入力してください")))
+                .andExpect(content().string(containsString("長い理由</textarea>")));
+    }
+
+    @Test
+    void 却下の競合と判断済みは詳細に戻して警告を示し役割がなければ403() throws Exception {
+        given(commandService.dismissCorrection(any(), anyInt(), anyLong(), any(), any()))
+                .willReturn(
+                        new CorrectionDismissalOutcome.Conflict(),
+                        new CorrectionDismissalOutcome.Refused(CorrectionDismissalRefusal.NOT_PENDING),
+                        new CorrectionDismissalOutcome.NotPermitted());
+
+        mockMvc.perform(post(CORRECTION + "/rejection")
+                        .param("expectedVersion", "0")
+                        .param("rejectionReason", "理由"))
+                .andExpect(flash().attribute("problem", "ほかの更新が先にこの追跡記録を変更しました。最新の内容を確かめ、必要なら、もう一度却下してください。"));
+        mockMvc.perform(post(CORRECTION + "/rejection")
+                        .param("expectedVersion", "0")
+                        .param("rejectionReason", "理由"))
+                .andExpect(flash().attribute("problem", "訂正 1 は却下できません。この訂正は承認待ちではありません。"));
+        mockMvc.perform(post(CORRECTION + "/rejection")
+                        .param("expectedVersion", "0")
+                        .param("rejectionReason", "理由"))
+                .andExpect(status().isForbidden());
     }
 
     private static TrackingRecord pending(MilestoneKind correctedKind, UserId registrant) {

@@ -25,6 +25,7 @@ import com.example.cargotracker.tracking.domain.events.PickupMilestoneAdopted;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionApprovalRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionDismissalRefusal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
@@ -212,6 +213,37 @@ class TrackingRecordCorrectionCommandTest {
                 .isEqualTo(new CorrectionApprovalOutcome.NotPermitted());
         assertThat(service.approveCorrection(new TrackingNumber("CTZZZZZZZZ9999"), 1, 2, ANOTHER))
                 .isEqualTo(new CorrectionApprovalOutcome.NotFound());
+        assertThat(saved().corrections().getFirst().isPending()).isTrue();
+        assertThat(saved().aggregateVersion()).isEqualTo(2);
+    }
+
+    @Test
+    void 却下は保存して版を1増やしイベントは発行しない() {
+        service.registerCorrection(command(1, "時刻の誤り"), MANAGER);
+
+        assertThat(service.dismissCorrection(TRACKING_NUMBER, 1, 2, "元の記録が正しい", ANOTHER))
+                .isEqualTo(new CorrectionDismissalOutcome.Dismissed(1, 1));
+
+        assertThat(saved().corrections().getFirst().status()).isEqualTo(CorrectionStatus.REJECTED);
+        assertThat(saved().corrections().getFirst().dismissal().dismissedBy()).isEqualTo(ANOTHER.userId());
+        assertThat(saved().aggregateVersion()).isEqualTo(3);
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void 理由のない却下と古い版と担当の外と役割のない却下は何も書かない() {
+        service.registerCorrection(command(1, "時刻の誤り"), MANAGER);
+
+        assertThat(service.dismissCorrection(TRACKING_NUMBER, 1, 2, "", ANOTHER))
+                .isEqualTo(new CorrectionDismissalOutcome.Refused(CorrectionDismissalRefusal.REASON_REQUIRED));
+        assertThat(service.dismissCorrection(TRACKING_NUMBER, 1, 1, "理由", ANOTHER))
+                .isEqualTo(new CorrectionDismissalOutcome.Conflict());
+        assertThat(service.dismissCorrection(TRACKING_NUMBER, 1, 2, "理由", OUTSIDER))
+                .isEqualTo(new CorrectionDismissalOutcome.OutOfScope());
+        assertThat(service.dismissCorrection(TRACKING_NUMBER, 1, 2, "理由", SUPPORT))
+                .isEqualTo(new CorrectionDismissalOutcome.NotPermitted());
+        assertThat(service.dismissCorrection(new TrackingNumber("CTZZZZZZZZ9999"), 1, 2, "理由", ANOTHER))
+                .isEqualTo(new CorrectionDismissalOutcome.NotFound());
         assertThat(saved().corrections().getFirst().isPending()).isTrue();
         assertThat(saved().aggregateVersion()).isEqualTo(2);
     }

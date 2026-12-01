@@ -17,4 +17,7 @@ public record CorrectionRow(
         UUID registeredBy,
         OffsetDateTime registeredAt,
         UUID approvedBy,
-        OffsetDateTime approvedAt) {}
+        OffsetDateTime approvedAt,
+        UUID rejectedBy,
+        OffsetDateTime rejectedAt,
+        String rejectionReason) {}

@@ -200,11 +200,13 @@ class TrackingAssignedScopeSecurityIntegrationTest {
             Cookie session = login(staffWith(role, shipperA));
 
             mvc.perform(get(correction).cookie(session)).andExpect(status().isForbidden());
-            mvc.perform(post(correction + "/approval")
-                            .param("expectedVersion", "0")
-                            .with(csrf())
-                            .cookie(session))
-                    .andExpect(status().isForbidden());
+            for (String action : List.of("/approval", "/rejection")) {
+                mvc.perform(post(correction + action)
+                                .param("expectedVersion", "0")
+                                .with(csrf())
+                                .cookie(session))
+                        .andExpect(status().isForbidden());
+            }
         }
     }
 

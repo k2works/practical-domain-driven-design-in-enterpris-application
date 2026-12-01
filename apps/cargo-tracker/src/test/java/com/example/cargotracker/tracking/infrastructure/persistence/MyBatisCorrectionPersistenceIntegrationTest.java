@@ -13,6 +13,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.domain.model.TrackingFixture;
 import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrackingRecordUpdateException;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionApproval;
+import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionDismissalResult;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
@@ -125,7 +126,15 @@ class MyBatisCorrectionPersistenceIntegrationTest {
         TrackingRecord saved = savedWithPickup();
         repository.update(corrected(saved, "2026-11-01T01:00:00Z", "誤り"));
 
-        insertCorrection(saved, 2, "REJECTED", null);
+        jdbc.update(
+                "INSERT INTO tracking.correction (id, tracking_number, correction_no, target_milestone_no, new_kind,"
+                        + " new_location_unlocode, new_occurred_at, reason, status, registered_by, registered_at,"
+                        + " rejected_by, rejected_at, rejection_reason) VALUES (?, ?, 2, 1, 'PICKUP', 'KRPUS', now(),"
+                        + " '誤り', 'REJECTED', ?, now(), ?, now(), '却下の理由')",
+                UUID.randomUUID(),
+                saved.trackingNumber().value(),
+                MANAGER.value(),
+                UUID.randomUUID());
 
         assertThat(reload(saved).corrections()).hasSize(2);
     }
@@ -145,7 +154,7 @@ class MyBatisCorrectionPersistenceIntegrationTest {
 
         assertThatThrownBy(() -> insertCorrection(saved, 1, "PENDING_APPROVAL", UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("ck_correction_approval");
+                .hasMessageContaining("ck_correction_decision");
     }
 
     @Test
@@ -246,6 +255,77 @@ class MyBatisCorrectionPersistenceIntegrationTest {
         assertThatThrownBy(() -> waiting.get(10, TimeUnit.SECONDS))
                 .hasCauseInstanceOf(ConcurrentTrackingRecordUpdateException.class);
         assertThat(reload(saved).corrections()).isEqualTo(first.corrections());
+    }
+
+    @Test
+    void 却下を保存して読み出し値は変わらず同じ実績の次の訂正を保存できる() {
+        TrackingRecord saved = savedWithPickup();
+        repository.update(corrected(saved, "2026-11-01T01:00:00Z", "誤り"));
+        TrackingRecord dismissed = dismissed(reload(saved));
+
+        repository.update(dismissed);
+
+        TrackingRecord found = reload(saved);
+        assertThat(found.corrections()).isEqualTo(dismissed.corrections());
+        assertThat(found.milestones()).isEqualTo(saved.milestones());
+        repository.update(corrected(found, "2026-11-01T01:30:00Z", "次の訂正"));
+        assertThat(reload(saved).corrections()).hasSize(2);
+    }
+
+    @Test
+    void 却下の行は却下の3列がそろわなければDBが拒む() {
+        TrackingRecord saved = savedWithPickup();
+
+        assertThatThrownBy(() -> insertCorrection(saved, 1, "REJECTED", null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_correction_decision");
+    }
+
+    @Test
+    void 反映済みの行は承認の列がなければDBが拒む() {
+        TrackingRecord saved = savedWithPickup();
+
+        assertThatThrownBy(() -> insertCorrection(saved, 1, "APPLIED", null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_correction_decision");
+    }
+
+    @Test
+    void 承認と重なる却下は承認の確定の後に競合になり反映は残る() throws Exception {
+        TrackingRecord saved = savedWithPickup();
+        repository.update(corrected(saved, "2026-11-01T01:00:00Z", "誤り"));
+        TrackingRecord pending = reload(saved);
+        TrackingRecord approval = approved(pending);
+        TrackingRecord dismissal = dismissed(pending);
+        CountDownLatch firstWritten = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        CompletableFuture<Void> holding = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(status -> {
+            repository.update(approval);
+            firstWritten.countDown();
+            awaitQuietly(release);
+        }));
+        assertThat(firstWritten.await(10, TimeUnit.SECONDS)).isTrue();
+        CompletableFuture<Void> waiting = CompletableFuture.runAsync(
+                () -> transaction.executeWithoutResult(status -> repository.update(dismissal)));
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .until(() -> jdbc.queryForObject(
+                                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Integer.class)
+                        > 0);
+        release.countDown();
+        holding.get(10, TimeUnit.SECONDS);
+
+        assertThatThrownBy(() -> waiting.get(10, TimeUnit.SECONDS))
+                .hasCauseInstanceOf(ConcurrentTrackingRecordUpdateException.class);
+        assertThat(reload(saved).corrections()).isEqualTo(approval.corrections());
+    }
+
+    private static TrackingRecord dismissed(TrackingRecord pending) {
+        int correctionNo = pending.corrections().getLast().correctionNo();
+        return ((CorrectionDismissalResult.Dismissed) pending.dismissCorrection(
+                        correctionNo, new UserId(UUID.randomUUID()), "元の記録が正しい", REGISTERED_AT))
+                .trackingRecord();
     }
 
     private static TrackingRecord approved(TrackingRecord pending) {

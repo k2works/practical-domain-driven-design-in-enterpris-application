@@ -12,6 +12,7 @@ import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordR
 import com.example.cargotracker.tracking.domain.model.entities.Correction;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionDismissal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalOrigin;
 import com.example.cargotracker.tracking.domain.model.valueobjects.LatestEstimateBasis;
@@ -291,15 +292,21 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
 
     private void writeDecision(TrackingRecord trackingRecord, Correction before, Correction after) {
         String trackingNumber = trackingRecord.trackingNumber().value();
-        // 判断で変わるのは状態と承認者と承認の時刻だけ
-        if (!before.isPending()
-                || after.approvedBy() == null
-                || !before.applied(after.approvedBy(), after.approvedAt()).equals(after)) {
+        // 判断で変わるのは状態と判断の記録（承認か却下）だけ
+        if (!before.isPending() || !isDecisionOf(before, after)) {
             throw correctionMismatch(trackingNumber);
         }
         if (mapper.updateCorrectionDecision(toRow(trackingNumber, after)) == 0) {
             throw conflict(trackingRecord);
         }
+    }
+
+    private static boolean isDecisionOf(Correction before, Correction after) {
+        if (after.dismissal() != null) {
+            return before.dismissed(after.dismissal()).equals(after);
+        }
+        return after.approvedBy() != null
+                && before.applied(after.approvedBy(), after.approvedAt()).equals(after);
     }
 
     private static IllegalStateException correctionMismatch(String trackingNumber) {
@@ -326,7 +333,14 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
                 correction.registeredBy().value(),
                 offset(correction.registeredAt()),
                 correction.approvedBy() == null ? null : correction.approvedBy().value(),
-                correction.approvedAt() == null ? null : offset(correction.approvedAt()));
+                correction.approvedAt() == null ? null : offset(correction.approvedAt()),
+                correction.dismissal() == null
+                        ? null
+                        : correction.dismissal().dismissedBy().value(),
+                correction.dismissal() == null
+                        ? null
+                        : offset(correction.dismissal().dismissedAt()),
+                correction.dismissal() == null ? null : correction.dismissal().reason());
     }
 
     private static Correction toCorrection(CorrectionRow row) {
@@ -342,7 +356,11 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
                 new UserId(row.registeredBy()),
                 utc(row.registeredAt()),
                 row.approvedBy() == null ? null : new UserId(row.approvedBy()),
-                row.approvedAt() == null ? null : utc(row.approvedAt()));
+                row.approvedAt() == null ? null : utc(row.approvedAt()),
+                row.rejectedBy() == null
+                        ? null
+                        : new CorrectionDismissal(
+                                new UserId(row.rejectedBy()), utc(row.rejectedAt()), row.rejectionReason()));
     }
 
     /** 表の行と集約の実績の中身が同じか（状態・採用者・採用時刻は {@link #sameState} が比べる。時刻は表の精度のマイクロ秒で比べる。P-3）。 */

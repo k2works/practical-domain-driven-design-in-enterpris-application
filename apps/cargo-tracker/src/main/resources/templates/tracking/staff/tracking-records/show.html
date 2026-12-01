@@ -88,6 +88,15 @@
                     <span th:text="|訂正の承認 ${applied.approvedAt()}|">訂正の承認 2026-11-01 13:00</span>
                 </th:block>
             </div>
+            <!--/* 却下した訂正（Bolt 74-1）。社内の画面だけに示し、実績の値には効かない */-->
+            <th:block th:each="dismissed : ${milestone.dismissedCorrections()}">
+                <div class="border-start ps-2 mt-1">
+                    <span th:text="${dismissed.summary()}">訂正 1（却下）: 集荷、KRPUS</span><br>
+                    <span class="text-break" style="white-space: pre-line" th:text="|訂正の理由 ${dismissed.reason()}|">訂正の理由 場所の読み違い</span><br>
+                    <span class="text-break" style="white-space: pre-line" th:text="|却下の理由 ${dismissed.dismissalReason()}|">却下の理由 元の記録が正しい</span><br>
+                    <span th:text="|訂正の却下 ${dismissed.dismissedAt()}|">訂正の却下 2026-11-01 13:00</span>
+                </div>
+            </th:block>
             <!--/* リンクの名前に実績番号を入れ、どの実績を訂正するか分かるようにする（WCAG 2.4.4） */-->
             <th:block th:if="${canOperate && milestone.correctable()}"><br>
                 <a th:href="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/corrections/new(trackingNumber=${trackingRecord.trackingNumber()},milestoneNo=${milestone.milestoneNo()})}"
