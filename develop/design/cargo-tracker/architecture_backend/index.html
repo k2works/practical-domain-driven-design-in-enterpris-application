@@ -12736,6 +12736,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 69 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_69-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 69-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_49_plan/" class="md-nav__link">
         
   
@@ -13059,6 +13129,41 @@
     
   
     W10 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/iteration_report-W11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W11 完了報告書
   
 
     
@@ -17014,6 +17119,41 @@
     
   
     W10 週全体レビュー（2026-11-16）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W11 週全体レビュー（2026-11-30）
   
 
     
@@ -21260,7 +21400,7 @@
 <li><strong>時刻</strong>: 現在時刻は Clock から得て、ドメインには引数で渡す。有効期限の判定はトランザクションの commit 時刻で行う（BR-10）。</li>
 <li><strong>識別子</strong>: 予約 ID、予約版 ID、経路版 ID などはシステムが発行する不透明な値とする。追跡番号は推測されにくい形式にする（番号の推測で BR-07 の開示制御を破られないため）。</li>
 <li><strong>認可</strong>: 企業による分離と予約単位の参照許可は、<code>application</code> 層とクエリの両方で強制する。画面での非表示に頼らない（PV-01 の権限外開示 0 件）。</li>
-<li><strong>結果整合の間の判断</strong>: 他のコンテキストのイベントで更新される値（例: 予約の輸送段階）だけで、取り返しのつかない判断をしない。変更・取消しの申請の承認のように誤りが許されない判断は、その時点で上流の公開 API に同期で確かめる（ドメインモデル B-INV-06）。注: B-INV-06 の「予約が追跡の公開 API を確かめる」は、追跡が予約の下流なので ADR-015 の依存の向きと食い違う。US-05（W11）の Bolt で、集荷の事実を予約が受け取る形（ADR-014）とあわせて決め直す</li>
+<li><strong>結果整合の間の判断</strong>: 他のコンテキストのイベントで更新される値（例: 予約の輸送段階）だけで、取り返しのつかない判断をしない。変更・取消しの申請の承認のように誤りが許されない判断は、その時点で上流の公開 API に同期で確かめる（ドメインモデル B-INV-06）。注: B-INV-06 の「予約が追跡の公開 API を確かめる」は、追跡が予約の下流なので ADR-015 の依存の向きと食い違う。W11 の Bolt 65 で、予約が定義して追跡が実装するインターフェースを同期で呼ぶ形に決めた（ADR-024。依存の向きは追跡 → 予約のまま）</li>
 <li><strong>トランザクション</strong>: 境界は <code>application</code> のアプリケーションサービスに置く。ドメインモデルにトランザクションの概念を持ち込まない（第 3 章）。</li>
 </ul>
 <h2 id="arch-ho-0103">コンテキスト間連携（ARCH-HO-01〜03）<a class="headerlink" href="#arch-ho-0103" title="Permanent link">&para;</a></h2>
