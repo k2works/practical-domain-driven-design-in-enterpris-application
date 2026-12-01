@@ -13665,6 +13665,111 @@
   
   
     <li class="md-nav__item">
+      <a href="../bolt_73_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 73 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_74_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_74-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../bolt_40_plan/" class="md-nav__link">
         
   
@@ -18695,6 +18800,41 @@
     
   
     ADR-025 有人対応への引き継ぎの起票と依存の逆転
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/026-applied-correction-overlays-recorded-milestone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-026 反映した訂正は効く値として重ねる
   
 
     
@@ -25172,10 +25312,37 @@
 <tr>
 <td style="text-align: left;">D-178</td>
 <td style="text-align: left;">実績の訂正を却下できるようにするか。訂正できる項目の範囲（US-13。W12 計画の CP-3）</td>
-<td style="text-align: left;">却下の操作を作り、理由を必須にする。訂正できるのは種類・場所・発生時刻。予約の状態と通知への影響は Bolt 74 の開始準備で決める</td>
+<td style="text-align: left;">却下の操作を作り、理由を必須にする。訂正できるのは種類・場所・発生時刻。登録できるのは採用と確認中の実績で、同じ実績の承認待ちは 1 件まで。3 つの値がどれも今と同じ訂正と、発生時刻が登録の時刻より後の訂正は拒否する（Bolt 73 の CP-73-2）。予約の状態と通知への影響は Bolt 74 の開始準備で決める</td>
 <td style="text-align: left;">user_story（US-13）、domain_model、data_model、ui_design</td>
 <td style="text-align: left;"><a href="../iteration_plan-W12/">W12 計画</a>の CP-3</td>
 <td style="text-align: left;">W12 の Bolt 74 の開始準備</td>
+<td style="text-align: left;">仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-179</td>
+<td style="text-align: left;">訂正を承認した後の実績の状態の決め直し（US-13。Bolt 74 の CP-74-2）</td>
+<td style="text-align: left;">訂正した実績と確認中の実績すべてを、実績番号の順に時系列の規則で判定し直す。反しなければ採用、反すれば確認中。新しく確認中に入れば荷主に今の通知を出す</td>
+<td style="text-align: left;">user_story（US-13）、domain_model（T-INV-03・06）</td>
+<td style="text-align: left;"><a href="../bolt_74_plan/">Bolt 74 計画</a>の CP-74-2</td>
+<td style="text-align: left;">US-13 を締める前（W12 の Bolt 76）</td>
+<td style="text-align: left;">仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-180</td>
+<td style="text-align: left;">訂正が予約と荷主に及ぶ範囲（US-13。Bolt 74 の CP-74-3・CP-74-4）</td>
+<td style="text-align: left;">新しく採用の集荷・引渡しができれば予約を進める。採用の集荷か引渡しがなくなる訂正は承認を拒否し、担当の営業への連絡を案内する。荷主には訂正の後の値だけを示し、訂正の印と専用の通知は出さない</td>
+<td style="text-align: left;">user_story（US-13）、ui_design、domain_model</td>
+<td style="text-align: left;"><a href="../bolt_74_plan/">Bolt 74 計画</a>の CP-74-3・CP-74-4</td>
+<td style="text-align: left;">パイロットの前</td>
+<td style="text-align: left;">仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡と営業の業務責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-181</td>
+<td style="text-align: left;">実績の訂正を却下できる人と条件（US-13。Bolt 74-1 の CP-74-1-2）</td>
+<td style="text-align: left;">追跡管理者なら登録した本人も却下できる（取り下げ）。理由は必須。取消済みや完了した追跡の承認待ちも却下できる。通知はしない</td>
+<td style="text-align: left;">user_story（US-13）、domain_model（T-INV-06）、ui_design</td>
+<td style="text-align: left;"><a href="../bolt_74-1_plan/">Bolt 74-1 計画</a>の CP-74-1-2</td>
+<td style="text-align: left;">US-13 を締める前（W12 の Bolt 76）</td>
 <td style="text-align: left;">仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ</td>
 </tr>
 </tbody>

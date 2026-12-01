@@ -435,16 +435,12 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_amendment_request_kind</td>
-                                    <td>((kind)::text &#61; ANY ((ARRAY[&#39;CHANGE&#39;::character varying, &#39;CANCELLATION&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_amendment_request_impact</td>
                                     <td>(((price_affected IS NULL) AND (route_affected IS NULL) AND (NOT (((kind)::text &#61; &#39;CHANGE&#39;::text) AND ((status)::text &#61; &#39;APPROVED&#39;::text)))) OR ((price_affected IS NOT NULL) AND (route_affected IS NOT NULL) AND ((kind)::text &#61; &#39;CHANGE&#39;::text) AND ((status)::text &#61; &#39;APPROVED&#39;::text)))</td>
                                 </tr>
                                 <tr>
-                                    <td>ck_amendment_request_no</td>
-                                    <td>(request_no &gt;&#61; 1)</td>
+                                    <td>ck_amendment_request_kind</td>
+                                    <td>((kind)::text &#61; ANY ((ARRAY[&#39;CHANGE&#39;::character varying, &#39;CANCELLATION&#39;::character varying])::text[]))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_amendment_request_decision</td>
@@ -453,6 +449,10 @@
                                 <tr>
                                     <td>ck_amendment_request_status</td>
                                     <td>((status)::text &#61; ANY ((ARRAY[&#39;PENDING&#39;::character varying, &#39;APPROVED&#39;::character varying, &#39;REJECTED&#39;::character varying, &#39;ESCALATED&#39;::character varying])::text[]))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_amendment_request_no</td>
+                                    <td>(request_no &gt;&#61; 1)</td>
                                 </tr>
                                 </tbody>
                             </table>

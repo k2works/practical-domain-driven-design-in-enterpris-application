@@ -12949,6 +12949,111 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_73_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 73 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_74_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_74-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18080,6 +18185,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/cargo-tracker/026-applied-correction-overlays-recorded-milestone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -20832,6 +20972,18 @@
 <tr>
 <td style="text-align: left;">主要実績</td>
 <td style="text-align: left;">集荷・搬入・出発・積替・到着・引渡しの事実。発生時刻と出典とともに記録します</td>
+</tr>
+<tr>
+<td style="text-align: left;">訂正（主要実績）</td>
+<td style="text-align: left;">誤った主要実績の正しい値（種類・場所・発生時刻）と理由を記録すること。元の実績は消さず、書き換えません。承認されるまで、実績と現在状態は変わりません。登録した人と別の追跡管理者が承認すると反映し、元の値は「訂正前の値」として残ります（<a href="../09-%E8%BF%BD%E8%B7%A1%E7%AE%A1%E7%90%86/#94-実績の訂正の登録">9.4</a>・<a href="../09-%E8%BF%BD%E8%B7%A1%E7%AE%A1%E7%90%86/#95-訂正の承認と却下">9.5</a>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">承認待ち（訂正）</td>
+<td style="text-align: left;">登録した訂正が、承認を待っている状態。同じ実績の承認待ちは 1 件までです</td>
+</tr>
+<tr>
+<td style="text-align: left;">却下（訂正）</td>
+<td style="text-align: left;">承認待ちの訂正を、理由を付けて反映しないと判断すること。登録した本人の却下は取り下げになります。実績は変わらず、訂正は理由と一緒に記録に残ります（<a href="../09-%E8%BF%BD%E8%B7%A1%E7%AE%A1%E7%90%86/#95-訂正の承認と却下">9.5</a>）</td>
 </tr>
 <tr>
 <td style="text-align: left;">出典</td>

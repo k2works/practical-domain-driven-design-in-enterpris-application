@@ -14,6 +14,45 @@
          </index>
          <checkConstraint constraint="(((business_day = true) AND (open_time IS NOT NULL) AND (close_time IS NOT NULL) AND (open_time &lt; close_time)) OR ((business_day = false) AND (open_time IS NULL) AND (close_time IS NULL)))" name="ck_business_calendar_hours"/>
       </table>
+      <table name="correction" remarks="訂正" schema="tracking" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="訂正の ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="tracking_number" nullable="false" remarks="追跡番号" size="20" type="varchar" typeCode="12">
+            <parent column="tracking_number" foreignKey="fk_correction_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="milestone"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="correction_no" nullable="false" remarks="訂正番号（追跡記録の中の連番）" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="target_milestone_no" nullable="false" remarks="対象の実績番号" size="10" type="int4" typeCode="4">
+            <parent column="milestone_no" foreignKey="fk_correction_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="milestone"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="new_kind" nullable="false" remarks="訂正の種類" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="new_location_unlocode" nullable="false" remarks="訂正の場所" size="5" type="bpchar" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="6" name="new_occurred_at" nullable="false" remarks="訂正の発生時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="reason" nullable="false" remarks="訂正の理由" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="status" nullable="false" remarks="状態" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="registered_by" nullable="false" remarks="登録した追跡管理者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="10" name="registered_at" nullable="false" remarks="登録の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="approved_by" nullable="true" remarks="承認した追跡管理者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="12" name="approved_at" nullable="true" remarks="承認の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="13" name="rejected_by" nullable="true" remarks="却下した追跡管理者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="14" name="rejected_at" nullable="true" remarks="却下の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="15" name="rejection_reason" nullable="true" remarks="却下の理由" size="4000" type="varchar" typeCode="12"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_correction" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="uk_correction_no" unique="true">
+            <column ascending="true" name="tracking_number"/>
+            <column ascending="true" name="correction_no"/>
+         </index>
+         <index name="ux_correction_pending_milestone" unique="true">
+            <column ascending="true" name="tracking_number"/>
+            <column ascending="true" name="target_milestone_no"/>
+         </index>
+         <checkConstraint constraint="((approved_by IS NULL) OR (approved_by &lt;&gt; registered_by))" name="ck_correction_approver"/>
+         <checkConstraint constraint="((((status)::text = 'PENDING_APPROVAL'::text) AND (approved_by IS NULL) AND (approved_at IS NULL) AND (rejected_by IS NULL) AND (rejected_at IS NULL) AND (rejection_reason IS NULL)) OR (((status)::text = 'APPLIED'::text) AND (approved_by IS NOT NULL) AND (approved_at IS NOT NULL) AND (rejected_by IS NULL) AND (rejected_at IS NULL) AND (rejection_reason IS NULL)) OR (((status)::text = 'REJECTED'::text) AND (approved_by IS NULL) AND (approved_at IS NULL) AND (rejected_by IS NOT NULL) AND (rejected_at IS NOT NULL) AND (rejection_reason IS NOT NULL)))" name="ck_correction_decision"/>
+         <checkConstraint constraint="((new_kind)::text = ANY ((ARRAY['PICKUP'::character varying, 'RECEIPT_AT_ORIGIN'::character varying, 'DEPARTURE'::character varying, 'TRANSSHIPMENT'::character varying, 'ARRIVAL'::character varying, 'DELIVERY'::character varying])::text[]))" name="ck_correction_kind"/>
+         <checkConstraint constraint="(correction_no &gt;= 1)" name="ck_correction_no"/>
+         <checkConstraint constraint="((status)::text = ANY ((ARRAY['PENDING_APPROVAL'::character varying, 'APPLIED'::character varying, 'REJECTED'::character varying])::text[]))" name="ck_correction_status"/>
+      </table>
       <table name="inquiry_record" remarks="照会記録（経路ごとの照会 1 件。KPI-02 の分母）" schema="tracking" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="照会記録 ID" size="2147483647" type="uuid" typeCode="1111"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="channel" nullable="false" remarks="経路（顧客 Web の自己照会・Web の問い合わせ・電話・メール）" size="30" type="varchar" typeCode="12"/>
@@ -51,10 +90,12 @@
       </table>
       <table name="milestone" remarks="主要実績 [no-delete]" schema="tracking" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="tracking_number" nullable="false" remarks="追跡番号" size="20" type="varchar" typeCode="12">
+            <child column="tracking_number" foreignKey="fk_correction_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="correction"/>
             <child column="tracking_number" foreignKey="fk_tracking_record_status_basis" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
             <parent column="tracking_number" foreignKey="fk_milestone_tracking_record" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="milestone_no" nullable="false" remarks="実績番号" size="10" type="int4" typeCode="4">
+            <child column="target_milestone_no" foreignKey="fk_correction_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="correction"/>
             <child column="latest_eta_basis_milestone_no" foreignKey="fk_tracking_record_latest_eta_basis" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
             <child column="status_basis_milestone_no" foreignKey="fk_tracking_record_status_basis" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
          </column>

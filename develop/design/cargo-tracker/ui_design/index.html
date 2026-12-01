@@ -13740,6 +13740,111 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_73_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 73 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_74_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_74-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18790,6 +18895,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/026-applied-correction-overlays-recorded-milestone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -22156,6 +22296,21 @@
 <td style="text-align: left;">S-12 下書きの採用</td>
 <td style="text-align: left;"><code>POST /staff/tracking-records/{追跡番号}/milestones/{実績番号}/adopt</code></td>
 <td style="text-align: left;">Bolt 39gb（US-12 AC1・AC2 の外部の分）。S-12 の候補の下書きに出す「採用する」ボタン（画面は増やさない）。画面を開いたときの追跡記録の版を隠し項目で送る。PRG で S-12 に戻り、結果を示す: 採用したら「実績 N を採用しました。現在状態は「…」です。」、採用済みの実績と同じ値なら「実績 N は採用済みの実績と同じ値です。採用は要りません。」、拒否は理由の文（下の S-12 の注）を警告で、版の不一致は「ほかの更新が先にこの追跡記録を変更しました。最新の主要実績を確かめ、必要なら、もう一度採用してください。」。存在しない・形式の誤った追跡番号は 404、担当範囲の外は試行を記録して 404。追跡管理者だけが使える（<code>/staff/tracking-records/**</code> の既存の規則。荷主と他の役割は 403）</td>
+</tr>
+<tr>
+<td style="text-align: left;">S-13 主要実績の訂正</td>
+<td style="text-align: left;"><code>GET /staff/tracking-records/{追跡番号}/milestones/{実績番号}/corrections/new</code>、<code>POST …/corrections/confirm</code>、<code>POST …/corrections</code></td>
+<td style="text-align: left;">Bolt 73（US-13 AC2・AC3）。S-12 の実績の「実績 N を訂正する」のリンクから開く（訂正できる実績だけ。追跡管理者だけ）。入力の画面の見出しは「実績 N の訂正 追跡番号」。今の値を示し、種類・場所・発生時刻（日本時間）は今の値を初期値にする。発生時刻の欄を変えなければ秒より下も今の時刻のまま。訂正の理由は必須（4000 文字まで）。「確認へ進む」で確認の画面（BR-13 の確認の領域。見出し「訂正の確認 実績 N 追跡番号」。今の値と訂正の値の表と理由。<strong>まだ何も書かない</strong>。確認のチェックは置かない。承認という別の人の確認がある）。「訂正を登録する」で PRG により S-12 に戻る。「入力に戻る」は入力を保持して入力の画面を示す。入力の誤り（理由なし・長すぎる、値が今と同じ、未来の発生時刻、形式）はエラー要約と項目の下に示す。訂正できない実績（承認待ちがある、取消済み、対象外の状態）と版の競合は S-12 に戻して警告で示す。S-12 は承認待ちの訂正（訂正番号・訂正の値・理由・登録の日時）を実績の下に示し、カスタマーサポートも読める。荷主の画面は変えない。担当範囲の外と存在しない追跡番号は 404（範囲の外は入力の変換より先に試行を記録する）。承認と却下の画面は Bolt 74</td>
+</tr>
+<tr>
+<td style="text-align: left;">S-12 訂正の承認</td>
+<td style="text-align: left;"><code>GET /staff/tracking-records/{追跡番号}/corrections/{訂正番号}</code>、<code>POST …/approval</code></td>
+<td style="text-align: left;">Bolt 74（US-13 AC1・AC5、BR-13）。S-12 の承認待ちの訂正の「訂正 M を確認する」から開く（追跡管理者だけ）。対象、現在状態、登録（本人かほかの追跡管理者か。名前は示さない）、実行者、今の値と訂正の値、理由、影響（承認と同じ判定を書かずに試した結果）を示し、画面を確認の領域にする。登録者本人と反映できない訂正には承認のボタンを出さずに理由を示す。画面を開いた版を隠し項目で送り、承認したら PRG で S-12 に戻る。S-13 の確認の画面にも、現在状態、実行者、影響を足した（Bolt 73 の BR-13 の不足の直し）。S-12 は反映した訂正と訂正前の値を実績の下に示し、実績の値は反映の後の値。S-11 は訂正の承認待ちがある追跡を先に並べ（それぞれ追跡の開始時刻の新しい順、50 件まで）、印「訂正の承認待ち」を付ける。荷主の画面は反映の後の値だけを示し、訂正の印は出さない（台帳 D-180。仮）。却下は次の行（Bolt 74-1）</td>
+</tr>
+<tr>
+<td style="text-align: left;">S-12 訂正の却下</td>
+<td style="text-align: left;"><code>POST /staff/tracking-records/{追跡番号}/corrections/{訂正番号}/rejection</code></td>
+<td style="text-align: left;">Bolt 74-1（台帳 D-181。仮）。承認の画面の「却下する」の欄（却下の理由と「訂正を却下する」）。承認待ちなら、登録者本人（取り下げになると示す）にも、承認できない訂正にも出す。理由の誤りは同じ画面にエラー要約と入力を示す。却下したら PRG で S-12 に戻る。S-12 は却下した訂正を実績の下に理由と一緒に残し、カスタマーサポートも読める。荷主の画面は変えない</td>
 </tr>
 <tr>
 <td style="text-align: left;">S-20 利用者の一覧</td>

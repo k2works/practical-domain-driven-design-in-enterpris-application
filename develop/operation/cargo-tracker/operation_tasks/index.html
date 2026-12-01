@@ -12949,6 +12949,111 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_73_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 73 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_74_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_74-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 74-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18176,6 +18281,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/026-applied-correction-overlays-recorded-milestone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -20894,6 +21034,8 @@
 </tbody>
 </table>
 <p>コードの読み取りによる整理で、前の版を実際に動かして確かめてはいません。デモ環境は起動のたびに作り直すメモリの DB なので、当てはまりません。</p>
+<p>W12 の追加（Bolt 74-1）: <strong>却下した訂正がある追跡</strong>は、前の版（Bolt 73・74）のアプリケーションでは読み込みに失敗します（却下の記録を持たない却下の訂正を、型が受け付けないため）。コードの読み取りによる整理で、前の版を動かして確かめてはいません。</p>
+<p>W12 の追加（Bolt 74。ADR-026）: <strong>反映した訂正がある追跡</strong>は、前の版のアプリケーションでは訂正の前の値で表示されます（読み込みの失敗にはなりませんが、荷主の追跡の照会も訂正の前の値になります）。訂正の承認で状態が「確認中」から「採用」になった実績は、前の版では採用のまま、訂正の前の値で現在状態を導き直すことがあります。コードの読み取りによる整理で、前の版を動かして確かめてはいません。</p>
 <h2 id="w7-3">配備前の確認表（W7 の議題 3）<a class="headerlink" href="#w7-3" title="Permanent link">&para;</a></h2>
 <p><strong><code>terraform apply</code> とタスク定義の版（Bolt 51-4）。</strong> ECS のサービスが動かすタスク定義の版は Terraform の管理の外で、<code>apply</code> はサービスの版を変えない（<code>ignore_changes</code>）。<code>apply</code> がタスク定義を変えると新しい版が登録されるだけで、<strong>サービスには次の配備（<code>deploy:release</code>）まで反映されない。</strong> タスク定義を変える <code>apply</code> の後は、<code>maintenance:on</code>・<code>off</code> や <code>deploy:rollback</code> より先に配備する（これらは今動いている版を元に新しい版を登録することがあり、それが family の最新になると、次の配備に Terraform の変更が入らない）。<code>apply</code> の前に <code>plan</code> を読むことは変わらない。<strong>実環境では未確認。</strong></p>
 <p><strong>警告の配布先（W10-1 の Bolt 57）。</strong> <code>terraform apply</code> の前に、変数 <code>operations_alert_emails</code>・<code>data_alert_emails</code>・<code>tracking_alert_emails</code> を指定する（既定値はない。値は運用責任者が決める）。SNS のメールの購読は、届いた確認のメールを承認するまで有効にならない（承認されない購読は数日で消える）。宛先を変えたときは、SNS の画面で古い購読が残っていないかを確かめる。空の一覧を指定すると、購読のないトピックができる。<code>apply</code> の後に、3 つのトピックの購読が「確認済み」であることを確かめる。</p>

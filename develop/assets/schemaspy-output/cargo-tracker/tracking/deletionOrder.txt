@@ -1,6 +1,7 @@
 service_case_number_counter
 business_calendar
 inquiry_record
+correction
 service_case_source
 service_case_progress
 service_case_answer
