@@ -6,7 +6,7 @@
 
 | プロジェクト | 概要 | 状況 |
 | :--- | :--- | :--- |
-| [cargo-tracker](cargo-tracker/index.md) | A 社国際貨物輸送管理システム | ADR-001〜009 を承認済み |
+| [cargo-tracker](cargo-tracker/index.md) | A 社国際貨物輸送管理システム | ADR-001〜025（状態は各プロジェクトの一覧） |
 
 ## 補足
 
