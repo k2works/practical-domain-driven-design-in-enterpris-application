@@ -44,6 +44,20 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="draftRevisionRow" type="com.example.cargotracker.tracking.infrastructure.persistence.DraftRevisionRow">
+        <constructor>
+            <idArg column="id" name="id" javaType="java.util.UUID"/>
+            <arg column="tracking_number" name="trackingNumber" javaType="String"/>
+            <arg column="revision_no" name="revisionNo" javaType="_int"/>
+            <arg column="target_milestone_no" name="targetMilestoneNo" javaType="_int"/>
+            <arg column="new_kind" name="newKind" javaType="String"/>
+            <arg column="new_location_unlocode" name="newLocationUnlocode" javaType="String"/>
+            <arg column="new_occurred_at" name="newOccurredAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="revised_by" name="revisedBy" javaType="java.util.UUID"/>
+            <arg column="revised_at" name="revisedAt" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
     <resultMap id="correctionRow" type="com.example.cargotracker.tracking.infrastructure.persistence.CorrectionRow">
         <constructor>
             <idArg column="id" name="id" javaType="java.util.UUID"/>
@@ -262,6 +276,23 @@
            AND correction_no = #{correctionNo}
            AND status = 'PENDING_APPROVAL'
     </update>
+
+    <insert id="insertDraftRevision">
+        INSERT INTO tracking.draft_revision
+            (id, tracking_number, revision_no, target_milestone_no, new_kind, new_location_unlocode, new_occurred_at,
+             revised_by, revised_at)
+        VALUES
+            (#{id}, #{trackingNumber}, #{revisionNo}, #{targetMilestoneNo}, #{newKind}, #{newLocationUnlocode},
+             #{newOccurredAt}, #{revisedBy}, #{revisedAt})
+    </insert>
+
+    <select id="findDraftRevisions" resultMap="draftRevisionRow">
+        SELECT id, tracking_number, revision_no, target_milestone_no, new_kind, new_location_unlocode, new_occurred_at,
+               revised_by, revised_at
+          FROM tracking.draft_revision
+         WHERE tracking_number = #{trackingNumber}
+         ORDER BY revision_no
+    </select>
 
     <insert id="insertCorrection">
         INSERT INTO tracking.correction

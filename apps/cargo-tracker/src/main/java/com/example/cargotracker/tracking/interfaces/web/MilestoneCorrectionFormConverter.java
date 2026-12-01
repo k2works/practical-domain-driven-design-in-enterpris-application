@@ -13,7 +13,7 @@ import java.util.Optional;
 import org.springframework.validation.BindingResult;
 
 /**
- * S-13 主要実績の訂正の入力を、訂正のコマンドに変換する（Bolt 73）。形式の確かめは登録（{@link MilestoneFormConverter}）と同じ。理由は
+ * S-13 主要実績の値の入力を、訂正のコマンド（Bolt 73）と下書きの修正の値（Bolt 75）に変換する。形式の確かめは登録（{@link MilestoneFormConverter}）と同じ。理由は
  * 形式を確かめず、必須と長さはドメインが判定する。
  *
  * <p>画面の発生時刻は分までなので、欄が対象の実績の今の値の表示と同じなら、秒より下も含めて今の時刻を使う（外部原本の実績は秒を持つ。
@@ -23,9 +23,13 @@ final class MilestoneCorrectionFormConverter {
 
     private MilestoneCorrectionFormConverter() {}
 
-    /** 画面の初期値（今の値。理由は空）。 */
+    /** 訂正の画面の初期値（今の値。理由は空）。 */
     static MilestoneCorrectionForm initial(Milestone current, long expectedVersion) {
-        MilestoneCorrectionForm form = new MilestoneCorrectionForm();
+        return initial(new MilestoneCorrectionForm(), current, expectedVersion);
+    }
+
+    /** 値の入力の初期値（今の値）。 */
+    static <T extends MilestoneValueForm> T initial(T form, Milestone current, long expectedVersion) {
         form.setKind(current.kind().name());
         form.setLocation(current.location().unLocode());
         form.setOccurredAt(shown(current.occurredAt()));
@@ -35,6 +39,17 @@ final class MilestoneCorrectionFormConverter {
 
     static Optional<RegisterCorrectionCommand> convert(
             MilestoneCorrectionForm form, TrackingNumber trackingNumber, Milestone current, BindingResult errors) {
+        return value(form, current, errors)
+                .map(value -> new RegisterCorrectionCommand(
+                        trackingNumber,
+                        form.getExpectedVersion(),
+                        current.milestoneNo(),
+                        value,
+                        reason(form.getReason())));
+    }
+
+    /** 種類・場所・発生時刻の変換（下書きの修正も使う。Bolt 75）。形式の誤りがあれば空。 */
+    static Optional<CorrectedMilestoneValue> value(MilestoneValueForm form, Milestone current, BindingResult errors) {
         MilestoneKind kind = MilestoneFormConverter.required(
                 form.getKind(),
                 "kind",
@@ -58,15 +73,9 @@ final class MilestoneCorrectionFormConverter {
                 text -> text.equals(shown(current.occurredAt()))
                         ? current.occurredAt()
                         : MilestoneFormConverter.occurredAt(text));
-        if (errors.hasErrors()) {
-            return Optional.empty();
-        }
-        return Optional.of(new RegisterCorrectionCommand(
-                trackingNumber,
-                form.getExpectedVersion(),
-                current.milestoneNo(),
-                new CorrectedMilestoneValue(kind, location, occurredAt),
-                reason(form.getReason())));
+        return errors.hasErrors()
+                ? Optional.empty()
+                : Optional.of(new CorrectedMilestoneValue(kind, location, occurredAt));
     }
 
     /** 理由は改行をそろえ（ブラウザは CR LF で送り、長さの上限の数え方がずれる）、前後の空白を除く。 */

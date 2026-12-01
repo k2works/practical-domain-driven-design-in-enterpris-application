@@ -61,6 +61,10 @@ public interface TrackingRecordMapper {
     int updateCorrectionDecision(CorrectionRow row);
 
     /** 訂正を足す（Bolt 73。訂正は削除しない。T-INV-01）。 */
+    void insertDraftRevision(DraftRevisionRow row);
+
+    List<DraftRevisionRow> findDraftRevisions(@Param("trackingNumber") String trackingNumber);
+
     void insertCorrection(CorrectionRow row);
 
     /** 追跡記録の訂正（訂正番号の順。Bolt 73）。 */

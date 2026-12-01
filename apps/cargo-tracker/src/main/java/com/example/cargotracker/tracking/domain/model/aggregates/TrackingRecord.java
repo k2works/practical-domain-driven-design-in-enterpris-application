@@ -16,6 +16,7 @@ import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.rules.CorrectionRegistrationRule;
 import com.example.cargotracker.tracking.domain.model.rules.CorrectionStateRule;
 import com.example.cargotracker.tracking.domain.model.rules.CurrentStatusDeriver;
+import com.example.cargotracker.tracking.domain.model.rules.DraftRevisionRule;
 import com.example.cargotracker.tracking.domain.model.rules.LatestEstimateRule;
 import com.example.cargotracker.tracking.domain.model.rules.MilestoneSequenceRule;
 import com.example.cargotracker.tracking.domain.model.rules.NextExpectedMilestoneRule;
@@ -29,6 +30,8 @@ import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRej
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
 import com.example.cargotracker.tracking.domain.model.valueobjects.DerivedStatus;
+import com.example.cargotracker.tracking.domain.model.valueobjects.DraftRevision;
+import com.example.cargotracker.tracking.domain.model.valueobjects.DraftRevisionRefusal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalOrigin;
 import com.example.cargotracker.tracking.domain.model.valueobjects.LatestEstimate;
@@ -107,6 +110,7 @@ public final class TrackingRecord {
     private static final NextExpectedMilestoneRule NEXT_EXPECTED = new NextExpectedMilestoneRule();
     private static final VoyageArrivalRule VOYAGE_ARRIVAL = new VoyageArrivalRule();
     private static final CorrectionRegistrationRule CORRECTION = new CorrectionRegistrationRule();
+    private static final DraftRevisionRule DRAFT_REVISION = new DraftRevisionRule();
     private static final CorrectionStateRule CORRECTION_STATE = new CorrectionStateRule();
     /** 影響を確かめるだけのときの仮の承認者（保存しない）。 */
     private static final UserId PREVIEW_APPROVER = new UserId(new UUID(0, 0));
@@ -247,7 +251,7 @@ public final class TrackingRecord {
                 TrackedBookingStatus.CONFIRMED,
                 schedule,
                 new DerivedStatus(TrackingStatus.PICKUP_SCHEDULED, OptionalInt.empty()),
-                new MilestoneLog(List.of(), List.of()),
+                new MilestoneLog(List.of(), List.of(), List.of()),
                 schedule.finalArrival(),
                 // 実績も航海の到着予定もないので、見込みは当初の到着予定で根拠も当初の到着予定（規則の 1 回の評価。Bolt 39g4c）
                 estimateOf(schedule, List.of(), Optional.empty()),
@@ -334,7 +338,7 @@ public final class TrackingRecord {
                 currentStatus,
                 statusBasisMilestoneNo,
                 underReviewReason,
-                new MilestoneLog(milestones, List.of()),
+                new MilestoneLog(milestones, List.of(), List.of()),
                 originalEta,
                 latestEta,
                 latestEstimateBasis,
@@ -696,12 +700,14 @@ public final class TrackingRecord {
         if (candidate.occurredAt().instant().isAfter(adoptedAt.instant())) {
             return new MilestoneAdoption.Rejected(AdoptionRejectionReason.OCCURRED_IN_FUTURE);
         }
-        Milestone adoptedMilestone = SEQUENCE.isOutOfSequence(candidate, milestones)
-                ? candidate.adoptUnderReview(adopter, adoptedAt)
-                : candidate.adopt(adopter, adoptedAt);
+        boolean outOfSequence = SEQUENCE.isOutOfSequence(candidate, milestones);
+        // 決めるのは原実績の行（効く値の行を書き戻すと、取り込んだ値が直した値に置き換わる。ADR-026）
         TrackingRecord after = derivedWith(log.recorded().stream()
-                .map(milestone -> milestone.milestoneNo() == milestoneNo ? adoptedMilestone : milestone)
+                .map(milestone -> milestone.milestoneNo() == milestoneNo
+                        ? decided(milestone, outOfSequence, adopter, adoptedAt)
+                        : milestone)
                 .toList());
+        Milestone adoptedMilestone = after.milestones.get(milestoneNo - 1);
         return new MilestoneAdoption.Adopted(
                 after,
                 adoptedMilestone,
@@ -714,6 +720,10 @@ public final class TrackingRecord {
      * 完了後か（予約状態が完了か、採用済みの実績から導いた状態が引渡し済み。【業務の判断】(ad)、T-INV-05）。Bolt 39gc で現在状態から読み替えた
      * （確認中は現在状態を確認中にするので、現在状態を見ると確認中の間に引渡しを採用した追跡が完了後にならない。【前の決定の変更】(14)）。
      */
+    private static Milestone decided(Milestone milestone, boolean outOfSequence, UserId adopter, UtcInstant adoptedAt) {
+        return outOfSequence ? milestone.adoptUnderReview(adopter, adoptedAt) : milestone.adopt(adopter, adoptedAt);
+    }
+
     private boolean isCompleted() {
         return isCompleted(bookingStatus, milestones);
     }
@@ -789,7 +799,7 @@ public final class TrackingRecord {
      * 保存した航海の到着予定も使う（Bolt 39g4b）。
      */
     private TrackingRecord derivedWith(List<Milestone> newRecorded) {
-        return derivedFrom(new MilestoneLog(newRecorded, log.corrections()));
+        return derivedFrom(log.withRecorded(newRecorded));
     }
 
     /**
@@ -909,7 +919,7 @@ public final class TrackingRecord {
                 bookingStatus,
                 schedule,
                 newCurrent,
-                new MilestoneLog(newMilestones, log.corrections()),
+                log.withRecorded(newMilestones),
                 originalEta,
                 newLatestEstimate,
                 newLastAcquiredAt,
@@ -942,8 +952,7 @@ public final class TrackingRecord {
                 Correction.pending(corrections().size() + 1, milestoneNo, value, reason, registrant, registeredAt);
         List<Correction> plus = new ArrayList<>(corrections());
         plus.add(correction);
-        return new CorrectionRegistration.Registered(
-                relogged(new MilestoneLog(log.recorded(), plus), current()), correction);
+        return new CorrectionRegistration.Registered(relogged(log.withCorrections(plus), current()), correction);
     }
 
     /**
@@ -960,6 +969,50 @@ public final class TrackingRecord {
         return milestones.stream()
                 .filter(milestone -> milestone.milestoneNo() == milestoneNo)
                 .findFirst();
+    }
+
+    /**
+     * 採用の前の下書き実績を直す（US-13 AC4、T-INV-07。Bolt 75）。二者確認は要らない。取り込んだ値は変えず、直した人と時刻を持つ修正を足して、
+     * 効く値に重ねる。状態は下書きのままで、現在状態と到着の見込みは変えない。受け付けるかは {@link DraftRevisionRule} が決める。
+     *
+     * @param milestoneNo 対象の実績番号
+     * @param value 直した後の値
+     * @param reviser 直す人
+     * @param revisedAt 直す時刻
+     * @return 修正の結果
+     */
+    public DraftRevisionResult reviseDraft(
+            int milestoneNo, CorrectedMilestoneValue value, UserId reviser, UtcInstant revisedAt) {
+        Optional<DraftRevisionRefusal> refusal = draftRevisionBlocker(milestoneNo)
+                .or(() -> DRAFT_REVISION.valueRejection(milestones.get(milestoneNo - 1), value, revisedAt));
+        if (refusal.isPresent()) {
+            return new DraftRevisionResult.Refused(refusal.get());
+        }
+        DraftRevision revision = new DraftRevision(draftRevisions().size() + 1, milestoneNo, value, reviser, revisedAt);
+        return new DraftRevisionResult.Revised(relogged(log.plusRevision(revision), current()), revision);
+    }
+
+    /**
+     * 値を入れる前に、実績の下書きを直せない理由（画面が修正の入口を出し分ける。修正と同じ判定。Bolt 75）。
+     *
+     * @param milestoneNo 実績番号
+     * @return 直せない理由（直せるなら空）
+     */
+    public Optional<DraftRevisionRefusal> draftRevisionBlocker(int milestoneNo) {
+        Optional<Milestone> target = milestoneNumbered(milestoneNo);
+        boolean candidate =
+                target.flatMap(this::groupOf).flatMap(MilestoneGroup::candidate).equals(target);
+        return DRAFT_REVISION.targetRejection(bookingStatus, target, candidate);
+    }
+
+    /** 反映した訂正を重ねる前の値（取り込んだ値に下書きの修正を重ねたもの。画面の「訂正前の値」。Bolt 75）。 */
+    public Milestone uncorrectedMilestone(int milestoneNo) {
+        return log.uncorrected(milestoneNo);
+    }
+
+    /** 下書きの修正の列（修正番号の順。Bolt 75）。 */
+    public List<DraftRevision> draftRevisions() {
+        return log.draftRevisions();
     }
 
     /** 訂正の列（訂正番号の順。Bolt 73）。 */
@@ -1057,12 +1110,10 @@ public final class TrackingRecord {
         }
         Correction dismissed = found.get().dismissed(new CorrectionDismissal(dismisser, dismissedAt, reason));
         TrackingRecord after = relogged(
-                new MilestoneLog(
-                        log.recorded(),
-                        corrections().stream()
-                                .map(correction ->
-                                        correction.correctionNo() == dismissed.correctionNo() ? dismissed : correction)
-                                .toList()),
+                log.withCorrections(corrections().stream()
+                        .map(correction ->
+                                correction.correctionNo() == dismissed.correctionNo() ? dismissed : correction)
+                        .toList()),
                 current());
         return new CorrectionDismissalResult.Dismissed(after, dismissed);
     }
@@ -1089,13 +1140,11 @@ public final class TrackingRecord {
             return rejectedApproval(CorrectionApprovalRejectionReason.TRACKING_COMPLETED);
         }
         Correction applied = pending.applied(approver, approvedAt);
-        MilestoneLog corrected = new MilestoneLog(
-                log.recorded(),
-                corrections().stream()
-                        .map(correction -> correction.correctionNo() == applied.correctionNo() ? applied : correction)
-                        .toList());
+        MilestoneLog corrected = log.withCorrections(corrections().stream()
+                .map(correction -> correction.correctionNo() == applied.correctionNo() ? applied : correction)
+                .toList());
         List<Milestone> restated = restated(corrected, applied.milestoneNo());
-        TrackingRecord after = derivedFrom(new MilestoneLog(restated, corrected.corrections()));
+        TrackingRecord after = derivedFrom(corrected.withRecorded(restated));
         if (losesAdopted(after, MilestoneKind.PICKUP)) {
             return rejectedApproval(CorrectionApprovalRejectionReason.REMOVES_PICKUP);
         }

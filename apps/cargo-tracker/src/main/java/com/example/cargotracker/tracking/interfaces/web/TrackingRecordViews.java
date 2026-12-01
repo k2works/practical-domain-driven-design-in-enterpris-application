@@ -16,6 +16,7 @@ import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRej
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
+import com.example.cargotracker.tracking.domain.model.valueobjects.DraftRevisionRefusal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneState;
 import com.example.cargotracker.tracking.domain.model.valueobjects.Schedule;
@@ -245,7 +246,17 @@ final class TrackingRecordViews {
             CorrectionView pendingCorrection,
             List<AppliedCorrectionView> appliedCorrections,
             String recordedValue,
-            List<DismissedCorrectionView> dismissedCorrections) {}
+            List<DismissedCorrectionView> dismissedCorrections,
+            boolean revisable,
+            DraftRevisionView draftRevision) {}
+
+    /**
+     * 直した下書きの記録（採用の後も示す。Bolt 75）。
+     *
+     * @param ingestedValue 取り込んだ値
+     * @param revisedAt 直した時刻の列（修正の順）
+     */
+    record DraftRevisionView(String ingestedValue, List<String> revisedAt) {}
 
     /**
      * 実績の下に残す却下した訂正（Bolt 74-1）。
@@ -338,14 +349,12 @@ final class TrackingRecordViews {
                 .toList();
     }
 
-    /** 反映済みの訂正がある実績の訂正前の値（原実績の値。なければ {@code null}）。 */
+    /** 反映済みの訂正がある実績の訂正前の値（訂正を重ねる前の値。下書きを直していれば直した値。なければ {@code null}）。 */
     private static String recordedValue(TrackingRecord trackingRecord, int milestoneNo) {
         if (appliedCorrections(trackingRecord, milestoneNo).isEmpty()) {
             return null;
         }
-        Milestone recorded = trackingRecord.recordedMilestones().get(milestoneNo - 1);
-        return "訂正前の値 " + kind(recorded.kind()) + "、" + recorded.location().unLocode() + "、発生 "
-                + staff(recorded.occurredAt());
+        return "訂正前の値 " + plainValue(trackingRecord.uncorrectedMilestone(milestoneNo));
     }
 
     /**
@@ -615,7 +624,35 @@ final class TrackingRecordViews {
                 pendingCorrection(trackingRecord, milestone.milestoneNo()),
                 appliedCorrections(trackingRecord, milestone.milestoneNo()),
                 recordedValue(trackingRecord, milestone.milestoneNo()),
-                dismissedCorrections(trackingRecord, milestone.milestoneNo()));
+                dismissedCorrections(trackingRecord, milestone.milestoneNo()),
+                trackingRecord.draftRevisionBlocker(milestone.milestoneNo()).isEmpty(),
+                draftRevision(trackingRecord, milestone.milestoneNo()));
+    }
+
+    private static DraftRevisionView draftRevision(TrackingRecord trackingRecord, int milestoneNo) {
+        List<String> revisedAt = trackingRecord.draftRevisions().stream()
+                .filter(revision -> revision.milestoneNo() == milestoneNo)
+                .map(revision -> "下書きの修正 " + staff(revision.revisedAt()))
+                .toList();
+        return revisedAt.isEmpty()
+                ? null
+                : new DraftRevisionView(
+                        "取り込んだ値 "
+                                + plainValue(trackingRecord.recordedMilestones().get(milestoneNo - 1)),
+                        revisedAt);
+    }
+
+    private static String plainValue(Milestone milestone) {
+        return kind(milestone.kind()) + "、" + milestone.location().unLocode() + "、発生 " + staff(milestone.occurredAt());
+    }
+
+    static String draftRevisionBlocker(DraftRevisionRefusal refusal) {
+        return switch (refusal) {
+            case BOOKING_CANCELLED -> "取消済みの予約の追跡です。";
+            case MILESTONE_NOT_FOUND -> "その実績はありません。";
+            case NOT_CANDIDATE -> "直せるのは採用の候補の下書きだけです。";
+            case UNCHANGED, OCCURRED_IN_FUTURE -> "入力を確かめてください。";
+        };
     }
 
     /** 出典の表記（「現場記録 F-118（取得 …）」）。結果の文言にも使う。 */

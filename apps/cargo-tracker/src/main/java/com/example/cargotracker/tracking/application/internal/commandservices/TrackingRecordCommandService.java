@@ -5,6 +5,7 @@ import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterMilestoneCommand;
+import com.example.cargotracker.tracking.application.internal.commands.ReviseDraftCommand;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordLookup;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordScope;
 import com.example.cargotracker.tracking.domain.events.TrackingPlacedUnderReview;
@@ -12,6 +13,7 @@ import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrack
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionApproval;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionDismissalResult;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration;
+import com.example.cargotracker.tracking.domain.model.aggregates.DraftRevisionResult;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdoption;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneRegistrationRejected;
@@ -120,33 +122,11 @@ public class TrackingRecordCommandService {
     @Transactional
     public MilestoneAdoptionOutcome adoptCandidate(
             TrackingNumber trackingNumber, int milestoneNo, long expectedVersion, AuthenticatedActor operator) {
-        switch (scope.find(trackingNumber, operator)) {
-            case TrackingRecordLookup.Found _ -> {
-                // 範囲の中。ロックして読み直す
-            }
-            case TrackingRecordLookup.NotFound _ -> {
-                return new MilestoneAdoptionOutcome.NotFound();
-            }
-            case TrackingRecordLookup.OutOfScope _ -> {
-                return new MilestoneAdoptionOutcome.OutOfScope();
-            }
-        }
-        TrackingRecord trackingRecord =
-                repository.findByTrackingNumberForUpdate(trackingNumber).orElse(null);
-        if (trackingRecord == null) {
-            return new MilestoneAdoptionOutcome.NotFound();
-        }
-        if (trackingRecord.aggregateVersion() != expectedVersion) {
-            return new MilestoneAdoptionOutcome.Conflict();
-        }
-        return switch (trackingRecord.adoptCandidate(milestoneNo, operator.userId(), new UtcInstant(clock.instant()))) {
-            case MilestoneAdoption.Adopted adopted -> save(adopted);
-            case MilestoneAdoption.SameAsAdopted(Milestone decided) ->
-                decided.state() == MilestoneState.UNDER_REVIEW
-                        ? new MilestoneAdoptionOutcome.SameAsUnderReview(decided.milestoneNo())
-                        : new MilestoneAdoptionOutcome.SameAsAdopted(decided.milestoneNo());
-            case MilestoneAdoption.Rejected(AdoptionRejectionReason reason, Optional<Milestone> decided) ->
-                new MilestoneAdoptionOutcome.Rejected(reason, decided.map(Milestone::state));
+        return switch (lock(trackingNumber, expectedVersion, operator)) {
+            case Locked.NotFound _ -> new MilestoneAdoptionOutcome.NotFound();
+            case Locked.OutOfScope _ -> new MilestoneAdoptionOutcome.OutOfScope();
+            case Locked.Stale _ -> new MilestoneAdoptionOutcome.Conflict();
+            case Locked.Ready(TrackingRecord trackingRecord) -> adopt(trackingRecord, milestoneNo, operator);
         };
     }
 
@@ -199,27 +179,17 @@ public class TrackingRecordCommandService {
         if (!operator.hasRole(Role.TRACKING_MANAGER)) {
             return new CorrectionApprovalOutcome.NotPermitted();
         }
-        switch (scope.find(trackingNumber, operator)) {
-            case TrackingRecordLookup.Found _ -> {
-                // 範囲の中。ロックして読み直す
-            }
-            case TrackingRecordLookup.NotFound _ -> {
-                return new CorrectionApprovalOutcome.NotFound();
-            }
-            case TrackingRecordLookup.OutOfScope _ -> {
-                return new CorrectionApprovalOutcome.OutOfScope();
-            }
-        }
-        TrackingRecord trackingRecord =
-                repository.findByTrackingNumberForUpdate(trackingNumber).orElse(null);
-        if (trackingRecord == null) {
-            return new CorrectionApprovalOutcome.NotFound();
-        }
-        if (trackingRecord.aggregateVersion() != expectedVersion) {
-            return new CorrectionApprovalOutcome.Conflict();
-        }
-        return switch (trackingRecord.approveCorrection(
-                correctionNo, operator.userId(), new UtcInstant(clock.instant()))) {
+        return switch (lock(trackingNumber, expectedVersion, operator)) {
+            case Locked.NotFound _ -> new CorrectionApprovalOutcome.NotFound();
+            case Locked.OutOfScope _ -> new CorrectionApprovalOutcome.OutOfScope();
+            case Locked.Stale _ -> new CorrectionApprovalOutcome.Conflict();
+            case Locked.Ready(TrackingRecord trackingRecord) -> approve(trackingRecord, correctionNo, operator);
+        };
+    }
+
+    private CorrectionApprovalOutcome approve(
+            TrackingRecord trackingRecord, int correctionNo, AuthenticatedActor operator) {
+        return switch (trackingRecord.approveCorrection(correctionNo, operator.userId(), now())) {
             case CorrectionApproval.Approved approved -> save(approved);
             case CorrectionApproval.Rejected(var reason) -> new CorrectionApprovalOutcome.Rejected(reason);
         };
@@ -261,27 +231,17 @@ public class TrackingRecordCommandService {
         if (!operator.hasRole(Role.TRACKING_MANAGER)) {
             return new CorrectionDismissalOutcome.NotPermitted();
         }
-        switch (scope.find(trackingNumber, operator)) {
-            case TrackingRecordLookup.Found _ -> {
-                // 範囲の中。ロックして読み直す
-            }
-            case TrackingRecordLookup.NotFound _ -> {
-                return new CorrectionDismissalOutcome.NotFound();
-            }
-            case TrackingRecordLookup.OutOfScope _ -> {
-                return new CorrectionDismissalOutcome.OutOfScope();
-            }
-        }
-        TrackingRecord trackingRecord =
-                repository.findByTrackingNumberForUpdate(trackingNumber).orElse(null);
-        if (trackingRecord == null) {
-            return new CorrectionDismissalOutcome.NotFound();
-        }
-        if (trackingRecord.aggregateVersion() != expectedVersion) {
-            return new CorrectionDismissalOutcome.Conflict();
-        }
-        return switch (trackingRecord.dismissCorrection(
-                correctionNo, operator.userId(), reason, new UtcInstant(clock.instant()))) {
+        return switch (lock(trackingNumber, expectedVersion, operator)) {
+            case Locked.NotFound _ -> new CorrectionDismissalOutcome.NotFound();
+            case Locked.OutOfScope _ -> new CorrectionDismissalOutcome.OutOfScope();
+            case Locked.Stale _ -> new CorrectionDismissalOutcome.Conflict();
+            case Locked.Ready(TrackingRecord trackingRecord) -> dismiss(trackingRecord, correctionNo, reason, operator);
+        };
+    }
+
+    private CorrectionDismissalOutcome dismiss(
+            TrackingRecord trackingRecord, int correctionNo, String reason, AuthenticatedActor operator) {
+        return switch (trackingRecord.dismissCorrection(correctionNo, operator.userId(), reason, now())) {
             case CorrectionDismissalResult.Dismissed dismissed -> save(dismissed);
             case CorrectionDismissalResult.Refused(var refusal) -> new CorrectionDismissalOutcome.Refused(refusal);
         };
@@ -295,6 +255,44 @@ public class TrackingRecordCommandService {
         }
         return new CorrectionDismissalOutcome.Dismissed(
                 dismissed.correction().correctionNo(), dismissed.correction().milestoneNo());
+    }
+
+    /**
+     * 追跡管理者が採用の前の下書き実績を直す（US-13 AC4、T-INV-07。Bolt 75）。二者確認は要らない。下書きの採用と同じく、行を押さえて読み直し、
+     * 画面を開いた版と比べる。状態と現在状態は変えないので、イベントは発行しない。
+     *
+     * @param command 修正の内容
+     * @param operator 操作者（直す人）
+     * @return 修正の結果
+     */
+    @Transactional
+    public DraftRevisionOutcome reviseDraft(ReviseDraftCommand command, AuthenticatedActor operator) {
+        if (!operator.hasRole(Role.TRACKING_MANAGER)) {
+            return new DraftRevisionOutcome.NotPermitted();
+        }
+        return switch (lock(command.trackingNumber(), command.expectedVersion(), operator)) {
+            case Locked.NotFound _ -> new DraftRevisionOutcome.NotFound();
+            case Locked.OutOfScope _ -> new DraftRevisionOutcome.OutOfScope();
+            case Locked.Stale _ -> new DraftRevisionOutcome.Conflict();
+            case Locked.Ready(TrackingRecord trackingRecord) -> revise(trackingRecord, command, operator);
+        };
+    }
+
+    private DraftRevisionOutcome revise(
+            TrackingRecord trackingRecord, ReviseDraftCommand command, AuthenticatedActor operator) {
+        return switch (trackingRecord.reviseDraft(command.milestoneNo(), command.value(), operator.userId(), now())) {
+            case DraftRevisionResult.Revised revised -> save(revised);
+            case DraftRevisionResult.Refused(var reason) -> new DraftRevisionOutcome.Refused(reason);
+        };
+    }
+
+    private DraftRevisionOutcome save(DraftRevisionResult.Revised revised) {
+        try {
+            repository.update(revised.trackingRecord());
+        } catch (ConcurrentTrackingRecordUpdateException _) {
+            return new DraftRevisionOutcome.Conflict();
+        }
+        return new DraftRevisionOutcome.Revised(revised.revision().milestoneNo());
     }
 
     private CorrectionJudgement judgeCorrection(RegisterCorrectionCommand command, AuthenticatedActor operator) {
@@ -346,6 +344,61 @@ public class TrackingRecordCommandService {
         record Stopped(CorrectionRegistrationOutcome outcome) implements CorrectionJudgement {}
 
         record Accepted(CorrectionRegistration.Registered registration) implements CorrectionJudgement {}
+    }
+
+    private MilestoneAdoptionOutcome adopt(
+            TrackingRecord trackingRecord, int milestoneNo, AuthenticatedActor operator) {
+        return switch (trackingRecord.adoptCandidate(milestoneNo, operator.userId(), now())) {
+            case MilestoneAdoption.Adopted adopted -> save(adopted);
+            case MilestoneAdoption.SameAsAdopted(Milestone decided) ->
+                decided.state() == MilestoneState.UNDER_REVIEW
+                        ? new MilestoneAdoptionOutcome.SameAsUnderReview(decided.milestoneNo())
+                        : new MilestoneAdoptionOutcome.SameAsAdopted(decided.milestoneNo());
+            case MilestoneAdoption.Rejected(AdoptionRejectionReason reason, Optional<Milestone> decided) ->
+                new MilestoneAdoptionOutcome.Rejected(reason, decided.map(Milestone::state));
+        };
+    }
+
+    /**
+     * 状態を変える操作の前の共通の手順。担当範囲を確かめてから追跡記録の行を押さえて読み直し（DE-13 の受け取りと直列にする。Bolt 39gb の決定 (5a)）、
+     * 画面を開いた版と比べる。
+     */
+    private Locked lock(TrackingNumber trackingNumber, long expectedVersion, AuthenticatedActor operator) {
+        switch (scope.find(trackingNumber, operator)) {
+            case TrackingRecordLookup.Found _ -> {
+                // 範囲の中。ロックして読み直す
+            }
+            case TrackingRecordLookup.NotFound _ -> {
+                return new Locked.NotFound();
+            }
+            case TrackingRecordLookup.OutOfScope _ -> {
+                return new Locked.OutOfScope();
+            }
+        }
+        TrackingRecord trackingRecord =
+                repository.findByTrackingNumberForUpdate(trackingNumber).orElse(null);
+        if (trackingRecord == null) {
+            return new Locked.NotFound();
+        }
+        return trackingRecord.aggregateVersion() == expectedVersion
+                ? new Locked.Ready(trackingRecord)
+                : new Locked.Stale();
+    }
+
+    private UtcInstant now() {
+        return new UtcInstant(clock.instant());
+    }
+
+    /** 行を押さえて読み直した結果。 */
+    private sealed interface Locked {
+
+        record Ready(TrackingRecord trackingRecord) implements Locked {}
+
+        record NotFound() implements Locked {}
+
+        record OutOfScope() implements Locked {}
+
+        record Stale() implements Locked {}
     }
 
     private MilestoneAdoptionOutcome save(MilestoneAdoption.Adopted adopted) {

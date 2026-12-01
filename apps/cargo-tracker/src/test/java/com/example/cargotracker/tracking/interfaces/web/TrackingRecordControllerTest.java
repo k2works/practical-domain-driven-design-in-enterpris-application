@@ -263,6 +263,103 @@ class TrackingRecordControllerTest {
                 .andExpect(content().string(not(containsString("訂正前の値"))));
     }
 
+    @Test
+    void 直せる下書きにだけ修正のリンクを出しカスタマーサポートには出さない() throws Exception {
+        TrackingRecord superseded = receivedDraft(
+                receivedDraft(startedRecord(), "JPTYO", "2026-11-01T02:10:00Z"), "JPYOK", "2026-11-01T02:20:00Z");
+        given(queryService.detail(any(), any())).willReturn(Optional.of(superseded));
+
+        mockMvc.perform(get(DETAIL))
+                .andExpect(content().string(containsString("実績 2 の下書きを直す")))
+                .andExpect(content().string(not(containsString("実績 1 の下書きを直す"))))
+                .andExpect(content().string(not(containsString("取り込んだ値"))));
+    }
+
+    @Test
+    void 直した下書きは直した値と取り込んだ値と修正の時刻を示し訂正の後の訂正前の値は直した値() throws Exception {
+        com.example.cargotracker.shared.domain.UserId manager =
+                new com.example.cargotracker.shared.domain.UserId(UUID.randomUUID());
+        TrackingRecord drafted = receivedDraft(startedRecord(), "JPTYO", "2026-11-01T02:10:00Z");
+        TrackingRecord revised =
+                ((com.example.cargotracker.tracking.domain.model.aggregates.DraftRevisionResult.Revised)
+                                drafted.reviseDraft(
+                                        1,
+                                        new com.example.cargotracker.tracking.domain.model.valueobjects
+                                                .CorrectedMilestoneValue(
+                                                MilestoneKind.DEPARTURE,
+                                                new com.example.cargotracker.shared.domain.Location("JPYOK"),
+                                                TrackingFixture.at("2026-11-01T02:00:00Z")),
+                                        manager,
+                                        TrackingFixture.at("2026-11-01T02:30:00Z")))
+                        .trackingRecord();
+        TrackingRecord adopted = ((com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdoption.Adopted)
+                        revised.adoptCandidate(1, manager, TrackingFixture.at("2026-11-01T03:00:00Z")))
+                .trackingRecord();
+        TrackingRecord pending =
+                ((com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration.Registered)
+                                adopted.registerCorrection(
+                                        1,
+                                        new com.example.cargotracker.tracking.domain.model.valueobjects
+                                                .CorrectedMilestoneValue(
+                                                MilestoneKind.DEPARTURE,
+                                                new com.example.cargotracker.shared.domain.Location("KRPUS"),
+                                                TrackingFixture.at("2026-11-01T02:00:00Z")),
+                                        "港の誤り",
+                                        manager,
+                                        TrackingFixture.at("2026-11-01T03:10:00Z")))
+                        .trackingRecord();
+        TrackingRecord applied =
+                ((com.example.cargotracker.tracking.domain.model.aggregates.CorrectionApproval.Approved)
+                                pending.approveCorrection(
+                                        1,
+                                        new com.example.cargotracker.shared.domain.UserId(UUID.randomUUID()),
+                                        TrackingFixture.at("2026-11-01T03:20:00Z")))
+                        .trackingRecord();
+        given(queryService.detail(any(), any())).willReturn(Optional.of(revised), Optional.of(applied));
+
+        mockMvc.perform(get(DETAIL))
+                .andExpect(content().string(containsString("実績 1、出発、JPYOK")))
+                .andExpect(content().string(containsString("取り込んだ値 出発、JPTYO")))
+                .andExpect(content().string(containsString("下書きの修正 2026-11-01 11:30")));
+        mockMvc.perform(get(DETAIL))
+                .andExpect(content().string(containsString("実績 1、出発、KRPUS")))
+                .andExpect(content().string(containsString("訂正前の値 出発、JPYOK")))
+                .andExpect(content().string(containsString("取り込んだ値 出発、JPTYO")))
+                .andExpect(content().string(not(containsString("訂正前の値 出発、JPTYO"))));
+    }
+
+    private static TrackingRecord startedRecord() {
+        return TrackingRecord.start(
+                        TrackingFixture.TRACKING_NUMBER,
+                        TrackingFixture.BOOKING_ID,
+                        TrackingFixture.SHIPPER,
+                        TrackingFixture.CONSIGNEE,
+                        TrackingFixture.schedule(),
+                        TrackingFixture.STARTED_AT)
+                .trackingRecord();
+    }
+
+    private static TrackingRecord receivedDraft(TrackingRecord current, String location, String publishedAt) {
+        return ((com.example.cargotracker.tracking.domain.model.aggregates.ExternalMilestoneReceipt.Received)
+                        current.receiveExternalMilestone(
+                                new com.example.cargotracker.tracking.domain.model.valueobjects.ExternalMilestone(
+                                        TrackingFixture.TRACKING_NUMBER,
+                                        MilestoneKind.DEPARTURE,
+                                        new com.example.cargotracker.shared.domain.Location(location),
+                                        TrackingFixture.at("2026-11-01T02:00:00Z"),
+                                        new com.example.cargotracker.shared.domain.Source(
+                                                com.example.cargotracker.shared.domain.SourceKind.EXTERNAL_RECORD,
+                                                "r-" + publishedAt,
+                                                TrackingFixture.at(publishedAt)),
+                                        new com.example.cargotracker.tracking.domain.model.valueobjects.ExternalOrigin(
+                                                UUID.fromString("00000000-0000-0000-0000-000000750009"),
+                                                "MS-0001",
+                                                TrackingFixture.at(publishedAt)),
+                                        new com.example.cargotracker.shared.domain.UserId(UUID.randomUUID())),
+                                TrackingFixture.at(publishedAt)))
+                .trackingRecord();
+    }
+
     // S-11 追跡一覧
 
     @Test

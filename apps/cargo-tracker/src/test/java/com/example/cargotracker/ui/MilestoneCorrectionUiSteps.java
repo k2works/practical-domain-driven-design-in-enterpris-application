@@ -186,6 +186,33 @@ public class MilestoneCorrectionUiSteps {
         submit("訂正を却下する");
     }
 
+    @もし("キー操作だけで追跡の詳細の実績 {int} の下書きの修正を開く")
+    public void 下書きの修正を開く(int milestoneNo) {
+        page().locator("body").focus();
+        browser.tabUntilFocused(page().getByRole(
+                        AriaRole.LINK,
+                        new Page.GetByRoleOptions()
+                                .setName("実績 " + milestoneNo + " の下書きを直す")
+                                .setExact(true)));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/milestones/" + milestoneNo + "/revision");
+        assertThat(heading("実績 " + milestoneNo + " の下書きを直す " + state.trackingNumber()))
+                .isVisible();
+        browser.checkAccessibility();
+    }
+
+    @もし("キー操作だけで下書きの場所を {string} にして直す")
+    public void 下書きの場所を直す(String location) {
+        page().locator("body").focus();
+        typeInto(location(), location);
+        submit("下書きを直す");
+    }
+
+    @ならば("下書きの修正の画面のエラー要約に {string} が示される")
+    public void 下書きの修正のエラー要約(String message) {
+        assertThat(page().locator("#error-summary")).containsText(message);
+    }
+
     @ならば("追跡の詳細に実績 {int} を訂正するリンクがある")
     public void 訂正のリンクがある(int milestoneNo) {
         assertThat(correctionLink(milestoneNo)).isVisible();

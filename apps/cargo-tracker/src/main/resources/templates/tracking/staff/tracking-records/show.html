@@ -67,6 +67,13 @@
             <!--/* 外部原本の下書きの採用の欄（Bolt 39gb）。候補で採用できる下書きにボタン、置き換えられた下書きと採用できない候補に文を出す。
                    ボタンの名前に実績番号を入れ、どの実績を採用するか分かるようにする（WCAG 2.4.6） */-->
             <th:block th:if="${milestone.adoptionNote()}"><br><span th:text="${milestone.adoptionNote()}">後から公開された原本に置き換えられました</span></th:block>
+            <!--/* 下書きの修正（Bolt 75）。上の項目は直した後の値で、取り込んだ値と直した時刻を残す。社内の画面だけに示す */-->
+            <div th:if="${milestone.draftRevision()}" class="border-start ps-2 mt-1">
+                <span th:text="${milestone.draftRevision().ingestedValue()}">取り込んだ値 出発、JPTYO、発生 2026-11-01 11:00</span>
+                <th:block th:each="revisedAt : ${milestone.draftRevision().revisedAt()}"><br>
+                    <span th:text="${revisedAt}">下書きの修正 2026-11-01 11:30</span>
+                </th:block>
+            </div>
             <!--/* 承認待ちの訂正（Bolt 73）。社内の確認状態なので、社内の画面だけに示し、カスタマーサポートも読める */-->
             <div th:if="${milestone.pendingCorrection()}" class="border-start ps-2 mt-1">
                 <span th:text="${milestone.pendingCorrection().summary()}">訂正 1（承認待ち）: 集荷、KRPUS</span><br>
@@ -101,6 +108,10 @@
             <th:block th:if="${canOperate && milestone.correctable()}"><br>
                 <a th:href="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/corrections/new(trackingNumber=${trackingRecord.trackingNumber()},milestoneNo=${milestone.milestoneNo()})}"
                    th:text="|実績 ${milestone.milestoneNo()} を訂正する|">実績 1 を訂正する</a>
+            </th:block>
+            <th:block th:if="${canOperate && milestone.revisable()}"><br>
+                <a th:href="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/revision(trackingNumber=${trackingRecord.trackingNumber()},milestoneNo=${milestone.milestoneNo()})}"
+                   th:text="|実績 ${milestone.milestoneNo()} の下書きを直す|">実績 1 の下書きを直す</a>
             </th:block>
             <form th:if="${canOperate && milestone.adoptable()}" method="post" class="mt-1"
                   th:action="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/adopt(trackingNumber=${trackingRecord.trackingNumber()},milestoneNo=${milestone.milestoneNo()})}">

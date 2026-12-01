@@ -14,6 +14,7 @@ import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionDismissal;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
+import com.example.cargotracker.tracking.domain.model.valueobjects.DraftRevision;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalOrigin;
 import com.example.cargotracker.tracking.domain.model.valueobjects.LatestEstimateBasis;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
@@ -164,6 +165,7 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
         }
         try {
             saveMilestones(trackingRecord);
+            saveDraftRevisions(trackingRecord);
             saveCorrections(trackingRecord);
         } catch (DuplicateKeyException e) {
             if (violates(e, SOURCE_UNIQUE_KEY)) {
@@ -265,6 +267,53 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
     private static boolean isJudged(String state) {
         return MilestoneState.ADOPTED.name().equals(state)
                 || MilestoneState.UNDER_REVIEW.name().equals(state);
+    }
+
+    /**
+     * 表にない修正番号の下書きの修正を追加する（Bolt 75。修正は書き換えない）。表の修正が集約の先頭と違うのは、版を通さずに書いた経路の誤り。
+     */
+    private void saveDraftRevisions(TrackingRecord trackingRecord) {
+        String trackingNumber = trackingRecord.trackingNumber().value();
+        List<DraftRevision> saved = findDraftRevisions(trackingNumber);
+        List<DraftRevision> revisions = trackingRecord.draftRevisions();
+        if (saved.size() > revisions.size()
+                || !revisions.subList(0, saved.size()).equals(saved)) {
+            throw new IllegalStateException("表の下書きの修正が追跡記録と違う（版を通さずに書いた経路の誤り）: " + trackingNumber);
+        }
+        revisions
+                .subList(saved.size(), revisions.size())
+                .forEach(revision -> mapper.insertDraftRevision(toRow(trackingNumber, revision)));
+    }
+
+    private List<DraftRevision> findDraftRevisions(String trackingNumber) {
+        return mapper.findDraftRevisions(trackingNumber).stream()
+                .map(MyBatisTrackingRecordRepository::toDraftRevision)
+                .toList();
+    }
+
+    private static DraftRevisionRow toRow(String trackingNumber, DraftRevision revision) {
+        return new DraftRevisionRow(
+                UUID.randomUUID(),
+                trackingNumber,
+                revision.revisionNo(),
+                revision.milestoneNo(),
+                revision.value().kind().name(),
+                revision.value().location().unLocode(),
+                offset(revision.value().occurredAt()),
+                revision.revisedBy().value(),
+                offset(revision.revisedAt()));
+    }
+
+    private static DraftRevision toDraftRevision(DraftRevisionRow row) {
+        return new DraftRevision(
+                row.revisionNo(),
+                row.targetMilestoneNo(),
+                new CorrectedMilestoneValue(
+                        MilestoneKind.valueOf(row.newKind()),
+                        new Location(row.newLocationUnlocode()),
+                        utc(row.newOccurredAt())),
+                new UserId(row.revisedBy()),
+                utc(row.revisedAt()));
     }
 
     /**
@@ -489,6 +538,7 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
                         mapper.findMilestones(row.trackingNumber()).stream()
                                 .map(MyBatisTrackingRecordRepository::toMilestone)
                                 .toList(),
+                        findDraftRevisions(row.trackingNumber()),
                         findCorrections(row.trackingNumber())),
                 utc(row.originalEta()),
                 utc(row.latestEta()),

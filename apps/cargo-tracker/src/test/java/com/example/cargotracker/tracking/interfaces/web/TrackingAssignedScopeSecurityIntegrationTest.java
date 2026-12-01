@@ -190,6 +190,35 @@ class TrackingAssignedScopeSecurityIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // --- Bolt 75: 下書きの修正は追跡管理者だけ ---
+
+    @Test
+    void 追跡管理者のほかの役割は下書きの修正の画面と修正ができない() throws Exception {
+        String inScope = started(shipperA);
+        String revision = RECORDS_URL + "/" + inScope + "/milestones/1/revision";
+        for (Role role : List.of(Role.CUSTOMER_SUPPORT, Role.SALES, Role.ROUTE_DESIGNER, Role.SHIPPER)) {
+            Cookie session = login(staffWith(role, shipperA));
+
+            mvc.perform(get(revision).cookie(session)).andExpect(status().isForbidden());
+            mvc.perform(post(revision)
+                            .param("expectedVersion", "0")
+                            .with(csrf())
+                            .cookie(session))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void 担当範囲の外の追跡管理者には下書きの修正の画面と修正も404() throws Exception {
+        String outOfScope = started(shipperB);
+        Cookie session = login(manager(shipperA));
+        String revision = RECORDS_URL + "/" + outOfScope + "/milestones/1/revision";
+
+        mvc.perform(get(revision).cookie(session)).andExpect(status().isNotFound());
+        mvc.perform(post(revision).param("expectedVersion", "0").with(csrf()).cookie(session))
+                .andExpect(status().isNotFound());
+    }
+
     // --- Bolt 74: 訂正の承認は追跡管理者だけ ---
 
     @Test

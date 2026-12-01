@@ -58,7 +58,9 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
                         trackingRecord.statusBasisMilestoneNo(),
                         trackingRecord.underReviewReason(),
                         new com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneLog(
-                                trackingRecord.recordedMilestones(), trackingRecord.corrections()),
+                                trackingRecord.recordedMilestones(),
+                                trackingRecord.draftRevisions(),
+                                trackingRecord.corrections()),
                         trackingRecord.originalEta(),
                         trackingRecord.latestEta(),
                         trackingRecord.latestEstimateBasis(),

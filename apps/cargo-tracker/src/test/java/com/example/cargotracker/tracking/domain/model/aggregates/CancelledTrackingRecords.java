@@ -19,7 +19,7 @@ final class CancelledTrackingRecords {
                 current.currentStatus(),
                 current.statusBasisMilestoneNo(),
                 current.underReviewReason(),
-                new MilestoneLog(current.recordedMilestones(), current.corrections()),
+                new MilestoneLog(current.recordedMilestones(), current.draftRevisions(), current.corrections()),
                 current.originalEta(),
                 current.latestEta(),
                 current.latestEstimateBasis(),

@@ -3,12 +3,15 @@ package com.example.cargotracker.tracking.acceptance;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
+import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
+import com.example.cargotracker.tracking.application.internal.commands.ReviseDraftCommand;
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionApprovalOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionDismissalOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionRegistrationOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.DraftRevisionOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.entities.Correction;
@@ -34,6 +37,7 @@ public class MilestoneCorrectionSteps {
     private CorrectionRegistrationOutcome outcome;
     private CorrectionApprovalOutcome approval;
     private CorrectionDismissalOutcome dismissal;
+    private DraftRevisionOutcome revision;
 
     public MilestoneCorrectionSteps(
             InMemoryTrackingRecordRepository trackingRecords, TrackingRecordCommandService commandService) {
@@ -149,6 +153,36 @@ public class MilestoneCorrectionSteps {
                         .dismissal()
                         .reason())
                 .isEqualTo(reason);
+    }
+
+    @もし("追跡管理者が実績 {int} の下書きの場所を {string} に直す")
+    public void 下書きの場所を直す(int milestoneNo, String location) {
+        TrackingRecord current = onlyTrackingRecord();
+        Milestone target = current.milestones().get(milestoneNo - 1);
+        revision = commandService.reviseDraft(
+                new ReviseDraftCommand(
+                        current.trackingNumber(),
+                        current.aggregateVersion(),
+                        milestoneNo,
+                        new CorrectedMilestoneValue(target.kind(), new Location(location), target.occurredAt())),
+                AuthenticatedActorFixture.trackingManagerHandling(TRACKING_MANAGER, current.shipperCompanyId()));
+    }
+
+    @ならば("実績 {int} の下書きの修正 {int} が直した人と時刻 {string} を持って残る")
+    public void 修正が残る(int milestoneNo, int revisionNo, String revisedAt) {
+        assertThat(revision).isEqualTo(new DraftRevisionOutcome.Revised(milestoneNo));
+        assertThat(onlyTrackingRecord().draftRevisions()).singleElement().satisfies(saved -> {
+            assertThat(saved.revisionNo()).isEqualTo(revisionNo);
+            assertThat(saved.revisedBy()).isEqualTo(TRACKING_MANAGER);
+            assertThat(saved.revisedAt()).isEqualTo(at(revisedAt));
+        });
+    }
+
+    @ならば("実績 {int} の取り込んだ場所は {string} のままで、効く場所は {string} である")
+    public void 取り込んだ場所と効く場所(int milestoneNo, String recorded, String effective) {
+        TrackingRecord current = onlyTrackingRecord();
+        assertThat(current.recordedMilestones().get(milestoneNo - 1).location()).isEqualTo(new Location(recorded));
+        assertThat(current.milestones().get(milestoneNo - 1).location()).isEqualTo(new Location(effective));
     }
 
     private Correction onlyCorrectionOf(int milestoneNo) {
