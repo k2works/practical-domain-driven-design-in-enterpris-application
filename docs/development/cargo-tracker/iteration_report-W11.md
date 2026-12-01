@@ -3,7 +3,7 @@ type: Plan
 title: "W11 完了報告書 - cargo-tracker（予約の変更・取消しと監査照会。一部完了）"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T02:01:49Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T02:19:51Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-01T00:05:17Z }
 ---
@@ -169,6 +169,7 @@ Bolt 69-1 の 3 件は、テストを先に書き、6 件の失敗を確かめ�
 
 - **push:** `develop` を `32766c3a10` まで push した。
 - **CI（run 46555663276）:** `check`、`ui (1/2)`、`ui (2/2)` は成功した。`deploy-demo` は失敗した。デモのイメージの構築で、Maven Central が 429（Too Many Requests）を返し、依存を取得できなかった。**今回の push はデモ環境に配備されていません。** 11-27 の起動の確認の失敗は、そこまで進んでいないので、原因も直ったかどうかも分かりません。ジョブは流し直していません。Deploy MkDocs は成功した。
+- **配備の失敗の原因（U-1 の続き）:** 2026-12-01 に、人（human:kakimomokuri）が、デモ環境の配備の失敗は Heroku の利用超過で、リセットを待つしかないと説明した。配備の調査の Bolt は立てない。この説明を、起動のログや Heroku の画面では確かめていない。上の 429 は、これとは別の、イメージの構築の失敗である。リセットの後に配備が成功することを確かめる。
 - **GitHub:** 下書き（Bolt 67 計画と上の追記）を示して承認を受け、#54 と #53 にコメントした。#29 は受入条件 7 件と完了の定義 4 件にチェックを付け、コメントを残して閉じた。完了の定義の支援技術の手動確認は、していないのでチェックしていない。
 - **GitHub Project:** 同期の差分を示して承認を受け、直した（[リリース計画](release_plan.md)の「GitHub との同期」）。
 
