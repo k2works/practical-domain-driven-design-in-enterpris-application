@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T12:23:00Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T20:15:47Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1186,6 +1186,7 @@ Bolt のレビューや終了報告で「業務責任者に確かめる」とし
 | D-181 | 実績の訂正を却下できる人と条件（US-13。Bolt 74-1 の CP-74-1-2） | 追跡管理者なら登録した本人も却下できる（取り下げ）。理由は必須。取消済みや完了した追跡の承認待ちも却下できる。通知はしない | user_story（US-13）、domain_model（T-INV-06）、ui_design | [Bolt 74-1 計画](bolt_74-1_plan.md)の CP-74-1-2 | US-13 を締める前（W12 の Bolt 76） | 仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ |
 | D-182 | 下書き実績の修正の範囲（US-13 AC4。Bolt 75 の CP-75-2） | 直せるのは採用の候補の下書きの種類・場所・発生時刻。理由は求めない。値が変わらない修正、未来の発生時刻、取消済みの追跡は拒否する。直しても下書きのままで、提供元の新しい版が届けば置き換わる。**確認事項**: 完了した追跡に残った候補の下書きは、直せるが採用できない（Bolt 75 の報告の議題 2。修正も拒否するか） | user_story（US-13）、domain_model（T-INV-07）、data_model、ui_design | [Bolt 75 計画](bolt_75_plan.md)の CP-75-2 | US-13 を締める前（W12 の Bolt 76） | 仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ |
 | D-183 | 完了した追跡の訂正（US-13 AC6。Bolt 76 の CP-76-1・CP-76-2） | 完了していない追跡と同じ条件で承認する。採用の集荷か引渡しがなくなる訂正は拒否し、完了は取り消さない。反映で現在状態が確認中になる訂正も反映し、荷主には今の確認中の通知を出す | user_story（US-13）、system_usecase、domain_model、ui_design | [Bolt 76 計画](bolt_76_plan.md)の CP-76-1・CP-76-2 | パイロットの前 | 仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡と営業の業務責任者の確認はまだ |
+| D-184 | 連携停止の記録と手動情報（US-15 AC1。Bolt 77 の CP-77-2・CP-77-3） | データ責任者が、情報源ごとに停止の開始と復旧を記録する。手動情報は、航海か主要実績の番号・内容の文・出典で、常に仮。登録できるのは停止中だけで、修正と削除はしない。追跡や経路の値は変えない。復旧の後の差異は人が確認する | user_story（US-15）、requirements_definition（BR-08）、domain_model（ED-INV-04）、data_model、ui_design（S-18） | [Bolt 77 計画](bolt_77_plan.md)の CP-77-2・CP-77-3 | パイロットの前 | 仮（2026-12-02、推奨のとおり。human:kakimomokuri）。データ責任者の確認はまだ |
 
 D-141・D-142 の注（Bolt 39h3 の開始準備）: 版の逆転の判定（D-142）と比べる相手の選び方（D-141・D-105）は、差異の規則から `isVersionReversed`・`inUseOf`・`partnerOf` として取り出し、取込の差異の判定・古い外部版の警告・判断の画面の領域が共有する（定義は変えない）。D-146 の注（同）: 書き分けは注記と S-16 の文に限り、判断の画面は隔離にも「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。D-147 の注（同）: 分類で絞る操作は足さないと決めた（D-152）。D-148 の注（同）: 判断の画面の値の領域に、受け取った値に加えて「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。【前の決定の変更】(29): Bolt 39d3 の決定 (10) の判断の画面の値の型の名前を `UndecidedRecordValues` に改める。
 
