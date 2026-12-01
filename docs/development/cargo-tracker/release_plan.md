@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T03:47:06Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T04:06:10Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1180,7 +1180,7 @@ Bolt のレビューや終了報告で「業務責任者に確かめる」とし
 | D-175 | 監査証跡を照会できる人と範囲（US-17。W11 の Bolt 68） | **監査担当者だけが、すべての企業のすべての監査記録を照会できる。**監査担当者の照会そのものは記録せず、監査担当者でない利用者の試行だけを記録する。保持期間は定めず、消さない | ui_design（S-21）、domain_model | [Bolt 68 計画](bolt_68_plan.md) の CP-68-1・CP-68-2 | 管理・コンプライアンス責任者に確かめる（仮。監査担当の範囲と保持期間は OQ-07 の残り） | 人が推奨を承認した（2026-11-30。human:kakimomokuri。責任者の確認は未） |
 | D-176 | 料金と経路に影響しない変更の申請を承認した内容を、どこに反映するか（US-05 AC4。W11 の週全体レビュー） | 今は予約は確定済みのままで、予約版は増えない。承認した内容は申請の記録にだけ残り、合意（予約版）には反映されない | domain_model、user_story | [W11 週全体レビュー](../../review/cargo-tracker/w11_review_20261130.md) の M-12 | 業務責任者に確かめる（パイロットの前） | 未決（今の実装のまま。2026-11-30 に台帳に足した） |
 | D-177 | US-15 AC2（外部接続の timeout の記録と再実行）を、外部 API と接続する段階に送ってよいか（W12 計画の CP-2） | 送る。Release 1.1 の US-15 は AC1・AC3・AC4 で締める。取得失敗の型と表は作らない | user_story（US-15）、system_usecase（UC-15 の 1a）、domain_model、data_model、test_strategy | [W12 計画](iteration_plan-W12.md)の CP-2 | US-15 を締める前（W12 の Bolt 79） | 仮（2026-12-01、推奨のとおり。human:kakimomokuri）。データ責任者の確認はまだ |
-| D-178 | 実績の訂正を却下できるようにするか。訂正できる項目の範囲（US-13。W12 計画の CP-3） | 却下の操作を作り、理由を必須にする。訂正できるのは種類・場所・発生時刻。予約の状態と通知への影響は Bolt 74 の開始準備で決める | user_story（US-13）、domain_model、data_model、ui_design | [W12 計画](iteration_plan-W12.md)の CP-3 | W12 の Bolt 74 の開始準備 | 仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ |
+| D-178 | 実績の訂正を却下できるようにするか。訂正できる項目の範囲（US-13。W12 計画の CP-3） | 却下の操作を作り、理由を必須にする。訂正できるのは種類・場所・発生時刻。登録できるのは採用と確認中の実績で、同じ実績の承認待ちは 1 件まで。3 つの値がどれも今と同じ訂正と、発生時刻が登録の時刻より後の訂正は拒否する（Bolt 73 の CP-73-2）。予約の状態と通知への影響は Bolt 74 の開始準備で決める | user_story（US-13）、domain_model、data_model、ui_design | [W12 計画](iteration_plan-W12.md)の CP-3 | W12 の Bolt 74 の開始準備 | 仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡の業務責任者の確認はまだ |
 
 D-141・D-142 の注（Bolt 39h3 の開始準備）: 版の逆転の判定（D-142）と比べる相手の選び方（D-141・D-105）は、差異の規則から `isVersionReversed`・`inUseOf`・`partnerOf` として取り出し、取込の差異の判定・古い外部版の警告・判断の画面の領域が共有する（定義は変えない）。D-146 の注（同）: 書き分けは注記と S-16 の文に限り、判断の画面は隔離にも「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。D-147 の注（同）: 分類で絞る操作は足さないと決めた（D-152）。D-148 の注（同）: 判断の画面の値の領域に、受け取った値に加えて「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。【前の決定の変更】(29): Bolt 39d3 の決定 (10) の判断の画面の値の型の名前を `UndecidedRecordValues` に改める。
 
