@@ -215,6 +215,29 @@ class TrackingRecordControllerTest {
     // S-11 追跡一覧
 
     @Test
+    void 追跡一覧は訂正の承認待ちがある追跡に印を付ける() throws Exception {
+        given(queryService.recent(any()))
+                .willReturn(new RecentTrackingRecords(
+                        List.of(new TrackingRecordSummary(
+                                new TrackingNumber("CTBBBBBBBBBBBB"),
+                                TrackingStatus.PICKED_UP,
+                                TrackingFixture.at("2026-11-15T00:00:00Z"),
+                                TrackingFixture.at("2026-11-16T03:00:00Z"),
+                                Optional.empty(),
+                                Optional.empty(),
+                                TrackingFixture.at("2026-10-26T01:00:00Z"),
+                                false,
+                                true)),
+                        false,
+                        50));
+
+        mockMvc.perform(get(LIST))
+                .andExpect(
+                        content().string(containsString("CTBBBBBBBBBBBB</a> <span class=\"badge text-bg-warning\">")))
+                .andExpect(content().string(containsString("訂正の承認待ち")));
+    }
+
+    @Test
     void 追跡一覧に追跡番号と現在状態と当初の到着予定と追跡の開始時刻を新しい順に示す() throws Exception {
         given(queryService.recent(any()))
                 .willReturn(new RecentTrackingRecords(
@@ -227,9 +250,11 @@ class TrackingRecordControllerTest {
         mockMvc.perform(get(LIST))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<h1>追跡一覧</h1>")))
-                .andExpect(content()
-                        .string(containsString(
-                                "<caption id=\"tracking-records-caption\">追跡記録（追跡の開始時刻の新しい順）</caption>")))
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "<caption id=\"tracking-records-caption\">追跡記録（訂正の承認待ちがある追跡が先。それぞれ追跡の開始時刻の新しい順）</caption>")))
                 .andExpect(content().string(containsString("<th scope=\"col\">追跡の開始時刻</th>")))
                 .andExpect(content()
                         .string(containsString("href=\"/staff/tracking-records/CTBBBBBBBBBBBB\">CTBBBBBBBBBBBB</a>")))
@@ -239,7 +264,7 @@ class TrackingRecordControllerTest {
                 .andExpect(content()
                         .string(containsString("2026-10-26 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-26 01:00）")))
                 .andExpect(content().string(matchesPattern("(?s).*CTBBBBBBBBBBBB.*CTABCDEFGH2345.*")))
-                .andExpect(content().string(not(containsString("新しい 50 件だけを示しています。"))));
+                .andExpect(content().string(not(containsString("50 件だけを示しています。"))));
     }
 
     @Test
@@ -260,7 +285,7 @@ class TrackingRecordControllerTest {
 
         mockMvc.perform(get(LIST))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("新しい 50 件だけを示しています。")));
+                .andExpect(content().string(containsString("50 件だけを示しています。")));
     }
 
     /** 追跡状態の 10 個の値の表示名（T-57・T-76。ドメインモデルの候補の名前。Bolt 26 計画の確認ポイント 6）。 */

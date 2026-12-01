@@ -127,6 +127,10 @@ class MilestoneCorrectionControllerTest {
                 .andExpect(content().string(containsString("KRPUS")))
                 .andExpect(content().string(containsString("場所の誤り")))
                 .andExpect(content().string(containsString("承認されるまで、実績と現在状態は変わりません。")))
+                .andExpect(content().string(containsString("<dt class=\"col-sm-3\">現在状態</dt>")))
+                .andExpect(content().string(containsString("id=\"correction-impact\"")))
+                .andExpect(content().string(containsString("現在状態: 集荷済み のまま")))
+                .andExpect(content().string(containsString("<dt class=\"col-sm-3\">実行者</dt>")))
                 .andExpect(content().string(containsString("訂正を登録する")))
                 .andExpect(content().string(containsString("name=\"expectedVersion\" value=\"0\"")));
 

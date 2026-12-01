@@ -12,6 +12,7 @@ import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.domain.model.TrackingFixture;
 import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrackingRecordUpdateException;
+import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionApproval;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
@@ -161,6 +162,97 @@ class MyBatisCorrectionPersistenceIntegrationTest {
                         MANAGER.value()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_correction_milestone");
+    }
+
+    @Test
+    void 承認を保存すると訂正は反映済みになり原実績の行の値は変わらず効く値を読み出す() {
+        TrackingRecord saved = savedWithPickup();
+        repository.update(corrected(saved, "2026-11-01T01:00:00.000001Z", "誤り"));
+        TrackingRecord approved = approved(reload(saved));
+
+        repository.update(approved);
+
+        TrackingRecord found = reload(saved);
+        assertThat(found.corrections()).isEqualTo(approved.corrections());
+        assertThat(found.milestones()).isEqualTo(approved.milestones());
+        assertThat(found.recordedMilestones()).isEqualTo(saved.recordedMilestones());
+        assertThat(found.latestEta()).isEqualTo(approved.latestEta());
+        assertThat(jdbc.queryForObject(
+                        "SELECT occurred_at = ? FROM tracking.milestone WHERE tracking_number = ? AND milestone_no = 1",
+                        Boolean.class,
+                        java.sql.Timestamp.from(Instant.parse("2026-11-01T02:00:00Z")),
+                        saved.trackingNumber().value()))
+                .isTrue();
+    }
+
+    @Test
+    void 承認で確認中から出た実績の状態を保存し反映した訂正を持つ追跡記録を続けて更新できる() {
+        TrackingRecord saved = savedWithPickup();
+        // 集荷より前の時刻の到着は時系列に反するので確認中になる
+        repository.update(withMilestone(saved, MilestoneKind.ARRIVAL, "2026-11-01T01:00:00Z"));
+        TrackingRecord underReview = reload(saved);
+        assertThat(underReview.underReviewReason()).isPresent();
+        CorrectionRegistration.Registered registered =
+                (CorrectionRegistration.Registered) underReview.registerCorrection(
+                        2,
+                        new CorrectedMilestoneValue(
+                                MilestoneKind.ARRIVAL,
+                                new Location("JPTYO"),
+                                new UtcInstant(Instant.parse("2026-11-01T03:00:00Z"))),
+                        "到着の時刻の誤り",
+                        MANAGER,
+                        REGISTERED_AT);
+        repository.update(registered.trackingRecord());
+
+        repository.update(approved(reload(saved)));
+
+        TrackingRecord found = reload(saved);
+        assertThat(found.underReviewReason()).isEmpty();
+        assertThat(jdbc.queryForObject(
+                        "SELECT state FROM tracking.milestone WHERE tracking_number = ? AND milestone_no = 2",
+                        String.class,
+                        saved.trackingNumber().value()))
+                .isEqualTo("ADOPTED");
+        repository.update(withMilestone(found, MilestoneKind.DELIVERY, "2026-11-01T05:00:00Z"));
+        assertThat(reload(saved).corrections()).isEqualTo(found.corrections());
+    }
+
+    @Test
+    void 重なる2つ目の承認は先の確定の後に競合になる() throws Exception {
+        TrackingRecord saved = savedWithPickup();
+        repository.update(corrected(saved, "2026-11-01T01:00:00Z", "誤り"));
+        TrackingRecord pending = reload(saved);
+        TrackingRecord first = approved(pending);
+        TrackingRecord second = approved(pending);
+        CountDownLatch firstWritten = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        CompletableFuture<Void> holding = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(status -> {
+            repository.update(first);
+            firstWritten.countDown();
+            awaitQuietly(release);
+        }));
+        assertThat(firstWritten.await(10, TimeUnit.SECONDS)).isTrue();
+        CompletableFuture<Void> waiting =
+                CompletableFuture.runAsync(() -> transaction.executeWithoutResult(status -> repository.update(second)));
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .until(() -> jdbc.queryForObject(
+                                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Integer.class)
+                        > 0);
+        release.countDown();
+        holding.get(10, TimeUnit.SECONDS);
+
+        assertThatThrownBy(() -> waiting.get(10, TimeUnit.SECONDS))
+                .hasCauseInstanceOf(ConcurrentTrackingRecordUpdateException.class);
+        assertThat(reload(saved).corrections()).isEqualTo(first.corrections());
+    }
+
+    private static TrackingRecord approved(TrackingRecord pending) {
+        int correctionNo = pending.corrections().getLast().correctionNo();
+        return ((CorrectionApproval.Approved)
+                        pending.approveCorrection(correctionNo, new UserId(UUID.randomUUID()), REGISTERED_AT))
+                .trackingRecord();
     }
 
     private void insertCorrection(TrackingRecord record, int correctionNo, String status, UUID approvedBy) {

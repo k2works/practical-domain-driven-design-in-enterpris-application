@@ -16,7 +16,7 @@
     <div class="alert alert-warning" role="alert" th:if="${problem}" th:text="${problem}">ほかの更新が先にこの追跡記録を変更しました。最新の主要実績を確かめ、必要なら、もう一度登録してください。</div>
     <!--/* 鮮度超過の警告（FRS-02。Bolt 39g4、D-135）。時間は判定の許容範囲から作る。判定は照会サービスが行う */-->
     <div class="alert alert-warning" role="alert" th:if="${trackingRecord.freshnessWarning()}" th:text="${trackingRecord.freshnessWarning()}">次の予定の実績が予定時刻から 36 時間を過ぎても届いていません。</div>
-    <!--/* S-12（Bolt 26・26c）。顧客への表示・有人案件のタブは後の Bolt。訂正は承認待ちを実績の下に示す（Bolt 73。反映した訂正の履歴は後の Bolt）。
+    <!--/* S-12（Bolt 26・26c）。顧客への表示・有人案件のタブは後の Bolt。訂正は承認待ち（Bolt 73）と、反映した訂正と訂正前の値（Bolt 74）を実績の下に示す。
            予定と実績を混同しない（T-INV-08）ので、予定区間と主要実績は別の見出しに分ける */-->
     <dl class="row">
         <dt class="col-sm-3">追跡番号</dt>
@@ -74,6 +74,19 @@
                 <span class="text-break" style="white-space: pre-line" th:text="|訂正の理由 ${milestone.pendingCorrection().reason()}|">訂正の理由 場所の読み違い</span><br>
                 <span th:text="|訂正の登録 ${milestone.pendingCorrection().registeredAt()}|">訂正の登録 2026-11-01 12:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 03:00）</span><br>
                 <span>承認されるまで、実績と現在状態は変わりません。</span>
+                <th:block th:if="${canOperate}"><br>
+                    <a th:href="@{/staff/tracking-records/{trackingNumber}/corrections/{correctionNo}(trackingNumber=${trackingRecord.trackingNumber()},correctionNo=${milestone.pendingCorrection().correctionNo()})}"
+                       th:text="|訂正 ${milestone.pendingCorrection().correctionNo()} を確認する|">訂正 1 を確認する</a>
+                </th:block>
+            </div>
+            <!--/* 反映した訂正と訂正前の値（Bolt 74。上の項目は反映の後の値）。社内の画面だけに示す */-->
+            <div th:if="${milestone.recordedValue()}" class="border-start ps-2 mt-1">
+                <span th:text="${milestone.recordedValue()}">訂正前の値 集荷、JPTYO、発生 2026-11-01 11:00</span>
+                <th:block th:each="applied : ${milestone.appliedCorrections()}"><br>
+                    <span th:text="${applied.summary()}">訂正 1（反映済み）: 集荷、KRPUS</span><br>
+                    <span class="text-break" style="white-space: pre-line" th:text="|訂正の理由 ${applied.reason()}|">訂正の理由 場所の読み違い</span><br>
+                    <span th:text="|訂正の承認 ${applied.approvedAt()}|">訂正の承認 2026-11-01 13:00</span>
+                </th:block>
             </div>
             <!--/* リンクの名前に実績番号を入れ、どの実績を訂正するか分かるようにする（WCAG 2.4.4） */-->
             <th:block th:if="${canOperate && milestone.correctable()}"><br>

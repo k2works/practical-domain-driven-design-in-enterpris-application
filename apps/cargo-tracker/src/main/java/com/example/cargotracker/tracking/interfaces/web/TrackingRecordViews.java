@@ -8,10 +8,12 @@ import com.example.cargotracker.tracking.application.internal.queryservices.Rece
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordDetail;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdoption;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
+import com.example.cargotracker.tracking.domain.model.entities.Correction;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.AdoptionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
@@ -134,7 +136,8 @@ final class TrackingRecordViews {
             String lastAcquiredAt,
             String startedAt,
             boolean underReview,
-            boolean freshnessExceeded) {}
+            boolean freshnessExceeded,
+            boolean correctionPending) {}
 
     /** 予約が取り消された追跡の、現在の状態の代わりの語。追跡の状態の導き方と保存する値は変えない（表示だけ。Bolt 66-1）。 */
     static final String CANCELLED = "取消済み";
@@ -155,7 +158,8 @@ final class TrackingRecordViews {
                         summary.lastAcquiredAt().map(TrackingRecordViews::staff).orElse(NO_LAST_ACQUIRED_IN_LIST),
                         staff(summary.startedAt()),
                         !summary.cancelled() && summary.currentStatus() == TrackingStatus.UNDER_REVIEW,
-                        !summary.cancelled() && recent.freshnessExceeded(summary)))
+                        !summary.cancelled() && recent.freshnessExceeded(summary),
+                        summary.correctionPending()))
                 .toList();
     }
 
@@ -238,7 +242,85 @@ final class TrackingRecordViews {
             String adoptionNote,
             String customerDisplay,
             boolean correctable,
-            CorrectionView pendingCorrection) {}
+            CorrectionView pendingCorrection,
+            List<AppliedCorrectionView> appliedCorrections,
+            String recordedValue) {}
+
+    /**
+     * 実績の下に示す反映済みの訂正（Bolt 74）。
+     *
+     * @param summary 訂正番号・訂正の種類と場所・発生時刻
+     * @param reason 理由
+     * @param approvedAt 承認の時刻
+     */
+    record AppliedCorrectionView(String summary, String reason, String approvedAt) {}
+
+    /**
+     * 訂正の承認の画面の対象と変更内容（Bolt 74）。
+     *
+     * @param trackingNumber 追跡番号
+     * @param correctionNo 訂正番号
+     * @param milestoneNo 対象の実績番号
+     * @param registrant 登録した人（本人かどうか）
+     * @param currentStatus 現在状態
+     * @param current 今の値
+     * @param corrected 訂正の値
+     * @param reason 理由
+     * @param registeredAt 登録の時刻
+     * @param pending 承認待ちか
+     * @param version 追跡記録の版
+     */
+    record ApprovalView(
+            String trackingNumber,
+            int correctionNo,
+            int milestoneNo,
+            String registrant,
+            String currentStatus,
+            CorrectionValueView current,
+            CorrectionValueView corrected,
+            String reason,
+            String registeredAt,
+            boolean pending,
+            long version) {}
+
+    static ApprovalView approval(TrackingRecord trackingRecord, Correction correction, boolean own) {
+        return new ApprovalView(
+                trackingRecord.trackingNumber().value(),
+                correction.correctionNo(),
+                correction.milestoneNo(),
+                own ? "あなたが登録した訂正" : "ほかの追跡管理者が登録した訂正",
+                status(trackingRecord.currentStatus()),
+                correctionValue(trackingRecord.milestones().get(correction.milestoneNo() - 1)),
+                correctionValue(correction.value()),
+                correction.reason(),
+                staff(correction.registeredAt()),
+                correction.isPending(),
+                trackingRecord.aggregateVersion());
+    }
+
+    private static List<AppliedCorrectionView> appliedCorrections(TrackingRecord trackingRecord, int milestoneNo) {
+        return trackingRecord.corrections().stream()
+                .filter(correction ->
+                        correction.milestoneNo() == milestoneNo && correction.status() == CorrectionStatus.APPLIED)
+                .map(correction -> new AppliedCorrectionView(
+                        "訂正 " + correction.correctionNo() + "（反映済み）: "
+                                + kind(correction.value().kind()) + "、"
+                                + correction.value().location().unLocode() + "、発生 "
+                                + staff(correction.value().occurredAt()),
+                        correction.reason(),
+                        staff(correction.approvedAt())))
+                .toList();
+    }
+
+    /** 反映済みの訂正がある実績の訂正前の値（原実績の値。なければ {@code null}）。 */
+    private static String recordedValue(TrackingRecord trackingRecord, int milestoneNo) {
+        if (appliedCorrections(trackingRecord, milestoneNo).isEmpty()) {
+            return null;
+        }
+        Milestone recorded = trackingRecord.recordedMilestones().get(milestoneNo - 1);
+        return "訂正前の値 " + kind(recorded.kind()) + "、" + recorded.location().unLocode() + "、発生 "
+                + staff(recorded.occurredAt());
+    }
 
     /**
      * 実績の下に示す承認待ちの訂正（Bolt 73）。
@@ -248,7 +330,7 @@ final class TrackingRecordViews {
      * @param reason 理由
      * @param registeredAt 登録の時刻
      */
-    record CorrectionView(String summary, String occurredAt, String reason, String registeredAt) {}
+    record CorrectionView(int correctionNo, String summary, String occurredAt, String reason, String registeredAt) {}
 
     /**
      * 訂正の画面に並べる値（今の値と訂正の値。Bolt 73）。
@@ -284,6 +366,7 @@ final class TrackingRecordViews {
                 .filter(correction -> correction.milestoneNo() == milestoneNo && correction.isPending())
                 .findFirst()
                 .map(correction -> new CorrectionView(
+                        correction.correctionNo(),
                         "訂正 " + correction.correctionNo() + "（承認待ち）: "
                                 + kind(correction.value().kind()) + "、"
                                 + correction.value().location().unLocode(),
@@ -503,7 +586,9 @@ final class TrackingRecordViews {
                 note,
                 milestone.state() == MilestoneState.ADOPTED ? SHOWN_TO_CUSTOMER : NOT_SHOWN_TO_CUSTOMER,
                 trackingRecord.correctionBlocker(milestone.milestoneNo()).isEmpty(),
-                pendingCorrection(trackingRecord, milestone.milestoneNo()));
+                pendingCorrection(trackingRecord, milestone.milestoneNo()),
+                appliedCorrections(trackingRecord, milestone.milestoneNo()),
+                recordedValue(trackingRecord, milestone.milestoneNo()));
     }
 
     /** 出典の表記（「現場記録 F-118（取得 …）」）。結果の文言にも使う。 */
@@ -616,7 +701,7 @@ final class TrackingRecordViews {
         return DateTimeDisplay.customer(instant.instant());
     }
 
-    private static String staff(UtcInstant instant) {
+    static String staff(UtcInstant instant) {
         return DateTimeDisplay.staff(instant.instant());
     }
 }

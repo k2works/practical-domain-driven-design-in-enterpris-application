@@ -54,6 +54,12 @@ public interface TrackingRecordMapper {
 
     void insertMilestone(MilestoneRow row);
 
+    /** 訂正の承認で決め直した状態を書く（採用と確認中の間だけ。値と採用の記録は書き換えない。Bolt 74）。どちらでもなければ 0 件。 */
+    int updateMilestoneRestatement(MilestoneRow row);
+
+    /** 承認待ちの訂正の判断（状態・承認者・承認の時刻）を書く（Bolt 74）。承認待ちでなければ 0 件。 */
+    int updateCorrectionDecision(CorrectionRow row);
+
     /** 訂正を足す（Bolt 73。訂正は削除しない。T-INV-01）。 */
     void insertCorrection(CorrectionRow row);
 

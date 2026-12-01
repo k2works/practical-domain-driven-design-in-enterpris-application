@@ -5,12 +5,14 @@ import com.example.cargotracker.tracking.application.internal.commands.RegisterC
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionRegistrationOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordQueryService;
+import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -105,9 +107,29 @@ public class MilestoneCorrectionController {
                     "corrected",
                     TrackingRecordViews.correctionValue(command.get().value()));
             model.addAttribute("reason", command.get().reason());
+            addImpact(target.trackingRecord(), command.get(), actor, model);
             return CONFIRM_VIEW;
         }
         return refused(outcome, target, form, bindingResult, actor, model, redirectAttributes);
+    }
+
+    /**
+     * BR-13 の現在状態、影響、実行者。登録しただけでは何も変わらないので、影響は承認されて反映した場合を、登録と反映の判定を書かずに試して示す。
+     */
+    private static void addImpact(
+            TrackingRecord current, RegisterCorrectionCommand command, AuthenticatedActor actor, Model model) {
+        model.addAttribute("currentStatus", TrackingRecordViews.status(current.currentStatus()));
+        model.addAttribute("executor", actor.displayName());
+        CorrectionRegistration registration = current.registerCorrection(
+                command.milestoneNo(),
+                command.value(),
+                command.reason(),
+                actor.userId(),
+                command.value().occurredAt());
+        List<String> impact = registration instanceof CorrectionRegistration.Registered(var registered, var correction)
+                ? CorrectionImpactViews.impact(current, registered.previewCorrection(correction.correctionNo()))
+                : List.of();
+        model.addAttribute("impact", impact);
     }
 
     /** 確認の画面の「入力に戻る」。入力を保持して入力の画面を示す。何も書かない。 */

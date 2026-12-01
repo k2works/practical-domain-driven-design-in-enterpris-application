@@ -69,6 +69,20 @@ public record Correction(
                 null);
     }
 
+    /** 承認して反映済みにした訂正（登録者本人は承認できない。T-INV-06。Bolt 74）。 */
+    public Correction applied(UserId approver, UtcInstant at) {
+        return new Correction(
+                correctionNo,
+                milestoneNo,
+                value,
+                reason,
+                CorrectionStatus.APPLIED,
+                registeredBy,
+                registeredAt,
+                Objects.requireNonNull(approver, "approver"),
+                Objects.requireNonNull(at, "at"));
+    }
+
     /** 承認待ちか。 */
     public boolean isPending() {
         return status == CorrectionStatus.PENDING_APPROVAL;

@@ -13,10 +13,19 @@ public class MilestoneCorrectionUiSteps {
 
     private final BrowserSession browser;
     private final UiScenarioState state;
+    private final UiUsers users;
+    private final String baseUrl;
 
-    public MilestoneCorrectionUiSteps(BrowserSession browser, UiScenarioState state) {
+    public MilestoneCorrectionUiSteps(
+            BrowserSession browser,
+            UiScenarioState state,
+            UiUsers users,
+            @org.springframework.boot.test.web.server.LocalServerPort int port,
+            @org.springframework.beans.factory.annotation.Value("${ui.base-url:}") String configuredBaseUrl) {
         this.browser = browser;
         this.state = state;
+        this.users = users;
+        this.baseUrl = configuredBaseUrl.isBlank() ? "http://localhost:" + port : configuredBaseUrl;
     }
 
     @もし("キー操作だけで追跡の詳細の実績 {int} の訂正を開く")
@@ -95,6 +104,73 @@ public class MilestoneCorrectionUiSteps {
     @ならば("追跡の詳細に実績 {int} を訂正するリンクがない")
     public void 訂正のリンクがない(int milestoneNo) {
         assertThat(correctionLink(milestoneNo)).hasCount(0);
+    }
+
+    @もし("キー操作だけで訂正の発生時刻を {string}、理由を {string} にして確認へ進む")
+    public void 発生時刻と理由を入れて確認へ進む(String occurredAt, String reasonText) {
+        page().locator("body").focus();
+        typeInto(page().getByLabel("発生時刻（日本時間）"), occurredAt);
+        typeInto(reason(), reasonText);
+        確認へ進む();
+    }
+
+    @ならば("訂正の画面に現在状態 {string} と影響 {string} と実行者が示される")
+    public void 現在状態と影響と実行者が示される(String status, String impact) {
+        assertThat(page().locator("dt:text-is('現在状態') + dd")).hasText(status);
+        assertThat(page().locator("#correction-impact")).containsText(impact);
+        assertThat(page().locator("dt:text-is('実行者') + dd")).containsText("追跡");
+        browser.checkAccessibility();
+    }
+
+    @ならば("追跡一覧の確定した予約の行に訂正の承認待ちの印が示される")
+    public void 一覧に承認待ちの印が示される() {
+        page().navigate(baseUrl + "/staff/tracking-records");
+        Locator row = page().locator("tbody tr")
+                .filter(new Locator.FilterOptions()
+                        .setHas(page().getByRole(
+                                        AriaRole.LINK, new Page.GetByRoleOptions().setName(state.trackingNumber()))));
+        assertThat(row).containsText("訂正の承認待ち");
+        browser.checkAccessibility();
+    }
+
+    @もし("キー操作だけで訂正 {int} の確認を開く")
+    public void 訂正の確認を開く(int correctionNo) {
+        page().locator("body").focus();
+        browser.tabUntilFocused(page().getByRole(
+                        AriaRole.LINK,
+                        new Page.GetByRoleOptions()
+                                .setName("訂正 " + correctionNo + " を確認する")
+                                .setExact(true)));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/staff/tracking-records/" + state.trackingNumber() + "/corrections/" + correctionNo);
+        browser.checkAccessibility();
+    }
+
+    @ならば("訂正の承認の画面に別の追跡管理者の確認が必要なことが示され承認のボタンがない")
+    public void 本人には承認のボタンがない() {
+        assertThat(page().locator("main")).containsText("別の追跡管理者の確認が必要です。");
+        assertThat(button("訂正を承認する")).hasCount(0);
+        browser.checkAccessibility();
+    }
+
+    @もし("別の追跡管理者がログインして確定した予約の追跡の詳細を開く")
+    public void 別の追跡管理者が開く() {
+        browser.signInAsUser(
+                users.secondTrackingManager(),
+                com.example.cargotracker.shared.domain.Role.TRACKING_MANAGER,
+                baseUrl + "/login");
+        page().navigate(baseUrl + "/staff/tracking-records/" + state.trackingNumber());
+        browser.checkAccessibility();
+    }
+
+    @もし("キー操作だけで訂正を承認する")
+    public void 訂正を承認する() {
+        page().locator("body").focus();
+        browser.tabUntilFocused(button("訂正を承認する"));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/staff/tracking-records/" + state.trackingNumber());
+        page().waitForLoadState();
+        browser.checkAccessibility();
     }
 
     /** 送った後の画面（確認の画面か、入力の画面）が読み込み終わってから検査する。どの画面かは次のステップが確かめる。 */

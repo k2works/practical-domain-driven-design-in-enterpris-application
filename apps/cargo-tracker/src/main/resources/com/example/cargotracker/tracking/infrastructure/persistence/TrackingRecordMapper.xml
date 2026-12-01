@@ -93,6 +93,7 @@
             <arg column="next_expected_at" name="nextExpectedAt" javaType="java.time.OffsetDateTime"/>
             <arg column="created_at" name="createdAt" javaType="java.time.OffsetDateTime"/>
             <arg column="booking_status" name="bookingStatus" javaType="String"/>
+            <arg column="correction_pending" name="correctionPending" javaType="_boolean"/>
         </constructor>
     </resultMap>
 
@@ -217,17 +218,20 @@
          メモリの実装（String.compareTo の文字コード順）と同じ並びになる（予約一覧と同じ） -->
     <select id="findRecentSummaries" resultMap="trackingRecordSummaryRow">
         SELECT tracking_number, current_status, original_eta, latest_eta, last_acquired_at, next_expected_at, created_at,
-               booking_status
-          FROM tracking.tracking_record
+               booking_status,
+               EXISTS (SELECT 1 FROM tracking.correction c
+                        WHERE c.tracking_number = r.tracking_number AND c.status = 'PENDING_APPROVAL') AS correction_pending
+          FROM tracking.tracking_record r
          WHERE shipper_company_id IN <include refid="shipperCompanyIn"/>
-         ORDER BY created_at DESC, tracking_number
+         ORDER BY correction_pending DESC, created_at DESC, tracking_number
          LIMIT #{limit}
     </select>
 
     <!-- C-10 追跡の照会の一覧（Bolt 27）。荷主企業で絞る（BR-07）。並びと上限は S-11 と同じ。索引 ix_tracking_record_shipper -->
     <select id="findRecentSummariesByShipper" resultMap="trackingRecordSummaryRow">
         SELECT tracking_number, current_status, original_eta, latest_eta, last_acquired_at, next_expected_at, created_at,
-               booking_status
+               booking_status,
+               FALSE AS correction_pending
           FROM tracking.tracking_record
          WHERE shipper_company_id = #{shipperCompanyId}
          ORDER BY created_at DESC, tracking_number
@@ -235,6 +239,24 @@
     </select>
 
     <!-- 追跡記録の組み立てで、主要実績を実績番号の順に読む（Bolt 26b） -->
+    <update id="updateMilestoneRestatement">
+        UPDATE tracking.milestone
+           SET state = #{state}
+         WHERE tracking_number = #{trackingNumber}
+           AND milestone_no = #{milestoneNo}
+           AND state IN ('ADOPTED', 'UNDER_REVIEW')
+    </update>
+
+    <update id="updateCorrectionDecision">
+        UPDATE tracking.correction
+           SET status = #{status},
+               approved_by = #{approvedBy},
+               approved_at = #{approvedAt}
+         WHERE tracking_number = #{trackingNumber}
+           AND correction_no = #{correctionNo}
+           AND status = 'PENDING_APPROVAL'
+    </update>
+
     <insert id="insertCorrection">
         INSERT INTO tracking.correction
             (id, tracking_number, correction_no, target_milestone_no, new_kind, new_location_unlocode, new_occurred_at,

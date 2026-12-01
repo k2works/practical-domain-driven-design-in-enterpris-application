@@ -208,6 +208,14 @@ public class UiUsers {
      * 運用の手順で入れるので、テストの準備として表に入れる）。{@code administered} が偽の利用者の企業は割り当てない。
      */
     private Credentials create(Role role, boolean enrollTotp, boolean administered) {
+        return create(role, enrollTotp, administered, "");
+    }
+
+    private Credentials createWithEmailSuffix(Role role, String emailSuffix) {
+        return create(role, true, true, emailSuffix);
+    }
+
+    private Credentials create(Role role, boolean enrollTotp, boolean administered, String emailSuffix) {
         boolean shipper = role == Role.SHIPPER;
         Company company = Company.of(
                 new CompanyId(UUID.randomUUID()),
@@ -215,7 +223,7 @@ public class UiUsers {
                 shipper ? CompanyKind.SHIPPER : CompanyKind.OPERATOR,
                 true);
         companies.add(company);
-        String email = role.name().toLowerCase(java.util.Locale.ROOT) + "-" + suffix + "@ui.example";
+        String email = role.name().toLowerCase(java.util.Locale.ROOT) + emailSuffix + "-" + suffix + "@ui.example";
         UserId userId = new UserId(UUID.randomUUID());
         users.add(User.of(
                 userId,
@@ -287,6 +295,20 @@ public class UiUsers {
      */
     public void assignShipperCompanyTo(Role role) {
         AdministrationFixtures.assignCompany(jdbc, of(role).userId(), companyOf(Role.SHIPPER));
+    }
+
+    private Credentials secondTrackingManager;
+
+    /** もう 1 人の追跡管理者（訂正の二者確認。荷主の企業を担当する。Bolt 74）。初めて求められたときに作る。 */
+    public Credentials secondTrackingManager() {
+        if (secondTrackingManager == null) {
+            Credentials first = of(Role.TRACKING_MANAGER);
+            created.remove(Role.TRACKING_MANAGER);
+            secondTrackingManager = createWithEmailSuffix(Role.TRACKING_MANAGER, "-second");
+            created.put(Role.TRACKING_MANAGER, first);
+            AdministrationFixtures.assignCompany(jdbc, secondTrackingManager.userId(), companyOf(Role.SHIPPER));
+        }
+        return secondTrackingManager;
     }
 
     /** 役割の利用者の企業の名前（画面に出る企業名を確かめるため。Bolt 38g）。 */

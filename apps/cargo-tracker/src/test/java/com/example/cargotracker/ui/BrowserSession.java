@@ -162,6 +162,25 @@ public class BrowserSession implements DisposableBean {
         signInHere(role);
     }
 
+    /**
+     * 役割の利用者でない指定の利用者でログインする（同じ役割のもう 1 人。Bolt 74）。以後の画面の移動はこの利用者のままにする。
+     */
+    public void signInAsUser(UiUsers.Credentials credentials, Role role, String loginUrl) {
+        context.clearCookies();
+        page.navigate(loginUrl);
+        page.waitForURL(url -> URI.create(url).getPath().equals("/login"));
+        page.getByLabel("メールアドレス").fill(credentials.email());
+        page.getByLabel("password").fill(credentials.password());
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("ログイン"))
+                .click();
+        page.waitForURL(url -> url.contains("/login/totp"));
+        page.getByLabel("認証コード").fill(users.totpCode(credentials.userId()));
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("確認"))
+                .click();
+        page.waitForURL(url -> !url.contains("/login"));
+        signedIn = role;
+    }
+
     /** Cookie を消してログインしていない状態に戻す（Bolt 34d。止めた利用者のログインを確かめてから、次の画面でログインし直させる）。 */
     public void signOut() {
         context.clearCookies();

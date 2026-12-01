@@ -6,6 +6,7 @@ import com.example.cargotracker.shared.domain.Source;
 import com.example.cargotracker.shared.domain.SourceKind;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalOrigin;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneState;
@@ -127,6 +128,38 @@ public record Milestone(
                 externalOrigin,
                 Objects.requireNonNull(adopter, "adopter"),
                 Objects.requireNonNull(at, "at"));
+    }
+
+    /** 訂正の値を重ねた実績（出典・状態・登録と採用の記録は同じ。効く値を作る。ADR-026。Bolt 74）。 */
+    public Milestone withValue(CorrectedMilestoneValue value) {
+        return new Milestone(
+                milestoneNo,
+                value.kind(),
+                value.location(),
+                value.occurredAt(),
+                source,
+                state,
+                registeredBy,
+                registeredAt,
+                externalOrigin,
+                adoptedBy,
+                adoptedAt);
+    }
+
+    /** 訂正の反映で状態を決め直した実績（値と登録と採用の記録は同じ。Bolt 74）。 */
+    public Milestone restated(MilestoneState decided) {
+        return new Milestone(
+                milestoneNo,
+                kind,
+                location,
+                occurredAt,
+                source,
+                decided,
+                registeredBy,
+                registeredAt,
+                externalOrigin,
+                adoptedBy,
+                adoptedAt);
     }
 
     /** 実績の値（種類・場所・発生時刻）が同じか（採用済みの実績と候補を比べる。Bolt 39gb）。 */

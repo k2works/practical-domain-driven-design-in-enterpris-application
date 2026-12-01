@@ -201,6 +201,51 @@ class MyBatisTrackingRecordRepositoryIntegrationTest {
                         sameTimeDigit.startedAt()));
     }
 
+    @Test
+    void 訂正の承認待ちがある追跡は古くても要約の先頭に来て承認待ちの印を持ち荷主の要約の順は変えない() {
+        TrackingRecord older = save("2099-02-01T00:00:00Z", trackingNumber());
+        TrackingRecord newer = save("2099-02-02T00:00:00Z", trackingNumber());
+        UtcInstant occurredAt = new UtcInstant(Instant.parse("2026-11-01T02:00:00Z"));
+        com.example.cargotracker.shared.domain.UserId manager =
+                new com.example.cargotracker.shared.domain.UserId(UUID.randomUUID());
+        repository.update(older.registerMilestone(
+                        com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind.PICKUP,
+                        new com.example.cargotracker.shared.domain.Location("JPTYO"),
+                        occurredAt,
+                        new com.example.cargotracker.shared.domain.Source(
+                                com.example.cargotracker.shared.domain.SourceKind.FIELD_RECORD, "F-74", occurredAt),
+                        manager,
+                        NOW)
+                .trackingRecord());
+        TrackingRecord pickedUp =
+                repository.findByTrackingNumber(older.trackingNumber()).orElseThrow();
+        repository.update(((com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration.Registered)
+                        pickedUp.registerCorrection(
+                                1,
+                                new com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue(
+                                        com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind
+                                                .PICKUP,
+                                        new com.example.cargotracker.shared.domain.Location("KRPUS"),
+                                        occurredAt),
+                                "誤り",
+                                manager,
+                                NOW))
+                .trackingRecord());
+
+        assertThat(repository.findRecentSummaries(Set.of(scenarioShipper), 1))
+                .singleElement()
+                .satisfies(summary -> {
+                    assertThat(summary.trackingNumber()).isEqualTo(older.trackingNumber());
+                    assertThat(summary.correctionPending()).isTrue();
+                });
+        assertThat(repository.findRecentSummaries(Set.of(scenarioShipper), 2))
+                .extracting(TrackingRecordSummary::correctionPending)
+                .containsExactly(true, false);
+        assertThat(repository.findRecentSummariesByShipper(scenarioShipper, 2))
+                .extracting(TrackingRecordSummary::trackingNumber)
+                .containsExactly(newer.trackingNumber(), older.trackingNumber());
+    }
+
     // 経路版と到着予定の 4 列は NOT NULL、根拠の実績番号は主要実績を指す（PostgreSQL だけの外部キー。Bolt 26c）
 
     /** PostgreSQL は制約違反でトランザクションを中断するので、列ごとに 1 つのテストにする。 */

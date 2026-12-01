@@ -42,7 +42,18 @@
     </div>
     <h2 class="h4">訂正の理由</h2>
     <p class="text-break" style="white-space: pre-line" th:text="${reason}">場所の読み違い</p>
-    <p>承認されるまで、実績と現在状態は変わりません。</p>
+    <!--/* BR-13 の現在状態、影響、実行者（Bolt 74 で足した） */-->
+    <dl class="row">
+        <dt class="col-sm-3">現在状態</dt>
+        <dd class="col-sm-9" th:text="${currentStatus}">確認中</dd>
+        <dt class="col-sm-3">実行者</dt>
+        <dd class="col-sm-9" th:text="${executor}">追跡 管理</dd>
+    </dl>
+    <h2 class="h4">影響</h2>
+    <p>承認されるまで、実績と現在状態は変わりません。別の追跡管理者が承認して反映すると、次のようになります。</p>
+    <ul id="correction-impact">
+        <li th:each="line : ${impact}" th:text="${line}">現在状態: 確認中 → 目的地到着</li>
+    </ul>
     <form th:action="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/corrections(trackingNumber=${trackingNumber},milestoneNo=${milestoneNo})}"
           method="post">
         <input type="hidden" name="expectedVersion" th:value="${correctionForm.expectedVersion}">

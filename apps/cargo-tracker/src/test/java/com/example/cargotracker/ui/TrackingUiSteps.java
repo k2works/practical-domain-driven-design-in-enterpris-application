@@ -24,7 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public class TrackingUiSteps {
 
-    private static final String LIST_CAPTION = "追跡記録（追跡の開始時刻の新しい順）";
+    private static final String LIST_CAPTION = "追跡記録（訂正の承認待ちがある追跡が先。それぞれ追跡の開始時刻の新しい順）";
 
     private static final ZoneId JAPAN = ZoneId.of("Asia/Tokyo");
     private static final DateTimeFormatter FORM_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -203,26 +203,13 @@ public class TrackingUiSteps {
         page().waitForURL("**/staff/tracking-records");
     }
 
-    @ならば("追跡一覧の先頭に確定した予約の追跡番号が現在状態 {string} とともに示される")
-    public void 追跡一覧の先頭に示される(String status) {
+    /** 行は追跡番号で引く（訂正の承認待ちがある追跡が先に並ぶので、先頭を前提にしない。Bolt 74）。 */
+    @ならば("追跡一覧に確定した予約の追跡番号が現在状態 {string} とともに示される")
+    public void 追跡一覧に示される(String status) {
         assertThat(page().getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("追跡一覧")))
                 .isVisible();
-        Locator firstRow = trackingList().locator("tbody tr").first();
-        assertThat(firstRow.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(state.trackingNumber())))
-                .isVisible();
-        assertThat(firstRow.locator("td").nth(1)).hasText(status);
+        assertThat(confirmedRow().locator("td").nth(1)).hasText(status);
         browser.checkAccessibility();
-    }
-
-    @もし("キー操作だけで追跡一覧の先頭の追跡の詳細を開く")
-    public void 追跡一覧から追跡の詳細を開く() {
-        page().locator("body").focus();
-        browser.tabUntilFocused(trackingList()
-                .locator("tbody tr")
-                .first()
-                .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(state.trackingNumber())));
-        page().keyboard().press("Enter");
-        page().waitForURL("**/staff/tracking-records/" + state.trackingNumber());
     }
 
     @ならば("追跡の詳細に現在状態 {string} と予定区間と主要実績がまだないことが示される")
@@ -367,9 +354,9 @@ public class TrackingUiSteps {
     }
 
     /** Bolt 39gc の行 28。 */
-    @ならば("追跡一覧の先頭の追跡の現在状態は確認中のバッジで示される")
-    public void 追跡一覧の先頭の現在状態は確認中() {
-        Locator firstRow = trackingList().locator("tbody tr").first();
+    @ならば("追跡一覧の確定した予約の現在状態は確認中のバッジで示される")
+    public void 追跡一覧の現在状態は確認中() {
+        Locator firstRow = confirmedRow();
         assertThat(firstRow.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(state.trackingNumber())))
                 .isVisible();
         assertThat(firstRow.locator("td").nth(1).locator(".badge")).hasText("⚠ 確認中");

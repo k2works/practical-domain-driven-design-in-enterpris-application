@@ -31,6 +31,7 @@ cargo-tracker プロジェクトの ADR ドキュメントです。
 | [ADR-023](./023-operations-notification-and-home.md) | 運用の警告の宛先（メール既定）・業務ホームの一覧・メンテナンス表示（実装は Release 1.1 の頭） | 採用（2026-11-16） |
 | [ADR-024](./024-booking-asks-tracking-by-inverted-interface.md) | 取消し・変更の承認の時点の集荷の確かめは、予約が定めて追跡が実装するインターフェースで同期に行う | 採用（2026-11-29） |
 | [ADR-025](./025-booking-opens-case-by-inverted-interface.md) | 集荷の後の申請の有人対応への引き継ぎは、予約が定めて追跡が実装するインターフェースで同期に起票する | 採用（2026-11-30） |
+| [ADR-026](./026-applied-correction-overlays-recorded-milestone.md) | 反映した実績の訂正は、原実績の値を残したまま「効く値」として重ねる | 承認（2026-12-01、Bolt 74） |
 
 ## 補足
 

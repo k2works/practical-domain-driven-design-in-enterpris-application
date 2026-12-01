@@ -21,9 +21,12 @@ import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordReposi
 import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterMilestoneCommand;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordScope;
+import com.example.cargotracker.tracking.domain.events.PickupMilestoneAdopted;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionApprovalRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import java.time.Clock;
@@ -150,6 +153,67 @@ class TrackingRecordCorrectionCommandTest {
                 .isEqualTo(new CorrectionRegistrationOutcome.OutOfScope());
         assertThat(service.checkCorrection(command(1, "時刻の誤り"), SUPPORT))
                 .isEqualTo(new CorrectionRegistrationOutcome.NotPermitted());
+    }
+
+    private static final AuthenticatedActor ANOTHER = AuthenticatedActorFixture.trackingManagerHandling(
+            new UserId(UUID.fromString("00000000-0000-0000-0000-000000074004")), SHIPPER);
+
+    @Test
+    void 別の追跡管理者の承認は反映を保存して版を増やす() {
+        service.registerCorrection(command(1, "時刻の誤り"), MANAGER);
+
+        assertThat(service.approveCorrection(TRACKING_NUMBER, 1, 2, ANOTHER))
+                .isEqualTo(new CorrectionApprovalOutcome.Approved(1, 1, saved().currentStatus()));
+
+        assertThat(saved().corrections().getFirst().status()).isEqualTo(CorrectionStatus.APPLIED);
+        assertThat(saved().aggregateVersion()).isEqualTo(3);
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void 反映で集荷に直せば保存の後に集荷の採用を発行する() {
+        service.registerMilestone(
+                new RegisterMilestoneCommand(
+                        TRACKING_NUMBER,
+                        1,
+                        MilestoneKind.RECEIPT_AT_ORIGIN,
+                        new Location("JPTYO"),
+                        at("2026-11-01T02:40:00Z"),
+                        new Source(SourceKind.FIELD_RECORD, "F-119", new UtcInstant(NOW)),
+                        OPERATOR),
+                MANAGER);
+        published.clear();
+        service.registerCorrection(
+                new RegisterCorrectionCommand(
+                        TRACKING_NUMBER,
+                        2,
+                        2,
+                        new CorrectedMilestoneValue(
+                                MilestoneKind.PICKUP, new Location("JPTYO"), at("2026-11-01T02:40:00Z")),
+                        "種類の誤り"),
+                MANAGER);
+
+        service.approveCorrection(TRACKING_NUMBER, 1, 3, ANOTHER);
+
+        assertThat(published).singleElement().isInstanceOf(PickupMilestoneAdopted.class);
+    }
+
+    @Test
+    void 本人の承認と古い版と担当の外と役割のない承認は何も書かない() {
+        service.registerCorrection(command(1, "時刻の誤り"), MANAGER);
+
+        assertThat(service.approveCorrection(TRACKING_NUMBER, 1, 2, MANAGER))
+                .isEqualTo(new CorrectionApprovalOutcome.Rejected(CorrectionApprovalRejectionReason.SELF_APPROVAL));
+        assertThat(service.approveCorrection(TRACKING_NUMBER, 1, 1, ANOTHER))
+                .isEqualTo(new CorrectionApprovalOutcome.Conflict());
+        assertThat(service.approveCorrection(TRACKING_NUMBER, 1, 2, OUTSIDER))
+                .isEqualTo(new CorrectionApprovalOutcome.OutOfScope());
+        assertThat(service.approveCorrection(TRACKING_NUMBER, 1, 2, SUPPORT))
+                .isEqualTo(new CorrectionApprovalOutcome.NotPermitted());
+        assertThat(service.approveCorrection(new TrackingNumber("CTZZZZZZZZ9999"), 1, 2, ANOTHER))
+                .isEqualTo(new CorrectionApprovalOutcome.NotFound());
+        assertThat(saved().corrections().getFirst().isPending()).isTrue();
+        assertThat(saved().aggregateVersion()).isEqualTo(2);
     }
 
     private TrackingRecord saved() {

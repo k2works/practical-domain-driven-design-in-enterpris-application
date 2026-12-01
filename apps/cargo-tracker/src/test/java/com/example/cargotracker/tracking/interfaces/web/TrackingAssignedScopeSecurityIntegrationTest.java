@@ -190,6 +190,24 @@ class TrackingAssignedScopeSecurityIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // --- Bolt 74: 訂正の承認は追跡管理者だけ ---
+
+    @Test
+    void 追跡管理者のほかの役割は訂正の承認の画面と承認ができない() throws Exception {
+        String inScope = started(shipperA);
+        String correction = RECORDS_URL + "/" + inScope + "/corrections/1";
+        for (Role role : List.of(Role.CUSTOMER_SUPPORT, Role.SALES, Role.SHIPPER)) {
+            Cookie session = login(staffWith(role, shipperA));
+
+            mvc.perform(get(correction).cookie(session)).andExpect(status().isForbidden());
+            mvc.perform(post(correction + "/approval")
+                            .param("expectedVersion", "0")
+                            .with(csrf())
+                            .cookie(session))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
     // --- Bolt 40-11: 有人案件の一覧（S-14）・詳細と受領（S-15）は社内の運用役割だけ（台帳 D-159） ---
 
     /**

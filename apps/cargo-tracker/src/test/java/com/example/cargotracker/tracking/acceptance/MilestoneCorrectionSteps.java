@@ -6,12 +6,14 @@ import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
+import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionApprovalOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionRegistrationOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.entities.Correction;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionApprovalRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import io.cucumber.java.ja.ならば;
@@ -24,9 +26,12 @@ public class MilestoneCorrectionSteps {
 
     private static final UserId TRACKING_MANAGER = new UserId(UUID.fromString("00000000-0000-0000-0000-000000073003"));
 
+    private static final UserId ANOTHER_MANAGER = new UserId(UUID.fromString("00000000-0000-0000-0000-000000074003"));
+
     private final InMemoryTrackingRecordRepository trackingRecords;
     private final TrackingRecordCommandService commandService;
     private CorrectionRegistrationOutcome outcome;
+    private CorrectionApprovalOutcome approval;
 
     public MilestoneCorrectionSteps(
             InMemoryTrackingRecordRepository trackingRecords, TrackingRecordCommandService commandService) {
@@ -73,6 +78,50 @@ public class MilestoneCorrectionSteps {
     @ならば("追跡記録の訂正は {int} 件である")
     public void 訂正の件数(int count) {
         assertThat(onlyTrackingRecord().corrections()).hasSize(count);
+    }
+
+    @もし("登録した追跡管理者が訂正 {int} を承認する")
+    public void 本人が承認する(int correctionNo) {
+        approve(correctionNo, TRACKING_MANAGER);
+    }
+
+    @もし("別の追跡管理者が訂正 {int} を承認する")
+    public void 別の追跡管理者が承認する(int correctionNo) {
+        approve(correctionNo, ANOTHER_MANAGER);
+    }
+
+    private void approve(int correctionNo, UserId approver) {
+        TrackingRecord current = onlyTrackingRecord();
+        approval = commandService.approveCorrection(
+                current.trackingNumber(),
+                correctionNo,
+                current.aggregateVersion(),
+                AuthenticatedActorFixture.trackingManagerHandling(approver, current.shipperCompanyId()));
+    }
+
+    @ならば("訂正の承認は理由 {string} で拒否される")
+    public void 承認は拒否される(String reason) {
+        assertThat(reason).isEqualTo("本人の訂正");
+        assertThat(approval)
+                .isEqualTo(new CorrectionApprovalOutcome.Rejected(CorrectionApprovalRejectionReason.SELF_APPROVAL));
+    }
+
+    @ならば("訂正 {int} は承認されて反映される")
+    public void 承認されて反映される(int correctionNo) {
+        assertThat(approval)
+                .isInstanceOfSatisfying(
+                        CorrectionApprovalOutcome.Approved.class,
+                        approved -> assertThat(approved.correctionNo()).isEqualTo(correctionNo));
+        assertThat(onlyTrackingRecord().corrections().get(correctionNo - 1).status())
+                .isEqualTo(CorrectionStatus.APPLIED);
+    }
+
+    @ならば("実績 {int} の原実績の発生時刻は {string} のままで、効く発生時刻は {string} である")
+    public void 原実績と効く値(int milestoneNo, String recorded, String effective) {
+        TrackingRecord current = onlyTrackingRecord();
+        assertThat(current.recordedMilestones().get(milestoneNo - 1).occurredAt())
+                .isEqualTo(at(recorded));
+        assertThat(current.milestones().get(milestoneNo - 1).occurredAt()).isEqualTo(at(effective));
     }
 
     private Correction onlyCorrectionOf(int milestoneNo) {

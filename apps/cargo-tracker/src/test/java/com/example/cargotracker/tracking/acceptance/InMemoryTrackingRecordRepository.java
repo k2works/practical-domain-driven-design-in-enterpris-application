@@ -48,25 +48,25 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
         byBookingId.put(
                 trackingRecord.bookingId(),
                 TrackingRecord.reconstitute(
-                                trackingRecord.trackingNumber(),
-                                trackingRecord.bookingId(),
-                                trackingRecord.shipperCompanyId(),
-                                trackingRecord.consigneeCompanyId(),
-                                trackingRecord.bookingStatus(),
-                                trackingRecord.schedule(),
-                                trackingRecord.currentStatus(),
-                                trackingRecord.statusBasisMilestoneNo(),
-                                trackingRecord.underReviewReason(),
-                                trackingRecord.milestones(),
-                                trackingRecord.originalEta(),
-                                trackingRecord.latestEta(),
-                                trackingRecord.latestEstimateBasis(),
-                                trackingRecord.lastAcquiredAt(),
-                                trackingRecord.nextExpectedAt(),
-                                trackingRecord.voyageArrival(),
-                                trackingRecord.startedAt(),
-                                trackingRecord.aggregateVersion() + 1)
-                        .withCorrections(trackingRecord.corrections()));
+                        trackingRecord.trackingNumber(),
+                        trackingRecord.bookingId(),
+                        trackingRecord.shipperCompanyId(),
+                        trackingRecord.consigneeCompanyId(),
+                        trackingRecord.bookingStatus(),
+                        trackingRecord.schedule(),
+                        trackingRecord.currentStatus(),
+                        trackingRecord.statusBasisMilestoneNo(),
+                        trackingRecord.underReviewReason(),
+                        new com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneLog(
+                                trackingRecord.recordedMilestones(), trackingRecord.corrections()),
+                        trackingRecord.originalEta(),
+                        trackingRecord.latestEta(),
+                        trackingRecord.latestEstimateBasis(),
+                        trackingRecord.lastAcquiredAt(),
+                        trackingRecord.nextExpectedAt(),
+                        trackingRecord.voyageArrival(),
+                        trackingRecord.startedAt(),
+                        trackingRecord.aggregateVersion() + 1));
     }
 
     @Override
@@ -113,7 +113,8 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
         return summaries(
                 byBookingId.values().stream()
                         .filter(saved -> saved.shipperCompanyId().equals(shipperCompanyId)),
-                limit);
+                limit,
+                false);
     }
 
     /** PostgreSQL の照会と同じく、追跡の開始時刻の新しい順（同じ時刻なら追跡番号の順）に上限まで返す（Bolt 26）。 */
@@ -121,13 +122,22 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
     public synchronized List<TrackingRecordSummary> findRecentSummaries(Set<CompanyId> shipperCompanyIds, int limit) {
         return summaries(
                 byBookingId.values().stream().filter(saved -> shipperCompanyIds.contains(saved.shipperCompanyId())),
-                limit);
+                limit,
+                true);
     }
 
-    private static List<TrackingRecordSummary> summaries(Stream<TrackingRecord> records, int limit) {
-        return records.sorted(Comparator.comparing(
-                                (TrackingRecord saved) -> saved.startedAt().instant())
-                        .reversed()
+    private static boolean hasPendingCorrection(TrackingRecord saved) {
+        return saved.corrections().stream().anyMatch(correction -> correction.isPending());
+    }
+
+    /** 社内の一覧は PostgreSQL の照会と同じく、訂正の承認待ちがある追跡を先にする（Bolt 74）。 */
+    private static List<TrackingRecordSummary> summaries(Stream<TrackingRecord> records, int limit, boolean staff) {
+        Comparator<TrackingRecord> pendingFirst =
+                Comparator.comparing((TrackingRecord saved) -> !(staff && hasPendingCorrection(saved)));
+        return records.sorted(pendingFirst
+                        .thenComparing(Comparator.comparing((TrackingRecord saved) ->
+                                        saved.startedAt().instant())
+                                .reversed())
                         .thenComparing(saved -> saved.trackingNumber().value()))
                 .limit(limit)
                 .map(saved -> new TrackingRecordSummary(
@@ -138,7 +148,8 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
                         saved.lastAcquiredAt(),
                         saved.nextExpectedAt(),
                         saved.startedAt(),
-                        saved.bookingStatus() == TrackedBookingStatus.CANCELLED))
+                        saved.bookingStatus() == TrackedBookingStatus.CANCELLED,
+                        staff && hasPendingCorrection(saved)))
                 .toList();
     }
 

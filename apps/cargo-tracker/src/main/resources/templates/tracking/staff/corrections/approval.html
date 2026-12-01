@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'tracking-records')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|訂正 ${correction.correctionNo()} の確認 ${correction.trackingNumber()} - cargo-tracker|">訂正の確認 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|訂正 ${correction.correctionNo()} の確認 ${correction.trackingNumber()}|">訂正 1 の確認 CTABCDEFGH2345</h1>
+    <!--/* BR-13 の確認の領域。対象、現在状態、変更内容、影響、実行者を示す。承認のチェックは置かない（Bolt 74 の CP-74-4） */-->
+    <dl class="row">
+        <dt class="col-sm-3">対象</dt>
+        <dd class="col-sm-9" th:text="|追跡番号 ${correction.trackingNumber()} の実績 ${correction.milestoneNo()}|">追跡番号 CTABCDEFGH2345 の実績 1</dd>
+        <dt class="col-sm-3">現在状態</dt>
+        <dd class="col-sm-9" th:text="${correction.currentStatus()}">確認中</dd>
+        <dt class="col-sm-3">登録</dt>
+        <dd class="col-sm-9" th:text="|${correction.registrant()}（${correction.registeredAt()}）|">ほかの追跡管理者が登録した訂正</dd>
+        <dt class="col-sm-3">実行者</dt>
+        <dd class="col-sm-9" th:text="${executor}">追跡 管理</dd>
+    </dl>
+    <h2 class="h4">変更内容</h2>
+    <p th:unless="${correction.pending()}">この訂正は承認待ちではありません。</p>
+    <div th:if="${correction.pending()}" class="table-scroll" role="region" aria-labelledby="correction-caption" tabindex="0">
+        <table class="table">
+            <caption id="correction-caption">今の値と訂正の値</caption>
+            <thead>
+            <tr><th scope="col">項目</th><th scope="col">今の値</th><th scope="col">訂正の値</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">種類</th><td th:text="${correction.current().kind()}">集荷</td><td th:text="${correction.corrected().kind()}">集荷</td></tr>
+            <tr><th scope="row">場所</th><td th:text="${correction.current().location()}">JPTYO</td><td th:text="${correction.corrected().location()}">KRPUS</td></tr>
+            <tr><th scope="row">発生時刻</th><td th:text="${correction.current().occurredAt()}">2026-11-01 11:00</td><td th:text="${correction.corrected().occurredAt()}">2026-11-01 10:00</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <h2 class="h4">訂正の理由</h2>
+    <p class="text-break" style="white-space: pre-line" th:text="${correction.reason()}">場所の読み違い</p>
+    <th:block th:if="${correction.pending()}">
+        <h2 class="h4">影響</h2>
+        <ul id="correction-impact">
+            <li th:each="line : ${impact}" th:text="${line}">現在状態: 確認中 → 目的地到着</li>
+        </ul>
+    </th:block>
+    <p class="alert alert-info" th:if="${selfRegistered}">別の追跡管理者の確認が必要です。あなたが登録した訂正は承認できません。</p>
+    <form th:if="${approvable}" method="post"
+          th:action="@{/staff/tracking-records/{trackingNumber}/corrections/{correctionNo}/approval(trackingNumber=${correction.trackingNumber()},correctionNo=${correction.correctionNo()})}">
+        <input type="hidden" name="expectedVersion" th:value="${correction.version()}">
+        <p><button type="submit" class="btn btn-primary">訂正を承認する</button></p>
+    </form>
+    <p><a th:href="@{/staff/tracking-records/{trackingNumber}(trackingNumber=${correction.trackingNumber()})}">追跡の詳細へ戻る</a></p>
+</main>
+</body>
+</html>

@@ -9,6 +9,7 @@ import com.example.cargotracker.tracking.application.internal.queryservices.Trac
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordScope;
 import com.example.cargotracker.tracking.domain.events.TrackingPlacedUnderReview;
 import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrackingRecordUpdateException;
+import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionApproval;
 import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdoption;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneRegistration;
@@ -179,6 +180,63 @@ public class TrackingRecordCommandService {
             case CorrectionJudgement.Stopped(CorrectionRegistrationOutcome stopped) -> stopped;
             case CorrectionJudgement.Accepted _ -> new CorrectionRegistrationOutcome.Acceptable();
         };
+    }
+
+    /**
+     * 追跡管理者が承認待ちの訂正を承認して反映する（US-13 AC1・AC5。Bolt 74）。下書きの採用と同じく、担当範囲を確かめた後に追跡記録の行を押さえて
+     * 読み直し、画面を開いた版と比べる。反映で確認中に入る・採用の集荷や引渡しができるときは、保存の後に同じトランザクションで発行する。
+     *
+     * @param trackingNumber 追跡番号
+     * @param correctionNo 訂正番号
+     * @param expectedVersion 画面を開いたときの追跡記録の版
+     * @param operator 操作者（承認者）
+     * @return 承認の結果
+     */
+    @Transactional
+    public CorrectionApprovalOutcome approveCorrection(
+            TrackingNumber trackingNumber, int correctionNo, long expectedVersion, AuthenticatedActor operator) {
+        if (!operator.hasRole(Role.TRACKING_MANAGER)) {
+            return new CorrectionApprovalOutcome.NotPermitted();
+        }
+        switch (scope.find(trackingNumber, operator)) {
+            case TrackingRecordLookup.Found _ -> {
+                // 範囲の中。ロックして読み直す
+            }
+            case TrackingRecordLookup.NotFound _ -> {
+                return new CorrectionApprovalOutcome.NotFound();
+            }
+            case TrackingRecordLookup.OutOfScope _ -> {
+                return new CorrectionApprovalOutcome.OutOfScope();
+            }
+        }
+        TrackingRecord trackingRecord =
+                repository.findByTrackingNumberForUpdate(trackingNumber).orElse(null);
+        if (trackingRecord == null) {
+            return new CorrectionApprovalOutcome.NotFound();
+        }
+        if (trackingRecord.aggregateVersion() != expectedVersion) {
+            return new CorrectionApprovalOutcome.Conflict();
+        }
+        return switch (trackingRecord.approveCorrection(
+                correctionNo, operator.userId(), new UtcInstant(clock.instant()))) {
+            case CorrectionApproval.Approved approved -> save(approved);
+            case CorrectionApproval.Rejected(var reason) -> new CorrectionApprovalOutcome.Rejected(reason);
+        };
+    }
+
+    private CorrectionApprovalOutcome save(CorrectionApproval.Approved approved) {
+        try {
+            repository.update(approved.trackingRecord());
+        } catch (ConcurrentTrackingRecordUpdateException _) {
+            return new CorrectionApprovalOutcome.Conflict();
+        }
+        approved.placedUnderReview().ifPresent(eventPublisher::publishEvent);
+        approved.pickupAdopted().ifPresent(eventPublisher::publishEvent);
+        approved.deliveryConfirmed().ifPresent(eventPublisher::publishEvent);
+        return new CorrectionApprovalOutcome.Approved(
+                approved.correction().correctionNo(),
+                approved.correction().milestoneNo(),
+                approved.trackingRecord().currentStatus());
     }
 
     private CorrectionJudgement judgeCorrection(RegisterCorrectionCommand command, AuthenticatedActor operator) {

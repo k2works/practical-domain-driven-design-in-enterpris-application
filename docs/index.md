@@ -25,7 +25,7 @@ okf_version: "0.2"
 | [開発](./development/index.md) | リリース計画、イテレーション計画、進捗管理               | cargo-tracker は Release 0.1 を完了。Release 1.0 の SP は終えたが、リリース条件の一部が未達。Release 1.1 の W11 は一部完了（2026-12-01 承認）。累計 97 / 126 SP。詳しくは開発の索引 |
 | [運用](./operation/index.md) | 環境構築、デプロイ、運用手順の整理                   | `index.md` を整備済み |
 | [レビュー](./review/index.md) | 分析・開発レビュー結果の記録                      | cargo-tracker のユースケース、分析成果物、Bolt と週（W6・W8〜W11）のレビュー |
-| [ADR](./adr/index.md) | Architecture Decision Records の管理   | cargo-tracker の ADR-001〜025 |
+| [ADR](./adr/index.md) | Architecture Decision Records の管理   | cargo-tracker の ADR-001〜026 |
 | [記事](./article/index.md) | 開発ガイドラインと学習用の記事シリーズ一覧              | DDD 開発ガイドライン 3 章と公開サイトへのリンク集 |
 | [リファレンス](./reference/index.md) | 開発ガイドラインやベストプラクティス                  | 39 件のドキュメントを配置 |
 | [テンプレート](./template/index.md) | 各種ドキュメントの作成テンプレート                   | 18 件のテンプレートを配置 |
