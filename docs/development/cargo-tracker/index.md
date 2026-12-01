@@ -233,6 +233,7 @@ Bolt がイテレーションに当たります。ふりかえりは各 Bolt の
 | 74 | [実績の訂正の承認と反映（US-13 AC5・AC1）](bolt_74_plan.md)（[W12 計画](iteration_plan-W12.md)） | 計画に報告を含む | W12 | 完了（承認済み 2026-12-01） |
 | 74-1 | [実績の訂正の却下](bolt_74-1_plan.md)（[W12 計画](iteration_plan-W12.md)） | 計画に報告を含む | W12 | 完了（承認済み 2026-12-01） |
 | 75 | [下書き実績の修正（US-13 AC4）](bolt_75_plan.md)（[W12 計画](iteration_plan-W12.md)） | 計画に報告を含む | W12 | 完了（承認済み 2026-12-01） |
+| 76 | [完了した追跡の訂正と US-13 の締め](bolt_76_plan.md)（[W12 計画](iteration_plan-W12.md)） | 計画に報告を含む | W12 | 着手（計画は承認済み 2026-12-01） |
 | 40-16 | [W8 の受入条件の照合とマニュアル・動画の総点検（US-11・US-20 を締める）](bolt_40-16_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-16_report.md) | W8 | 完了（承認済み） |
 | 40-15 | [照会の記録（S-23）と有人案件への引き継ぎ（US-11 AC2）](bolt_40-15_plan.md)（[W8 計画](iteration_plan-W8.md)） | [終了報告](bolt_40-15_report.md)（[動画](../../assets/demo/bolt-40-15/inquiry-handoff.webm){:target="_blank"}） | W8 | 完了（承認済み） |
 
