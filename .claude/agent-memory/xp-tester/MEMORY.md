@@ -29,3 +29,4 @@
 - [Bolt 39b4 取込の規模の品質ゲート](project_bolt39b4_ingestion_scale_quality_gate.md) — V1〜V8 全部落ちた、`行1*` は行 12 も拾う（2026-11-04）
 - [Bolt 39c2 取り込めない送信の品質ゲート](project_bolt39c2_rejection_quality_gate.md) — V1〜V6 全部落ちた、行 8 は欄の取り違えを拾わない、V5 は 39c の UI が拾う（2026-11-04）
 - [Bolt 37f3 「区間」の語のそろえのテストのレビュー](project_bolt37f3_leg_term_tests.md) — C-04・C-17 の区間の不在が未検証、行 2・4 は注で名乗る、C-17 の salt の語（2026-10-24）
+- [W11 US-05 申請・判断・引き継ぎのテストのレビュー](project_w11_us05_amendment_tests.md) — 確定と変更の逆向きの競合、NotBooked のロールバック、申請の追跡ロック経路、判断 POST の陽性の対照（2026-11-30）
