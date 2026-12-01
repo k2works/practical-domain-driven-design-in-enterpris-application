@@ -54,6 +54,12 @@ public interface TrackingRecordMapper {
 
     void insertMilestone(MilestoneRow row);
 
+    /** 訂正を足す（Bolt 73。訂正は削除しない。T-INV-01）。 */
+    void insertCorrection(CorrectionRow row);
+
+    /** 追跡記録の訂正（訂正番号の順。Bolt 73）。 */
+    List<CorrectionRow> findCorrections(@Param("trackingNumber") String trackingNumber);
+
     /** 下書きを採用か確認中に書き換える（Bolt 39gb。確認中は Bolt 39gc）。下書きでなければ 0 件。 */
     int updateMilestoneAdoption(MilestoneRow row);
 

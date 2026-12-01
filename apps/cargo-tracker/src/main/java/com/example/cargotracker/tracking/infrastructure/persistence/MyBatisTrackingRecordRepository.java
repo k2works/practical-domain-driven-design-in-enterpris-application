@@ -9,7 +9,10 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrackingRecordUpdateException;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
+import com.example.cargotracker.tracking.domain.model.entities.Correction;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalOrigin;
 import com.example.cargotracker.tracking.domain.model.valueobjects.LatestEstimateBasis;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
@@ -159,6 +162,7 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
         }
         try {
             saveMilestones(trackingRecord);
+            saveCorrections(trackingRecord);
         } catch (DuplicateKeyException e) {
             if (violates(e, SOURCE_UNIQUE_KEY)) {
                 throw conflict(trackingRecord);
@@ -235,6 +239,62 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
                         milestoneNo -> milestoneNo > trackingRecord.milestones().size())) {
             throw new IllegalStateException("表にあって追跡記録にない主要実績がある（版を通さずに書いた経路の誤り）: " + trackingNumber);
         }
+    }
+
+    /**
+     * 表にない訂正番号の訂正を追加する（Bolt 73）。表にある訂正は集約と同じでなければならず、表にあって集約にない訂正もあってはならない
+     * （実績と同じく、版を通さずに書いた経路の誤り）。訂正の状態を書き換える操作はまだない。
+     */
+    private void saveCorrections(TrackingRecord trackingRecord) {
+        String trackingNumber = trackingRecord.trackingNumber().value();
+        List<Correction> saved = findCorrections(trackingNumber);
+        List<Correction> corrections = trackingRecord.corrections();
+        if (saved.size() > corrections.size()
+                || !corrections.subList(0, saved.size()).equals(saved)) {
+            throw new IllegalStateException("表の訂正が追跡記録と違う（版を通さずに書いた経路の誤り）: " + trackingNumber);
+        }
+        corrections
+                .subList(saved.size(), corrections.size())
+                .forEach(correction -> mapper.insertCorrection(toRow(trackingNumber, correction)));
+    }
+
+    private List<Correction> findCorrections(String trackingNumber) {
+        return mapper.findCorrections(trackingNumber).stream()
+                .map(MyBatisTrackingRecordRepository::toCorrection)
+                .toList();
+    }
+
+    private static CorrectionRow toRow(String trackingNumber, Correction correction) {
+        return new CorrectionRow(
+                UUID.randomUUID(),
+                trackingNumber,
+                correction.correctionNo(),
+                correction.milestoneNo(),
+                correction.value().kind().name(),
+                correction.value().location().unLocode(),
+                offset(correction.value().occurredAt()),
+                correction.reason(),
+                correction.status().name(),
+                correction.registeredBy().value(),
+                offset(correction.registeredAt()),
+                correction.approvedBy() == null ? null : correction.approvedBy().value(),
+                correction.approvedAt() == null ? null : offset(correction.approvedAt()));
+    }
+
+    private static Correction toCorrection(CorrectionRow row) {
+        return new Correction(
+                row.correctionNo(),
+                row.targetMilestoneNo(),
+                new CorrectedMilestoneValue(
+                        MilestoneKind.valueOf(row.newKind()),
+                        new Location(row.newLocationUnlocode()),
+                        utc(row.newOccurredAt())),
+                row.reason(),
+                CorrectionStatus.valueOf(row.status()),
+                new UserId(row.registeredBy()),
+                utc(row.registeredAt()),
+                row.approvedBy() == null ? null : new UserId(row.approvedBy()),
+                row.approvedAt() == null ? null : utc(row.approvedAt()));
     }
 
     /** 表の行と集約の実績の中身が同じか（状態・採用者・採用時刻は {@link #sameState} が比べる。時刻は表の精度のマイクロ秒で比べる。P-3）。 */
@@ -348,28 +408,29 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
                         utc(leg.arrivalAt())))
                 .toList();
         return TrackingRecord.reconstitute(
-                new TrackingNumber(row.trackingNumber()),
-                row.bookingId(),
-                new CompanyId(row.shipperCompanyId()),
-                new CompanyId(row.consigneeCompanyId()),
-                TrackedBookingStatus.valueOf(row.bookingStatus()),
-                new Schedule(row.routingCaseNumber(), row.routeVersionNo(), legs),
-                TrackingStatus.valueOf(row.currentStatus()),
-                row.statusBasisMilestoneNo() == null
-                        ? OptionalInt.empty()
-                        : OptionalInt.of(row.statusBasisMilestoneNo()),
-                Optional.ofNullable(row.underReviewReason()).map(UnderReviewReason::valueOf),
-                mapper.findMilestones(row.trackingNumber()).stream()
-                        .map(MyBatisTrackingRecordRepository::toMilestone)
-                        .toList(),
-                utc(row.originalEta()),
-                utc(row.latestEta()),
-                latestEstimateBasisOf(row),
-                Optional.ofNullable(row.lastAcquiredAt()).map(MyBatisTrackingRecordRepository::utc),
-                Optional.ofNullable(row.nextExpectedAt()).map(MyBatisTrackingRecordRepository::utc),
-                voyageArrivalOf(row),
-                utc(row.createdAt()),
-                row.version());
+                        new TrackingNumber(row.trackingNumber()),
+                        row.bookingId(),
+                        new CompanyId(row.shipperCompanyId()),
+                        new CompanyId(row.consigneeCompanyId()),
+                        TrackedBookingStatus.valueOf(row.bookingStatus()),
+                        new Schedule(row.routingCaseNumber(), row.routeVersionNo(), legs),
+                        TrackingStatus.valueOf(row.currentStatus()),
+                        row.statusBasisMilestoneNo() == null
+                                ? OptionalInt.empty()
+                                : OptionalInt.of(row.statusBasisMilestoneNo()),
+                        Optional.ofNullable(row.underReviewReason()).map(UnderReviewReason::valueOf),
+                        mapper.findMilestones(row.trackingNumber()).stream()
+                                .map(MyBatisTrackingRecordRepository::toMilestone)
+                                .toList(),
+                        utc(row.originalEta()),
+                        utc(row.latestEta()),
+                        latestEstimateBasisOf(row),
+                        Optional.ofNullable(row.lastAcquiredAt()).map(MyBatisTrackingRecordRepository::utc),
+                        Optional.ofNullable(row.nextExpectedAt()).map(MyBatisTrackingRecordRepository::utc),
+                        voyageArrivalOf(row),
+                        utc(row.createdAt()),
+                        row.version())
+                .withCorrections(findCorrections(row.trackingNumber()));
     }
 
     /** 航海の到着予定と順の鍵の 4 列の値（受けていなければ 4 つとも null。Bolt 39g4b）。 */

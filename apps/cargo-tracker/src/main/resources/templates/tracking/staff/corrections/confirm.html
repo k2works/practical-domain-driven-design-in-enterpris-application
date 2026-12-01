@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'tracking-records')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|訂正の確認 実績 ${milestoneNo} ${trackingNumber} - cargo-tracker|">訂正の確認 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|訂正の確認 実績 ${milestoneNo} ${trackingNumber}|">訂正の確認 実績 1 CTABCDEFGH2345</h1>
+    <!--/* BR-13 の確認の領域。まだ何も登録していない。承認という別の人の確認があるので、確認のチェックは置かない（Bolt 73 の CP-73-3） */-->
+    <p>まだ登録していません。内容を確かめて「訂正を登録する」を押してください。</p>
+    <div class="table-scroll" role="region" aria-labelledby="correction-caption" tabindex="0">
+        <table class="table">
+            <caption id="correction-caption">今の値と訂正の値</caption>
+            <thead>
+            <tr>
+                <th scope="col">項目</th>
+                <th scope="col">今の値</th>
+                <th scope="col">訂正の値</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <th scope="row">種類</th>
+                <td th:text="${current.kind()}">集荷</td>
+                <td th:text="${corrected.kind()}">集荷</td>
+            </tr>
+            <tr>
+                <th scope="row">場所</th>
+                <td th:text="${current.location()}">JPTYO</td>
+                <td th:text="${corrected.location()}">KRPUS</td>
+            </tr>
+            <tr>
+                <th scope="row">発生時刻</th>
+                <td th:text="${current.occurredAt()}">2026-11-01 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 02:00）</td>
+                <td th:text="${corrected.occurredAt()}">2026-11-01 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 02:00）</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <h2 class="h4">訂正の理由</h2>
+    <p class="text-break" style="white-space: pre-line" th:text="${reason}">場所の読み違い</p>
+    <p>承認されるまで、実績と現在状態は変わりません。</p>
+    <form th:action="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/corrections(trackingNumber=${trackingNumber},milestoneNo=${milestoneNo})}"
+          method="post">
+        <input type="hidden" name="expectedVersion" th:value="${correctionForm.expectedVersion}">
+        <input type="hidden" name="kind" th:value="${correctionForm.kind}">
+        <input type="hidden" name="location" th:value="${correctionForm.location}">
+        <input type="hidden" name="occurredAt" th:value="${correctionForm.occurredAt}">
+        <input type="hidden" name="reason" th:value="${correctionForm.reason}">
+        <p>
+            <button type="submit" class="btn btn-primary">訂正を登録する</button>
+            <button type="submit" class="btn btn-outline-secondary" name="back" value="">入力に戻る</button>
+        </p>
+    </form>
+    <p><a th:href="@{/staff/tracking-records/{trackingNumber}(trackingNumber=${trackingNumber})}">追跡の詳細へ戻る（登録しない）</a></p>
+</main>
+</body>
+</html>

@@ -48,24 +48,25 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
         byBookingId.put(
                 trackingRecord.bookingId(),
                 TrackingRecord.reconstitute(
-                        trackingRecord.trackingNumber(),
-                        trackingRecord.bookingId(),
-                        trackingRecord.shipperCompanyId(),
-                        trackingRecord.consigneeCompanyId(),
-                        trackingRecord.bookingStatus(),
-                        trackingRecord.schedule(),
-                        trackingRecord.currentStatus(),
-                        trackingRecord.statusBasisMilestoneNo(),
-                        trackingRecord.underReviewReason(),
-                        trackingRecord.milestones(),
-                        trackingRecord.originalEta(),
-                        trackingRecord.latestEta(),
-                        trackingRecord.latestEstimateBasis(),
-                        trackingRecord.lastAcquiredAt(),
-                        trackingRecord.nextExpectedAt(),
-                        trackingRecord.voyageArrival(),
-                        trackingRecord.startedAt(),
-                        trackingRecord.aggregateVersion() + 1));
+                                trackingRecord.trackingNumber(),
+                                trackingRecord.bookingId(),
+                                trackingRecord.shipperCompanyId(),
+                                trackingRecord.consigneeCompanyId(),
+                                trackingRecord.bookingStatus(),
+                                trackingRecord.schedule(),
+                                trackingRecord.currentStatus(),
+                                trackingRecord.statusBasisMilestoneNo(),
+                                trackingRecord.underReviewReason(),
+                                trackingRecord.milestones(),
+                                trackingRecord.originalEta(),
+                                trackingRecord.latestEta(),
+                                trackingRecord.latestEstimateBasis(),
+                                trackingRecord.lastAcquiredAt(),
+                                trackingRecord.nextExpectedAt(),
+                                trackingRecord.voyageArrival(),
+                                trackingRecord.startedAt(),
+                                trackingRecord.aggregateVersion() + 1)
+                        .withCorrections(trackingRecord.corrections()));
     }
 
     @Override

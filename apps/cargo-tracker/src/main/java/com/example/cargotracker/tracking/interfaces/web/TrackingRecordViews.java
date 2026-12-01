@@ -10,6 +10,8 @@ import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdopti
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.AdoptionRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
@@ -234,7 +236,62 @@ final class TrackingRecordViews {
             int milestoneNo,
             boolean adoptable,
             String adoptionNote,
-            String customerDisplay) {}
+            String customerDisplay,
+            boolean correctable,
+            CorrectionView pendingCorrection) {}
+
+    /**
+     * 実績の下に示す承認待ちの訂正（Bolt 73）。
+     *
+     * @param summary 訂正番号・訂正の種類と場所
+     * @param occurredAt 訂正の発生時刻
+     * @param reason 理由
+     * @param registeredAt 登録の時刻
+     */
+    record CorrectionView(String summary, String occurredAt, String reason, String registeredAt) {}
+
+    /**
+     * 訂正の画面に並べる値（今の値と訂正の値。Bolt 73）。
+     *
+     * @param kind 種類
+     * @param location 場所
+     * @param occurredAt 発生時刻
+     */
+    record CorrectionValueView(String kind, String location, String occurredAt) {}
+
+    static CorrectionValueView correctionValue(Milestone milestone) {
+        return new CorrectionValueView(
+                kind(milestone.kind()), milestone.location().unLocode(), staff(milestone.occurredAt()));
+    }
+
+    static CorrectionValueView correctionValue(CorrectedMilestoneValue value) {
+        return new CorrectionValueView(kind(value.kind()), value.location().unLocode(), staff(value.occurredAt()));
+    }
+
+    /** 実績を訂正できない理由の文（Bolt 73）。入力の誤りの理由は画面が項目の下に示すので、ここには来ない。 */
+    static String correctionBlocker(CorrectionRejectionReason reason) {
+        return switch (reason) {
+            case BOOKING_CANCELLED -> "取消済みの予約の実績は訂正できません。";
+            case NOT_CORRECTABLE_STATE -> "訂正できるのは採用か確認中の実績だけです。";
+            case PENDING_EXISTS -> "承認待ちの訂正があります。";
+            case MILESTONE_NOT_FOUND, REASON_REQUIRED, REASON_TOO_LONG, UNCHANGED, OCCURRED_IN_FUTURE ->
+                throw new IllegalStateException("訂正できない理由として示さない: " + reason);
+        };
+    }
+
+    private static CorrectionView pendingCorrection(TrackingRecord trackingRecord, int milestoneNo) {
+        return trackingRecord.corrections().stream()
+                .filter(correction -> correction.milestoneNo() == milestoneNo && correction.isPending())
+                .findFirst()
+                .map(correction -> new CorrectionView(
+                        "訂正 " + correction.correctionNo() + "（承認待ち）: "
+                                + kind(correction.value().kind()) + "、"
+                                + correction.value().location().unLocode(),
+                        staff(correction.value().occurredAt()),
+                        correction.reason(),
+                        staff(correction.registeredAt())))
+                .orElse(null);
+    }
 
     /** 顧客に表示する実績の文（採用済みの実績だけが顧客の C-10 に出る。Bolt 40-10。US-11 AC1）。 */
     static final String SHOWN_TO_CUSTOMER = "表示する";
@@ -444,7 +501,9 @@ final class TrackingRecordViews {
                 milestone.milestoneNo(),
                 adoptable,
                 note,
-                milestone.state() == MilestoneState.ADOPTED ? SHOWN_TO_CUSTOMER : NOT_SHOWN_TO_CUSTOMER);
+                milestone.state() == MilestoneState.ADOPTED ? SHOWN_TO_CUSTOMER : NOT_SHOWN_TO_CUSTOMER,
+                trackingRecord.correctionBlocker(milestone.milestoneNo()).isEmpty(),
+                pendingCorrection(trackingRecord, milestone.milestoneNo()));
     }
 
     /** 出典の表記（「現場記録 F-118（取得 …）」）。結果の文言にも使う。 */

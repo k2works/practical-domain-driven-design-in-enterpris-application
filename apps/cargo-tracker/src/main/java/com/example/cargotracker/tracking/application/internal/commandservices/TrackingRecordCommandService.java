@@ -1,12 +1,15 @@
 package com.example.cargotracker.tracking.application.internal.commandservices;
 
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterMilestoneCommand;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordLookup;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordScope;
 import com.example.cargotracker.tracking.domain.events.TrackingPlacedUnderReview;
 import com.example.cargotracker.tracking.domain.model.aggregates.ConcurrentTrackingRecordUpdateException;
+import com.example.cargotracker.tracking.domain.model.aggregates.CorrectionRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdoption;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneRegistration;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneRegistrationRejected;
@@ -143,6 +146,90 @@ public class TrackingRecordCommandService {
             case MilestoneAdoption.Rejected(AdoptionRejectionReason reason, Optional<Milestone> decided) ->
                 new MilestoneAdoptionOutcome.Rejected(reason, decided.map(Milestone::state));
         };
+    }
+
+    /**
+     * 追跡管理者が理由を付けて主要実績の訂正を登録する（US-13 AC1〜AC3。Bolt 73）。承認待ちの記録を足すだけで、イベントは発行しない。
+     * 判定の順は、役割 → 担当範囲 → 画面を開いた版 → 集約の判定（版が違えば、集約の理由でなく競合を返す）。
+     *
+     * @param command 訂正の内容
+     * @param operator 操作者（登録者）
+     * @return 登録の結果
+     */
+    @Transactional
+    public CorrectionRegistrationOutcome registerCorrection(
+            RegisterCorrectionCommand command, AuthenticatedActor operator) {
+        return switch (judgeCorrection(command, operator)) {
+            case CorrectionJudgement.Stopped(CorrectionRegistrationOutcome stopped) -> stopped;
+            case CorrectionJudgement.Accepted(CorrectionRegistration.Registered registered) -> save(registered);
+        };
+    }
+
+    /**
+     * 訂正を登録できるかを確かめる（確認の画面。Bolt 73）。登録と同じ判定で、何も書かない。
+     *
+     * @param command 訂正の内容
+     * @param operator 操作者
+     * @return 確かめた結果（登録できるなら {@link CorrectionRegistrationOutcome.Acceptable}）
+     */
+    @Transactional(readOnly = true)
+    public CorrectionRegistrationOutcome checkCorrection(
+            RegisterCorrectionCommand command, AuthenticatedActor operator) {
+        return switch (judgeCorrection(command, operator)) {
+            case CorrectionJudgement.Stopped(CorrectionRegistrationOutcome stopped) -> stopped;
+            case CorrectionJudgement.Accepted _ -> new CorrectionRegistrationOutcome.Acceptable();
+        };
+    }
+
+    private CorrectionJudgement judgeCorrection(RegisterCorrectionCommand command, AuthenticatedActor operator) {
+        if (!operator.hasRole(Role.TRACKING_MANAGER)) {
+            return stopped(new CorrectionRegistrationOutcome.NotPermitted());
+        }
+        TrackingRecord trackingRecord;
+        switch (scope.find(command.trackingNumber(), operator)) {
+            case TrackingRecordLookup.Found(TrackingRecord found) -> trackingRecord = found;
+            case TrackingRecordLookup.NotFound _ -> {
+                return stopped(new CorrectionRegistrationOutcome.NotFound());
+            }
+            case TrackingRecordLookup.OutOfScope _ -> {
+                return stopped(new CorrectionRegistrationOutcome.OutOfScope());
+            }
+        }
+        if (trackingRecord.aggregateVersion() != command.expectedVersion()) {
+            return stopped(new CorrectionRegistrationOutcome.Conflict());
+        }
+        return switch (trackingRecord.registerCorrection(
+                command.milestoneNo(),
+                command.value(),
+                command.reason(),
+                operator.userId(),
+                new UtcInstant(clock.instant()))) {
+            case CorrectionRegistration.Registered registered -> new CorrectionJudgement.Accepted(registered);
+            case CorrectionRegistration.Rejected(var reason) ->
+                stopped(new CorrectionRegistrationOutcome.Rejected(reason));
+        };
+    }
+
+    private static CorrectionJudgement stopped(CorrectionRegistrationOutcome outcome) {
+        return new CorrectionJudgement.Stopped(outcome);
+    }
+
+    private CorrectionRegistrationOutcome save(CorrectionRegistration.Registered registered) {
+        try {
+            repository.update(registered.trackingRecord());
+        } catch (ConcurrentTrackingRecordUpdateException _) {
+            return new CorrectionRegistrationOutcome.Conflict();
+        }
+        return new CorrectionRegistrationOutcome.Registered(
+                registered.correction().correctionNo(), registered.correction().milestoneNo());
+    }
+
+    /** 訂正の判定（保存する前）。 */
+    private sealed interface CorrectionJudgement {
+
+        record Stopped(CorrectionRegistrationOutcome outcome) implements CorrectionJudgement {}
+
+        record Accepted(CorrectionRegistration.Registered registration) implements CorrectionJudgement {}
     }
 
     private MilestoneAdoptionOutcome save(MilestoneAdoption.Adopted adopted) {

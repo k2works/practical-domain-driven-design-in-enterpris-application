@@ -11,13 +11,17 @@ import com.example.cargotracker.tracking.domain.events.DeliveryConfirmed;
 import com.example.cargotracker.tracking.domain.events.PickupMilestoneAdopted;
 import com.example.cargotracker.tracking.domain.events.TrackingPlacedUnderReview;
 import com.example.cargotracker.tracking.domain.events.TrackingStarted;
+import com.example.cargotracker.tracking.domain.model.entities.Correction;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
+import com.example.cargotracker.tracking.domain.model.rules.CorrectionRegistrationRule;
 import com.example.cargotracker.tracking.domain.model.rules.CurrentStatusDeriver;
 import com.example.cargotracker.tracking.domain.model.rules.LatestEstimateRule;
 import com.example.cargotracker.tracking.domain.model.rules.MilestoneSequenceRule;
 import com.example.cargotracker.tracking.domain.model.rules.NextExpectedMilestoneRule;
 import com.example.cargotracker.tracking.domain.model.rules.VoyageArrivalRule;
 import com.example.cargotracker.tracking.domain.model.valueobjects.AdoptionRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionRejectionReason;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
 import com.example.cargotracker.tracking.domain.model.valueobjects.DerivedStatus;
@@ -79,6 +83,8 @@ import java.util.UUID;
  * 厳密に新しい知らせだけを受ける（Bolt 39g4b）。受けたときは最新の到着見込み（実績の遅れの見込みとの遅い方。(at)、D-136）と最終取得時刻（受けた知らせの
  * 取得時刻を含める。(av)）と見込みの根拠（Bolt 39g4c）だけを導き直し、現在状態と次の予定の実績は保存した値のまま持つ。実績が変わって導出し直すときも、保存した航海の到着予定を使う。
  * 完了後・取消済み・最後の区間でない航海の知らせは受けない。
+ *
+ * <p>訂正（Bolt 73。US-13）は原実績を変えずに、理由を付けた新しい値を承認待ちの記録として持つ（T-INV-01・06）。登録は現在状態を導出し直さない。
  */
 @AggregateRoot
 @CoreConcept
@@ -90,6 +96,7 @@ public final class TrackingRecord {
     private static final LatestEstimateRule ESTIMATE = new LatestEstimateRule();
     private static final NextExpectedMilestoneRule NEXT_EXPECTED = new NextExpectedMilestoneRule();
     private static final VoyageArrivalRule VOYAGE_ARRIVAL = new VoyageArrivalRule();
+    private static final CorrectionRegistrationRule CORRECTION = new CorrectionRegistrationRule();
 
     private final TrackingNumber trackingNumber;
     private final UUID bookingId;
@@ -108,6 +115,7 @@ public final class TrackingRecord {
     private final Optional<VoyageArrival> voyageArrival;
     private final UtcInstant startedAt;
     private final long aggregateVersion;
+    private final List<Correction> corrections;
 
     @SuppressWarnings("java:S107") // 保存されている状態から組み立てるため、集約の値をすべて受け取る
     private TrackingRecord(
@@ -125,7 +133,9 @@ public final class TrackingRecord {
             Optional<UtcInstant> nextExpectedAt,
             Optional<VoyageArrival> voyageArrival,
             UtcInstant startedAt,
-            long aggregateVersion) {
+            long aggregateVersion,
+            List<Correction> corrections) {
+        this.corrections = List.copyOf(corrections);
         this.trackingNumber = Objects.requireNonNull(trackingNumber, "trackingNumber");
         this.bookingId = Objects.requireNonNull(bookingId, "bookingId");
         this.shipperCompanyId = Objects.requireNonNull(shipperCompanyId, "shipperCompanyId");
@@ -149,6 +159,7 @@ public final class TrackingRecord {
                 throw new IllegalArgumentException("主要実績の実績番号は 1 からの連番です: " + trackingNumber.value());
             }
         }
+        requireConsistentCorrections(trackingNumber, this.milestones.size(), this.corrections);
         // 当初の到着予定は予定の最後の到着と同じ、現在状態の根拠の実績番号は実績にある（Bolt 40-1 の M1。H2 の表には外部キーがない）
         if (!originalEta.equals(schedule.finalArrival())) {
             throw new IllegalArgumentException("当初の到着予定が予定の最後の到着と合いません: " + trackingNumber.value());
@@ -165,6 +176,19 @@ public final class TrackingRecord {
                 throw new IllegalArgumentException("最新の到着見込みが見込みの根拠と合いません: " + trackingNumber.value() + "、" + basis);
             }
         });
+    }
+
+    /** 訂正は訂正番号が 1 からの連番で、ある実績を指す（表の uk_correction_no と fk_correction_milestone と同じ規則。Bolt 73）。 */
+    private static void requireConsistentCorrections(
+            TrackingNumber trackingNumber, int milestoneCount, List<Correction> corrections) {
+        for (int i = 0; i < corrections.size(); i++) {
+            Correction correction = corrections.get(i);
+            if (correction.correctionNo() != i + 1
+                    || correction.milestoneNo() < 1
+                    || correction.milestoneNo() > milestoneCount) {
+                throw new IllegalArgumentException("訂正は 1 からの連番で、ある実績を指します: " + trackingNumber.value());
+            }
+        }
     }
 
     /** 見込みが根拠と合うか（当初なら当初の到着予定、航海なら航海の到着予定、到着の実績なら発生時刻、出発・積替の実績なら当初以上で予定の時点に結ぶ）。 */
@@ -230,7 +254,8 @@ public final class TrackingRecord {
                 nextExpectedOf(schedule, List.of()),
                 Optional.empty(),
                 startedAt,
-                INITIAL_AGGREGATE_VERSION);
+                INITIAL_AGGREGATE_VERSION,
+                List.of());
         return new TrackingStart(
                 trackingRecord,
                 new TrackingStarted(trackingNumber.value(), bookingId, startedAt, trackingRecord.aggregateVersion));
@@ -275,7 +300,8 @@ public final class TrackingRecord {
                 nextExpectedAt,
                 voyageArrival,
                 startedAt,
-                aggregateVersion);
+                aggregateVersion,
+                List.of());
     }
 
     /** 見込みの根拠のない保存されている状態から組み立てる（Bolt 39g4c の前の形。見込みの根拠は空）。 */
@@ -794,7 +820,8 @@ public final class TrackingRecord {
                 nextExpectedAt,
                 voyageArrival,
                 startedAt,
-                aggregateVersion));
+                aggregateVersion,
+                corrections));
     }
 
     /** 貨物が動いたか。採用済みか確認中の実績があるか、予約状態が完了（下書きと保持のみは数えない。ADR-024）。 */
@@ -831,7 +858,81 @@ public final class TrackingRecord {
                 newNextExpectedAt,
                 newVoyageArrival,
                 startedAt,
-                aggregateVersion);
+                aggregateVersion,
+                corrections);
+    }
+
+    /**
+     * 保存されている訂正を持つ追跡記録（リポジトリが組み立てた後に使う。復元の口の引数を増やさない。Bolt 73）。
+     *
+     * @param saved 保存されている訂正（訂正番号の順）
+     * @return 訂正を持つ追跡記録
+     */
+    public TrackingRecord withCorrections(List<Correction> saved) {
+        return new TrackingRecord(
+                trackingNumber,
+                bookingId,
+                shipperCompanyId,
+                consigneeCompanyId,
+                bookingStatus,
+                schedule,
+                current(),
+                milestones,
+                originalEta,
+                latestEstimate,
+                lastAcquiredAt,
+                nextExpectedAt,
+                voyageArrival,
+                startedAt,
+                aggregateVersion,
+                saved);
+    }
+
+    /**
+     * 主要実績の訂正を登録する（US-13 AC1〜AC3。Bolt 73）。原実績・現在状態・到着の見込みは変えず、承認待ちの訂正を足す（T-INV-01・06）。
+     * 受け付けるかは {@link CorrectionRegistrationRule} が決める。何も書かないので、画面は確認の前に同じ操作を試せる。
+     *
+     * @param milestoneNo 対象の実績番号
+     * @param value 訂正の値
+     * @param reason 理由
+     * @param registrant 登録者
+     * @param registeredAt 登録時刻
+     * @return 登録の結果
+     */
+    public CorrectionRegistration registerCorrection(
+            int milestoneNo, CorrectedMilestoneValue value, String reason, UserId registrant, UtcInstant registeredAt) {
+        Optional<Milestone> target = milestoneNumbered(milestoneNo);
+        Optional<CorrectionRejectionReason> rejection =
+                CORRECTION.rejection(bookingStatus, target, corrections, value, reason, registeredAt);
+        if (rejection.isPresent()) {
+            return new CorrectionRegistration.Rejected(rejection.get());
+        }
+        Correction correction =
+                Correction.pending(corrections.size() + 1, milestoneNo, value, reason, registrant, registeredAt);
+        List<Correction> plus = new ArrayList<>(corrections);
+        plus.add(correction);
+        return new CorrectionRegistration.Registered(withCorrections(plus), correction);
+    }
+
+    /**
+     * 入力を見る前に、実績を訂正できない理由（画面が訂正の入口を出し分ける。登録と同じ判定。Bolt 73）。
+     *
+     * @param milestoneNo 実績番号
+     * @return 訂正できない理由（訂正できるなら空）
+     */
+    public Optional<CorrectionRejectionReason> correctionBlocker(int milestoneNo) {
+        return CORRECTION.targetRejection(bookingStatus, milestoneNumbered(milestoneNo), corrections);
+    }
+
+    private Optional<Milestone> milestoneNumbered(int milestoneNo) {
+        return milestones.stream()
+                .filter(milestone -> milestone.milestoneNo() == milestoneNo)
+                .findFirst();
+    }
+
+    /** 訂正の列（訂正番号の順。Bolt 73）。 */
+    public List<Correction> corrections() {
+        return corrections;
     }
 
     /**

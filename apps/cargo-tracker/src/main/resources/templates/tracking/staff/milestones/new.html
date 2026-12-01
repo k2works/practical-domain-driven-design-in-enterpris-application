@@ -12,7 +12,7 @@
 <main>
     <h1 th:text="|主要実績の登録 ${trackingNumber}|">主要実績の登録 CTABCDEFGH2345</h1>
     <!--/* S-13（Bolt 26c、US-12 AC1・AC2）。出典と発生時刻を指定して実績を登録する。確認の領域は経ない（BR-13 が実行前の確認を求めるのは
-           訂正。Bolt 26c 計画の確認ポイント 6）。訂正（US-13）は後の Bolt */-->
+           訂正。Bolt 26c 計画の確認ポイント 6）。訂正（US-13）は実績の詳細から開く別の画面（Bolt 73） */-->
     <form th:action="@{/staff/tracking-records/{trackingNumber}/milestones(trackingNumber=${trackingNumber})}"
           th:object="${milestoneForm}" method="post" novalidate>
         <div id="error-summary" th:if="${#fields.hasErrors('*')}" tabindex="-1" role="alert"

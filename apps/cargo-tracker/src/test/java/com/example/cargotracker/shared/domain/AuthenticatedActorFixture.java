@@ -38,6 +38,17 @@ public final class AuthenticatedActorFixture {
                 Set.of(shippers));
     }
 
+    /** 担当企業に {@code shippers} を持つカスタマーサポート（Bolt 73）。 */
+    public static AuthenticatedActor customerSupportHandling(UserId userId, CompanyId... shippers) {
+        return new AuthenticatedActor(
+                userId,
+                new CompanyId(UUID.randomUUID()),
+                Set.of(Role.CUSTOMER_SUPPORT),
+                "支援 花子",
+                "A 社",
+                Set.of(shippers));
+    }
+
     /** 担当企業に {@code shippers} を持つ経路設計者（Bolt 38g）。 */
     public static AuthenticatedActor routeDesignerHandling(UserId userId, CompanyId... shippers) {
         return new AuthenticatedActor(

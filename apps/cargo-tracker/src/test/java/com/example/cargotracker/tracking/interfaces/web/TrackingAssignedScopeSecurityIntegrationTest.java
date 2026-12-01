@@ -154,6 +154,42 @@ class TrackingAssignedScopeSecurityIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    // --- Bolt 73: 実績の訂正の登録は追跡管理者だけ（US-13。CP-73-3） ---
+
+    @Test
+    void 追跡管理者のほかの役割は訂正の入力と確認と登録ができず訂正は書かれない() throws Exception {
+        String inScope = started(shipperA);
+        String corrections = RECORDS_URL + "/" + inScope + "/milestones/1/corrections";
+        for (Role role : List.of(Role.CUSTOMER_SUPPORT, Role.SALES, Role.ROUTE_DESIGNER, Role.SHIPPER)) {
+            Cookie session = login(staffWith(role, shipperA));
+
+            mvc.perform(get(corrections + "/new").cookie(session)).andExpect(status().isForbidden());
+            for (String url : List.of(corrections + "/confirm", corrections)) {
+                mvc.perform(post(url).param("expectedVersion", "0").with(csrf()).cookie(session))
+                        .andExpect(status().isForbidden());
+            }
+        }
+
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM tracking.correction WHERE tracking_number = ?", Integer.class, inScope))
+                .isZero();
+    }
+
+    @Test
+    void 担当範囲の外の追跡管理者には訂正の画面も404() throws Exception {
+        String outOfScope = started(shipperB);
+        Cookie session = login(manager(shipperA));
+
+        mvc.perform(get(RECORDS_URL + "/" + outOfScope + "/milestones/1/corrections/new")
+                        .cookie(session))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(RECORDS_URL + "/" + outOfScope + "/milestones/1/corrections")
+                        .param("expectedVersion", "0")
+                        .with(csrf())
+                        .cookie(session))
+                .andExpect(status().isNotFound());
+    }
+
     // --- Bolt 40-11: 有人案件の一覧（S-14）・詳細と受領（S-15）は社内の運用役割だけ（台帳 D-159） ---
 
     /**

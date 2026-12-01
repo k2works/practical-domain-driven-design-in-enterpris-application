@@ -44,6 +44,24 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="correctionRow" type="com.example.cargotracker.tracking.infrastructure.persistence.CorrectionRow">
+        <constructor>
+            <idArg column="id" name="id" javaType="java.util.UUID"/>
+            <arg column="tracking_number" name="trackingNumber" javaType="String"/>
+            <arg column="correction_no" name="correctionNo" javaType="_int"/>
+            <arg column="target_milestone_no" name="targetMilestoneNo" javaType="_int"/>
+            <arg column="new_kind" name="newKind" javaType="String"/>
+            <arg column="new_location_unlocode" name="newLocationUnlocode" javaType="String"/>
+            <arg column="new_occurred_at" name="newOccurredAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="reason" name="reason" javaType="String"/>
+            <arg column="status" name="status" javaType="String"/>
+            <arg column="registered_by" name="registeredBy" javaType="java.util.UUID"/>
+            <arg column="registered_at" name="registeredAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="approved_by" name="approvedBy" javaType="java.util.UUID"/>
+            <arg column="approved_at" name="approvedAt" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
     <resultMap id="milestoneRow" type="com.example.cargotracker.tracking.infrastructure.persistence.MilestoneRow">
         <constructor>
             <idArg column="tracking_number" name="trackingNumber" javaType="String"/>
@@ -217,6 +235,23 @@
     </select>
 
     <!-- 追跡記録の組み立てで、主要実績を実績番号の順に読む（Bolt 26b） -->
+    <insert id="insertCorrection">
+        INSERT INTO tracking.correction
+            (id, tracking_number, correction_no, target_milestone_no, new_kind, new_location_unlocode, new_occurred_at,
+             reason, status, registered_by, registered_at, approved_by, approved_at)
+        VALUES
+            (#{id}, #{trackingNumber}, #{correctionNo}, #{targetMilestoneNo}, #{newKind}, #{newLocationUnlocode},
+             #{newOccurredAt}, #{reason}, #{status}, #{registeredBy}, #{registeredAt}, #{approvedBy}, #{approvedAt})
+    </insert>
+
+    <select id="findCorrections" resultMap="correctionRow">
+        SELECT id, tracking_number, correction_no, target_milestone_no, new_kind, new_location_unlocode, new_occurred_at,
+               reason, status, registered_by, registered_at, approved_by, approved_at
+          FROM tracking.correction
+         WHERE tracking_number = #{trackingNumber}
+         ORDER BY correction_no
+    </select>
+
     <select id="findMilestones" resultMap="milestoneRow">
         SELECT tracking_number, milestone_no, kind, location_unlocode, occurred_at, source_kind, source_ref, acquired_at,
                state, registered_by, registered_at, data_source_id, external_id, published_at, adopted_by, adopted_at

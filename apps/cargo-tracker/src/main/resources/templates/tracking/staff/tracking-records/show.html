@@ -16,7 +16,7 @@
     <div class="alert alert-warning" role="alert" th:if="${problem}" th:text="${problem}">ほかの更新が先にこの追跡記録を変更しました。最新の主要実績を確かめ、必要なら、もう一度登録してください。</div>
     <!--/* 鮮度超過の警告（FRS-02。Bolt 39g4、D-135）。時間は判定の許容範囲から作る。判定は照会サービスが行う */-->
     <div class="alert alert-warning" role="alert" th:if="${trackingRecord.freshnessWarning()}" th:text="${trackingRecord.freshnessWarning()}">次の予定の実績が予定時刻から 36 時間を過ぎても届いていません。</div>
-    <!--/* S-12（Bolt 26・26c）。訂正履歴・顧客への表示・有人案件のタブは後の Bolt。
+    <!--/* S-12（Bolt 26・26c）。顧客への表示・有人案件のタブは後の Bolt。訂正は承認待ちを実績の下に示す（Bolt 73。反映した訂正の履歴は後の Bolt）。
            予定と実績を混同しない（T-INV-08）ので、予定区間と主要実績は別の見出しに分ける */-->
     <dl class="row">
         <dt class="col-sm-3">追跡番号</dt>
@@ -67,6 +67,19 @@
             <!--/* 外部原本の下書きの採用の欄（Bolt 39gb）。候補で採用できる下書きにボタン、置き換えられた下書きと採用できない候補に文を出す。
                    ボタンの名前に実績番号を入れ、どの実績を採用するか分かるようにする（WCAG 2.4.6） */-->
             <th:block th:if="${milestone.adoptionNote()}"><br><span th:text="${milestone.adoptionNote()}">後から公開された原本に置き換えられました</span></th:block>
+            <!--/* 承認待ちの訂正（Bolt 73）。社内の確認状態なので、社内の画面だけに示し、カスタマーサポートも読める */-->
+            <div th:if="${milestone.pendingCorrection()}" class="border-start ps-2 mt-1">
+                <span th:text="${milestone.pendingCorrection().summary()}">訂正 1（承認待ち）: 集荷、KRPUS</span><br>
+                <span th:text="|訂正の発生時刻 ${milestone.pendingCorrection().occurredAt()}|">訂正の発生時刻 2026-11-01 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 02:00）</span><br>
+                <span class="text-break" style="white-space: pre-line" th:text="|訂正の理由 ${milestone.pendingCorrection().reason()}|">訂正の理由 場所の読み違い</span><br>
+                <span th:text="|訂正の登録 ${milestone.pendingCorrection().registeredAt()}|">訂正の登録 2026-11-01 12:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 03:00）</span><br>
+                <span>承認されるまで、実績と現在状態は変わりません。</span>
+            </div>
+            <!--/* リンクの名前に実績番号を入れ、どの実績を訂正するか分かるようにする（WCAG 2.4.4） */-->
+            <th:block th:if="${canOperate && milestone.correctable()}"><br>
+                <a th:href="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/corrections/new(trackingNumber=${trackingRecord.trackingNumber()},milestoneNo=${milestone.milestoneNo()})}"
+                   th:text="|実績 ${milestone.milestoneNo()} を訂正する|">実績 1 を訂正する</a>
+            </th:block>
             <form th:if="${canOperate && milestone.adoptable()}" method="post" class="mt-1"
                   th:action="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/adopt(trackingNumber=${trackingRecord.trackingNumber()},milestoneNo=${milestone.milestoneNo()})}">
                 <input type="hidden" name="expectedVersion" th:value="${trackingRecord.version()}">
@@ -76,7 +89,7 @@
     </ul>
     <p th:if="${canOperate}"><a th:href="@{/staff/tracking-records/{trackingNumber}/milestones/new(trackingNumber=${trackingRecord.trackingNumber()})}">実績を登録</a></p>
     <!--/* カスタマーサポートは照会のみ（US-11 AC3。予約の代理確定・変更や実績の登録・採用はできない。Bolt 40-10） */-->
-    <p th:unless="${canOperate}" role="note">この画面は照会のみです。実績の登録と採用は追跡管理者が行います。</p>
+    <p th:unless="${canOperate}" role="note">この画面は照会のみです。実績の登録・採用・訂正は追跡管理者が行います。</p>
     <p><a th:href="@{/staff/tracking-records}">追跡一覧</a></p>
 </main>
 </body>

@@ -1,0 +1,152 @@
+package com.example.cargotracker.ui;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
+import io.cucumber.java.ja.ならば;
+import io.cucumber.java.ja.もし;
+
+/** 主要実績の訂正の画面の層のステップ定義（S-12 から S-13 の訂正の入力・確認・登録。US-13。Bolt 73）。 */
+public class MilestoneCorrectionUiSteps {
+
+    private final BrowserSession browser;
+    private final UiScenarioState state;
+
+    public MilestoneCorrectionUiSteps(BrowserSession browser, UiScenarioState state) {
+        this.browser = browser;
+        this.state = state;
+    }
+
+    @もし("キー操作だけで追跡の詳細の実績 {int} の訂正を開く")
+    public void 実績の訂正を開く(int milestoneNo) {
+        page().locator("body").focus();
+        browser.tabUntilFocused(correctionLink(milestoneNo));
+        page().keyboard().press("Enter");
+        page().waitForURL("**" + corrections(milestoneNo) + "/new");
+        assertThat(heading("実績 " + milestoneNo + " の訂正 " + state.trackingNumber()))
+                .isVisible();
+        browser.checkAccessibility();
+    }
+
+    @ならば("訂正の画面の場所は {string}、発生時刻は {string} が入っている")
+    public void 訂正の画面の初期値(String location, String occurredAt) {
+        assertThat(location()).hasValue(location);
+        assertThat(page().getByLabel("発生時刻（日本時間）")).hasValue(occurredAt);
+        assertThat(reason()).hasValue("");
+    }
+
+    @もし("キー操作だけで訂正の場所を {string}、理由を {string} にして確認へ進む")
+    public void 場所と理由を入れて確認へ進む(String location, String reason) {
+        page().locator("body").focus();
+        typeInto(location(), location);
+        typeInto(reason(), reason);
+        確認へ進む();
+    }
+
+    @もし("キー操作だけで訂正の確認へ進む")
+    public void 確認へ進む() {
+        submit("確認へ進む");
+    }
+
+    @ならば("訂正の画面のエラー要約に {string} が示される")
+    public void エラー要約が示される(String message) {
+        assertThat(page().locator("#error-summary")).containsText(message);
+        assertThat(page().locator("#error-summary")).isFocused();
+    }
+
+    @ならば("訂正の確認の画面に場所の今の値 {string} と訂正の値 {string} と理由 {string} が示される")
+    public void 確認の画面が示される(String current, String corrected, String reasonText) {
+        assertThat(page().getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("訂正の確認")))
+                .isVisible();
+        Locator row = page().getByRole(AriaRole.TABLE, new Page.GetByRoleOptions().setName("今の値と訂正の値"))
+                .locator("tbody tr")
+                .nth(1);
+        assertThat(row.locator("td").nth(0)).hasText(current);
+        assertThat(row.locator("td").nth(1)).hasText(corrected);
+        assertThat(page().locator("main")).containsText(reasonText);
+        assertThat(page().locator("main")).containsText("まだ登録していません。");
+        browser.checkAccessibility();
+    }
+
+    @もし("キー操作だけで訂正の入力に戻る")
+    public void 入力に戻る() {
+        submit("入力に戻る");
+    }
+
+    @ならば("訂正の画面の場所は {string}、理由は {string} が残っている")
+    public void 入力が残っている(String location, String reasonText) {
+        assertThat(location()).hasValue(location);
+        assertThat(reason()).hasValue(reasonText);
+        browser.checkAccessibility();
+    }
+
+    @もし("キー操作だけで訂正を登録する")
+    public void 訂正を登録する() {
+        page().locator("body").focus();
+        browser.tabUntilFocused(button("訂正を登録する"));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/staff/tracking-records/" + state.trackingNumber());
+        page().waitForLoadState();
+        browser.checkAccessibility();
+    }
+
+    @ならば("追跡の詳細に実績 {int} を訂正するリンクがない")
+    public void 訂正のリンクがない(int milestoneNo) {
+        assertThat(correctionLink(milestoneNo)).hasCount(0);
+    }
+
+    /** 送った後の画面（確認の画面か、入力の画面）が読み込み終わってから検査する。どの画面かは次のステップが確かめる。 */
+    private void submit(String label) {
+        browser.tabUntilFocused(button(label));
+        page().waitForResponse(
+                        response -> "POST".equals(response.request().method()),
+                        () -> page().keyboard().press("Enter"));
+        page().waitForLoadState();
+        browser.checkAccessibility();
+    }
+
+    private String corrections(int milestoneNo) {
+        return "/staff/tracking-records/" + state.trackingNumber() + "/milestones/" + milestoneNo + "/corrections";
+    }
+
+    private Locator correctionLink(int milestoneNo) {
+        return page().getByRole(
+                        AriaRole.LINK,
+                        new Page.GetByRoleOptions()
+                                .setName("実績 " + milestoneNo + " を訂正する")
+                                .setExact(true));
+    }
+
+    private Locator heading(String name) {
+        return page().getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName(name));
+    }
+
+    private Locator button(String label) {
+        return page().getByRole(
+                        AriaRole.BUTTON,
+                        new Page.GetByRoleOptions().setName(label).setExact(true));
+    }
+
+    private Locator location() {
+        return page().getByLabel("場所", new Page.GetByLabelOptions().setExact(true));
+    }
+
+    private Locator reason() {
+        return page().getByLabel("訂正の理由", new Page.GetByLabelOptions().setExact(true));
+    }
+
+    private void typeInto(Locator field, String text) {
+        browser.tabUntilFocused(field);
+        page().keyboard().press("ControlOrMeta+a");
+        page().keyboard().press("Delete");
+        if (!text.isEmpty()) {
+            page().keyboard().type(text);
+        }
+    }
+
+    private Page page() {
+        return browser.page();
+    }
+}

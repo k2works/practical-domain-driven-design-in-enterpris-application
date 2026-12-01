@@ -39,7 +39,11 @@ final class MilestoneFormConverter {
     /** 必須の誤り。文言は項目の名前で始めない（エラー要約が項目の名前を前に付ける。共通部品「エラー要約」）。 */
     static final String REQUIRED_MESSAGE = "入力してください";
 
-    private static final DateTimeFormatter OCCURRED_AT_FORMAT =
+    static final String LOCATION_FORMAT_MESSAGE = "UN/LOCODE（国コード 2 文字 + 地点コード 3 文字、例: JPTYO）で入力してください";
+
+    static final String OCCURRED_AT_FORMAT_MESSAGE = "2026-11-01 11:30 の形（日本時間）で入力してください";
+
+    static final DateTimeFormatter OCCURRED_AT_FORMAT =
             DateTimeFormatter.ofPattern(OCCURRED_AT_PATTERN).withResolverStyle(ResolverStyle.STRICT);
 
     private MilestoneFormConverter() {}
@@ -62,7 +66,7 @@ final class MilestoneFormConverter {
                 "location",
                 errors,
                 REQUIRED_MESSAGE,
-                "UN/LOCODE（国コード 2 文字 + 地点コード 3 文字、例: JPTYO）で入力してください",
+                LOCATION_FORMAT_MESSAGE,
                 // 貼り付けで付く前後の空白を除き、小文字は大文字にそろえる（見積依頼と同じ）
                 text -> new Location(text.toUpperCase(Locale.ROOT)));
         UtcInstant occurredAt = required(
@@ -70,7 +74,7 @@ final class MilestoneFormConverter {
                 "occurredAt",
                 errors,
                 REQUIRED_MESSAGE,
-                "2026-11-01 11:30 の形（日本時間）で入力してください",
+                OCCURRED_AT_FORMAT_MESSAGE,
                 MilestoneFormConverter::occurredAt);
         SourceKind sourceKind = required(
                 form.getSourceKind(),
@@ -94,7 +98,7 @@ final class MilestoneFormConverter {
     }
 
     /** 空欄は必須の誤り、形式の誤りは形式の誤りにして null を返す。前後の空白は除く。 */
-    private static <T> T required(
+    static <T> T required(
             String value,
             String field,
             BindingResult errors,
@@ -138,7 +142,7 @@ final class MilestoneFormConverter {
         return sourceKind;
     }
 
-    private static UtcInstant occurredAt(String text) {
+    static UtcInstant occurredAt(String text) {
         try {
             return new UtcInstant(LocalDateTime.parse(text, OCCURRED_AT_FORMAT)
                     .atZone(DateTimeDisplay.ZONE)
