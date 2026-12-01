@@ -13054,6 +13054,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_75_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 75 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_76_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 76 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18233,6 +18303,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="決定">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-01bolt-75" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        追記（2026-12-01、Bolt 75）: 採用の前の下書きの修正
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -20885,6 +20972,30 @@
 </tbody>
 </table>
 <p>取り出し口の既定を効く値にするのは、新しい読み手が原実績の値を読んで、訂正の前の値で判断する誤りを防ぐためです。</p>
+<h3 id="2026-12-01bolt-75">追記（2026-12-01、Bolt 75）: 採用の前の下書きの修正<a class="headerlink" href="#2026-12-01bolt-75" title="Permanent link">&para;</a></h3>
+<p>下書きの修正（US-13 AC4）も同じ形にします（<a href="../../../development/cargo-tracker/bolt_75_plan/">Bolt 75 計画</a>の CP-75-1。human:kakimomokuri の承認）。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">決定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">直した値は原実績の行に上書きせず、1 回の修正を 1 行（<code>tracking.draft_revision</code>）で持ちます。効く値は、原実績に、その実績の修正番号が最も大きい修正を重ね、その上に反映済みの訂正を重ねます（修正は採用の前、訂正は採用の後なので、この順になります）</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">下書きの採用は、原実績の行の状態と採用の記録だけを決めます。値は取り込んだままです</td>
+</tr>
+<tr>
+<td style="text-align: left;">7</td>
+<td style="text-align: left;">訂正の前の値として画面に示すのは、原実績の値でなく、訂正を重ねる前の値（下書きを直していれば直した値）です</td>
+</tr>
+</tbody>
+</table>
 <h2 id="_5">影響<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <ul>
 <li>保存の層は、原実績の値で表の行と比べます。効く値で比べると、訂正のある実績が「版を通さずに書いた経路の誤り」になります。</li>

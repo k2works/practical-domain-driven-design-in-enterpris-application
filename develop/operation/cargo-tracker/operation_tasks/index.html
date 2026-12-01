@@ -13054,6 +13054,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_75_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 75 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_76_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 76 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -21034,6 +21104,7 @@
 </tbody>
 </table>
 <p>コードの読み取りによる整理で、前の版を実際に動かして確かめてはいません。デモ環境は起動のたびに作り直すメモリの DB なので、当てはまりません。</p>
+<p>W12 の追加（Bolt 75）: <strong>下書きを直した追跡</strong>は、前の版（Bolt 74-1 まで）のアプリケーションでは修正の表を読まず、取り込んだ値で表示されます。直してから採用した実績は、取り込んだ値で現在状態や到着の見込みを扱います。直した値から導いて保存した到着の見込みと、取り込んだ値が合わない場合は、読み込みに失敗する可能性があります。コードの読み取りによる整理で、前の版を動かして確かめてはいません。</p>
 <p>W12 の追加（Bolt 74-1）: <strong>却下した訂正がある追跡</strong>は、前の版（Bolt 73・74）のアプリケーションでは読み込みに失敗します（却下の記録を持たない却下の訂正を、型が受け付けないため）。コードの読み取りによる整理で、前の版を動かして確かめてはいません。</p>
 <p>W12 の追加（Bolt 74。ADR-026）: <strong>反映した訂正がある追跡</strong>は、前の版のアプリケーションでは訂正の前の値で表示されます（読み込みの失敗にはなりませんが、荷主の追跡の照会も訂正の前の値になります）。訂正の承認で状態が「確認中」から「採用」になった実績は、前の版では採用のまま、訂正の前の値で現在状態を導き直すことがあります。コードの読み取りによる整理で、前の版を動かして確かめてはいません。</p>
 <h2 id="w7-3">配備前の確認表（W7 の議題 3）<a class="headerlink" href="#w7-3" title="Permanent link">&para;</a></h2>

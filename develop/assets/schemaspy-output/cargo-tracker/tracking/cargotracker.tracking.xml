@@ -53,6 +53,31 @@
          <checkConstraint constraint="(correction_no &gt;= 1)" name="ck_correction_no"/>
          <checkConstraint constraint="((status)::text = ANY ((ARRAY['PENDING_APPROVAL'::character varying, 'APPLIED'::character varying, 'REJECTED'::character varying])::text[]))" name="ck_correction_status"/>
       </table>
+      <table name="draft_revision" remarks="下書きの修正" schema="tracking" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="下書きの修正の ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="tracking_number" nullable="false" remarks="追跡番号" size="20" type="varchar" typeCode="12">
+            <parent column="tracking_number" foreignKey="fk_draft_revision_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="milestone"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="revision_no" nullable="false" remarks="修正番号（追跡記録の中の連番）" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="target_milestone_no" nullable="false" remarks="対象の実績番号" size="10" type="int4" typeCode="4">
+            <parent column="milestone_no" foreignKey="fk_draft_revision_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="milestone"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="new_kind" nullable="false" remarks="直した後の種類" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="new_location_unlocode" nullable="false" remarks="直した後の場所" size="5" type="bpchar" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="6" name="new_occurred_at" nullable="false" remarks="直した後の発生時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="revised_by" nullable="false" remarks="直した追跡管理者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="8" name="revised_at" nullable="false" remarks="直した時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_draft_revision" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="uk_draft_revision_no" unique="true">
+            <column ascending="true" name="tracking_number"/>
+            <column ascending="true" name="revision_no"/>
+         </index>
+         <checkConstraint constraint="((new_kind)::text = ANY ((ARRAY['PICKUP'::character varying, 'RECEIPT_AT_ORIGIN'::character varying, 'DEPARTURE'::character varying, 'TRANSSHIPMENT'::character varying, 'ARRIVAL'::character varying, 'DELIVERY'::character varying])::text[]))" name="ck_draft_revision_kind"/>
+         <checkConstraint constraint="(revision_no &gt;= 1)" name="ck_draft_revision_no"/>
+      </table>
       <table name="inquiry_record" remarks="照会記録（経路ごとの照会 1 件。KPI-02 の分母）" schema="tracking" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="照会記録 ID" size="2147483647" type="uuid" typeCode="1111"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="channel" nullable="false" remarks="経路（顧客 Web の自己照会・Web の問い合わせ・電話・メール）" size="30" type="varchar" typeCode="12"/>
@@ -91,11 +116,13 @@
       <table name="milestone" remarks="主要実績 [no-delete]" schema="tracking" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="tracking_number" nullable="false" remarks="追跡番号" size="20" type="varchar" typeCode="12">
             <child column="tracking_number" foreignKey="fk_correction_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="correction"/>
+            <child column="tracking_number" foreignKey="fk_draft_revision_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="draft_revision"/>
             <child column="tracking_number" foreignKey="fk_tracking_record_status_basis" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
             <parent column="tracking_number" foreignKey="fk_milestone_tracking_record" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="milestone_no" nullable="false" remarks="実績番号" size="10" type="int4" typeCode="4">
             <child column="target_milestone_no" foreignKey="fk_correction_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="correction"/>
+            <child column="target_milestone_no" foreignKey="fk_draft_revision_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="draft_revision"/>
             <child column="latest_eta_basis_milestone_no" foreignKey="fk_tracking_record_latest_eta_basis" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
             <child column="status_basis_milestone_no" foreignKey="fk_tracking_record_status_basis" implied="false" onDeleteCascade="false" schema="tracking" table="tracking_record"/>
          </column>
