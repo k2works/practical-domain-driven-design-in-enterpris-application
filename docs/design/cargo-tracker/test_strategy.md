@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T02:43:32Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T11:14:25Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -640,6 +640,12 @@ Release 1.1 で締めたストーリーの受入条件を、確かめるシナ�
 | US-05 | AC5 | `@US-05-AC5` |
 | US-05 | AC6 | `@US-05-AC6` |
 | US-05 | AC7 | `@US-05-AC7` |
+| US-13 | AC1 | `@US-13-AC1` |
+| US-13 | AC2 | `@US-13-AC2` |
+| US-13 | AC3 | `@US-13-AC3` |
+| US-13 | AC4 | `@US-13-AC4` |
+| US-13 | AC5 | `@US-13-AC5` |
+| US-13 | AC6 | `@US-13-AC6` |
 
 ### Release 1.0 の照合の表の前の対応
 

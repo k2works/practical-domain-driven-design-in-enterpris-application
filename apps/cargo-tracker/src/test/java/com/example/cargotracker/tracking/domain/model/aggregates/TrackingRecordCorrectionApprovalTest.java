@@ -25,6 +25,8 @@ import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneStat
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingStatus;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** 実績の訂正の承認と反映（US-13 AC1・AC5、T-INV-01・03・06。Bolt 74。ADR-026）。 */
 class TrackingRecordCorrectionApprovalTest {
@@ -95,15 +97,69 @@ class TrackingRecordCorrectionApprovalTest {
     }
 
     @Test
-    void 完了した追跡の訂正はこの版では承認できない() {
-        TrackingRecord delivered = register(
-                register(start(), MilestoneKind.PICKUP, "2026-11-01T02:00:00Z"),
+    void 完了した追跡の訂正は別の追跡管理者の承認で反映し原記録と訂正の記録が残って完了のまま() {
+        TrackingRecord pending = corrected(delivered(), 1, MilestoneKind.PICKUP, "2026-11-01T01:00:00Z");
+
+        CorrectionApproval.Approved approval = approved(pending, 1);
+
+        TrackingRecord after = approval.trackingRecord();
+        assertThat(after.corrections()).singleElement().satisfies(correction -> {
+            assertThat(correction.status()).isEqualTo(CorrectionStatus.APPLIED);
+            assertThat(correction.approvedBy()).isEqualTo(APPROVER);
+        });
+        assertThat(after.recordedMilestones().getFirst().occurredAt()).isEqualTo(at("2026-11-01T02:00:00Z"));
+        assertThat(after.milestones().getFirst().occurredAt()).isEqualTo(at("2026-11-01T01:00:00Z"));
+        assertThat(after.currentStatus()).isEqualTo(TrackingStatus.DELIVERED);
+        assertThat(after.completed()).isTrue();
+        assertThat(after.nextExpectedAt()).isEmpty();
+        assertThat(approval.pickupAdopted()).isEmpty();
+        assertThat(approval.deliveryConfirmed()).isEmpty();
+        assertThat(approval.placedUnderReview()).isEmpty();
+    }
+
+    @Test
+    void 完了した追跡でも登録者本人の承認は拒否する() {
+        TrackingRecord pending = corrected(delivered(), 1, MilestoneKind.PICKUP, "2026-11-01T01:00:00Z");
+
+        assertThat(pending.approveCorrection(1, REGISTRANT, NOW))
+                .isEqualTo(new CorrectionApproval.Rejected(CorrectionApprovalRejectionReason.SELF_APPROVAL));
+    }
+
+    @Test
+    void 引渡しの時刻の訂正は反映するが引渡しは知らせ直さない() {
+        TrackingRecord pending = corrected(delivered(), 2, MilestoneKind.DELIVERY, "2026-11-05T01:00:00Z");
+
+        CorrectionApproval.Approved approval = approved(pending, 1);
+
+        assertThat(approval.trackingRecord().milestones().get(1).occurredAt()).isEqualTo(at("2026-11-05T01:00:00Z"));
+        assertThat(approval.deliveryConfirmed()).isEmpty();
+    }
+
+    @Test
+    void 完了した追跡の訂正で確認中になっても完了のままでもう一度の訂正で確認中から出る() {
+        TrackingRecord three = register(
+                register(
+                        register(start(), MilestoneKind.PICKUP, "2026-11-01T02:00:00Z"),
+                        MilestoneKind.DEPARTURE,
+                        "2026-11-03T02:00:00Z"),
                 MilestoneKind.DELIVERY,
                 "2026-11-05T02:00:00Z");
-        TrackingRecord pending = corrected(delivered, 1, MilestoneKind.PICKUP, "2026-11-01T01:00:00Z");
 
-        assertThat(pending.approveCorrection(1, APPROVER, NOW))
-                .isEqualTo(new CorrectionApproval.Rejected(CorrectionApprovalRejectionReason.TRACKING_COMPLETED));
+        CorrectionApproval.Approved wrong =
+                approved(corrected(three, 2, MilestoneKind.DEPARTURE, "2026-11-06T02:00:00Z"), 1);
+
+        assertThat(wrong.trackingRecord().currentStatus()).isEqualTo(TrackingStatus.UNDER_REVIEW);
+        assertThat(wrong.trackingRecord().milestones())
+                .extracting(Milestone::state)
+                .containsExactly(MilestoneState.ADOPTED, MilestoneState.UNDER_REVIEW, MilestoneState.ADOPTED);
+        assertThat(wrong.trackingRecord().completed()).isTrue();
+        assertThat(wrong.placedUnderReview()).isPresent();
+
+        CorrectionApproval.Approved fixed =
+                approved(corrected(wrong.trackingRecord(), 2, MilestoneKind.DEPARTURE, "2026-11-04T02:00:00Z"), 2);
+
+        assertThat(fixed.trackingRecord().currentStatus()).isEqualTo(TrackingStatus.DELIVERED);
+        assertThat(fixed.trackingRecord().underReviewReason()).isEmpty();
     }
 
     @Test
@@ -129,14 +185,16 @@ class TrackingRecordCorrectionApprovalTest {
         assertThat(pending.approveCorrection(1, APPROVER, NOW)).isInstanceOf(CorrectionApproval.Approved.class);
     }
 
-    @Test
-    void 採用の引渡しがなくなる訂正は完了の追跡として拒否する() {
-        // 引渡しの採用がある追跡は完了後なので、完了の理由が先になる
-        TrackingRecord delivered = register(start(), MilestoneKind.DELIVERY, "2026-11-05T02:00:00Z");
-        TrackingRecord pending = corrected(delivered, 1, MilestoneKind.ARRIVAL, "2026-11-05T02:00:00Z");
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "引渡しの種類を到着に直す, ARRIVAL, 2026-11-05T02:00:00Z",
+        "引渡しの時刻を集荷より前に直して引渡しが確認中になる, DELIVERY, 2026-10-31T02:00:00Z"
+    })
+    void 完了を取り消す訂正は拒否する(String name, MilestoneKind kind, String occurredAt) {
+        TrackingRecord pending = corrected(delivered(), 2, kind, occurredAt);
 
         assertThat(pending.approveCorrection(1, APPROVER, NOW))
-                .isEqualTo(new CorrectionApproval.Rejected(CorrectionApprovalRejectionReason.TRACKING_COMPLETED));
+                .isEqualTo(new CorrectionApproval.Rejected(CorrectionApprovalRejectionReason.REMOVES_DELIVERY));
     }
 
     @Test
@@ -291,6 +349,14 @@ class TrackingRecordCorrectionApprovalTest {
             assertThat(preview.deliveryConfirmed()).isPresent();
         });
         assertThat(pending.currentStatus()).isEqualTo(TrackingStatus.ARRIVED_AT_DESTINATION);
+    }
+
+    /** 集荷と引渡しを採用して完了した追跡。 */
+    private static TrackingRecord delivered() {
+        return register(
+                register(start(), MilestoneKind.PICKUP, "2026-11-01T02:00:00Z"),
+                MilestoneKind.DELIVERY,
+                "2026-11-05T02:00:00Z");
     }
 
     private static CorrectionApproval.Approved approved(TrackingRecord pending, int correctionNo) {

@@ -246,6 +246,36 @@ class CorrectionApprovalControllerTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void 完了した追跡の承認の画面は反映しても完了のままと示して承認のボタンを出し完了していなければ示さない() throws Exception {
+        TrackingRecord delivered = registeredMilestone(MilestoneKind.PICKUP)
+                .registerMilestone(
+                        MilestoneKind.DELIVERY,
+                        new Location("JPTYO"),
+                        TrackingFixture.at("2026-11-01T02:05:00Z"),
+                        new Source(SourceKind.FIELD_RECORD, "F-2", TrackingFixture.at("2026-11-01T02:10:00Z")),
+                        OTHER,
+                        TrackingFixture.at("2026-11-01T02:10:00Z"))
+                .trackingRecord();
+        TrackingRecord correctedPickup = ((CorrectionRegistration.Registered) delivered.registerCorrection(
+                        1,
+                        new CorrectedMilestoneValue(
+                                MilestoneKind.PICKUP,
+                                new Location("KRPUS"),
+                                TrackingFixture.at("2026-11-01T02:00:30Z")),
+                        "港の誤り",
+                        OTHER,
+                        TrackingFixture.at("2026-11-01T03:00:00Z")))
+                .trackingRecord();
+        given(queryService.detail(any(), any()))
+                .willReturn(Optional.of(correctedPickup), Optional.of(pending(MilestoneKind.DELIVERY, OTHER)));
+
+        mockMvc.perform(get(CORRECTION))
+                .andExpect(content().string(containsString("この追跡は完了しています。反映しても、完了のままです。")))
+                .andExpect(content().string(containsString("訂正を承認する")));
+        mockMvc.perform(get(CORRECTION)).andExpect(content().string(not(containsString("この追跡は完了しています。"))));
+    }
+
     private static TrackingRecord pending(MilestoneKind correctedKind, UserId registrant) {
         return corrected(registeredMilestone(MilestoneKind.ARRIVAL), correctedKind, registrant);
     }

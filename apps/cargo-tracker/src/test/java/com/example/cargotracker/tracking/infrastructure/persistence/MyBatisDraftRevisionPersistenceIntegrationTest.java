@@ -92,9 +92,9 @@ class MyBatisDraftRevisionPersistenceIntegrationTest {
         TrackingRecord saved = savedWithDraft();
         TrackingRecord first = revised(saved, "JPTYO");
         repository.update(first);
+        TrackingRecord second = revised(saved, "JPOSA");
 
-        assertThatThrownBy(() -> repository.update(revised(saved, "JPOSA")))
-                .isInstanceOf(ConcurrentTrackingRecordUpdateException.class);
+        assertThatThrownBy(() -> repository.update(second)).isInstanceOf(ConcurrentTrackingRecordUpdateException.class);
 
         assertThat(reload(saved).draftRevisions()).isEqualTo(first.draftRevisions());
     }
@@ -132,22 +132,22 @@ class MyBatisDraftRevisionPersistenceIntegrationTest {
                 .hasMessageContaining("uk_draft_revision_no");
     }
 
-    private void insertRevision(TrackingRecord record, int revisionNo, int milestoneNo) {
+    private void insertRevision(TrackingRecord target, int revisionNo, int milestoneNo) {
         jdbc.update(
                 "INSERT INTO tracking.draft_revision (id, tracking_number, revision_no, target_milestone_no, new_kind,"
                         + " new_location_unlocode, new_occurred_at, revised_by, revised_at)"
                         + " VALUES (?, ?, ?, ?, 'DEPARTURE', 'JPTYO', now(), ?, now())",
                 UUID.randomUUID(),
-                record.trackingNumber().value(),
+                target.trackingNumber().value(),
                 revisionNo,
                 milestoneNo,
                 MANAGER.value());
     }
 
-    private Map<String, Object> row(TrackingRecord record) {
+    private Map<String, Object> row(TrackingRecord target) {
         return jdbc.queryForMap(
                 "SELECT location_unlocode, state FROM tracking.milestone WHERE tracking_number = ? AND milestone_no = 1",
-                record.trackingNumber().value());
+                target.trackingNumber().value());
     }
 
     private TrackingRecord savedWithDraft() {
@@ -187,8 +187,8 @@ class MyBatisDraftRevisionPersistenceIntegrationTest {
                 .trackingRecord();
     }
 
-    private TrackingRecord reload(TrackingRecord record) {
-        return repository.findByTrackingNumber(record.trackingNumber()).orElseThrow();
+    private TrackingRecord reload(TrackingRecord target) {
+        return repository.findByTrackingNumber(target.trackingNumber()).orElseThrow();
     }
 
     private TrackingNumber trackingNumber() {

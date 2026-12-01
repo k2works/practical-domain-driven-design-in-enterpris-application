@@ -142,8 +142,9 @@ class MyBatisCorrectionPersistenceIntegrationTest {
     @Test
     void 登録者本人を承認者にする行はDBが拒む() {
         TrackingRecord saved = savedWithPickup();
+        UUID self = MANAGER.value();
 
-        assertThatThrownBy(() -> insertCorrection(saved, 1, "APPLIED", MANAGER.value()))
+        assertThatThrownBy(() -> insertCorrection(saved, 1, "APPLIED", self))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_correction_approver");
     }
@@ -151,8 +152,9 @@ class MyBatisCorrectionPersistenceIntegrationTest {
     @Test
     void 承認待ちの行は承認者を持てない() {
         TrackingRecord saved = savedWithPickup();
+        UUID approver = UUID.randomUUID();
 
-        assertThatThrownBy(() -> insertCorrection(saved, 1, "PENDING_APPROVAL", UUID.randomUUID()))
+        assertThatThrownBy(() -> insertCorrection(saved, 1, "PENDING_APPROVAL", approver))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_correction_decision");
     }
@@ -160,15 +162,14 @@ class MyBatisCorrectionPersistenceIntegrationTest {
     @Test
     void ない実績を指す訂正はDBが拒む() {
         TrackingRecord saved = savedWithPickup();
+        Object[] values = {UUID.randomUUID(), saved.trackingNumber().value(), MANAGER.value()};
 
         assertThatThrownBy(() -> jdbc.update(
                         "INSERT INTO tracking.correction (id, tracking_number, correction_no, target_milestone_no,"
                                 + " new_kind, new_location_unlocode, new_occurred_at, reason, status, registered_by,"
                                 + " registered_at) VALUES (?, ?, 1, 9, 'PICKUP', 'JPTYO', now(), '誤り',"
                                 + " 'PENDING_APPROVAL', ?, now())",
-                        UUID.randomUUID(),
-                        saved.trackingNumber().value(),
-                        MANAGER.value()))
+                        values))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("fk_correction_milestone");
     }
@@ -321,6 +322,25 @@ class MyBatisCorrectionPersistenceIntegrationTest {
         assertThat(reload(saved).corrections()).isEqualTo(approval.corrections());
     }
 
+    @Test
+    void 完了した追跡の訂正の承認を保存すると原実績の行は変わらず完了のまま読み出す() {
+        TrackingRecord pickedUp = savedWithPickup();
+        repository.update(withMilestone(pickedUp, MilestoneKind.DELIVERY, "2026-11-01T05:00:00Z"));
+        TrackingRecord delivered = reload(pickedUp);
+        repository.update(corrected(delivered, "2026-11-01T01:00:00Z", "完了の後に見つけた誤り"));
+        TrackingRecord pending = reload(pickedUp);
+
+        repository.update(approved(pending));
+
+        TrackingRecord found = reload(pickedUp);
+        assertThat(found.corrections().getFirst().status().name()).isEqualTo("APPLIED");
+        assertThat(found.recordedMilestones()).isEqualTo(delivered.recordedMilestones());
+        assertThat(found.milestones().getFirst().occurredAt())
+                .isEqualTo(new UtcInstant(Instant.parse("2026-11-01T01:00:00Z")));
+        assertThat(found.completed()).isTrue();
+        assertThat(found.currentStatus().name()).isEqualTo("DELIVERED");
+    }
+
     private static TrackingRecord dismissed(TrackingRecord pending) {
         int correctionNo = pending.corrections().getLast().correctionNo();
         return ((CorrectionDismissalResult.Dismissed) pending.dismissCorrection(
@@ -335,14 +355,14 @@ class MyBatisCorrectionPersistenceIntegrationTest {
                 .trackingRecord();
     }
 
-    private void insertCorrection(TrackingRecord record, int correctionNo, String status, UUID approvedBy) {
+    private void insertCorrection(TrackingRecord target, int correctionNo, String status, UUID approvedBy) {
         jdbc.update(
                 "INSERT INTO tracking.correction (id, tracking_number, correction_no, target_milestone_no, new_kind,"
                         + " new_location_unlocode, new_occurred_at, reason, status, registered_by, registered_at,"
                         + " approved_by, approved_at) VALUES (?, ?, ?, 1, 'PICKUP', 'KRPUS', now(), '誤り', ?, ?, now(),"
                         + " ?::uuid, CASE WHEN ?::uuid IS NULL THEN NULL ELSE now() END)",
                 UUID.randomUUID(),
-                record.trackingNumber().value(),
+                target.trackingNumber().value(),
                 correctionNo,
                 status,
                 MANAGER.value(),
@@ -364,8 +384,8 @@ class MyBatisCorrectionPersistenceIntegrationTest {
         return reload(started);
     }
 
-    private TrackingRecord reload(TrackingRecord record) {
-        return repository.findByTrackingNumber(record.trackingNumber()).orElseThrow();
+    private TrackingRecord reload(TrackingRecord target) {
+        return repository.findByTrackingNumber(target.trackingNumber()).orElseThrow();
     }
 
     private static TrackingRecord withMilestone(TrackingRecord current, MilestoneKind kind, String occurredAt) {

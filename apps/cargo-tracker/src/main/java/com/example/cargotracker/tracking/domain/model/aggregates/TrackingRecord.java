@@ -724,6 +724,11 @@ public final class TrackingRecord {
         return outOfSequence ? milestone.adoptUnderReview(adopter, adoptedAt) : milestone.adopt(adopter, adoptedAt);
     }
 
+    /** 完了した追跡か（予約状態が完了か、採用済みの実績から導いた状態が引渡し済み。承認の画面が影響を示すのにも使う。Bolt 76）。 */
+    public boolean completed() {
+        return isCompleted();
+    }
+
     private boolean isCompleted() {
         return isCompleted(bookingStatus, milestones);
     }
@@ -1047,8 +1052,8 @@ public final class TrackingRecord {
 
     /**
      * 承認待ちの訂正を承認して反映する（US-13 AC1・AC5。Bolt 74）。登録者本人は承認できない（T-INV-06）。反映の後、訂正した実績と確認中の実績の
-     * 状態を決め直し（{@link CorrectionStateRule}）、現在状態などを効く値から導出し直す。取消済みと完了した追跡、反映で採用の集荷か引渡しがなくなる
-     * 訂正は受け付けない（進んだ予約を戻せない。台帳 D-180）。
+     * 状態を決め直し（{@link CorrectionStateRule}）、現在状態などを効く値から導出し直す。取消済みの追跡と、反映で採用の集荷か引渡しがなくなる
+     * 訂正は受け付けない（進んだ予約を戻せず、完了は取り消さない。台帳 D-180・D-183）。完了した追跡の訂正も、同じ条件で受け付ける（US-13 AC6。Bolt 76）。
      *
      * @param correctionNo 訂正番号
      * @param approver 承認者
@@ -1135,9 +1140,6 @@ public final class TrackingRecord {
     private CorrectionApproval apply(Correction pending, UserId approver, UtcInstant approvedAt) {
         if (bookingStatus == TrackedBookingStatus.CANCELLED) {
             return rejectedApproval(CorrectionApprovalRejectionReason.BOOKING_CANCELLED);
-        }
-        if (isCompleted()) {
-            return rejectedApproval(CorrectionApprovalRejectionReason.TRACKING_COMPLETED);
         }
         Correction applied = pending.applied(approver, approvedAt);
         MilestoneLog corrected = log.withCorrections(corrections().stream()

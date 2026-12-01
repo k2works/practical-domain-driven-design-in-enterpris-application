@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T10:15:47Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T11:14:25Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -219,7 +219,7 @@ quadrantChart
 | 訂正の登録の規則 | CorrectionRegistrationRule | 主要実績の訂正を受け付けるかを判定する純粋な関数（`tracking.domain.model.rules`、`@DomainRule`。Bolt 73）。判定の順は、取消済み → ない実績 → 対象外の状態 → 承認待ちがある → 理由 → 値が同じ → 未来の発生時刻。入力を見る前の分（訂正できる実績か）は、画面が訂正の入口を出し分けるのにも使う | 追跡 |
 | 実績の記録 | MilestoneLog | 追跡記録の原実績の列と訂正の列の組（値オブジェクト。`tracking.domain.model.valueobjects`。Bolt 74。ADR-026）。反映済みの訂正の値（同じ実績は訂正番号が最も大きいもの）を重ねた「効く値」の列を作る。原実績の値は変えない | 追跡 |
 | 訂正の反映の後の状態の規則 | CorrectionStateRule | 訂正を反映した後、訂正した実績と確認中の実績の状態を、実績番号の順に時系列の規則で決め直す純粋な関数（`tracking.domain.model.rules`、`@DomainRule`。Bolt 74。台帳 D-179。仮） | 追跡 |
-| 訂正の承認の拒否の理由 | CorrectionApprovalRejectionReason | ない訂正、承認待ちでない、登録者本人、取消済み、完了した追跡（Bolt 76 まで）、反映すると採用の集荷か引渡しがなくなる（台帳 D-180。仮）（Bolt 74） | 追跡 |
+| 訂正の承認の拒否の理由 | CorrectionApprovalRejectionReason | 完了した追跡の訂正は、同じ条件で承認する（Bolt 76。台帳 D-183。仮）。拒否の理由は、ない訂正、承認待ちでない、登録者本人、取消済み、反映すると採用の集荷か引渡しがなくなる（台帳 D-180。仮）（Bolt 74） | 追跡 |
 | 訂正の却下 | CorrectionDismissal | 承認待ちの訂正を反映しないと判断した記録（却下した人・時刻・理由）。値オブジェクト（`tracking.domain.model.valueobjects`。Bolt 74-1）。登録した本人も却下できる（取り下げ。台帳 D-181。仮） | 追跡 |
 | 訂正の却下の拒否の理由 | CorrectionDismissalRefusal | ない訂正、承認待ちでない、却下の理由がない、理由が長い（4000 文字まで）（Bolt 74-1） | 追跡 |
 | 下書きの修正 | DraftRevision | 採用の前の下書き実績を直した 1 回分の記録（直した後の種類・場所・発生時刻、直した人と時刻）。値オブジェクト（`tracking.domain.model.valueobjects`。Bolt 75）。取り込んだ値は変えず、効く値として重ねる（T-INV-07、ADR-026） | 追跡 |

@@ -28,6 +28,10 @@ final class CorrectionImpactViews {
     private static List<String> changes(TrackingRecord current, CorrectionApproval.Approved approved) {
         TrackingRecord after = approved.trackingRecord();
         List<String> lines = new ArrayList<>();
+        // 完了した追跡の訂正（US-13 AC6。Bolt 76）。完了を取り消す訂正は承認できないので、反映できる訂正は完了のまま
+        if (current.completed()) {
+            lines.add("この追跡は完了しています。反映しても、完了のままです。");
+        }
         lines.add(change(
                 "現在状態",
                 TrackingRecordViews.status(current.currentStatus()),
@@ -68,7 +72,6 @@ final class CorrectionImpactViews {
             case NOT_FOUND, NOT_PENDING -> "この訂正は承認待ちではありません。";
             case SELF_APPROVAL -> "別の追跡管理者の確認が必要です。あなたが登録した訂正は承認できません。";
             case BOOKING_CANCELLED -> "取消済みの予約の訂正は承認できません。";
-            case TRACKING_COMPLETED -> "完了した追跡の訂正は、まだ承認できません。";
             case REMOVES_PICKUP -> removes("集荷");
             case REMOVES_DELIVERY -> removes("引渡し");
         };

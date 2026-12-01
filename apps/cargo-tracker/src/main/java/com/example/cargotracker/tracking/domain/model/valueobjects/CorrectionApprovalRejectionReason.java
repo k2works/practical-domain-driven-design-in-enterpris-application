@@ -15,8 +15,6 @@ public enum CorrectionApprovalRejectionReason {
     SELF_APPROVAL,
     /** 取消済みの予約（T-INV-04）。 */
     BOOKING_CANCELLED,
-    /** 完了した追跡（この版では承認しない。完了後の訂正は US-13 AC6）。 */
-    TRACKING_COMPLETED,
     /** 反映すると採用の集荷がなくなる（進んだ予約を戻せない）。 */
     REMOVES_PICKUP,
     /** 反映すると採用の引渡しがなくなる（進んだ予約を戻せない）。 */

@@ -129,7 +129,8 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
     }
 
     private static boolean hasPendingCorrection(TrackingRecord saved) {
-        return saved.corrections().stream().anyMatch(correction -> correction.isPending());
+        return saved.corrections().stream()
+                .anyMatch(com.example.cargotracker.tracking.domain.model.entities.Correction::isPending);
     }
 
     /** 社内の一覧は PostgreSQL の照会と同じく、訂正の承認待ちがある追跡を先にする（Bolt 74）。 */
