@@ -31,6 +31,22 @@ public sealed interface ReconciliationOutcome {
         /** 照合がすでに完了している（作り直せない）。 */
         ALREADY_COMPLETED,
         /** 期待する件数が負。 */
-        EXPECTED_COUNT_NEGATIVE
+        EXPECTED_COUNT_NEGATIVE,
+        /** 差異の確認が始まっている（対応を記録した差異がある）ので、照合を作り直せない（Bolt 79）。 */
+        CONFIRMATION_STARTED,
+        /** 復旧照合を始めていない（Bolt 79）。 */
+        NOT_STARTED,
+        /** 差異の番号がない（Bolt 79）。 */
+        DISCREPANCY_NOT_FOUND,
+        /** 差異にはもう対応を記録している（Bolt 79）。 */
+        ALREADY_RESOLVED,
+        /** 対応の記録が空（Bolt 79）。 */
+        RESOLUTION_BLANK,
+        /** 対応の記録が長すぎる（Bolt 79）。 */
+        RESOLUTION_TOO_LONG,
+        /** 受信件数と期待する件数が一致しない（Bolt 79）。 */
+        COUNTS_MISMATCH,
+        /** 対応を記録していない差異が残っている（Bolt 79）。 */
+        UNRESOLVED_DISCREPANCIES
     }
 }

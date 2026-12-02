@@ -2,6 +2,8 @@ package com.example.cargotracker.externaldata.acceptance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.cargotracker.externaldata.application.internal.commands.CompleteReconciliationCommand;
+import com.example.cargotracker.externaldata.application.internal.commands.ResolveDiscrepancyCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationOutcome;
 import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationOutcome.Refusal;
@@ -142,6 +144,54 @@ public class ReconciliationSteps {
         assertThat(outcome).isEqualTo(new Refused(Refusal.OUTAGE_OPEN));
         assertThat(reconciliations.findByOutage(latestOutage().id()).stream().count())
                 .isEqualTo(count);
+    }
+
+    // --- 差異の確認と完了（Bolt 79、US-15 AC4） ---
+
+    @前提("データ責任者が期待する件数 {int} で復旧照合を始めている")
+    public void 照合を始めている(int expectedCount) {
+        復旧照合を始める(expectedCount);
+        assertThat(outcome).isInstanceOf(ReconciliationOutcome.Done.class);
+    }
+
+    @もし("データ責任者が差異 {int} に対応 {string} を記録する")
+    public void 差異に対応を記録する(int no, String resolution) {
+        outcome = service.resolve(
+                DATA_STEWARD, new ResolveDiscrepancyCommand(latestOutage().id(), no, resolution));
+        assertThat(outcome).isInstanceOf(ReconciliationOutcome.Done.class);
+    }
+
+    @もし("データ責任者が復旧照合を完了する")
+    public void 復旧照合を完了する() {
+        outcome = service.complete(
+                DATA_STEWARD, new CompleteReconciliationCommand(latestOutage().id()));
+    }
+
+    @ならば("復旧照合は完了で、確認者と完了時刻 {string} が残っている")
+    public void 完了している(String completedAt) {
+        assertThat(outcome).isInstanceOf(ReconciliationOutcome.Done.class);
+        RecoveryReconciliation saved = saved();
+        assertThat(saved.status()).isEqualTo(ReconciliationStatus.COMPLETED);
+        assertThat(saved.confirmedBy()).isEqualTo(STEWARD_ID);
+        assertThat(saved.completedAt()).isEqualTo(Instant.parse(completedAt));
+    }
+
+    @ならば("完了は未対応の差異があるとして断られ、復旧照合は照合中のままである")
+    public void 未対応で断られる() {
+        assertThat(outcome).isEqualTo(new Refused(Refusal.UNRESOLVED_DISCREPANCIES));
+        assertThat(saved().status()).isEqualTo(ReconciliationStatus.IN_PROGRESS);
+    }
+
+    @ならば("完了は件数が一致しないとして断られ、復旧照合は照合中のままである")
+    public void 件数不一致で断られる() {
+        assertThat(outcome).isEqualTo(new Refused(Refusal.COUNTS_MISMATCH));
+        assertThat(saved().status()).isEqualTo(ReconciliationStatus.IN_PROGRESS);
+    }
+
+    @ならば("照合の作り直しは差異の確認が始まっているとして断られ、期待する件数は {int} のままである")
+    public void 作り直しが断られる(int expectedCount) {
+        assertThat(outcome).isEqualTo(new Refused(Refusal.CONFIRMATION_STARTED));
+        assertThat(saved().expectedCount()).isEqualTo(expectedCount);
     }
 
     private RecoveryReconciliation saved() {

@@ -1,7 +1,9 @@
 package com.example.cargotracker.externaldata.interfaces.web;
 
+import com.example.cargotracker.externaldata.application.internal.commands.CompleteReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.EndOutageCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.RegisterManualEntryCommand;
+import com.example.cargotracker.externaldata.application.internal.commands.ResolveDiscrepancyCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartOutageCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome;
@@ -16,6 +18,7 @@ import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualEnt
 import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -222,6 +226,68 @@ public class OutageController {
         };
     }
 
+    /** 差異に対応を記録する（Bolt 79、US-15 AC4）。記録したら詳細へ PRG で移る。 */
+    @PostMapping("/{outageId}/reconciliation/discrepancies/{discrepancyNo}/resolution")
+    public String resolveDiscrepancy(
+            @PathVariable String outageId,
+            @PathVariable String discrepancyNo,
+            @RequestParam(required = false) String resolution,
+            AuthenticatedActor actor,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        OutageDetail detail = detailOf(outageId);
+        int no = parseNumber(discrepancyNo);
+        ReconciliationOutcome outcome =
+                reconciliationService.resolve(actor, new ResolveDiscrepancyCommand(detail.id(), no, resolution));
+        return switch (outcome) {
+            case ReconciliationOutcome.Done _ -> reconciliationDone(redirectAttributes, "対応を記録しました。", detail);
+            case ReconciliationOutcome.Refused refused ->
+                reconciliationRefused(detail, "resolution-" + no, refused.reason(), model);
+            case ReconciliationOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        };
+    }
+
+    /** 復旧照合を完了にする（Bolt 79、US-15 AC4）。完了したら詳細へ PRG で移る。 */
+    @PostMapping("/{outageId}/reconciliation/completion")
+    public String completeReconciliation(
+            @PathVariable String outageId,
+            AuthenticatedActor actor,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        OutageDetail detail = detailOf(outageId);
+        ReconciliationOutcome outcome =
+                reconciliationService.complete(actor, new CompleteReconciliationCommand(detail.id()));
+        return switch (outcome) {
+            case ReconciliationOutcome.Done _ -> reconciliationDone(redirectAttributes, "復旧照合を完了しました。", detail);
+            case ReconciliationOutcome.Refused refused ->
+                reconciliationRefused(detail, "complete-reconciliation", refused.reason(), model);
+            case ReconciliationOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        };
+    }
+
+    private static String reconciliationDone(
+            RedirectAttributes redirectAttributes, String message, OutageDetail detail) {
+        redirectAttributes.addFlashAttribute("result", message);
+        return "redirect:" + LIST_URL + "/" + detail.id();
+    }
+
+    /** 差異の確認と完了の断りは、エラー要約に示す（欄の誤りではないので、操作した欄へのリンクを付ける）。 */
+    private String reconciliationRefused(
+            OutageDetail detail, String targetId, ReconciliationOutcome.Refusal reason, Model model) {
+        model.addAttribute("reconciliationError", reconciliationMessage(reason));
+        model.addAttribute("reconciliationErrorTarget", targetId);
+        return showView(detail, new ManualEntryForm(), new OutageEndForm(), new ReconciliationForm(), model);
+    }
+
+    /** 差異の番号は整数だけ。形の誤りは、ない画面と同じ 404。 */
+    private static int parseNumber(String text) {
+        try {
+            return Integer.parseInt(text.strip());
+        } catch (NumberFormatException _) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
     private String indexView(OutageStartForm form, Model model) {
         var listing = queries.listing();
         model.addAttribute(START_FORM, form);
@@ -299,13 +365,28 @@ public class OutageController {
         return OptionalInt.of(Integer.parseInt(text.strip()));
     }
 
+    /** 復旧照合の断りの理由ごとの文言（理由を足したら、ここに足す。足し忘れは OutageControllerTest が検出する）。 */
+    private static final Map<ReconciliationOutcome.Refusal, String> RECONCILIATION_MESSAGES = reconciliationMessages();
+
+    private static Map<ReconciliationOutcome.Refusal, String> reconciliationMessages() {
+        Map<ReconciliationOutcome.Refusal, String> messages = new EnumMap<>(ReconciliationOutcome.Refusal.class);
+        messages.put(ReconciliationOutcome.Refusal.NOT_FOUND, "この停止が見つかりません。停止の一覧から開き直してください。");
+        messages.put(ReconciliationOutcome.Refusal.OUTAGE_OPEN, "復旧を記録していない停止には、照合を始められません。先に復旧を記録してください。");
+        messages.put(ReconciliationOutcome.Refusal.ALREADY_COMPLETED, "この停止の復旧照合はすでに完了しています。作り直せません。");
+        messages.put(ReconciliationOutcome.Refusal.EXPECTED_COUNT_NEGATIVE, "期待する件数は 0 以上の整数で入力してください。");
+        messages.put(ReconciliationOutcome.Refusal.CONFIRMATION_STARTED, "差異の確認が始まっているため、復旧照合を作り直せません。");
+        messages.put(ReconciliationOutcome.Refusal.NOT_STARTED, "この停止の復旧照合は、まだ始めていません。先に始めてください。");
+        messages.put(ReconciliationOutcome.Refusal.DISCREPANCY_NOT_FOUND, "その差異が見つかりません。復旧照合の画面から開き直してください。");
+        messages.put(ReconciliationOutcome.Refusal.ALREADY_RESOLVED, "この差異には、もう対応を記録しています。");
+        messages.put(ReconciliationOutcome.Refusal.RESOLUTION_BLANK, "対応の記録を入力してください（何をしたか、なぜ問題ないか）。");
+        messages.put(ReconciliationOutcome.Refusal.RESOLUTION_TOO_LONG, "対応の記録は 4,000 文字までで入力してください。");
+        messages.put(ReconciliationOutcome.Refusal.COUNTS_MISMATCH, "受信件数と期待する件数が一致しないため、完了できません。");
+        messages.put(ReconciliationOutcome.Refusal.UNRESOLVED_DISCREPANCIES, "対応を記録していない差異があるため、完了できません。");
+        return messages;
+    }
+
     private static String reconciliationMessage(ReconciliationOutcome.Refusal reason) {
-        return switch (reason) {
-            case NOT_FOUND -> "この停止が見つかりません。停止の一覧から開き直してください。";
-            case OUTAGE_OPEN -> "復旧を記録していない停止には、照合を始められません。先に復旧を記録してください。";
-            case ALREADY_COMPLETED -> "この停止の復旧照合はすでに完了しています。作り直せません。";
-            case EXPECTED_COUNT_NEGATIVE -> "期待する件数は 0 以上の整数で入力してください。";
-        };
+        return RECONCILIATION_MESSAGES.get(reason);
     }
 
     private static boolean blank(String text) {

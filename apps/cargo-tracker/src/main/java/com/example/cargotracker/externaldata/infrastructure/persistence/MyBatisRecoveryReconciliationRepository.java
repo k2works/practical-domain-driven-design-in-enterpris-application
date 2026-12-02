@@ -42,6 +42,17 @@ public class MyBatisRecoveryReconciliationRepository implements RecoveryReconcil
     }
 
     @Override
+    public boolean resolve(
+            UUID reconciliationId, int discrepancyNo, String resolution, UUID resolvedBy, Instant resolvedAt) {
+        return mapper.resolve(reconciliationId, discrepancyNo, resolution, resolvedBy, utc(resolvedAt)) == 1;
+    }
+
+    @Override
+    public boolean complete(UUID reconciliationId, UUID confirmedBy, Instant completedAt) {
+        return mapper.complete(reconciliationId, confirmedBy, utc(completedAt)) == 1;
+    }
+
+    @Override
     public void deleteByOutage(UUID outageId) {
         mapper.deleteDiscrepanciesByOutage(outageId);
         mapper.deleteByOutage(outageId);
@@ -72,7 +83,10 @@ public class MyBatisRecoveryReconciliationRepository implements RecoveryReconcil
                 found.manualEntryId(),
                 found.receivedRecordId(),
                 found.kind().name(),
-                found.description());
+                found.description(),
+                found.resolution(),
+                found.resolvedBy(),
+                utc(found.resolvedAt()));
     }
 
     private static RecoveryReconciliation toDomain(RecoveryReconciliationRow row) {
@@ -100,7 +114,10 @@ public class MyBatisRecoveryReconciliationRepository implements RecoveryReconcil
                 row.manualEntryId(),
                 row.receivedRecordId(),
                 ManualDifferenceKind.valueOf(row.kind()),
-                row.description());
+                row.description(),
+                row.resolution(),
+                row.resolvedBy(),
+                instant(row.resolvedAt()));
     }
 
     private static OffsetDateTime utc(Instant instant) {

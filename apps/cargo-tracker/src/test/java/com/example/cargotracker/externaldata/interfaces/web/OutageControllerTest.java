@@ -13,8 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.cargotracker.externaldata.application.internal.commands.CompleteReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.EndOutageCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.RegisterManualEntryCommand;
+import com.example.cargotracker.externaldata.application.internal.commands.ResolveDiscrepancyCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartOutageCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome;
@@ -304,7 +306,8 @@ class OutageControllerTest {
                 1,
                 STARTED.plusSeconds(7200),
                 List.of(new ReconciliationView.Difference(
-                        1, ManualDifferenceKind.VALUE_DIFFERS, "手動情報（V1）の内容が原本と違います。")));
+                        1, ManualDifferenceKind.VALUE_DIFFERS, "手動情報（V1）の内容が原本と違います。")),
+                null);
     }
 
     private void endedDetail(ReconciliationView reconciliation) {
@@ -410,5 +413,150 @@ class OutageControllerTest {
 
         mockMvc.perform(post(DETAIL_URL + "/reconciliation").param("expectedCount", "3"))
                 .andExpect(status().isForbidden());
+    }
+
+    // --- 差異の確認と完了（Bolt 79、US-15 AC4、CP-79-3） ---
+
+    private static ReconciliationView view(ReconciliationStatus status, boolean resolved, int expected, int received) {
+        Instant at = ENDED.plusSeconds(9000);
+        return new ReconciliationView(
+                UUID.randomUUID(),
+                status,
+                expected,
+                received,
+                1,
+                0,
+                0,
+                0,
+                0,
+                ENDED.plusSeconds(7200),
+                List.of(new ReconciliationView.Difference(
+                        1,
+                        ManualDifferenceKind.NO_ORIGINAL,
+                        "手動情報（V1）に対応する採用の原本がありません。",
+                        resolved ? "電話で確認した" : null,
+                        resolved ? at : null)),
+                status == ReconciliationStatus.COMPLETED ? at : null);
+    }
+
+    @Test
+    void 照合中の詳細に未対応の差異の対応の欄と完了のボタンを出す() throws Exception {
+        endedDetail(view(ReconciliationStatus.IN_PROGRESS, false, 1, 1));
+
+        mockMvc.perform(get(DETAIL_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"resolution\"")))
+                .andExpect(content().string(containsString("対応を記録する")))
+                .andExpect(content().string(containsString("復旧照合を完了する")))
+                .andExpect(content().string(containsString("復旧照合を作り直す")));
+    }
+
+    @Test
+    void 対応を記録した差異は内容を示し作り直しの欄を出さない() throws Exception {
+        endedDetail(view(ReconciliationStatus.IN_PROGRESS, true, 1, 1));
+
+        mockMvc.perform(get(DETAIL_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("電話で確認した")))
+                .andExpect(content().string(not(containsString("name=\"resolution\""))))
+                .andExpect(content().string(not(containsString("復旧照合を作り直す"))))
+                .andExpect(content().string(containsString("作り直せません")));
+    }
+
+    @Test
+    void 完了した照合は完了と示し操作の欄を出さない() throws Exception {
+        endedDetail(view(ReconciliationStatus.COMPLETED, true, 1, 1));
+
+        mockMvc.perform(get(DETAIL_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("完了した時刻")))
+                .andExpect(content().string(not(containsString("復旧照合を完了する"))))
+                .andExpect(content().string(not(containsString("name=\"resolution\""))))
+                .andExpect(content().string(not(containsString("name=\"expectedCount\""))));
+    }
+
+    @Test
+    void 差異に対応を記録すると詳細へPRGで移り知らせる() throws Exception {
+        given(reconciliationService.resolve(any(AuthenticatedActor.class), any(ResolveDiscrepancyCommand.class)))
+                .willReturn(new ReconciliationOutcome.Done(UUID.randomUUID()));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/discrepancies/1/resolution")
+                        .param("resolution", "電話で確認した"))
+                .andExpect(redirectedUrl(DETAIL_URL))
+                .andExpect(flash().attribute("result", "対応を記録しました。"));
+
+        ArgumentCaptor<ResolveDiscrepancyCommand> captor = ArgumentCaptor.forClass(ResolveDiscrepancyCommand.class);
+        then(reconciliationService).should().resolve(any(AuthenticatedActor.class), captor.capture());
+        org.assertj.core.api.Assertions.assertThat(captor.getValue())
+                .isEqualTo(new ResolveDiscrepancyCommand(OUTAGE_ID, 1, "電話で確認した"));
+    }
+
+    @Test
+    void 対応の記録が空なら断りをエラー要約に示す() throws Exception {
+        endedDetail(view(ReconciliationStatus.IN_PROGRESS, false, 1, 1));
+        given(reconciliationService.resolve(any(AuthenticatedActor.class), any(ResolveDiscrepancyCommand.class)))
+                .willReturn(new ReconciliationOutcome.Refused(ReconciliationOutcome.Refusal.RESOLUTION_BLANK));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/discrepancies/1/resolution")
+                        .param("resolution", " "))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"error-summary\"")))
+                .andExpect(content().string(containsString("対応の記録を入力してください")));
+    }
+
+    @Test
+    void 差異の番号が整数でなければ404でサービスを呼ばない() throws Exception {
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/discrepancies/x/resolution")
+                        .param("resolution", "対応"))
+                .andExpect(status().isNotFound());
+
+        then(reconciliationService).should(never()).resolve(any(), any());
+    }
+
+    @Test
+    void 復旧照合を完了すると詳細へPRGで移り知らせる() throws Exception {
+        given(reconciliationService.complete(any(AuthenticatedActor.class), any(CompleteReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.Done(UUID.randomUUID()));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/completion"))
+                .andExpect(redirectedUrl(DETAIL_URL))
+                .andExpect(flash().attribute("result", "復旧照合を完了しました。"));
+    }
+
+    @Test
+    void 完了の断りの理由をエラー要約に示す() throws Exception {
+        endedDetail(view(ReconciliationStatus.IN_PROGRESS, false, 9, 1));
+        given(reconciliationService.complete(any(AuthenticatedActor.class), any(CompleteReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.Refused(ReconciliationOutcome.Refusal.COUNTS_MISMATCH));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/completion"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"error-summary\"")))
+                .andExpect(content().string(containsString("受信件数と期待する件数が一致しないため、完了できません")));
+    }
+
+    @Test
+    void データ責任者でなければ差異の対応と完了は403() throws Exception {
+        given(reconciliationService.resolve(any(AuthenticatedActor.class), any(ResolveDiscrepancyCommand.class)))
+                .willReturn(new ReconciliationOutcome.NotPermitted());
+        given(reconciliationService.complete(any(AuthenticatedActor.class), any(CompleteReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.NotPermitted());
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/discrepancies/1/resolution")
+                        .param("resolution", "対応"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/completion")).andExpect(status().isForbidden());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(ReconciliationOutcome.Refusal.class)
+    void 復旧照合の断りの理由にはすべて文言がある(ReconciliationOutcome.Refusal reason) throws Exception {
+        endedDetail(view(ReconciliationStatus.IN_PROGRESS, false, 1, 1));
+        given(reconciliationService.complete(any(AuthenticatedActor.class), any(CompleteReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.Refused(reason));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation/completion"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(">null<"))));
     }
 }

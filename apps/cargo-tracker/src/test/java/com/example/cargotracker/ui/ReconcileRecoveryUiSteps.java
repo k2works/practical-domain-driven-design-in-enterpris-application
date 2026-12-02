@@ -78,6 +78,69 @@ public class ReconcileRecoveryUiSteps {
                 .isVisible();
     }
 
+    // --- 差異の確認と完了（Bolt 79、US-15 AC4） ---
+
+    @もし("キー操作だけで復旧照合を完了する")
+    public void 完了する() {
+        pressByKeyboard(page().getByRole(
+                        AriaRole.BUTTON,
+                        new Page.GetByRoleOptions().setName("復旧照合を完了する").setExact(true)));
+    }
+
+    @もし("キー操作だけで差異 {int} に対応 {string} を記録する")
+    public void 対応を記録する(int no, String resolution) {
+        Locator field = page().getByLabel("差異 " + no + " の対応の記録", new Page.GetByLabelOptions().setExact(true));
+        browser.tabUntilFocused(field);
+        page().keyboard().press("ControlOrMeta+a");
+        page().keyboard().press("Delete");
+        if (!resolution.isEmpty()) {
+            page().keyboard().type(resolution);
+        }
+        pressByKeyboard(page().getByRole(
+                        AriaRole.BUTTON,
+                        new Page.GetByRoleOptions().setName("対応を記録する").setExact(true)));
+    }
+
+    @ならば("復旧照合の差異に {string} が示される")
+    public void 対応が示される(String resolution) {
+        assertThat(page().getByRole(AriaRole.CELL).filter(new Locator.FilterOptions().setHasText(resolution)))
+                .hasCount(1);
+    }
+
+    @ならば("復旧照合は差異の確認が始まり、作り直せない")
+    public void 作り直せない() {
+        assertThat(page().getByText("差異の確認が始まっているため、復旧照合を作り直せません。")).isVisible();
+        assertThat(page().getByRole(
+                                AriaRole.BUTTON,
+                                new Page.GetByRoleOptions().setName("復旧照合を作り直す").setExact(true)))
+                .hasCount(0);
+        browser.checkAccessibility();
+    }
+
+    @ならば("復旧照合は完了し、完了した時刻が示され、操作の欄はない")
+    public void 完了している() {
+        assertThat(page().getByText("完了した時刻")).isVisible();
+        assertThat(page().getByRole(
+                                AriaRole.BUTTON,
+                                new Page.GetByRoleOptions().setName("復旧照合を完了する").setExact(true)))
+                .hasCount(0);
+        assertThat(page().getByRole(
+                                AriaRole.BUTTON,
+                                new Page.GetByRoleOptions().setName("対応を記録する").setExact(true)))
+                .hasCount(0);
+        assertThat(page().getByLabel("期待する件数", new Page.GetByLabelOptions().setExact(true)))
+                .hasCount(0);
+        browser.checkAccessibility();
+    }
+
+    private void pressByKeyboard(Locator button) {
+        browser.tabUntilFocused(button);
+        page().waitForResponse(
+                        response -> "POST".equals(response.request().method()),
+                        () -> page().keyboard().press("Enter"));
+        page().waitForLoadState();
+    }
+
     private void enter(String expected, String button) {
         Locator field = page().getByLabel("期待する件数", new Page.GetByLabelOptions().setExact(true));
         browser.tabUntilFocused(field);

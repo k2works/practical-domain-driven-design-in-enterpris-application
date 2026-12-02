@@ -43,6 +43,68 @@ public class InMemoryRecoveryReconciliationRepository implements RecoveryReconci
     }
 
     @Override
+    public boolean resolve(
+            UUID reconciliationId,
+            int discrepancyNo,
+            String resolution,
+            UUID resolvedBy,
+            java.time.Instant resolvedAt) {
+        List<ReconciliationDiscrepancy> all = discrepancies.getOrDefault(reconciliationId, List.of());
+        for (int i = 0; i < all.size(); i++) {
+            ReconciliationDiscrepancy found = all.get(i);
+            if (found.discrepancyNo() == discrepancyNo && !found.resolved()) {
+                List<ReconciliationDiscrepancy> updated = new java.util.ArrayList<>(all);
+                updated.set(
+                        i,
+                        new ReconciliationDiscrepancy(
+                                found.reconciliationId(),
+                                found.discrepancyNo(),
+                                found.manualEntryId(),
+                                found.receivedRecordId(),
+                                found.kind(),
+                                found.description(),
+                                resolution,
+                                resolvedBy,
+                                resolvedAt));
+                discrepancies.put(reconciliationId, List.copyOf(updated));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean complete(UUID reconciliationId, UUID confirmedBy, java.time.Instant completedAt) {
+        for (RecoveryReconciliation current : byOutage.values()) {
+            if (current.id().equals(reconciliationId)
+                    && current.status()
+                            == com.example.cargotracker.externaldata.domain.model.valueobjects.ReconciliationStatus
+                                    .IN_PROGRESS) {
+                byOutage.put(
+                        current.outageId(),
+                        new RecoveryReconciliation(
+                                current.id(),
+                                current.outageId(),
+                                com.example.cargotracker.externaldata.domain.model.valueobjects.ReconciliationStatus
+                                        .COMPLETED,
+                                current.expectedCount(),
+                                current.receivedCount(),
+                                current.adoptedCount(),
+                                current.duplicateCount(),
+                                current.quarantinedCount(),
+                                current.discrepancyCount(),
+                                current.unattributableCount(),
+                                current.startedBy(),
+                                current.startedAt(),
+                                confirmedBy,
+                                completedAt));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
     public void deleteByOutage(UUID outageId) {
         RecoveryReconciliation removed = byOutage.remove(outageId);
         if (removed != null) {

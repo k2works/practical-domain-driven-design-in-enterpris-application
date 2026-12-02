@@ -32,6 +32,9 @@
             <arg column="received_record_id" name="receivedRecordId" javaType="java.util.UUID"/>
             <arg column="kind" name="kind" javaType="String"/>
             <arg column="description" name="description" javaType="String"/>
+            <arg column="resolution" name="resolution" javaType="String"/>
+            <arg column="resolved_by" name="resolvedBy" javaType="java.util.UUID"/>
+            <arg column="resolved_at" name="resolvedAt" javaType="java.time.OffsetDateTime"/>
         </constructor>
     </resultMap>
 
@@ -60,10 +63,23 @@
     </select>
 
     <select id="selectDiscrepancies" resultMap="discrepancyRow">
-        SELECT reconciliation_id, discrepancy_no, manual_entry_id, received_record_id, kind, description
+        SELECT reconciliation_id, discrepancy_no, manual_entry_id, received_record_id, kind, description,
+               resolution, resolved_by, resolved_at
           FROM external_data.reconciliation_discrepancy
          WHERE reconciliation_id = #{reconciliationId} ORDER BY discrepancy_no
     </select>
+
+    <update id="resolve">
+        UPDATE external_data.reconciliation_discrepancy
+           SET resolution = #{resolution}, resolved_by = #{resolvedBy}, resolved_at = #{resolvedAt}
+         WHERE reconciliation_id = #{reconciliationId} AND discrepancy_no = #{discrepancyNo} AND resolution IS NULL
+    </update>
+
+    <update id="complete">
+        UPDATE external_data.recovery_reconciliation
+           SET status = 'COMPLETED', confirmed_by = #{confirmedBy}, completed_at = #{completedAt}
+         WHERE id = #{reconciliationId} AND status = 'IN_PROGRESS'
+    </update>
 
     <delete id="deleteDiscrepanciesByOutage">
         DELETE FROM external_data.reconciliation_discrepancy

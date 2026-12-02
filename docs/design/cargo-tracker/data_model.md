@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T03:49:16Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T06:05:22Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -1278,7 +1278,7 @@ ds ||--o{ ff
 | `outage` | `started_by`（開始を記録した人）は NOT NULL、`ended_by` は復旧と同時にだけ入る（`ck_outage_ended_together`）。復旧は開始より後（`ck_outage_ended_after_started`）。終わっていない停止は情報源ごとに 1 つ（PostgreSQL の部分一意索引 `ux_outage_open_data_source`。`ended_at IS NULL`。H2 の dev ではアプリケーションだけで守る）。追記専用ではない（復旧で `ended_at`・`ended_by` を埋める） | BR-08、US-15 AC1（Bolt 77） |
 | `manual_entry` | 出典・入力者・入力時刻・仮状態を NOT NULL にする。`outage_id` も NOT NULL（停止中にだけ登録する）。`target_type` IN（`VOYAGE`、`MILESTONE`）。追記専用（`[append-only]`。UPDATE・DELETE の権限を外す。修正も削除もしないため。2026-12-02 に承認、Bolt 77） | BR-08 |
 | `recovery_reconciliation` | 停止期間ごとに 1 つ（`uk_recovery_reconciliation_outage`）。`status` IN（`IN_PROGRESS`、`COMPLETED`）。`COMPLETED` は確認した人（`confirmed_by`）と完了の時刻（`completed_at`）が揃うときだけ（`ck_recovery_reconciliation_completed`）。件数はすべて 0 以上。`expected_count` はデータ責任者が提供元の知らせを見て入れる件数で NOT NULL。`received_count` は停止期間の原本（取得時刻が停止の開始から復旧までの間にある受信記録）の物理データ行の合計。`unattributable_count` は取得時刻がなく停止期間に結びつけられない受信記録の数（停止の開始以後の取込のもの。CP-78-2）。`started_by`・`started_at` は照合を始めた人と時刻。照合中は同じ停止期間で作り直す（差異ごと消して書き直す）ので追記専用にはしない（Bolt 78）。完了には全件の分類、件数の一致、差異の解消が必要で、完了は Bolt 79 でアプリケーションが判定する | BR-12、US-15 |
-| `reconciliation_discrepancy` | 照合の中で `discrepancy_no`（1 から）を主キーに加える。`kind` IN（`NO_ORIGINAL`: 対応する採用の原本がない、`VALUE_DIFFERS`: 原本があり内容の文が違う）。`NO_ORIGINAL` のときだけ `received_record_id` が空（`ck_reconciliation_discrepancy_original`）。`manual_entry_id` は NOT NULL。`resolution`・`resolved_by`・`resolved_at` は差異の確認の Bolt 79 が使い、Bolt 78 は空のまま置く。手動情報の対象の種類は情報源の原本種別と同じ名前で比べる（CP-78-3） | BR-12、US-15 |
+| `reconciliation_discrepancy` | 照合の中で `discrepancy_no`（1 から）を主キーに加える。`kind` IN（`NO_ORIGINAL`: 対応する採用の原本がない、`VALUE_DIFFERS`: 原本があり内容の文が違う）。`NO_ORIGINAL` のときだけ `received_record_id` が空（`ck_reconciliation_discrepancy_original`）。`manual_entry_id` は NOT NULL。`resolution`・`resolved_by`・`resolved_at` は差異の確認（Bolt 79）で、未対応のときだけ 1 回書く（`WHERE resolution IS NULL` の更新。修正はしない）。移行は足さない。手動情報の対象の種類は情報源の原本種別と同じ名前で比べる（CP-78-3） | BR-12、US-15 |
 
 原本の payload（ファイル全体と行）は、W7〜W9 は DB の `stored_payload` に置き、W10 で S3 に差し替える（ADR-004、ADR-008。Bolt 39a2）。保存は受信記録とは独立したトランザクション（REQUIRES_NEW）で行い、外側のトランザクションが巻き戻っても原本は残る（S3 と同じ振る舞い）。受信記録などの表には `payload_object_key` とハッシュだけを持つ。S3 に差し替えたら `stored_payload` は使わなくなる。外側が巻き戻った取込の原本は、どの表からも参照されずに残る。参照されない原本は、`stored_payload` のオブジェクトキーのうち、`ingestion.file_object_key` と `received_record.payload_object_key` のどちらからも参照されないものとして数える（W10 の S3 ではオブジェクトの一覧と突き合わせる）。数える照会は照合を作る Bolt 39h で作る（ADR-004 の改訂の経緯。Bolt 39b2）。Bolt 39h の開始準備で、数える照会は BR-12 の独立した照合とともに復旧照合（US-15。Release 1.1、W12）の Bolt に送った（照合の入口がないと使い道がない。[Bolt 39h 計画](../../development/cargo-tracker/bolt_39h_plan.md) の開始準備の決定 (1)）。取込 1 つが同時に握る接続は 2 本（外側の取込のトランザクション 1、原本の保存の内側 1）で、コミットは「行の数 ＋ 2」（行ごとの原本、ファイル全体の原本、外側）になる。数と量は Bolt 39b4 の統合テストで確かめる（ADR-004 の改訂の経緯）。輸送要求の必要書類（`required_document`）も同じく、ファイルの中身は保存先に置き、DB にはオブジェクトキーと SHA-256 を持つ（Bolt 7）。
 

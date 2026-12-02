@@ -236,6 +236,90 @@ class OutageSecurityIntegrationTest {
         mvc.perform(get(detailUrl).cookie(session)).andExpect(status().isOk());
     }
 
+    @Test
+    void データ責任者は差異に対応を記録し条件が揃ってから復旧照合を完了できる() throws Exception {
+        Cookie session = login(user(Set.of(Role.DATA_STEWARD)));
+        String detailUrl = mvc.perform(post(LIST_URL)
+                        .cookie(session)
+                        .with(csrf())
+                        .param("dataSourceId", sourceId.toString())
+                        .param("startedAt", "2026-12-02 10:00"))
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
+        UUID outageId = UUID.fromString(detailUrl.substring(LIST_URL.length() + 1));
+        mvc.perform(post(detailUrl + "/manual-entries")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("targetType", "VOYAGE")
+                        .param("targetKey", "V2026-001")
+                        .param("valueSummary", "JPTYO を出港")
+                        .param("sourceRef", "電話"))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(post(detailUrl + "/end").cookie(session).with(csrf()).param("endedAt", "2026-12-02 11:00"))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(post(detailUrl + "/reconciliation")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("expectedCount", "0"))
+                .andExpect(status().is3xxRedirection());
+
+        // 未対応の差異があるうちは完了できない
+        mvc.perform(post(detailUrl + "/reconciliation/completion")
+                        .cookie(session)
+                        .with(csrf()))
+                .andExpect(status().isOk());
+        assertThat(reconciliationStatus(outageId)).isEqualTo("IN_PROGRESS");
+        // 対応の記録が空のときは断る
+        mvc.perform(post(detailUrl + "/reconciliation/discrepancies/1/resolution")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("resolution", " "))
+                .andExpect(status().isOk());
+
+        mvc.perform(post(detailUrl + "/reconciliation/discrepancies/1/resolution")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("resolution", "提供元に電話で確認した"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(jdbc.queryForObject(
+                        "SELECT resolved_by FROM external_data.reconciliation_discrepancy d"
+                                + " JOIN external_data.recovery_reconciliation r ON r.id = d.reconciliation_id"
+                                + " WHERE r.outage_id = ? AND d.discrepancy_no = 1",
+                        UUID.class,
+                        outageId))
+                .isEqualTo(stewardId);
+
+        // 差異の確認が始まった後は作り直せない
+        mvc.perform(post(detailUrl + "/reconciliation")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("expectedCount", "5"))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject(
+                        "SELECT expected_count FROM external_data.recovery_reconciliation WHERE outage_id = ?",
+                        Integer.class,
+                        outageId))
+                .isZero();
+
+        mvc.perform(post(detailUrl + "/reconciliation/completion")
+                        .cookie(session)
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        assertThat(reconciliationStatus(outageId)).isEqualTo("COMPLETED");
+        assertThat(jdbc.queryForObject(
+                        "SELECT confirmed_by FROM external_data.recovery_reconciliation WHERE outage_id = ?",
+                        UUID.class,
+                        outageId))
+                .isEqualTo(stewardId);
+        mvc.perform(get(detailUrl).cookie(session)).andExpect(status().isOk());
+    }
+
+    private String reconciliationStatus(UUID outageId) {
+        return jdbc.queryForObject(
+                "SELECT status FROM external_data.recovery_reconciliation WHERE outage_id = ?", String.class, outageId);
+    }
+
     private int reconciliationCount(UUID outageId) {
         return jdbc.queryForObject(
                 "SELECT COUNT(*) FROM external_data.recovery_reconciliation WHERE outage_id = ?",
@@ -293,8 +377,19 @@ class OutageSecurityIntegrationTest {
                             .with(csrf())
                             .param("expectedCount", "0"))
                     .andExpect(status().isForbidden());
+            mvc.perform(post(detailUrl + "/reconciliation/discrepancies/1/resolution")
+                            .cookie(session)
+                            .with(csrf())
+                            .param("resolution", "対応"))
+                    .andExpect(status().isForbidden());
+            mvc.perform(post(detailUrl + "/reconciliation/completion")
+                            .cookie(session)
+                            .with(csrf()))
+                    .andExpect(status().isForbidden());
         }
         verify(reconciliationService, never()).start(any(), any());
+        verify(reconciliationService, never()).resolve(any(), any());
+        verify(reconciliationService, never()).complete(any(), any());
         verify(outageService, never()).start(any(), any());
         verify(outageService, never()).end(any(), any());
         verify(outageService, never()).registerManualEntry(any(), any());

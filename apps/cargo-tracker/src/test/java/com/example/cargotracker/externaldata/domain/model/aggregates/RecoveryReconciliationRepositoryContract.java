@@ -131,4 +131,47 @@ public abstract class RecoveryReconciliationRepositoryContract {
         reconciliations().add(again, List.of());
         assertThat(reconciliations().findByOutage(outage.id())).contains(again);
     }
+
+    @Test
+    void 差異の対応を1度だけ書け記録した人と時刻が読める() {
+        Outage outage = endedOutage();
+        ManualEntry first = entry(outage, "V1");
+        RecoveryReconciliation saved = reconciliation(outage, 0);
+        reconciliations()
+                .add(
+                        saved,
+                        List.of(new ReconciliationDiscrepancy(
+                                saved.id(), 1, first.id(), null, ManualDifferenceKind.NO_ORIGINAL, "一")));
+        Instant at = Instant.parse("2026-12-02T04:00:00.123456Z");
+
+        assertThat(reconciliations().resolve(saved.id(), 1, "対応した", STEWARD, at))
+                .isTrue();
+        assertThat(reconciliations().resolve(saved.id(), 1, "もう一度", STEWARD, at))
+                .isFalse();
+        assertThat(reconciliations().resolve(saved.id(), 9, "ない番号", STEWARD, at))
+                .isFalse();
+
+        ReconciliationDiscrepancy read =
+                reconciliations().discrepanciesOf(saved.id()).get(0);
+        assertThat(read.resolution()).isEqualTo("対応した");
+        assertThat(read.resolvedBy()).isEqualTo(STEWARD);
+        assertThat(read.resolvedAt()).isEqualTo(at);
+    }
+
+    @Test
+    void 照合中の復旧照合を1度だけ完了にできる() {
+        Outage outage = endedOutage();
+        RecoveryReconciliation saved = reconciliation(outage, 0);
+        reconciliations().add(saved, List.of());
+        Instant at = Instant.parse("2026-12-02T05:00:00.654321Z");
+
+        assertThat(reconciliations().complete(saved.id(), STEWARD, at)).isTrue();
+        assertThat(reconciliations().complete(saved.id(), STEWARD, at)).isFalse();
+
+        RecoveryReconciliation read =
+                reconciliations().findByOutage(outage.id()).orElseThrow();
+        assertThat(read.status()).isEqualTo(ReconciliationStatus.COMPLETED);
+        assertThat(read.confirmedBy()).isEqualTo(STEWARD);
+        assertThat(read.completedAt()).isEqualTo(at);
+    }
 }

@@ -2,6 +2,8 @@ package com.example.cargotracker.externaldata.application.internal.commandservic
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.cargotracker.externaldata.application.internal.commands.CompleteReconciliationCommand;
+import com.example.cargotracker.externaldata.application.internal.commands.ResolveDiscrepancyCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationOutcome.Done;
 import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationOutcome.NotPermitted;
@@ -20,6 +22,7 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.Ingestion;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ManualEntry;
 import com.example.cargotracker.externaldata.domain.model.aggregates.Outage;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ReceivedRecord;
+import com.example.cargotracker.externaldata.domain.model.aggregates.ReconciliationDiscrepancy;
 import com.example.cargotracker.externaldata.domain.model.aggregates.RecoveryReconciliation;
 import com.example.cargotracker.externaldata.domain.model.valueobjects.Classification;
 import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualDifferenceKind;
@@ -258,5 +261,134 @@ class ReconciliationServiceTest {
         assertThat(service.start(STEWARD, new StartReconciliationCommand(outage.id(), 0)))
                 .isEqualTo(new Refused(Refusal.ALREADY_COMPLETED));
         assertThat(reconciliations.findByOutage(outage.id())).contains(completed);
+    }
+
+    // --- 差異の確認と完了（Bolt 79、US-15 AC4、CP-79-1・CP-79-2） ---
+
+    /** 手動情報 1 件（原本なしの差異 1 件）で、期待する件数 0 の照合を始める。 */
+    private Outage startedWithOneDiscrepancy(int expectedCount) {
+        Outage outage = endedOutage();
+        manual(outage, "V9", "原本がない");
+        service.start(STEWARD, new StartReconciliationCommand(outage.id(), expectedCount));
+        return outage;
+    }
+
+    private ReconciliationOutcome resolve(Outage outage, int no, String text) {
+        return service.resolve(STEWARD, new ResolveDiscrepancyCommand(outage.id(), no, text));
+    }
+
+    private ReconciliationOutcome complete(Outage outage) {
+        return service.complete(STEWARD, new CompleteReconciliationCommand(outage.id()));
+    }
+
+    @Test
+    void 差異に対応を記録すると記録した人と時刻が残る() {
+        Outage outage = startedWithOneDiscrepancy(0);
+
+        ReconciliationOutcome outcome = resolve(outage, 1, "電話で提供元に確認し、原本が後から届く予定と分かった");
+
+        UUID id = reconciliations.findByOutage(outage.id()).orElseThrow().id();
+        assertThat(outcome).isEqualTo(new Done(id));
+        ReconciliationDiscrepancy found = reconciliations.discrepanciesOf(id).get(0);
+        assertThat(found.resolution()).isEqualTo("電話で提供元に確認し、原本が後から届く予定と分かった");
+        assertThat(found.resolvedBy()).isEqualTo(STEWARD_ID);
+        assertThat(found.resolvedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void 差異の対応を断る場合() {
+        Outage outage = startedWithOneDiscrepancy(0);
+
+        assertThat(resolve(outage, 99, "対応")).isEqualTo(new Refused(Refusal.DISCREPANCY_NOT_FOUND));
+        assertThat(resolve(outage, 1, "  ")).isEqualTo(new Refused(Refusal.RESOLUTION_BLANK));
+        assertThat(resolve(outage, 1, null)).isEqualTo(new Refused(Refusal.RESOLUTION_BLANK));
+        assertThat(resolve(outage, 1, "あ".repeat(4001))).isEqualTo(new Refused(Refusal.RESOLUTION_TOO_LONG));
+        assertThat(resolve(outage, 1, "あ".repeat(4000))).isInstanceOf(Done.class);
+        assertThat(resolve(outage, 1, "もう一度")).isEqualTo(new Refused(Refusal.ALREADY_RESOLVED));
+    }
+
+    @Test
+    void 照合を始めていない停止とない停止と役割のない人の対応は断る() {
+        Outage outage = endedOutage();
+
+        assertThat(resolve(outage, 1, "対応")).isEqualTo(new Refused(Refusal.NOT_STARTED));
+        assertThat(service.resolve(STEWARD, new ResolveDiscrepancyCommand(UUID.randomUUID(), 1, "対応")))
+                .isEqualTo(new Refused(Refusal.NOT_FOUND));
+        assertThat(service.resolve(
+                        actor(UUID.randomUUID(), Role.TRACKING_MANAGER),
+                        new ResolveDiscrepancyCommand(outage.id(), 1, "対応")))
+                .isEqualTo(new NotPermitted());
+    }
+
+    @Test
+    void 差異の確認が始まった後は照合を作り直せない() {
+        Outage outage = startedWithOneDiscrepancy(0);
+        resolve(outage, 1, "対応");
+
+        assertThat(service.start(STEWARD, new StartReconciliationCommand(outage.id(), 5)))
+                .isEqualTo(new Refused(Refusal.CONFIRMATION_STARTED));
+        assertThat(reconciliations.findByOutage(outage.id()).orElseThrow().expectedCount())
+                .isZero();
+    }
+
+    @Test
+    void 件数が一致して全差異に対応があれば完了し完了時刻と確認者が残る() {
+        Outage outage = startedWithOneDiscrepancy(0);
+        resolve(outage, 1, "対応");
+
+        ReconciliationOutcome outcome = complete(outage);
+
+        RecoveryReconciliation saved = reconciliations.findByOutage(outage.id()).orElseThrow();
+        assertThat(outcome).isEqualTo(new Done(saved.id()));
+        assertThat(saved.status()).isEqualTo(ReconciliationStatus.COMPLETED);
+        assertThat(saved.confirmedBy()).isEqualTo(STEWARD_ID);
+        assertThat(saved.completedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void 差異がなく件数が一致していればそのまま完了できる() {
+        Outage outage = endedOutage();
+        service.start(STEWARD, new StartReconciliationCommand(outage.id(), 0));
+
+        assertThat(complete(outage)).isInstanceOf(Done.class);
+        assertThat(reconciliations.findByOutage(outage.id()).orElseThrow().status())
+                .isEqualTo(ReconciliationStatus.COMPLETED);
+    }
+
+    @Test
+    void 未対応の差異があれば完了を断る() {
+        Outage outage = startedWithOneDiscrepancy(0);
+
+        assertThat(complete(outage)).isEqualTo(new Refused(Refusal.UNRESOLVED_DISCREPANCIES));
+        assertThat(reconciliations.findByOutage(outage.id()).orElseThrow().status())
+                .isEqualTo(ReconciliationStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void 件数が一致しなければ対応が済んでいても完了を断る() {
+        Outage outage = startedWithOneDiscrepancy(7);
+        resolve(outage, 1, "対応");
+
+        assertThat(complete(outage)).isEqualTo(new Refused(Refusal.COUNTS_MISMATCH));
+        assertThat(reconciliations.findByOutage(outage.id()).orElseThrow().status())
+                .isEqualTo(ReconciliationStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void 完了の断りと完了済みの再操作() {
+        Outage outage = endedOutage();
+
+        assertThat(complete(outage)).isEqualTo(new Refused(Refusal.NOT_STARTED));
+        assertThat(service.complete(STEWARD, new CompleteReconciliationCommand(UUID.randomUUID())))
+                .isEqualTo(new Refused(Refusal.NOT_FOUND));
+        assertThat(service.complete(
+                        actor(UUID.randomUUID(), Role.TRACKING_MANAGER),
+                        new CompleteReconciliationCommand(outage.id())))
+                .isEqualTo(new NotPermitted());
+        service.start(STEWARD, new StartReconciliationCommand(outage.id(), 0));
+        complete(outage);
+
+        assertThat(complete(outage)).isEqualTo(new Refused(Refusal.ALREADY_COMPLETED));
+        assertThat(resolve(outage, 1, "対応")).isEqualTo(new Refused(Refusal.ALREADY_COMPLETED));
     }
 }

@@ -117,7 +117,14 @@
     <section th:unless="${outage.open()}" aria-labelledby="reconciliation-title">
         <h2 id="reconciliation-title" class="h4">復旧照合</h2>
         <th:block th:if="${outage.reconciliation() != null}" th:with="r=${outage.reconciliation()}">
-            <p>状態: <span th:text="${r.inProgress()} ? '照合中' : '完了'">照合中</span>（始めた時刻: <span th:text="${shown.apply(r.startedAt())}">2026-12-02 12:00</span>）</p>
+            <div id="error-summary" th:if="${reconciliationError != null}" tabindex="-1" role="alert"
+                 aria-labelledby="error-summary-confirmation-title">
+                <h2 id="error-summary-confirmation-title">操作できませんでした</h2>
+                <ul>
+                    <li><a th:href="|#${reconciliationErrorTarget}|" th:text="${reconciliationError}">対応を記録していない差異があるため、完了できません。</a></li>
+                </ul>
+            </div>
+            <p>状態: <span th:text="${r.inProgress()} ? '照合中' : '完了'">照合中</span>（始めた時刻: <span th:text="${shown.apply(r.startedAt())}">2026-12-02 12:00</span>）<span th:unless="${r.inProgress()}">。完了した時刻: <span th:text="${shown.apply(r.completedAt())}">2026-12-02 13:00</span></span></p>
             <p class="alert alert-warning" role="alert" th:unless="${r.countsMatch()}">件数が一致しません。受信件数 <span th:text="${r.receivedCount()}">4</span> 件に対し、期待する件数は <span th:text="${r.expectedCount()}">9</span> 件です。</p>
             <p th:if="${r.countsMatch()}">受信件数と期待する件数は一致しています（<span th:text="${r.receivedCount()}">4</span> 件）。</p>
             <table class="table">
@@ -153,6 +160,7 @@
                     <th scope="col">番号</th>
                     <th scope="col">種類</th>
                     <th scope="col">説明</th>
+                    <th scope="col">対応</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -160,12 +168,37 @@
                     <td th:text="${difference.no()}">1</td>
                     <td th:text="${difference.kind().name() == 'NO_ORIGINAL'} ? '原本なし' : '内容の違い'">内容の違い</td>
                     <td class="text-break" th:text="${difference.description()}">手動情報（V1）の内容が原本と違います。</td>
+                    <td class="text-break">
+                        <th:block th:if="${difference.resolved()}">
+                            <span th:text="${difference.resolution()}">電話で提供元に確認した</span>
+                            （<span th:text="${shown.apply(difference.resolvedAt())}">2026-12-02 12:30</span>）
+                        </th:block>
+                        <th:block th:if="${!difference.resolved() and r.inProgress()}">
+                            <form th:action="@{/staff/external-data/outages/{id}/reconciliation/discrepancies/{no}/resolution(id=${outage.id()},no=${difference.no()})}"
+                                  method="post" novalidate>
+                                <label th:for="|resolution-${difference.no()}|" th:text="|差異 ${difference.no()} の対応の記録|">差異 1 の対応の記録</label>
+                                <textarea th:id="|resolution-${difference.no()}|" name="resolution" class="form-control" rows="2"
+                                          th:attr="aria-describedby=|resolution-${difference.no()}-hint|"></textarea>
+                                <p th:id="|resolution-${difference.no()}-hint|">何をしたか、なぜ問題ないか。4,000 文字まで。記録した後は修正できません</p>
+                                <button type="submit" class="btn btn-secondary">対応を記録する</button>
+                            </form>
+                        </th:block>
+                        <span th:if="${!difference.resolved() and !r.inProgress()}">対応の記録なし</span>
+                    </td>
                 </tr>
                 </tbody>
             </table>
+            <form th:if="${r.inProgress()}"
+                  th:action="@{/staff/external-data/outages/{id}/reconciliation/completion(id=${outage.id()})}"
+                  method="post" novalidate>
+                <h3 class="h5">復旧照合を完了する</h3>
+                <p id="complete-reconciliation-hint">完了できるのは、受信件数が期待する件数と一致し、すべての差異に対応を記録したときだけです。完了すると、完了した時刻が残り、作り直せません</p>
+                <p><button id="complete-reconciliation" type="submit" class="btn btn-primary" aria-describedby="complete-reconciliation-hint">復旧照合を完了する</button></p>
+            </form>
+            <p th:if="${r.inProgress() and r.confirmationStarted()}">差異の確認が始まっているため、復旧照合を作り直せません。</p>
         </th:block>
         <p th:if="${outage.reconciliation() == null}">この停止の復旧照合は、まだ始めていません。</p>
-        <form th:if="${outage.reconciliation() == null or outage.reconciliation().inProgress()}"
+        <form th:if="${outage.reconciliation() == null or (outage.reconciliation().inProgress() and !outage.reconciliation().confirmationStarted())}"
               th:action="@{/staff/external-data/outages/{id}/reconciliation(id=${outage.id()})}"
               th:object="${reconciliationForm}" method="post" novalidate>
             <div id="error-summary" th:if="${#fields.hasErrors('*')}" tabindex="-1" role="alert"

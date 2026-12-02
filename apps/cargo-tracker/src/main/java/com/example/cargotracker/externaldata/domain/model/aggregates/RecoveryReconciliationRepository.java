@@ -40,4 +40,27 @@ public interface RecoveryReconciliationRepository {
      * @param outageId 停止期間 ID
      */
     void deleteByOutage(UUID outageId);
+
+    /**
+     * 差異に対応を記録する（未対応のときだけ。Bolt 79）。
+     *
+     * @param reconciliationId 復旧照合 ID
+     * @param discrepancyNo 差異の番号
+     * @param resolution 対応の記録
+     * @param resolvedBy 記録したデータ責任者
+     * @param resolvedAt 記録した時刻
+     * @return 記録できたか（番号がないか、すでに対応を記録済みなら false）
+     */
+    boolean resolve(
+            UUID reconciliationId, int discrepancyNo, String resolution, UUID resolvedBy, java.time.Instant resolvedAt);
+
+    /**
+     * 照合中の復旧照合を完了にする（Bolt 79）。
+     *
+     * @param reconciliationId 復旧照合 ID
+     * @param confirmedBy 確認したデータ責任者
+     * @param completedAt 完了の時刻
+     * @return 完了にできたか（照合中でなければ false）
+     */
+    boolean complete(UUID reconciliationId, UUID confirmedBy, java.time.Instant completedAt);
 }

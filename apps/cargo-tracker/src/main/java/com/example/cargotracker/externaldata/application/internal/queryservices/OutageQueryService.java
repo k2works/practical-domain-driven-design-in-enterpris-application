@@ -101,7 +101,12 @@ public class OutageQueryService {
                 reconciliation.startedAt(),
                 reconciliations.discrepanciesOf(reconciliation.id()).stream()
                         .map(found -> new ReconciliationView.Difference(
-                                found.discrepancyNo(), found.kind(), found.description()))
-                        .toList());
+                                found.discrepancyNo(),
+                                found.kind(),
+                                found.description(),
+                                found.resolution(),
+                                found.resolvedAt()))
+                        .toList(),
+                reconciliation.completedAt());
     }
 }

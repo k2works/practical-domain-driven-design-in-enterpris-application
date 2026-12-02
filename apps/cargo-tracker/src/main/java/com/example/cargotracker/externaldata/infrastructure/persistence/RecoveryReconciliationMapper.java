@@ -22,4 +22,18 @@ public interface RecoveryReconciliationMapper {
     void deleteDiscrepanciesByOutage(@Param("outageId") UUID outageId);
 
     void deleteByOutage(@Param("outageId") UUID outageId);
+
+    /** 未対応の差異だけに対応を記録する。更新した行数を返す（Bolt 79）。 */
+    int resolve(
+            @Param("reconciliationId") UUID reconciliationId,
+            @Param("discrepancyNo") int discrepancyNo,
+            @Param("resolution") String resolution,
+            @Param("resolvedBy") UUID resolvedBy,
+            @Param("resolvedAt") java.time.OffsetDateTime resolvedAt);
+
+    /** 照合中の復旧照合だけを完了にする。更新した行数を返す（Bolt 79）。 */
+    int complete(
+            @Param("reconciliationId") UUID reconciliationId,
+            @Param("confirmedBy") UUID confirmedBy,
+            @Param("completedAt") java.time.OffsetDateTime completedAt);
 }
