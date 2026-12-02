@@ -63,7 +63,7 @@ public final class ManualEntryRule {
         try {
             new TrackingNumberValue(key);
             return true;
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return false;
         }
     }

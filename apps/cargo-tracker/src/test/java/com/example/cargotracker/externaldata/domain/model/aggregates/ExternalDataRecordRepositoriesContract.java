@@ -1218,7 +1218,7 @@ public abstract class ExternalDataRecordRepositoriesContract {
     private ReceivedRecord acquiredAt(Ingestion ingestion, String externalId, Instant acquiredAt) {
         ExternalRecord externalRecord = externalRecord(key("VOYAGE", externalId));
         externalRecords().add(externalRecord);
-        ReceivedRecord record = new ReceivedRecord(
+        ReceivedRecord received = new ReceivedRecord(
                 UUID.randomUUID(),
                 externalRecord.id(),
                 ingestion.id(),
@@ -1230,8 +1230,8 @@ public abstract class ExternalDataRecordRepositoriesContract {
                 INGESTED_AT,
                 new PhysicalLineRange(2, 2),
                 new ReceivedValue(externalId, "内容 " + externalId));
-        receivedRecords().add(record);
-        return record;
+        receivedRecords().add(received);
+        return received;
     }
 
     @Test

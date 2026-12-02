@@ -64,9 +64,10 @@ public abstract class OutageRepositoriesContract {
         DataSource source = source();
         open(source, START);
 
-        assertThatThrownBy(() ->
-                        outages().add(Outage.start(UUID.randomUUID(), source.id(), START.plusSeconds(60), STEWARD)))
-                .isInstanceOf(DuplicateOpenOutageException.class);
+        OutageRepository repository = outages();
+        Outage second = Outage.start(UUID.randomUUID(), source.id(), START.plusSeconds(60), STEWARD);
+
+        assertThatThrownBy(() -> repository.add(second)).isInstanceOf(DuplicateOpenOutageException.class);
     }
 
     @Test

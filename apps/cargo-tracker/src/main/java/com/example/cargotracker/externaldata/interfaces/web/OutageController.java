@@ -62,6 +62,8 @@ public class OutageController {
     private static final String TARGET_KEY = "targetKey";
     private static final String VALUE_SUMMARY = "valueSummary";
     private static final String SOURCE_REF = "sourceRef";
+    private static final String RESULT = "result";
+    private static final String OUTAGE_CODE = "outage.";
 
     /** エラー要約に出す項目の名前。文言は項目の名前で始めない（共通部品「エラー要約」）。 */
     private static final Map<String, String> FIELD_LABELS = Map.of(
@@ -109,15 +111,14 @@ public class OutageController {
             errors.rejectValue(DATA_SOURCE_ID, "dataSourceId.notFound", "選んだ情報源が見つかりません。選び直してください。");
         }
         Optional<Instant> startedAt = OutageFormConverter.time(form.getStartedAt(), STARTED_AT, errors);
-        if (errors.hasErrors()) {
+        if (errors.hasErrors() || sourceId.isEmpty() || startedAt.isEmpty()) {
             return indexView(form, model);
         }
         OutageOutcome outcome = service.start(actor, new StartOutageCommand(sourceId.get(), startedAt.get()));
         return switch (outcome) {
-            case OutageOutcome.Done done -> saved(redirectAttributes, done, "停止の開始を記録しました。", Optional.empty());
-            case OutageOutcome.Refused refused -> {
-                errors.rejectValue(
-                        refusalField(refused.reason()), "outage." + refused.reason(), refusalMessage(refused.reason()));
+            case OutageOutcome.Done(UUID id) -> saved(redirectAttributes, id, "停止の開始を記録しました。");
+            case OutageOutcome.Refused(var reason) -> {
+                errors.rejectValue(refusalField(reason), OUTAGE_CODE + reason, refusalMessage(reason));
                 yield indexView(form, model);
             }
             case OutageOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -155,14 +156,13 @@ public class OutageController {
                         form.getValueSummary(),
                         form.getSourceRef()));
         return switch (outcome) {
-            case OutageOutcome.Done done ->
-                saved(redirectAttributes, done, "手動情報を登録しました。仮の状態で残ります。", Optional.of(detail.id()));
-            case OutageOutcome.EntryRefused refused -> {
-                entryRefusal(refused.reason(), targetType.get(), errors);
+            case OutageOutcome.Done _ -> saved(redirectAttributes, detail.id(), "手動情報を登録しました。仮の状態で残ります。");
+            case OutageOutcome.EntryRefused(var reason) -> {
+                entryRefusal(reason, targetType.get(), errors);
                 yield showView(detail, form, new OutageEndForm(), model);
             }
-            case OutageOutcome.Refused refused -> {
-                errors.rejectValue(VALUE_SUMMARY, "outage." + refused.reason(), "この停止にはもう登録できません。停止の一覧から開き直してください。");
+            case OutageOutcome.Refused(var reason) -> {
+                errors.rejectValue(VALUE_SUMMARY, OUTAGE_CODE + reason, "この停止にはもう登録できません。停止の一覧から開き直してください。");
                 yield showView(detail, form, new OutageEndForm(), model);
             }
             case OutageOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -180,14 +180,14 @@ public class OutageController {
             RedirectAttributes redirectAttributes) {
         OutageDetail detail = detailOf(outageId);
         Optional<Instant> endedAt = OutageFormConverter.time(form.getEndedAt(), ENDED_AT, errors);
-        if (errors.hasErrors()) {
+        if (errors.hasErrors() || endedAt.isEmpty()) {
             return showView(detail, new ManualEntryForm(), form, model);
         }
         OutageOutcome outcome = service.end(actor, new EndOutageCommand(detail.id(), endedAt.get()));
         return switch (outcome) {
-            case OutageOutcome.Done done -> saved(redirectAttributes, done, "復旧を記録しました。", Optional.of(detail.id()));
-            case OutageOutcome.Refused refused -> {
-                errors.rejectValue(ENDED_AT, "outage." + refused.reason(), endMessage(refused.reason()));
+            case OutageOutcome.Done _ -> saved(redirectAttributes, detail.id(), "復旧を記録しました。");
+            case OutageOutcome.Refused(var reason) -> {
+                errors.rejectValue(ENDED_AT, OUTAGE_CODE + reason, endMessage(reason));
                 yield showView(detail, new ManualEntryForm(), form, model);
             }
             case OutageOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -213,13 +213,9 @@ public class OutageController {
         ReconciliationOutcome outcome =
                 reconciliationService.start(actor, new StartReconciliationCommand(detail.id(), expected.getAsInt()));
         return switch (outcome) {
-            case ReconciliationOutcome.Done _ -> {
-                redirectAttributes.addFlashAttribute("result", "復旧照合を始めました。");
-                yield "redirect:" + LIST_URL + "/" + detail.id();
-            }
-            case ReconciliationOutcome.Refused refused -> {
-                errors.rejectValue(
-                        EXPECTED_COUNT, "reconciliation." + refused.reason(), reconciliationMessage(refused.reason()));
+            case ReconciliationOutcome.Done _ -> saved(redirectAttributes, detail.id(), "復旧照合を始めました。");
+            case ReconciliationOutcome.Refused(var reason) -> {
+                errors.rejectValue(EXPECTED_COUNT, "reconciliation." + reason, reconciliationMessage(reason));
                 yield showView(detail, new ManualEntryForm(), new OutageEndForm(), form, model);
             }
             case ReconciliationOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -240,9 +236,9 @@ public class OutageController {
         ReconciliationOutcome outcome =
                 reconciliationService.resolve(actor, new ResolveDiscrepancyCommand(detail.id(), no, resolution));
         return switch (outcome) {
-            case ReconciliationOutcome.Done _ -> reconciliationDone(redirectAttributes, "対応を記録しました。", detail);
-            case ReconciliationOutcome.Refused refused ->
-                reconciliationRefused(detail, "resolution-" + no, refused.reason(), model);
+            case ReconciliationOutcome.Done _ -> saved(redirectAttributes, detail.id(), "対応を記録しました。");
+            case ReconciliationOutcome.Refused(var reason) ->
+                reconciliationRefused(detail, "resolution-" + no, reason, model);
             case ReconciliationOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         };
     }
@@ -258,17 +254,11 @@ public class OutageController {
         ReconciliationOutcome outcome =
                 reconciliationService.complete(actor, new CompleteReconciliationCommand(detail.id()));
         return switch (outcome) {
-            case ReconciliationOutcome.Done _ -> reconciliationDone(redirectAttributes, "復旧照合を完了しました。", detail);
-            case ReconciliationOutcome.Refused refused ->
-                reconciliationRefused(detail, "complete-reconciliation", refused.reason(), model);
+            case ReconciliationOutcome.Done _ -> saved(redirectAttributes, detail.id(), "復旧照合を完了しました。");
+            case ReconciliationOutcome.Refused(var reason) ->
+                reconciliationRefused(detail, "complete-reconciliation", reason, model);
             case ReconciliationOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         };
-    }
-
-    private static String reconciliationDone(
-            RedirectAttributes redirectAttributes, String message, OutageDetail detail) {
-        redirectAttributes.addFlashAttribute("result", message);
-        return "redirect:" + LIST_URL + "/" + detail.id();
     }
 
     /** 差異の確認と完了の断りは、エラー要約に示す（欄の誤りではないので、操作した欄へのリンクを付ける）。 */
@@ -328,11 +318,10 @@ public class OutageController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    /** 記録できたら詳細へ PRG で移る（開始は新しい停止の詳細、手動情報と復旧は同じ停止の詳細）。 */
-    private static String saved(
-            RedirectAttributes redirectAttributes, OutageOutcome.Done done, String message, Optional<UUID> outageId) {
-        redirectAttributes.addFlashAttribute("result", message);
-        return "redirect:" + LIST_URL + "/" + outageId.orElse(done.id());
+    /** 記録できたら停止の詳細へ PRG で移る（開始は新しい停止の詳細、ほかは同じ停止の詳細）。 */
+    private static String saved(RedirectAttributes redirectAttributes, UUID outageId, String message) {
+        redirectAttributes.addFlashAttribute(RESULT, message);
+        return "redirect:" + LIST_URL + "/" + outageId;
     }
 
     private static Optional<ManualEntryTargetType> targetType(String text) {

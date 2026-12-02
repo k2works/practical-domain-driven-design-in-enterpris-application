@@ -68,9 +68,9 @@ public final class ReconciliationRule {
     public static Result reconcile(String recordType, List<ReceivedRecord> records, List<ManualEntry> entries) {
         Map<Classification, Integer> counts = new EnumMap<>(Classification.class);
         int lines = 0;
-        for (ReceivedRecord record : records) {
-            counts.merge(record.classification(), 1, Integer::sum);
-            PhysicalLineRange range = record.lineRange();
+        for (ReceivedRecord received : records) {
+            counts.merge(received.classification(), 1, Integer::sum);
+            PhysicalLineRange range = received.lineRange();
             lines += range == null ? 1 : range.lineCount();
         }
         List<Finding> findings = entries.stream()
@@ -115,11 +115,11 @@ public final class ReconciliationRule {
             return Optional.empty();
         }
         return records.stream()
-                .filter(record -> record.classification() == Classification.ADOPTED)
-                .filter(record -> record.value() != null)
-                .filter(record -> record.value().targetKey().equals(entry.targetKey()))
+                .filter(received -> received.classification() == Classification.ADOPTED)
+                .filter(received -> received.value() != null)
+                .filter(received -> received.value().targetKey().equals(entry.targetKey()))
                 .max(Comparator.comparing(ReceivedRecord::acquiredAt, Comparator.nullsFirst(Comparator.naturalOrder()))
-                        .thenComparing(record -> record.id().toString()));
+                        .thenComparing(received -> received.id().toString()));
     }
 
     private static String limit(String text) {

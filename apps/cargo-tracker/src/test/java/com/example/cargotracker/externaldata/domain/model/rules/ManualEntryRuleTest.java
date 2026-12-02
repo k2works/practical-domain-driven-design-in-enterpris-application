@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualEntryRefusal;
 import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualEntryTargetType;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -60,6 +59,6 @@ class ManualEntryRuleTest {
         assertThat(ManualEntryRule.refusalOf(ManualEntryTargetType.VOYAGE, "V1", "内容", "あ".repeat(201)))
                 .contains(ManualEntryRefusal.SOURCE_REF_TOO_LONG);
         assertThat(ManualEntryRule.refusalOf(ManualEntryTargetType.VOYAGE, "V1", "内容", "あ".repeat(200)))
-                .isEqualTo(Optional.empty());
+                .isEmpty();
     }
 }

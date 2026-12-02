@@ -1,6 +1,7 @@
 package com.example.cargotracker.booking.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.TestcontainersConfiguration;
@@ -57,10 +58,14 @@ class AmendmentRequestPendingIndexIntegrationTest {
 
     @Test
     void 別の予約の承認待ちは同時に持てる() {
-        insert(savedBooking(), 1, "PENDING");
-        insert(savedBooking(), 1, "PENDING");
+        UUID first = savedBooking();
+        UUID second = savedBooking();
 
-        // 例外なく入ればよい
+        assertThatCode(() -> {
+                    insert(first, 1, "PENDING");
+                    insert(second, 1, "PENDING");
+                })
+                .doesNotThrowAnyException();
     }
 
     @Test
@@ -115,7 +120,7 @@ class AmendmentRequestPendingIndexIntegrationTest {
         });
 
         assertThat(rows).hasSize(1);
-        assertThat(rows.getFirst().get("booking_id")).isEqualTo(duplicated);
+        assertThat(rows.getFirst()).containsEntry("booking_id", duplicated);
     }
 
     private void insert(UUID booking, int requestNo, String status) {

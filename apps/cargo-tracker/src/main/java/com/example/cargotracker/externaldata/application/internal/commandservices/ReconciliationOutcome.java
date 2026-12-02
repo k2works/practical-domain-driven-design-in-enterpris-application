@@ -2,18 +2,18 @@ package com.example.cargotracker.externaldata.application.internal.commandservic
 
 import java.util.UUID;
 
-/** 復旧照合を始めた結果（Bolt 78）。 */
+/** 復旧照合の操作（始める・差異に対応を記録する・完了する）の結果（Bolt 78・79）。 */
 public sealed interface ReconciliationOutcome {
 
     /**
-     * 始めた（作り直した）。
+     * 操作を終えた（始めた・作り直した・対応を記録した・完了した）。
      *
      * @param id 復旧照合 ID
      */
     record Done(UUID id) implements ReconciliationOutcome {}
 
     /**
-     * 始められない。
+     * 操作できない。
      *
      * @param reason 理由
      */
@@ -22,7 +22,7 @@ public sealed interface ReconciliationOutcome {
     /** データ責任者でない。 */
     record NotPermitted() implements ReconciliationOutcome {}
 
-    /** 始められない理由。 */
+    /** 操作できない理由（始める・対応を記録する・完了するで共有）。 */
     enum Refusal {
         /** 停止期間がない。 */
         NOT_FOUND,

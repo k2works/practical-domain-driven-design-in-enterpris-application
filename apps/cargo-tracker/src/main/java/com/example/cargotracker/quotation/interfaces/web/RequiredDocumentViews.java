@@ -111,12 +111,12 @@ public final class RequiredDocumentViews {
      */
     static ResponseEntity<byte[]> respond(DocumentOpening opening) {
         return switch (opening) {
-            case DocumentOpening.Opened opened -> download(opened.file());
-            case DocumentOpening.Unavailable unavailable ->
+            case DocumentOpening.Opened(var file) -> download(file);
+            case DocumentOpening.Unavailable(var _, var status) -> // NOSONAR S7475: 整形ツールが型を省いた _ を扱えない
                 ResponseEntity.status(HttpStatus.CONFLICT)
                         .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
                         .header("X-Content-Type-Options", "nosniff")
-                        .body(unavailable.status().guidance().getBytes(StandardCharsets.UTF_8));
+                        .body(status.guidance().getBytes(StandardCharsets.UTF_8));
         };
     }
 

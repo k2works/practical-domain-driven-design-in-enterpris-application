@@ -72,10 +72,13 @@ class MyBatisOutageRepositoriesIntegrationTest extends OutageRepositoriesContrac
         Instant start = Instant.parse("2026-12-02T01:00:00Z");
         outages.add(Outage.start(id, sourceId, start, UUID.randomUUID()));
 
+        java.sql.Timestamp endedAt = java.sql.Timestamp.from(start);
+        UUID endedBy = UUID.randomUUID();
+
         assertThatThrownBy(() -> jdbc.update(
                         "UPDATE external_data.outage SET ended_at = ?, ended_by = ? WHERE id = ?",
-                        java.sql.Timestamp.from(start),
-                        UUID.randomUUID(),
+                        endedAt,
+                        endedBy,
                         id))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }

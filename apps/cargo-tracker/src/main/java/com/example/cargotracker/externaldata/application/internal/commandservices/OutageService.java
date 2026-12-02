@@ -79,7 +79,7 @@ public class OutageService {
                 UUID.randomUUID(), source.get().id(), startedAt, actor.userId().value());
         try {
             outages.add(outage);
-        } catch (DuplicateOpenOutageException e) {
+        } catch (DuplicateOpenOutageException _) {
             return new Refused(Refusal.ALREADY_OPEN);
         }
         return new Done(outage.id());

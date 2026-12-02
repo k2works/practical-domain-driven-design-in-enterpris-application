@@ -217,7 +217,7 @@ public class RequiredDocumentSteps {
 
     @ならば("荷主が版 {int} の書類の検査の状態は {string} である")
     public void 一覧の検査の状態(int versionNo, String label) {
-        assertThat(queryService.scanStatuses(current()).get(1)).isEqualTo(scanStatus(label));
+        assertThat(queryService.scanStatuses(current())).containsEntry(1, scanStatus(label));
     }
 
     private RequiredDocument documentOf(int versionNo, int documentNo) {

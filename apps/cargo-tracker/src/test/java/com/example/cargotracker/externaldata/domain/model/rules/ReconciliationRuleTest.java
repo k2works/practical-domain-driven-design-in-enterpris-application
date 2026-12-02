@@ -24,12 +24,12 @@ class ReconciliationRuleTest {
     private static final Instant AT = Instant.parse("2026-12-01T05:00:00Z");
     private static final String VOYAGE = "VOYAGE";
 
-    private static ReceivedRecord record(
+    private static ReceivedRecord received(
             Classification classification, String key, String summary, Instant acquiredAt) {
-        return record(classification, key, summary, acquiredAt, new PhysicalLineRange(2, 2));
+        return received(classification, key, summary, acquiredAt, new PhysicalLineRange(2, 2));
     }
 
-    private static ReceivedRecord record(
+    private static ReceivedRecord received(
             Classification classification, String key, String summary, Instant acquiredAt, PhysicalLineRange range) {
         return new ReceivedRecord(
                 UUID.randomUUID(),
@@ -66,11 +66,11 @@ class ReconciliationRuleTest {
     @Test
     void 分類別の件数は受信記録の数で数える() {
         List<ReceivedRecord> records = List.of(
-                record(Classification.ADOPTED, "V1", "a", AT),
-                record(Classification.ADOPTED, "V2", "b", AT),
-                record(Classification.DUPLICATE, "V1", "a", AT),
-                record(Classification.QUARANTINED, "V3", "c", AT),
-                record(Classification.DISCREPANCY, "V4", "d", AT));
+                received(Classification.ADOPTED, "V1", "a", AT),
+                received(Classification.ADOPTED, "V2", "b", AT),
+                received(Classification.DUPLICATE, "V1", "a", AT),
+                received(Classification.QUARANTINED, "V3", "c", AT),
+                received(Classification.DISCREPANCY, "V4", "d", AT));
 
         Result result = ReconciliationRule.reconcile(VOYAGE, records, List.of());
 
@@ -83,9 +83,9 @@ class ReconciliationRuleTest {
     @Test
     void 受信件数は物理データ行の合計で行の範囲のない記録は1と数える() {
         List<ReceivedRecord> records = List.of(
-                record(Classification.ADOPTED, "V1", "a", AT, new PhysicalLineRange(2, 4)),
-                record(Classification.ADOPTED, "V2", "b", AT, new PhysicalLineRange(5, 5)),
-                record(Classification.ADOPTED, "V3", "c", AT, null));
+                received(Classification.ADOPTED, "V1", "a", AT, new PhysicalLineRange(2, 4)),
+                received(Classification.ADOPTED, "V2", "b", AT, new PhysicalLineRange(5, 5)),
+                received(Classification.ADOPTED, "V3", "c", AT, null));
 
         Result result = ReconciliationRule.reconcile(VOYAGE, records, List.of());
 
@@ -107,7 +107,7 @@ class ReconciliationRuleTest {
         ManualEntry manual = entry(ManualEntryTargetType.VOYAGE, "V9", "JPTYO を出港");
 
         Result result = ReconciliationRule.reconcile(
-                VOYAGE, List.of(record(Classification.ADOPTED, "V1", "a", AT)), List.of(manual));
+                VOYAGE, List.of(received(Classification.ADOPTED, "V1", "a", AT)), List.of(manual));
 
         assertThat(result.findings()).hasSize(1);
         Finding finding = result.findings().get(0);
@@ -119,7 +119,7 @@ class ReconciliationRuleTest {
 
     @Test
     void 対応する原本の内容が違えば内容の違いの差異になり同じなら差異にしない() {
-        ReceivedRecord original = record(Classification.ADOPTED, "V1", "JPTYO を出港", AT);
+        ReceivedRecord original = received(Classification.ADOPTED, "V1", "JPTYO を出港", AT);
 
         Result differs = ReconciliationRule.reconcile(
                 VOYAGE, List.of(original), List.of(entry(ManualEntryTargetType.VOYAGE, "V1", "JPYOK を出港")));
@@ -138,8 +138,8 @@ class ReconciliationRuleTest {
     @Test
     void 採用でない原本は手動情報の相手にならない() {
         List<ReceivedRecord> records = List.of(
-                record(Classification.DUPLICATE, "V1", "JPTYO を出港", AT),
-                record(Classification.QUARANTINED, "V1", "JPTYO を出港", AT));
+                received(Classification.DUPLICATE, "V1", "JPTYO を出港", AT),
+                received(Classification.QUARANTINED, "V1", "JPTYO を出港", AT));
 
         Result result = ReconciliationRule.reconcile(
                 VOYAGE, records, List.of(entry(ManualEntryTargetType.VOYAGE, "V1", "JPTYO を出港")));
@@ -149,8 +149,8 @@ class ReconciliationRuleTest {
 
     @Test
     void 複数の採用の原本があれば取得時刻が新しい原本と比べる() {
-        ReceivedRecord older = record(Classification.ADOPTED, "V1", "古い内容", AT);
-        ReceivedRecord newer = record(Classification.ADOPTED, "V1", "新しい内容", AT.plusSeconds(60));
+        ReceivedRecord older = received(Classification.ADOPTED, "V1", "古い内容", AT);
+        ReceivedRecord newer = received(Classification.ADOPTED, "V1", "新しい内容", AT.plusSeconds(60));
 
         Result result = ReconciliationRule.reconcile(
                 VOYAGE, List.of(older, newer), List.of(entry(ManualEntryTargetType.VOYAGE, "V1", "新しい内容")));
@@ -160,7 +160,7 @@ class ReconciliationRuleTest {
 
     @Test
     void 情報源の原本種別と対象の種類が違う手動情報は原本なしになる() {
-        ReceivedRecord original = record(Classification.ADOPTED, "CTABCDEFGH2345", "集荷", AT);
+        ReceivedRecord original = received(Classification.ADOPTED, "CTABCDEFGH2345", "集荷", AT);
 
         Result result = ReconciliationRule.reconcile(
                 VOYAGE, List.of(original), List.of(entry(ManualEntryTargetType.MILESTONE, "CTABCDEFGH2345", "集荷")));

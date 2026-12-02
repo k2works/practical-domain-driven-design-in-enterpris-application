@@ -31,7 +31,8 @@ class RequiredDocumentStorageGuardTest {
     @Test
     void ステージングと本番でバケットの設定がなければ起動を止める() {
         for (String profile : new String[] {"staging", "prod"}) {
-            assertThatThrownBy(() -> RequiredDocumentStorageGuard.check(environment(profile)))
+            var environment = environment(profile);
+            assertThatThrownBy(() -> RequiredDocumentStorageGuard.check(environment))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining(RequiredDocumentStorageGuard.BUCKET_PROPERTY);
         }

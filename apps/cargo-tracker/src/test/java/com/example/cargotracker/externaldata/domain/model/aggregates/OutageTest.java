@@ -36,21 +36,26 @@ class OutageTest {
     void 終わりは開始より後でなければならない() {
         Outage outage = Outage.start(ID, SOURCE, START, STEWARD);
 
+        Instant before = START.minusSeconds(1);
+
         assertThatThrownBy(() -> outage.end(STEWARD, START)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> outage.end(STEWARD, START.minusSeconds(1)))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> outage.end(STEWARD, before)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void 終わった停止をもう一度終わらせない() {
         Outage ended = Outage.start(ID, SOURCE, START, STEWARD).end(STEWARD, START.plusSeconds(60));
 
-        assertThatThrownBy(() -> ended.end(STEWARD, START.plusSeconds(120))).isInstanceOf(IllegalStateException.class);
+        Instant later = START.plusSeconds(120);
+
+        assertThatThrownBy(() -> ended.end(STEWARD, later)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void 終わりの時刻と記録した人は一緒に持つ() {
-        assertThatThrownBy(() -> new Outage(ID, SOURCE, START, STEWARD, START.plusSeconds(1), null))
+        Instant endedAt = START.plusSeconds(1);
+
+        assertThatThrownBy(() -> new Outage(ID, SOURCE, START, STEWARD, endedAt, null))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Outage(ID, SOURCE, START, STEWARD, null, STEWARD))
                 .isInstanceOf(IllegalArgumentException.class);

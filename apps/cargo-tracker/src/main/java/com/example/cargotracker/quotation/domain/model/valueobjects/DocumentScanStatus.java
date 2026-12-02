@@ -4,7 +4,7 @@ import com.example.cargotracker.shared.annotation.ddd.ValueObject;
 
 /**
  * 書類の検査の状態。必要書類は、保存のあと非同期にウイルスの検査を受ける（ADR-022、H-11）。開けるのは検査済みだけ。
- * 状態は書類を開くたびに保存先（本番は S3 のオブジェクトのタグ）から読み、DB には持たない（Bolt 60 の CP-60-1）。
+ * 状態は書類の一覧を出すたび、書類を開くたびに保存先（本番は S3 のオブジェクトのタグ）から読み、DB には持たない（Bolt 60 の CP-60-1）。
  */
 @ValueObject
 public enum DocumentScanStatus {

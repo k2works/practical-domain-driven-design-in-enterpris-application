@@ -215,7 +215,7 @@ public class ReconciliationService {
     }
 
     /** 停止の行を読み取って待たせ（同時の操作と重ならないようにする）、停止期間の復旧照合を引く。 */
-    private Optional<RecoveryReconciliation> lockedReconciliation(java.util.UUID outageId) {
+    private Optional<RecoveryReconciliation> lockedReconciliation(UUID outageId) {
         return outages.findByIdForUpdate(outageId).flatMap(outage -> reconciliations.findByOutage(outage.id()));
     }
 
