@@ -17,6 +17,7 @@ import com.example.cargotracker.booking.interfaces.api.internal.TrackingStartNot
 import com.example.cargotracker.booking.interfaces.api.internal.TransportPhaseNotificationAdapter;
 import com.example.cargotracker.externaldata.application.internal.commandservices.IngestionService;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageService;
+import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.PilotReadinessQueryService;
 import com.example.cargotracker.externaldata.domain.events.MilestoneAdoptedValueAccepted;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryAdoptedValueRepository;
@@ -27,6 +28,7 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryIng
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryManualEntryRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryOutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryReceivedRecordRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryRecoveryReconciliationRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
 import com.example.cargotracker.identity.application.internal.eventhandlers.KpiObservationEventHandler;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
@@ -741,6 +743,23 @@ public class AcceptanceTestConfiguration {
                 InMemoryDataSourceRepository dataSources,
                 MutableClock clock) {
             return new OutageService(outages, entries, dataSources, clock);
+        }
+
+        @Bean
+        InMemoryRecoveryReconciliationRepository recoveryReconciliationRepository() {
+            return new InMemoryRecoveryReconciliationRepository();
+        }
+
+        /** 復旧照合（US-15 AC3。Bolt 78）。 */
+        @Bean
+        ReconciliationService reconciliationService(
+                InMemoryOutageRepository outages,
+                InMemoryManualEntryRepository entries,
+                InMemoryDataSourceRepository dataSources,
+                InMemoryReceivedRecordRepository receivedRecords,
+                InMemoryRecoveryReconciliationRepository reconciliations,
+                MutableClock clock) {
+            return new ReconciliationService(outages, entries, dataSources, receivedRecords, reconciliations, clock);
         }
 
         /** パイロットの開始判定（ED-INV-01、BR-18。Bolt 39b）。 */

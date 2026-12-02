@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 復旧照合と手動情報との差異（Bolt 78）。H2 と PostgreSQL の共通の構文で書く（ADR-007）。 -->
+<mapper namespace="com.example.cargotracker.externaldata.infrastructure.persistence.RecoveryReconciliationMapper">
+
+    <resultMap id="reconciliationRow"
+               type="com.example.cargotracker.externaldata.infrastructure.persistence.RecoveryReconciliationRow">
+        <constructor>
+            <idArg column="id" name="id" javaType="java.util.UUID"/>
+            <arg column="outage_id" name="outageId" javaType="java.util.UUID"/>
+            <arg column="status" name="status" javaType="String"/>
+            <arg column="expected_count" name="expectedCount" javaType="_int"/>
+            <arg column="received_count" name="receivedCount" javaType="_int"/>
+            <arg column="adopted_count" name="adoptedCount" javaType="_int"/>
+            <arg column="duplicate_count" name="duplicateCount" javaType="_int"/>
+            <arg column="quarantined_count" name="quarantinedCount" javaType="_int"/>
+            <arg column="discrepancy_count" name="discrepancyCount" javaType="_int"/>
+            <arg column="unattributable_count" name="unattributableCount" javaType="_int"/>
+            <arg column="started_by" name="startedBy" javaType="java.util.UUID"/>
+            <arg column="started_at" name="startedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="confirmed_by" name="confirmedBy" javaType="java.util.UUID"/>
+            <arg column="completed_at" name="completedAt" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="discrepancyRow"
+               type="com.example.cargotracker.externaldata.infrastructure.persistence.ReconciliationDiscrepancyRow">
+        <constructor>
+            <idArg column="reconciliation_id" name="reconciliationId" javaType="java.util.UUID"/>
+            <idArg column="discrepancy_no" name="discrepancyNo" javaType="_int"/>
+            <arg column="manual_entry_id" name="manualEntryId" javaType="java.util.UUID"/>
+            <arg column="received_record_id" name="receivedRecordId" javaType="java.util.UUID"/>
+            <arg column="kind" name="kind" javaType="String"/>
+            <arg column="description" name="description" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insert">
+        INSERT INTO external_data.recovery_reconciliation
+            (id, outage_id, status, expected_count, received_count, adopted_count, duplicate_count,
+             quarantined_count, discrepancy_count, unattributable_count, started_by, started_at,
+             confirmed_by, completed_at)
+        VALUES (#{id}, #{outageId}, #{status}, #{expectedCount}, #{receivedCount}, #{adoptedCount}, #{duplicateCount},
+                #{quarantinedCount}, #{discrepancyCount}, #{unattributableCount}, #{startedBy}, #{startedAt},
+                #{confirmedBy,jdbcType=OTHER}, #{completedAt,jdbcType=TIMESTAMP_WITH_TIMEZONE})
+    </insert>
+
+    <insert id="insertDiscrepancy">
+        INSERT INTO external_data.reconciliation_discrepancy
+            (reconciliation_id, discrepancy_no, manual_entry_id, received_record_id, kind, description)
+        VALUES (#{reconciliationId}, #{discrepancyNo}, #{manualEntryId}, #{receivedRecordId,jdbcType=OTHER},
+                #{kind}, #{description})
+    </insert>
+
+    <select id="selectByOutage" resultMap="reconciliationRow">
+        SELECT id, outage_id, status, expected_count, received_count, adopted_count, duplicate_count,
+               quarantined_count, discrepancy_count, unattributable_count, started_by, started_at,
+               confirmed_by, completed_at
+          FROM external_data.recovery_reconciliation WHERE outage_id = #{outageId}
+    </select>
+
+    <select id="selectDiscrepancies" resultMap="discrepancyRow">
+        SELECT reconciliation_id, discrepancy_no, manual_entry_id, received_record_id, kind, description
+          FROM external_data.reconciliation_discrepancy
+         WHERE reconciliation_id = #{reconciliationId} ORDER BY discrepancy_no
+    </select>
+
+    <delete id="deleteDiscrepanciesByOutage">
+        DELETE FROM external_data.reconciliation_discrepancy
+         WHERE reconciliation_id IN (SELECT id FROM external_data.recovery_reconciliation WHERE outage_id = #{outageId})
+    </delete>
+
+    <delete id="deleteByOutage">
+        DELETE FROM external_data.recovery_reconciliation WHERE outage_id = #{outageId}
+    </delete>
+</mapper>

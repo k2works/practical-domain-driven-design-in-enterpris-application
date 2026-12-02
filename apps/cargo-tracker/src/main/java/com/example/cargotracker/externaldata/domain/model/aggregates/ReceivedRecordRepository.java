@@ -64,4 +64,24 @@ public interface ReceivedRecordRepository {
 
     /** その取込の判断を待つキーのない隔離の件数（{@link #undecidedKeylessQuarantinesOf} と同じ定め。Bolt 39d2b）。 */
     int countUndecidedKeylessQuarantines(UUID ingestionId);
+
+    /**
+     * 情報源の受信記録のうち、取得時刻が範囲（両端を含む）にあるもの（復旧照合の停止期間の原本。Bolt 78、CP-78-2）。取込を介して情報源に結びつく。
+     * 取得時刻のない受信記録は含めない。取得時刻、受信記録 ID の順。
+     *
+     * @param dataSourceId 情報源 ID
+     * @param from 範囲の始まり（含む）
+     * @param to 範囲の終わり（含む）
+     * @return 受信記録
+     */
+    List<ReceivedRecord> ofDataSourceAcquiredBetween(UUID dataSourceId, java.time.Instant from, java.time.Instant to);
+
+    /**
+     * 情報源の受信記録のうち、取得時刻がなく、基準以後の取込で受け取ったものの件数（復旧照合の「停止期間に結びつけられない件数」。Bolt 78、CP-78-2）。
+     *
+     * @param dataSourceId 情報源 ID
+     * @param since 取込の時刻の基準（含む。停止の開始）
+     * @return 件数
+     */
+    int countWithoutAcquiredTimeSince(UUID dataSourceId, java.time.Instant since);
 }

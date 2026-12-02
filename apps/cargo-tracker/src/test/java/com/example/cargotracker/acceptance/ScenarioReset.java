@@ -10,6 +10,7 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryIng
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryManualEntryRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryOutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryReceivedRecordRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryRecoveryReconciliationRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryRequiredDocumentStorage;
@@ -56,6 +57,7 @@ public class ScenarioReset {
     private final InMemoryServiceCaseRepository serviceCaseRepository;
     private final InMemoryOutageRepository outageRepository;
     private final InMemoryManualEntryRepository manualEntryRepository;
+    private final InMemoryRecoveryReconciliationRepository recoveryReconciliationRepository;
 
     public ScenarioReset(
             MutableClock clock,
@@ -81,7 +83,8 @@ public class ScenarioReset {
             InMemoryExternalPayloadStorage externalPayloadStorage,
             InMemoryServiceCaseRepository serviceCaseRepository,
             InMemoryOutageRepository outageRepository,
-            InMemoryManualEntryRepository manualEntryRepository) {
+            InMemoryManualEntryRepository manualEntryRepository,
+            InMemoryRecoveryReconciliationRepository recoveryReconciliationRepository) {
         this.clock = clock;
         this.transportRequestRepository = transportRequestRepository;
         this.transportRequestNumberIssuer = transportRequestNumberIssuer;
@@ -106,6 +109,7 @@ public class ScenarioReset {
         this.serviceCaseRepository = serviceCaseRepository;
         this.outageRepository = outageRepository;
         this.manualEntryRepository = manualEntryRepository;
+        this.recoveryReconciliationRepository = recoveryReconciliationRepository;
     }
 
     @Before
@@ -134,5 +138,6 @@ public class ScenarioReset {
         externalPayloadStorage.clear();
         outageRepository.clear();
         manualEntryRepository.clear();
+        recoveryReconciliationRepository.clear();
     }
 }

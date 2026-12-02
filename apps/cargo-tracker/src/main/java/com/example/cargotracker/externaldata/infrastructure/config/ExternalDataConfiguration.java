@@ -3,6 +3,7 @@ package com.example.cargotracker.externaldata.infrastructure.config;
 import com.example.cargotracker.externaldata.application.internal.commandservices.IngestionService;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageService;
 import com.example.cargotracker.externaldata.application.internal.commandservices.ReceivedRecordDecisionService;
+import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.IngestibleDataSourceQueryService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.IngestionSummaryQueryService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.MissingIngestionQueryService;
@@ -18,6 +19,7 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.ManualEntry
 import com.example.cargotracker.externaldata.domain.model.aggregates.OutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ReceivedRecordDecisionRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ReceivedRecordRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.RecoveryReconciliationRepository;
 import java.time.Clock;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
@@ -97,11 +99,26 @@ public class ExternalDataConfiguration {
         return new OutageService(outages, entries, dataSources, clock);
     }
 
+    /** S-18 の復旧照合（Bolt 78）。 */
+    @Bean
+    ReconciliationService reconciliationService(
+            OutageRepository outages,
+            ManualEntryRepository entries,
+            DataSourceRepository dataSources,
+            ReceivedRecordRepository receivedRecords,
+            RecoveryReconciliationRepository reconciliations,
+            Clock clock) {
+        return new ReconciliationService(outages, entries, dataSources, receivedRecords, reconciliations, clock);
+    }
+
     /** S-18 の停止の一覧と詳細（Bolt 77）。 */
     @Bean
     OutageQueryService outageQueryService(
-            OutageRepository outages, ManualEntryRepository entries, DataSourceRepository dataSources) {
-        return new OutageQueryService(outages, entries, dataSources);
+            OutageRepository outages,
+            ManualEntryRepository entries,
+            DataSourceRepository dataSources,
+            RecoveryReconciliationRepository reconciliations) {
+        return new OutageQueryService(outages, entries, dataSources, reconciliations);
     }
 
     @Bean

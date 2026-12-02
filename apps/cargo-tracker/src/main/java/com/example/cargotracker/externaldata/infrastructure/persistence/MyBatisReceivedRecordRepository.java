@@ -107,6 +107,20 @@ public class MyBatisReceivedRecordRepository implements ReceivedRecordRepository
         return mapper.countUndecidedKeylessQuarantines(Objects.requireNonNull(ingestionId, "ingestionId"));
     }
 
+    @Override
+    public List<ReceivedRecord> ofDataSourceAcquiredBetween(UUID dataSourceId, Instant from, Instant to) {
+        return mapper
+                .ofDataSourceAcquiredBetween(dataSourceId, from.atOffset(ZoneOffset.UTC), to.atOffset(ZoneOffset.UTC))
+                .stream()
+                .map(MyBatisReceivedRecordRepository::toDomain)
+                .toList();
+    }
+
+    @Override
+    public int countWithoutAcquiredTimeSince(UUID dataSourceId, Instant since) {
+        return mapper.countWithoutAcquiredTimeSince(dataSourceId, since.atOffset(ZoneOffset.UTC));
+    }
+
     private static UndecidedRecord toDomain(ReceivedRecordMapper.UndecidedRecordRow row) {
         return new UndecidedRecord(
                 row.id(),

@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T01:39:21Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T03:49:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -1218,22 +1218,26 @@ entity "recovery_reconciliation\n復旧照合" as rr {
   * id : UUID <<PK>>
   --
   * outage_id : UUID <<FK, UK>>
-  * status : VARCHAR(30)
-  expected_count : INTEGER
-  adopted_count : INTEGER
-  duplicate_count : INTEGER
-  quarantined_count : INTEGER
-  discrepancy_count : INTEGER
+  * status : VARCHAR(20)
+  * expected_count : INTEGER
+  * received_count : INTEGER
+  * adopted_count : INTEGER
+  * duplicate_count : INTEGER
+  * quarantined_count : INTEGER
+  * discrepancy_count : INTEGER
+  * unattributable_count : INTEGER
+  * started_by : UUID
+  * started_at : TIMESTAMPTZ
   confirmed_by : UUID
   completed_at : TIMESTAMPTZ
-  * version : BIGINT
 }
 entity "reconciliation_discrepancy\n差異" as rd {
   * reconciliation_id : UUID <<PK,FK>>
   * discrepancy_no : INTEGER <<PK>>
   --
-  manual_entry_id : UUID <<FK>>
+  * manual_entry_id : UUID <<FK>>
   received_record_id : UUID <<FK>>
+  * kind : VARCHAR(20)
   * description : VARCHAR(4000)
   resolution : VARCHAR(4000)
   resolved_by : UUID
@@ -1273,7 +1277,8 @@ ds ||--o{ ff
 | `adopted_value` | 採用した受信記録ごとに 1 つ（`received_record_id` の一意制約）。`target_type` IN（`VOYAGE`、`MILESTONE`。港湾は D-92 で Release 1.1）。採用値は分類が採用の受信記録と、採用と判断した受信記録だけに付く。採用値と判断・分類の整合は表の制約で守らず、アプリケーションで判定する（Bolt 39d）。ここから DE-12・DE-13 を発行する。追記専用の印を付け、UPDATE・DELETE の権限なし。列の意味（Bolt 39b3）: `target_key` は航海なら航海番号、主要実績なら追跡番号（外部 ID とは限らない）。`value_summary` は取込の値から作る正規の文字列で、航海は寄港を `\|` で区切った「UN/LOCODE;到着;出発」（例 `JPTYO;;2026-11-19T23:00:00.000000Z\|USLAX;2026-12-01T14:00:00.000000Z;`）、主要実績は「種類;場所;発生時刻」（例 `DEPARTURE;JPTYO;2026-11-19T23:00:00.000000Z`）。時刻は UTC の ISO 8601 でマイクロ秒の 6 桁に固定し、空は空にする。4000 コードポイントまで（寄港は 60 までなので、航海の要約は最大 3719 文字）。`info_version` は外部版（100 文字まで）。`published_at` は取込での採用は取込の時刻（Clock から 1 回取った値）、採用の判断は判断の時刻（判断の `decided_at` と同じマイクロ秒に切り捨てた値。Bolt 39d3b の開始準備の決定 (6)。Bolt 39d3b2 で主要実績の採用の判断（`target_type` が `MILESTONE`、`target_key` は受け取った値の追跡番号、`published_at` は判断の時刻）も同じ規則で書く）。この外部版の採用値（S-17 の判断の画面で内容の違う原本と比べる相手。Bolt 39d3）は、同じ外部原本（同じ提供元・原本種別・外部 ID・外部版）の受信記録に付いた採用値のうち `published_at` の最も新しいもの（同じ時刻なら採用値 ID の順の最後）と定める。同じ外部 ID の別の外部版の採用値は含めない（版をまたぐ比べは差異。Bolt 39h で、差異の比べる相手として、同じ提供元・原本種別・外部 ID の外部原本（外部版を問わない）の受信記録に付いた採用値の一覧を採用値のポートの `findByExternalId(provider, recordType, externalId)` で読む。外部原本の一意制約の先頭 3 列、索引 `ix_received_record_external_record`、一意制約 `uk_adopted_value_received_record` でたどり、並びは決めない（比べる相手は差異の規則が選ぶ）。差異の受信記録には採用値を作らない）。採用値のポートの `currentOf(externalRecordId)` が `adopted_value a JOIN received_record r ON r.id = a.received_record_id WHERE r.external_record_id = ?` を `a.published_at DESC, a.id DESC` で 1 件読み、索引 `ix_received_record_external_record` を使う。採用値の取得時刻は採用値の受信記録の `acquired_at`。隔離を採用すると（Bolt 39d3b）同じ外部原本の採用値が 2 つになり、後から採用した方がこの外部版の採用値になる（採用値は追記専用で前の採用値を消さない。【業務の判断】(j)、台帳 D-97。Bolt 39d の「採用中の値」の語は 39d の意味のまま） | ADR-004 |
 | `outage` | `started_by`（開始を記録した人）は NOT NULL、`ended_by` は復旧と同時にだけ入る（`ck_outage_ended_together`）。復旧は開始より後（`ck_outage_ended_after_started`）。終わっていない停止は情報源ごとに 1 つ（PostgreSQL の部分一意索引 `ux_outage_open_data_source`。`ended_at IS NULL`。H2 の dev ではアプリケーションだけで守る）。追記専用ではない（復旧で `ended_at`・`ended_by` を埋める） | BR-08、US-15 AC1（Bolt 77） |
 | `manual_entry` | 出典・入力者・入力時刻・仮状態を NOT NULL にする。`outage_id` も NOT NULL（停止中にだけ登録する）。`target_type` IN（`VOYAGE`、`MILESTONE`）。追記専用（`[append-only]`。UPDATE・DELETE の権限を外す。修正も削除もしないため。2026-12-02 に承認、Bolt 77） | BR-08 |
-| `recovery_reconciliation` | 停止期間ごとに 1 つ。完了には全件の分類、件数の一致、差異の解消が必要（アプリケーションで判定） | BR-12、US-15 |
+| `recovery_reconciliation` | 停止期間ごとに 1 つ（`uk_recovery_reconciliation_outage`）。`status` IN（`IN_PROGRESS`、`COMPLETED`）。`COMPLETED` は確認した人（`confirmed_by`）と完了の時刻（`completed_at`）が揃うときだけ（`ck_recovery_reconciliation_completed`）。件数はすべて 0 以上。`expected_count` はデータ責任者が提供元の知らせを見て入れる件数で NOT NULL。`received_count` は停止期間の原本（取得時刻が停止の開始から復旧までの間にある受信記録）の物理データ行の合計。`unattributable_count` は取得時刻がなく停止期間に結びつけられない受信記録の数（停止の開始以後の取込のもの。CP-78-2）。`started_by`・`started_at` は照合を始めた人と時刻。照合中は同じ停止期間で作り直す（差異ごと消して書き直す）ので追記専用にはしない（Bolt 78）。完了には全件の分類、件数の一致、差異の解消が必要で、完了は Bolt 79 でアプリケーションが判定する | BR-12、US-15 |
+| `reconciliation_discrepancy` | 照合の中で `discrepancy_no`（1 から）を主キーに加える。`kind` IN（`NO_ORIGINAL`: 対応する採用の原本がない、`VALUE_DIFFERS`: 原本があり内容の文が違う）。`NO_ORIGINAL` のときだけ `received_record_id` が空（`ck_reconciliation_discrepancy_original`）。`manual_entry_id` は NOT NULL。`resolution`・`resolved_by`・`resolved_at` は差異の確認の Bolt 79 が使い、Bolt 78 は空のまま置く。手動情報の対象の種類は情報源の原本種別と同じ名前で比べる（CP-78-3） | BR-12、US-15 |
 
 原本の payload（ファイル全体と行）は、W7〜W9 は DB の `stored_payload` に置き、W10 で S3 に差し替える（ADR-004、ADR-008。Bolt 39a2）。保存は受信記録とは独立したトランザクション（REQUIRES_NEW）で行い、外側のトランザクションが巻き戻っても原本は残る（S3 と同じ振る舞い）。受信記録などの表には `payload_object_key` とハッシュだけを持つ。S3 に差し替えたら `stored_payload` は使わなくなる。外側が巻き戻った取込の原本は、どの表からも参照されずに残る。参照されない原本は、`stored_payload` のオブジェクトキーのうち、`ingestion.file_object_key` と `received_record.payload_object_key` のどちらからも参照されないものとして数える（W10 の S3 ではオブジェクトの一覧と突き合わせる）。数える照会は照合を作る Bolt 39h で作る（ADR-004 の改訂の経緯。Bolt 39b2）。Bolt 39h の開始準備で、数える照会は BR-12 の独立した照合とともに復旧照合（US-15。Release 1.1、W12）の Bolt に送った（照合の入口がないと使い道がない。[Bolt 39h 計画](../../development/cargo-tracker/bolt_39h_plan.md) の開始準備の決定 (1)）。取込 1 つが同時に握る接続は 2 本（外側の取込のトランザクション 1、原本の保存の内側 1）で、コミットは「行の数 ＋ 2」（行ごとの原本、ファイル全体の原本、外側）になる。数と量は Bolt 39b4 の統合テストで確かめる（ADR-004 の改訂の経緯）。輸送要求の必要書類（`required_document`）も同じく、ファイルの中身は保存先に置き、DB にはオブジェクトキーと SHA-256 を持つ（Bolt 7）。
 

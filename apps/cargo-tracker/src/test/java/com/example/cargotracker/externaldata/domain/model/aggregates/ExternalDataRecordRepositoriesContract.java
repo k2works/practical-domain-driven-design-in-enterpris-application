@@ -1209,4 +1209,85 @@ public abstract class ExternalDataRecordRepositoriesContract {
         assertThatThrownBy(() -> new ReceivedValue(null, "要約")).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new ReceivedValue("V2611E", null)).isInstanceOf(NullPointerException.class);
     }
+
+    // --- 復旧照合の入力（Bolt 78、CP-78-2） ---
+
+    private static final Instant PERIOD_START = Instant.parse("2026-12-01T00:00:00.123456Z");
+    private static final Instant PERIOD_END = Instant.parse("2026-12-01T12:00:00.654321Z");
+
+    private ReceivedRecord acquiredAt(Ingestion ingestion, String externalId, Instant acquiredAt) {
+        ExternalRecord externalRecord = externalRecord(key("VOYAGE", externalId));
+        externalRecords().add(externalRecord);
+        ReceivedRecord record = new ReceivedRecord(
+                UUID.randomUUID(),
+                externalRecord.id(),
+                ingestion.id(),
+                externalRecord.payloadHash(),
+                PayloadObjectKey.newRecordPayload(),
+                acquiredAt,
+                Classification.ADOPTED,
+                null,
+                INGESTED_AT,
+                new PhysicalLineRange(2, 2),
+                new ReceivedValue(externalId, "内容 " + externalId));
+        receivedRecords().add(record);
+        return record;
+    }
+
+    @Test
+    void Bolt78_停止期間の原本は取得時刻が範囲の両端を含む受信記録だけを取得時刻の順に返す() {
+        Ingestion ingestion = ingestionAt(INGESTED_AT);
+        ingestions().add(ingestion);
+        acquiredAt(ingestion, "BEFORE", PERIOD_START.minusNanos(1_000));
+        ReceivedRecord atStart = acquiredAt(ingestion, "AT-START", PERIOD_START);
+        ReceivedRecord atEnd = acquiredAt(ingestion, "AT-END", PERIOD_END);
+        acquiredAt(ingestion, "AFTER", PERIOD_END.plusNanos(1_000));
+        ReceivedRecord inside = acquiredAt(ingestion, "INSIDE", PERIOD_START.plusSeconds(60));
+        receivedRecords().add(keyless(ingestion, new PhysicalLineRange(9, 9)));
+
+        List<ReceivedRecord> found =
+                receivedRecords().ofDataSourceAcquiredBetween(source.id(), PERIOD_START, PERIOD_END);
+
+        assertThat(found).containsExactly(atStart, inside, atEnd);
+    }
+
+    @Test
+    void Bolt78_停止期間の原本はほかの情報源の取込の受信記録を含めない() {
+        DataSource other = new DataSource(UUID.randomUUID(), provider + "-別", "VOYAGE", ApprovalStatus.APPROVED);
+        given(other);
+        Ingestion otherIngestion = new Ingestion(
+                UUID.randomUUID(),
+                other.id(),
+                PayloadObjectKey.newIngestionFile(),
+                hash("別のファイル"),
+                new UserId(UUID.randomUUID()),
+                INGESTED_AT,
+                1,
+                null,
+                0);
+        ingestions().add(otherIngestion);
+        acquiredAt(otherIngestion, "OTHER", PERIOD_START.plusSeconds(1));
+
+        assertThat(receivedRecords().ofDataSourceAcquiredBetween(source.id(), PERIOD_START, PERIOD_END))
+                .isEmpty();
+        assertThat(receivedRecords().ofDataSourceAcquiredBetween(other.id(), PERIOD_START, PERIOD_END))
+                .hasSize(1);
+    }
+
+    @Test
+    void Bolt78_取得時刻のない受信記録は基準以後の取込のものだけをその情報源で数える() {
+        Ingestion after = ingestionAt(PERIOD_START.plusSeconds(1));
+        Ingestion before = ingestionAt(PERIOD_START.minusSeconds(1));
+        ingestions().add(after);
+        ingestions().add(before);
+        receivedRecords().add(keyless(after, new PhysicalLineRange(2, 2)));
+        receivedRecords().add(keyless(after, new PhysicalLineRange(3, 3)));
+        receivedRecords().add(keyless(before, new PhysicalLineRange(2, 2)));
+        acquiredAt(after, "HAS-TIME", PERIOD_START.plusSeconds(5));
+
+        assertThat(receivedRecords().countWithoutAcquiredTimeSince(source.id(), PERIOD_START))
+                .isEqualTo(2);
+        assertThat(receivedRecords().countWithoutAcquiredTimeSince(UUID.randomUUID(), PERIOD_START))
+                .isZero();
+    }
 }

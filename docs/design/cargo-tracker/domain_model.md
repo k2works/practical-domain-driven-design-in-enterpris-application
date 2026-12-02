@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T02:45:53Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T03:49:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -439,7 +439,10 @@ quadrantChart
 | 停止期間 | Outage | 情報源ごとの外部連携の停止の開始と復旧を、記録した人と時刻とともに持つ record（`externaldata.domain.model.aggregates`。Bolt 77、US-15 AC1）。終わっていない停止は情報源ごとに 1 つだけ（アプリケーションと PostgreSQL の部分一意索引 `ux_outage_open_data_source` で守る）。開始は過去を許し未来は断る。復旧は開始より後で未来は断る | 外部データ |
 | 手動情報の対象の種類 | ManualEntryTargetType | 手動情報の対象の種類（enum。`VOYAGE`、`MILESTONE`。`externaldata.domain.model.valueobjects`。Bolt 77）。対象のキーは種類ごとに航海番号か追跡番号で、形式だけを確かめる | 外部データ |
 | 手動情報を受け付けない理由 | ManualEntryRefusal | 手動情報を受け付けない業務の理由の値オブジェクト（enum。対象のキーの形式・内容の空と長さ・出典の空と長さ。`externaldata.domain.model.valueobjects`。Bolt 77）。画面の文は持たない | 外部データ |
-| 復旧照合 | RecoveryReconciliation | 停止期間の全原本の分類・件数照合・手動情報との差異確認（BR-12）。件数はファイルの物理データ行の数で数える（Bolt 39b2） | 外部データ |
+| 復旧照合 | RecoveryReconciliation | 停止期間の全原本の分類・件数照合・手動情報との差異確認（BR-12）。件数はファイルの物理データ行の数で数える（Bolt 39b2）。停止期間ごとに 1 つ持つ record（`externaldata.domain.model.aggregates`。Bolt 78、US-15 AC3）で、照合中だけ作り直せる。照合は規則 `ReconciliationRule` の結果を保存する | 外部データ |
+| 手動情報との差異 | ReconciliationDiscrepancy | 復旧照合で、手動情報に対応する採用の原本がない、または内容の文が原本と違うと分かった 1 件（`externaldata.domain.model.aggregates`。Bolt 78）。原本だけにあって手動情報にないものは差異にしない | 外部データ |
+| 復旧照合の状態 | ReconciliationStatus | 復旧照合の状態（enum。`IN_PROGRESS` 照合中、`COMPLETED` 完了。`externaldata.domain.model.valueobjects`。Bolt 78。完了は Bolt 79） | 外部データ |
+| 手動情報との差異の種類 | ManualDifferenceKind | 手動情報との差異の種類（enum。`NO_ORIGINAL` 原本なし、`VALUE_DIFFERS` 内容の違い。`externaldata.domain.model.valueobjects`。Bolt 78） | 外部データ |
 | 採用値 | AdoptedValue | 外部原本から採用し、業務に公開した値。分類が採用の受信記録と、採用と判断した隔離の受信記録（Bolt 39d3b）ごとに 1 つ、取込か採用の判断と同じトランザクションで追記する（`externaldata.domain.model.aggregates`、`@Entity`。Bolt 39b3）。対象の種類（`VOYAGE`・`MILESTONE`）、対象のキー（航海なら航海番号、主要実績なら追跡番号。外部 ID とは限らない）、値の要約（取込の値から作る正規の文字列。航海は寄港を `\|` で区切った「UN/LOCODE;到着;出発」、主要実績は「種類;場所;発生時刻」。時刻は UTC の ISO 8601 でマイクロ秒の 6 桁、空は空。4000 コードポイントまで）、情報版（外部版）、公開した時刻（取込での採用は取込の時刻、採用の判断は判断の時刻）を持つ。出典は持たず、受信記録（取得時刻）と情報源（提供元）から導く。重複には作らず、隔離には採用と判断したときだけ作る（ED-INV-02） | 外部データ |
 | 航海の採用値を更新した | VoyageAdoptedValueUpdated | 取込で航海の採用値を追記したことを表すドメインのイベント（`externaldata.domain.events`、DE-12。Bolt 39b3）。値の写しを Java の標準と共有カーネルの型で持ち、寄港は入れ子の record `AdoptedPortCall`（港 `Location`、到着・出発 `UtcInstant`、空は null。経路設計の `PortCall` と同じ単純名にしない） | 外部データ |
 | 主要実績の採用値を受け付けた | MilestoneAdoptedValueAccepted | 取込または採用の判断（Bolt 39d3b2）で主要実績の採用値を追記したことを表すドメインのイベント（`externaldata.domain.events`、DE-13。Bolt 39b3）。追跡番号と種類は文字列で持つ | 外部データ |

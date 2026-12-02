@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.cargotracker.externaldata.application.internal.commands.EndOutageCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.RegisterManualEntryCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartOutageCommand;
+import com.example.cargotracker.externaldata.application.internal.commands.StartReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome.Done;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome.EntryRefused;
@@ -23,13 +24,18 @@ import com.example.cargotracker.externaldata.application.internal.commandservice
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome.Refusal;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome.Refused;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageService;
+import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationOutcome;
+import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.OutageDetail;
 import com.example.cargotracker.externaldata.application.internal.queryservices.OutageListing;
 import com.example.cargotracker.externaldata.application.internal.queryservices.OutageQueryService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.OutageSummary;
+import com.example.cargotracker.externaldata.application.internal.queryservices.ReconciliationView;
 import com.example.cargotracker.externaldata.application.internal.queryservices.StartableSource;
+import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualDifferenceKind;
 import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualEntryRefusal;
 import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualEntryTargetType;
+import com.example.cargotracker.externaldata.domain.model.valueobjects.ReconciliationStatus;
 import com.example.cargotracker.identity.infrastructure.security.WithAuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.Role;
@@ -69,6 +75,9 @@ class OutageControllerTest {
     @MockitoBean
     OutageQueryService queries;
 
+    @MockitoBean
+    ReconciliationService reconciliationService;
+
     @BeforeEach
     void setUp() {
         given(queries.listing())
@@ -88,7 +97,8 @@ class OutageControllerTest {
                                 "JPTYO を 12/02 に出港",
                                 "運送会社A 担当への電話",
                                 STARTED.plusSeconds(600),
-                                true)))));
+                                true)),
+                        null)));
     }
 
     @Test
@@ -198,7 +208,7 @@ class OutageControllerTest {
     void 終わった停止の詳細には登録と復旧の欄を出さない() throws Exception {
         given(queries.detail(OUTAGE_ID))
                 .willReturn(java.util.Optional.of(new OutageDetail(
-                        OUTAGE_ID, "運送会社A", "MILESTONE", STARTED, STARTED.plusSeconds(3600), List.of())));
+                        OUTAGE_ID, "運送会社A", "MILESTONE", STARTED, STARTED.plusSeconds(3600), List.of(), null)));
 
         mockMvc.perform(get(DETAIL_URL))
                 .andExpect(status().isOk())
@@ -275,5 +285,130 @@ class OutageControllerTest {
         mockMvc.perform(post(DETAIL_URL + "/end").param("endedAt", "2026-12-02 09:00"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("復旧の時刻は開始より後にしてください")));
+    }
+
+    // --- 復旧照合（Bolt 78、US-15 AC3、CP-78-4） ---
+
+    private static final Instant ENDED = STARTED.plusSeconds(3600);
+
+    private static ReconciliationView view(int expected, int received) {
+        return new ReconciliationView(
+                UUID.randomUUID(),
+                ReconciliationStatus.IN_PROGRESS,
+                expected,
+                received,
+                2,
+                1,
+                0,
+                0,
+                1,
+                STARTED.plusSeconds(7200),
+                List.of(new ReconciliationView.Difference(
+                        1, ManualDifferenceKind.VALUE_DIFFERS, "手動情報（V1）の内容が原本と違います。")));
+    }
+
+    private void endedDetail(ReconciliationView reconciliation) {
+        given(queries.detail(OUTAGE_ID))
+                .willReturn(java.util.Optional.of(
+                        new OutageDetail(OUTAGE_ID, "運送会社A", "VOYAGE", STARTED, ENDED, List.of(), reconciliation)));
+    }
+
+    @Test
+    void 終わった停止の詳細に復旧照合を始める欄を出す() throws Exception {
+        endedDetail(null);
+
+        mockMvc.perform(get(DETAIL_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("復旧照合")))
+                .andExpect(content().string(containsString("name=\"expectedCount\"")))
+                .andExpect(content().string(containsString("復旧照合を始める")));
+    }
+
+    @Test
+    void 続いている停止の詳細には復旧照合の欄を出さない() throws Exception {
+        mockMvc.perform(get(DETAIL_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("name=\"expectedCount\""))))
+                .andExpect(content().string(not(containsString("復旧照合を始める"))));
+    }
+
+    @Test
+    void 復旧照合の結果に分類別の件数と受信件数と差異を示し件数が合えば一致の注意を出さない() throws Exception {
+        endedDetail(view(4, 4));
+
+        mockMvc.perform(get(DETAIL_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("照合中")))
+                .andExpect(content().string(containsString("手動情報（V1）の内容が原本と違います。")))
+                .andExpect(content().string(containsString("内容の違い")))
+                .andExpect(content().string(not(containsString("件数が一致しません"))));
+    }
+
+    @Test
+    void 受信件数と期待する件数が違えば件数が一致しませんと示す() throws Exception {
+        endedDetail(view(9, 4));
+
+        mockMvc.perform(get(DETAIL_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("件数が一致しません")));
+    }
+
+    @Test
+    void 復旧照合を始めると詳細へPRGで移り知らせる() throws Exception {
+        given(reconciliationService.start(any(AuthenticatedActor.class), any(StartReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.Done(UUID.randomUUID()));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation").param("expectedCount", "12"))
+                .andExpect(redirectedUrl(DETAIL_URL))
+                .andExpect(flash().attribute("result", "復旧照合を始めました。"));
+
+        ArgumentCaptor<StartReconciliationCommand> captor = ArgumentCaptor.forClass(StartReconciliationCommand.class);
+        then(reconciliationService).should().start(any(AuthenticatedActor.class), captor.capture());
+        org.assertj.core.api.Assertions.assertThat(captor.getValue())
+                .isEqualTo(new StartReconciliationCommand(OUTAGE_ID, 12));
+    }
+
+    @Test
+    void 期待する件数が整数でなければサービスを呼ばずに断る() throws Exception {
+        endedDetail(null);
+
+        for (String bad : List.of("", "  ", "abc", "-1", "1.5")) {
+            mockMvc.perform(post(DETAIL_URL + "/reconciliation").param("expectedCount", bad))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("0 以上の整数で入力してください")));
+        }
+
+        then(reconciliationService).should(never()).start(any(), any());
+    }
+
+    @Test
+    void 続いている停止の復旧照合は断る() throws Exception {
+        endedDetail(null);
+        given(reconciliationService.start(any(AuthenticatedActor.class), any(StartReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.Refused(ReconciliationOutcome.Refusal.OUTAGE_OPEN));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation").param("expectedCount", "3"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("復旧を記録していない停止には、照合を始められません")));
+    }
+
+    @Test
+    void 完了した復旧照合は作り直せないと示す() throws Exception {
+        endedDetail(null);
+        given(reconciliationService.start(any(AuthenticatedActor.class), any(StartReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.Refused(ReconciliationOutcome.Refusal.ALREADY_COMPLETED));
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation").param("expectedCount", "3"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("この停止の復旧照合はすでに完了しています")));
+    }
+
+    @Test
+    void データ責任者でなければ復旧照合は403() throws Exception {
+        given(reconciliationService.start(any(AuthenticatedActor.class), any(StartReconciliationCommand.class)))
+                .willReturn(new ReconciliationOutcome.NotPermitted());
+
+        mockMvc.perform(post(DETAIL_URL + "/reconciliation").param("expectedCount", "3"))
+                .andExpect(status().isForbidden());
     }
 }

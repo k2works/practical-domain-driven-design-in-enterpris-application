@@ -5,6 +5,8 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.DataSource.
 import com.example.cargotracker.externaldata.domain.model.aggregates.DataSourceRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ManualEntryRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.OutageRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.RecoveryReconciliation;
+import com.example.cargotracker.externaldata.domain.model.aggregates.RecoveryReconciliationRepository;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +27,17 @@ public class OutageQueryService {
     private final OutageRepository outages;
     private final ManualEntryRepository entries;
     private final DataSourceRepository dataSources;
+    private final RecoveryReconciliationRepository reconciliations;
 
     public OutageQueryService(
-            OutageRepository outages, ManualEntryRepository entries, DataSourceRepository dataSources) {
+            OutageRepository outages,
+            ManualEntryRepository entries,
+            DataSourceRepository dataSources,
+            RecoveryReconciliationRepository reconciliations) {
         this.outages = outages;
         this.entries = entries;
         this.dataSources = dataSources;
+        this.reconciliations = reconciliations;
     }
 
     /** 一覧と、開始を記録できる情報源。 */
@@ -73,6 +80,28 @@ public class OutageQueryService {
                                                 entry.sourceRef(),
                                                 entry.enteredAt(),
                                                 entry.provisional()))
-                                        .toList())));
+                                        .toList(),
+                                reconciliations
+                                        .findByOutage(outage.id())
+                                        .map(this::viewOf)
+                                        .orElse(null))));
+    }
+
+    private ReconciliationView viewOf(RecoveryReconciliation reconciliation) {
+        return new ReconciliationView(
+                reconciliation.id(),
+                reconciliation.status(),
+                reconciliation.expectedCount(),
+                reconciliation.receivedCount(),
+                reconciliation.adoptedCount(),
+                reconciliation.duplicateCount(),
+                reconciliation.quarantinedCount(),
+                reconciliation.discrepancyCount(),
+                reconciliation.unattributableCount(),
+                reconciliation.startedAt(),
+                reconciliations.discrepanciesOf(reconciliation.id()).stream()
+                        .map(found -> new ReconciliationView.Difference(
+                                found.discrepancyNo(), found.kind(), found.description()))
+                        .toList());
     }
 }

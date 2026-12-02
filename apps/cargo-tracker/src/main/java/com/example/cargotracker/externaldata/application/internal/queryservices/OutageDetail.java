@@ -14,9 +14,16 @@ import java.util.UUID;
  * @param startedAt 開始の時刻
  * @param endedAt 復旧の時刻（続いている間は null）
  * @param entries 手動情報
+ * @param reconciliation 復旧照合（始めていなければ null。Bolt 78）
  */
 public record OutageDetail(
-        UUID id, String provider, String recordType, Instant startedAt, Instant endedAt, List<Entry> entries) {
+        UUID id,
+        String provider,
+        String recordType,
+        Instant startedAt,
+        Instant endedAt,
+        List<Entry> entries,
+        ReconciliationView reconciliation) {
 
     public OutageDetail {
         entries = List.copyOf(entries);

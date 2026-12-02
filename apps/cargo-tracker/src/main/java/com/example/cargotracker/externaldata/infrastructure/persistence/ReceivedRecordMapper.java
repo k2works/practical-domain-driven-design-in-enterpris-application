@@ -48,6 +48,16 @@ public interface ReceivedRecordMapper {
 
     int countUndecidedKeylessQuarantines(@Param("ingestionId") UUID ingestionId);
 
+    /** 情報源の受信記録のうち、取得時刻が範囲（両端を含む）にあるもの（復旧照合。Bolt 78）。 */
+    List<ReceivedRecordRow> ofDataSourceAcquiredBetween(
+            @Param("dataSourceId") UUID dataSourceId,
+            @Param("from") java.time.OffsetDateTime from,
+            @Param("to") java.time.OffsetDateTime to);
+
+    /** 情報源の取得時刻のない受信記録のうち、基準以後の取込のものの件数（復旧照合。Bolt 78）。 */
+    int countWithoutAcquiredTimeSince(
+            @Param("dataSourceId") UUID dataSourceId, @Param("since") java.time.OffsetDateTime since);
+
     /**
      * 判断を待つ隔離の照会の 1 行（受信記録に取込と外部原本を結んだ行。Bolt 39d）。外部原本のないキーのない隔離は外部 ID・外部版が
      * {@code null}、ファイルの誤りは行の範囲の 2 列が {@code null}。

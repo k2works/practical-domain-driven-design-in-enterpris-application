@@ -3,6 +3,16 @@
 ## 2026-12-02
 * **Verification**: [bolt_78_plan](/development/cargo-tracker/bolt_78_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_78_plan](/development/cargo-tracker/bolt_78_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [12-外部データ](/manual/12-外部データ.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [data_model](/design/cargo-tracker/data_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [bolt_78_plan](/development/cargo-tracker/bolt_78_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_78_plan](/development/cargo-tracker/bolt_78_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_77_plan](/development/cargo-tracker/bolt_77_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）

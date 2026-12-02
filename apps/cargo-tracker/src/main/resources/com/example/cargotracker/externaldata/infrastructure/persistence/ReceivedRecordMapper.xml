@@ -130,6 +130,26 @@
          ORDER BY r.first_line_number NULLS FIRST, r.id
     </select>
 
+    <!-- 復旧照合の停止期間の原本（Bolt 78）。取込を介して情報源に結び、取得時刻が範囲（両端を含む）にある受信記録。取得時刻のないものは含めない -->
+    <select id="ofDataSourceAcquiredBetween" resultMap="receivedRecordRow">
+        SELECT r.id, r.external_record_id, r.ingestion_id, r.payload_hash, r.payload_object_key, r.acquired_at,
+               r.classification, r.classification_note, r.classified_at, r.first_line_number, r.last_line_number,
+               r.target_key, r.value_summary
+          FROM external_data.received_record r
+          JOIN external_data.ingestion i ON i.id = r.ingestion_id
+         WHERE i.data_source_id = #{dataSourceId}
+           AND r.acquired_at &gt;= #{from} AND r.acquired_at &lt;= #{to}
+         ORDER BY r.acquired_at, r.id
+    </select>
+
+    <select id="countWithoutAcquiredTimeSince" resultType="int">
+        SELECT COUNT(*)
+          FROM external_data.received_record r
+          JOIN external_data.ingestion i ON i.id = r.ingestion_id
+         WHERE i.data_source_id = #{dataSourceId}
+           AND r.acquired_at IS NULL AND i.ingested_at &gt;= #{since}
+    </select>
+
     <select id="countUndecidedKeylessQuarantines" resultType="int">
         SELECT COUNT(*)
         <include refid="undecidedRecordSource"/>

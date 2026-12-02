@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageService;
+import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationService;
 import com.example.cargotracker.identity.IdentityIntegrationTest;
 import com.example.cargotracker.identity.IdentityLogins;
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
@@ -88,6 +89,9 @@ class OutageSecurityIntegrationTest {
 
     @MockitoSpyBean
     OutageService outageService;
+
+    @MockitoSpyBean
+    ReconciliationService reconciliationService;
 
     private Company operator;
     private Company shipper;
@@ -176,6 +180,70 @@ class OutageSecurityIntegrationTest {
     }
 
     @Test
+    void データ責任者は終わった停止の復旧照合を始めて作り直せるが続いている停止には始められない() throws Exception {
+        Cookie session = login(user(Set.of(Role.DATA_STEWARD)));
+        String detailUrl = mvc.perform(post(LIST_URL)
+                        .cookie(session)
+                        .with(csrf())
+                        .param("dataSourceId", sourceId.toString())
+                        .param("startedAt", "2026-12-02 10:00"))
+                .andReturn()
+                .getResponse()
+                .getRedirectedUrl();
+        UUID outageId = UUID.fromString(detailUrl.substring(LIST_URL.length() + 1));
+
+        // 続いている停止は、画面の誤りになり、照合は作られない
+        mvc.perform(post(detailUrl + "/reconciliation")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("expectedCount", "0"))
+                .andExpect(status().isOk());
+        assertThat(reconciliationCount(outageId)).isZero();
+
+        mvc.perform(post(detailUrl + "/end").cookie(session).with(csrf()).param("endedAt", "2026-12-02 11:00"))
+                .andExpect(status().is3xxRedirection());
+
+        mvc.perform(post(detailUrl + "/reconciliation")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("expectedCount", "x"))
+                .andExpect(status().isOk());
+        assertThat(reconciliationCount(outageId)).isZero();
+
+        mvc.perform(post(detailUrl + "/reconciliation")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("expectedCount", "5"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(jdbc.queryForObject(
+                        "SELECT started_by FROM external_data.recovery_reconciliation WHERE outage_id = ?",
+                        UUID.class,
+                        outageId))
+                .isEqualTo(stewardId);
+
+        // 照合中は期待する件数を入れ直して作り直せる（停止期間ごとに 1 つのまま）
+        mvc.perform(post(detailUrl + "/reconciliation")
+                        .cookie(session)
+                        .with(csrf())
+                        .param("expectedCount", "7"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(reconciliationCount(outageId)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                        "SELECT expected_count FROM external_data.recovery_reconciliation WHERE outage_id = ?",
+                        Integer.class,
+                        outageId))
+                .isEqualTo(7);
+        mvc.perform(get(detailUrl).cookie(session)).andExpect(status().isOk());
+    }
+
+    private int reconciliationCount(UUID outageId) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM external_data.recovery_reconciliation WHERE outage_id = ?",
+                Integer.class,
+                outageId);
+    }
+
+    @Test
     void 同じ情報源の続いている停止は2件にならない() throws Exception {
         Cookie session = login(user(Set.of(Role.DATA_STEWARD)));
         MvcResult first = mvc.perform(post(LIST_URL)
@@ -220,7 +288,13 @@ class OutageSecurityIntegrationTest {
                     .andExpect(status().isForbidden());
             mvc.perform(post(detailUrl + "/end").cookie(session).with(csrf()).param("endedAt", "2026-12-02 11:00"))
                     .andExpect(status().isForbidden());
+            mvc.perform(post(detailUrl + "/reconciliation")
+                            .cookie(session)
+                            .with(csrf())
+                            .param("expectedCount", "0"))
+                    .andExpect(status().isForbidden());
         }
+        verify(reconciliationService, never()).start(any(), any());
         verify(outageService, never()).start(any(), any());
         verify(outageService, never()).end(any(), any());
         verify(outageService, never()).registerManualEntry(any(), any());

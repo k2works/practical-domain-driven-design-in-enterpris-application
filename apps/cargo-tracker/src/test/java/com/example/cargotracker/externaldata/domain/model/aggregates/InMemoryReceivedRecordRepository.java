@@ -153,6 +153,38 @@ public class InMemoryReceivedRecordRepository implements ReceivedRecordRepositor
         return undecidedKeylessQuarantinesOf(ingestionId).size();
     }
 
+    @Override
+    public List<ReceivedRecord> ofDataSourceAcquiredBetween(
+            UUID dataSourceId, java.time.Instant from, java.time.Instant to) {
+        return records.stream()
+                .filter(receivedRecord -> receivedRecord.acquiredAt() != null)
+                .filter(receivedRecord -> !receivedRecord.acquiredAt().isBefore(from)
+                        && !receivedRecord.acquiredAt().isAfter(to))
+                .filter(receivedRecord -> ofDataSource(receivedRecord, dataSourceId))
+                .sorted(Comparator.comparing(ReceivedRecord::acquiredAt)
+                        .thenComparing(receivedRecord -> receivedRecord.id().toString()))
+                .toList();
+    }
+
+    @Override
+    public int countWithoutAcquiredTimeSince(UUID dataSourceId, java.time.Instant since) {
+        return (int) records.stream()
+                .filter(receivedRecord -> receivedRecord.acquiredAt() == null)
+                .filter(receivedRecord -> ingestions
+                        .findById(receivedRecord.ingestionId())
+                        .filter(ingestion -> ingestion.dataSourceId().equals(dataSourceId))
+                        .filter(ingestion -> !ingestion.ingestedAt().isBefore(since))
+                        .isPresent())
+                .count();
+    }
+
+    private boolean ofDataSource(ReceivedRecord receivedRecord, UUID dataSourceId) {
+        return ingestions
+                .findById(receivedRecord.ingestionId())
+                .filter(ingestion -> ingestion.dataSourceId().equals(dataSourceId))
+                .isPresent();
+    }
+
     private Stream<UndecidedRecord> undecided(UUID ingestionIdOrNull) {
         return records.stream()
                 .filter(receivedRecord -> receivedRecord.classification() == Classification.QUARANTINED

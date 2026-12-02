@@ -3,9 +3,12 @@ package com.example.cargotracker.externaldata.interfaces.web;
 import com.example.cargotracker.externaldata.application.internal.commands.EndOutageCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.RegisterManualEntryCommand;
 import com.example.cargotracker.externaldata.application.internal.commands.StartOutageCommand;
+import com.example.cargotracker.externaldata.application.internal.commands.StartReconciliationCommand;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageOutcome.Refusal;
 import com.example.cargotracker.externaldata.application.internal.commandservices.OutageService;
+import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationOutcome;
+import com.example.cargotracker.externaldata.application.internal.commandservices.ReconciliationService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.OutageDetail;
 import com.example.cargotracker.externaldata.application.internal.queryservices.OutageQueryService;
 import com.example.cargotracker.externaldata.domain.model.valueobjects.ManualEntryRefusal;
@@ -15,6 +18,7 @@ import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -45,6 +49,8 @@ public class OutageController {
     private static final String START_FORM = "outageStartForm";
     private static final String ENTRY_FORM = "manualEntryForm";
     private static final String END_FORM = "outageEndForm";
+    private static final String RECONCILIATION_FORM = "reconciliationForm";
+    private static final String EXPECTED_COUNT = "expectedCount";
     private static final String DATA_SOURCE_ID = "dataSourceId";
     private static final String STARTED_AT = "startedAt";
     private static final String ENDED_AT = "endedAt";
@@ -61,16 +67,20 @@ public class OutageController {
             TARGET_TYPE, "対象の種類",
             TARGET_KEY, "対象のキー",
             VALUE_SUMMARY, "内容",
-            SOURCE_REF, "出典");
+            SOURCE_REF, "出典",
+            EXPECTED_COUNT, "期待する件数");
 
     /** 原本種別の表示名。 */
     private static final Map<String, String> RECORD_TYPE_LABELS = Map.of("VOYAGE", "航海", "MILESTONE", "主要実績");
 
     private final OutageService service;
+    private final ReconciliationService reconciliationService;
     private final OutageQueryService queries;
 
-    public OutageController(OutageService service, OutageQueryService queries) {
+    public OutageController(
+            OutageService service, ReconciliationService reconciliationService, OutageQueryService queries) {
         this.service = service;
+        this.reconciliationService = reconciliationService;
         this.queries = queries;
     }
 
@@ -181,6 +191,37 @@ public class OutageController {
         };
     }
 
+    /** 復旧照合を始める（照合中なら作り直す。Bolt 78、US-15 AC3）。始めたら詳細へ PRG で移る。 */
+    @PostMapping("/{outageId}/reconciliation")
+    public String startReconciliation(
+            @PathVariable String outageId,
+            @ModelAttribute(RECONCILIATION_FORM) ReconciliationForm form,
+            BindingResult errors,
+            AuthenticatedActor actor,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        OutageDetail detail = detailOf(outageId);
+        OptionalInt expected = expectedCount(form.getExpectedCount());
+        if (expected.isEmpty()) {
+            errors.rejectValue(EXPECTED_COUNT, "expectedCount.invalid", "期待する件数は 0 以上の整数で入力してください。");
+            return showView(detail, new ManualEntryForm(), new OutageEndForm(), form, model);
+        }
+        ReconciliationOutcome outcome =
+                reconciliationService.start(actor, new StartReconciliationCommand(detail.id(), expected.getAsInt()));
+        return switch (outcome) {
+            case ReconciliationOutcome.Done _ -> {
+                redirectAttributes.addFlashAttribute("result", "復旧照合を始めました。");
+                yield "redirect:" + LIST_URL + "/" + detail.id();
+            }
+            case ReconciliationOutcome.Refused refused -> {
+                errors.rejectValue(
+                        EXPECTED_COUNT, "reconciliation." + refused.reason(), reconciliationMessage(refused.reason()));
+                yield showView(detail, new ManualEntryForm(), new OutageEndForm(), form, model);
+            }
+            case ReconciliationOutcome.NotPermitted _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        };
+    }
+
     private String indexView(OutageStartForm form, Model model) {
         var listing = queries.listing();
         model.addAttribute(START_FORM, form);
@@ -194,7 +235,17 @@ public class OutageController {
     }
 
     private String showView(OutageDetail detail, ManualEntryForm entryForm, OutageEndForm endForm, Model model) {
+        return showView(detail, entryForm, endForm, new ReconciliationForm(), model);
+    }
+
+    private String showView(
+            OutageDetail detail,
+            ManualEntryForm entryForm,
+            OutageEndForm endForm,
+            ReconciliationForm reconciliationForm,
+            Model model) {
         model.addAttribute("outage", detail);
+        model.addAttribute(RECONCILIATION_FORM, reconciliationForm);
         model.addAttribute(ENTRY_FORM, entryForm);
         model.addAttribute(END_FORM, endForm);
         model.addAttribute("fieldLabels", FIELD_LABELS);
@@ -238,6 +289,23 @@ public class OutageController {
         } catch (IllegalArgumentException _) {
             return Optional.empty();
         }
+    }
+
+    /** 期待する件数は 0 以上の整数だけ（符号・小数・桁区切りは受け取らない）。 */
+    private static OptionalInt expectedCount(String text) {
+        if (blank(text) || !text.strip().matches("\\d{1,9}")) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(Integer.parseInt(text.strip()));
+    }
+
+    private static String reconciliationMessage(ReconciliationOutcome.Refusal reason) {
+        return switch (reason) {
+            case NOT_FOUND -> "この停止が見つかりません。停止の一覧から開き直してください。";
+            case OUTAGE_OPEN -> "復旧を記録していない停止には、照合を始められません。先に復旧を記録してください。";
+            case ALREADY_COMPLETED -> "この停止の復旧照合はすでに完了しています。作り直せません。";
+            case EXPECTED_COUNT_NEGATIVE -> "期待する件数は 0 以上の整数で入力してください。";
+        };
     }
 
     private static boolean blank(String text) {
