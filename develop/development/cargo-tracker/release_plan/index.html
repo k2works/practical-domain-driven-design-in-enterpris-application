@@ -13840,6 +13840,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../bolt_40_plan/" class="md-nav__link">
         
   
@@ -18774,7 +18809,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -25432,6 +25467,33 @@
 <td style="text-align: left;"><a href="../bolt_76_plan/">Bolt 76 計画</a>の CP-76-1・CP-76-2</td>
 <td style="text-align: left;">パイロットの前</td>
 <td style="text-align: left;">仮（2026-12-01、推奨のとおり。human:kakimomokuri）。追跡と営業の業務責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-184</td>
+<td style="text-align: left;">連携停止の記録と手動情報（US-15 AC1。Bolt 77 の CP-77-2・CP-77-3）</td>
+<td style="text-align: left;">データ責任者が、情報源ごとに停止の開始と復旧を記録する。手動情報は、航海か主要実績の番号・内容の文・出典で、常に仮。登録できるのは停止中だけで、修正と削除はしない。追跡や経路の値は変えない。復旧の後の差異は人が確認する</td>
+<td style="text-align: left;">user_story（US-15）、requirements_definition（BR-08）、domain_model（ED-INV-04）、data_model、ui_design（S-18）</td>
+<td style="text-align: left;"><a href="../bolt_77_plan/">Bolt 77 計画</a>の CP-77-2・CP-77-3</td>
+<td style="text-align: left;">パイロットの前</td>
+<td style="text-align: left;">仮（2026-12-02、推奨のとおり。human:kakimomokuri）。データ責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-185</td>
+<td style="text-align: left;">復旧照合の対象と件数と差異の決め方（US-15 AC3。Bolt 78 の CP-78-2・CP-78-3）</td>
+<td style="text-align: left;">停止期間の原本は、情報源の受信記録のうち取得時刻が停止の開始から復旧までの間（両端を含む）にあるもの。取得時刻のないものは含めず、件数だけ別に示す。受信件数は物理データ行の合計（行の範囲がなければ 1）。期待する件数はデータ責任者が提供元の知らせを見て入れ、違えば「件数が一致しません」と示す。手動情報は、同じ種類・同じキーの採用の原本と比べ、なければ「原本なし」、内容の文が違えば「内容の違い」。原本だけにあるものは差異にしない</td>
+<td style="text-align: left;">user_story（US-15）、requirements_definition（BR-12）、domain_model（ED-INV-05）、data_model、ui_design（S-18）</td>
+<td style="text-align: left;"><a href="../bolt_78_plan/">Bolt 78 計画</a>の CP-78-2・CP-78-3</td>
+<td style="text-align: left;">パイロットの前</td>
+<td style="text-align: left;">仮（2026-12-02、推奨のとおり。human:kakimomokuri）。データ責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-186</td>
+<td style="text-align: left;">復旧照合の差異の確認と完了の決め方（US-15 AC4。Bolt 79 の CP-79-1〜CP-79-4）</td>
+<td style="text-align: left;">差異ごとに対応の記録（必須、4000 文字まで）を 1 回だけ残し、修正しない。記録した人と時刻を持つ。完了は、受信件数と期待する件数が一致し、すべての差異に対応があるときだけ（差異がなければ件数の一致だけ）。1 件でも対応を記録した後と完了後は、照合を作り直せない。差異の確認・完了はデータ責任者だけで、完了した人が確認者として残る。監査記録と通知は足さない。スキーマの変更はない</td>
+<td style="text-align: left;">user_story（US-15）、requirements_definition（BR-12）、domain_model（ED-INV-05）、data_model、ui_design（S-18）</td>
+<td style="text-align: left;"><a href="../bolt_79_plan/">Bolt 79 計画</a>の CP-79-1〜CP-79-4</td>
+<td style="text-align: left;">パイロットの前</td>
+<td style="text-align: left;">仮（2026-12-02、推奨のとおり。human:kakimomokuri）。データ責任者の確認はまだ</td>
 </tr>
 </tbody>
 </table>

@@ -23,6 +23,8 @@
       <table name="data_source" remarks="情報源" schema="external_data" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="情報源 ID" size="2147483647" type="uuid" typeCode="1111">
             <child column="data_source_id" foreignKey="fk_ingestion_data_source" implied="false" onDeleteCascade="false" schema="external_data" table="ingestion"/>
+            <child column="data_source_id" foreignKey="fk_manual_entry_data_source" implied="false" onDeleteCascade="false" schema="external_data" table="manual_entry"/>
+            <child column="data_source_id" foreignKey="fk_outage_data_source" implied="false" onDeleteCascade="false" schema="external_data" table="outage"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="provider" nullable="false" remarks="提供元" size="100" type="varchar" typeCode="12"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="record_type" nullable="false" remarks="原本種別" size="50" type="varchar" typeCode="12"/>
@@ -86,10 +88,60 @@
          </index>
          <checkConstraint constraint="(((unparsed_line_count = 0) AND (unparsed_from_line IS NULL)) OR ((unparsed_line_count &gt; 0) AND (unparsed_from_line IS NOT NULL)))" name="ck_ingestion_unparsed_lines"/>
       </table>
+      <table name="manual_entry" remarks="手動情報 [append-only]" schema="external_data" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="手動情報 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="manual_entry_id" foreignKey="fk_reconciliation_discrepancy_manual_entry" implied="false" onDeleteCascade="false" schema="external_data" table="reconciliation_discrepancy"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="data_source_id" nullable="false" remarks="情報源 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_manual_entry_data_source" implied="false" onDeleteCascade="false" schema="external_data" table="data_source"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="outage_id" nullable="false" remarks="停止期間 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_manual_entry_outage" implied="false" onDeleteCascade="false" schema="external_data" table="outage"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="source_ref" nullable="false" remarks="出典の参照（例: 電話の相手と日時）" size="200" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="entered_by" nullable="false" remarks="入力したデータ責任者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="5" name="entered_at" nullable="false" remarks="入力の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="provisional" nullable="false" remarks="仮の状態" size="1" type="bool" typeCode="-7"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="target_type" nullable="false" remarks="対象の種類（VOYAGE・MILESTONE）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="target_key" nullable="false" remarks="対象のキー（航海番号か追跡番号）" size="100" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="value_summary" nullable="false" remarks="内容の文" size="4000" type="varchar" typeCode="12"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_manual_entry" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_manual_entry_outage" unique="false">
+            <column ascending="true" name="outage_id"/>
+            <column ascending="true" name="entered_at"/>
+         </index>
+         <checkConstraint constraint="((target_type)::text = ANY ((ARRAY['VOYAGE'::character varying, 'MILESTONE'::character varying])::text[]))" name="ck_manual_entry_target_type"/>
+      </table>
+      <table name="outage" remarks="停止期間" schema="external_data" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="停止期間 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="outage_id" foreignKey="fk_manual_entry_outage" implied="false" onDeleteCascade="false" schema="external_data" table="manual_entry"/>
+            <child column="outage_id" foreignKey="fk_recovery_reconciliation_outage" implied="false" onDeleteCascade="false" schema="external_data" table="recovery_reconciliation"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="data_source_id" nullable="false" remarks="情報源 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_outage_data_source" implied="false" onDeleteCascade="false" schema="external_data" table="data_source"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="2" name="started_at" nullable="false" remarks="開始の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="started_by" nullable="false" remarks="開始を記録したデータ責任者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="4" name="ended_at" nullable="true" remarks="復旧の時刻（続いている間は空）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="ended_by" nullable="true" remarks="復旧を記録したデータ責任者（続いている間は空）" size="2147483647" type="uuid" typeCode="1111"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_outage" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ux_outage_open_data_source" unique="true">
+            <column ascending="true" name="data_source_id"/>
+         </index>
+         <checkConstraint constraint="((ended_at IS NULL) OR (ended_at &gt; started_at))" name="ck_outage_ended_after_started"/>
+         <checkConstraint constraint="((ended_at IS NULL) = (ended_by IS NULL))" name="ck_outage_ended_together"/>
+      </table>
       <table name="received_record" remarks="受信記録 [append-only]" schema="external_data" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="受信記録 ID" size="2147483647" type="uuid" typeCode="1111">
             <child column="received_record_id" foreignKey="fk_adopted_value_received_record" implied="false" onDeleteCascade="false" schema="external_data" table="adopted_value"/>
             <child column="received_record_id" foreignKey="fk_received_record_decision_received_record" implied="false" onDeleteCascade="false" schema="external_data" table="received_record_decision"/>
+            <child column="received_record_id" foreignKey="fk_reconciliation_discrepancy_received_record" implied="false" onDeleteCascade="false" schema="external_data" table="reconciliation_discrepancy"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="external_record_id" nullable="true" remarks="外部原本 ID（隔離は NULL 可。形式の誤りの受信記録は外部原本を持たない）" size="2147483647" type="uuid" typeCode="1111">
             <parent column="id" foreignKey="fk_received_record_external_record" implied="false" onDeleteCascade="false" schema="external_data" table="external_record"/>
@@ -144,6 +196,62 @@
             <column ascending="true" name="received_record_id"/>
          </index>
          <checkConstraint constraint="((decision)::text = ANY ((ARRAY['ADOPTED'::character varying, 'REJECTED'::character varying])::text[]))" name="ck_received_record_decision_decision"/>
+      </table>
+      <table name="reconciliation_discrepancy" remarks="手動情報との差異" schema="external_data" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="reconciliation_id" nullable="false" remarks="復旧照合 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_reconciliation_discrepancy_reconciliation" implied="false" onDeleteCascade="false" schema="external_data" table="recovery_reconciliation"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="discrepancy_no" nullable="false" remarks="差異の番号（照合の中で 1 から）" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="manual_entry_id" nullable="false" remarks="差異のある手動情報 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_reconciliation_discrepancy_manual_entry" implied="false" onDeleteCascade="false" schema="external_data" table="manual_entry"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="received_record_id" nullable="true" remarks="比べた原本（受信記録）ID（原本なしのときは空）" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_reconciliation_discrepancy_received_record" implied="false" onDeleteCascade="false" schema="external_data" table="received_record"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="kind" nullable="false" remarks="差異の種類（NO_ORIGINAL・VALUE_DIFFERS）" size="20" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="description" nullable="false" remarks="差異の説明" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="resolution" nullable="true" remarks="対応の記録（未対応は空。Bolt 79）" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="resolved_by" nullable="true" remarks="対応を記録したデータ責任者（Bolt 79）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="8" name="resolved_at" nullable="true" remarks="対応の時刻（Bolt 79）" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="reconciliation_id" sequenceNumberInPK="1"/>
+         <primaryKey column="discrepancy_no" sequenceNumberInPK="2"/>
+         <index name="pk_reconciliation_discrepancy" unique="true">
+            <column ascending="true" name="reconciliation_id"/>
+            <column ascending="true" name="discrepancy_no"/>
+         </index>
+         <checkConstraint constraint="((kind)::text = ANY ((ARRAY['NO_ORIGINAL'::character varying, 'VALUE_DIFFERS'::character varying])::text[]))" name="ck_reconciliation_discrepancy_kind"/>
+         <checkConstraint constraint="(discrepancy_no &gt;= 1)" name="ck_reconciliation_discrepancy_no"/>
+         <checkConstraint constraint="(((kind)::text = 'NO_ORIGINAL'::text) = (received_record_id IS NULL))" name="ck_reconciliation_discrepancy_original"/>
+      </table>
+      <table name="recovery_reconciliation" remarks="復旧照合" schema="external_data" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="復旧照合 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="reconciliation_id" foreignKey="fk_reconciliation_discrepancy_reconciliation" implied="false" onDeleteCascade="false" schema="external_data" table="reconciliation_discrepancy"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="outage_id" nullable="false" remarks="停止期間 ID（停止期間ごとに 1 つ）" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_recovery_reconciliation_outage" implied="false" onDeleteCascade="false" schema="external_data" table="outage"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="status" nullable="false" remarks="状態（IN_PROGRESS・COMPLETED）" size="20" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="expected_count" nullable="false" remarks="期待する件数（データ責任者が提供元の知らせを見て入力）" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="received_count" nullable="false" remarks="受信件数（停止期間の原本の物理行の合計）" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="adopted_count" nullable="false" remarks="採用の受信記録の数" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="duplicate_count" nullable="false" remarks="重複の受信記録の数" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="quarantined_count" nullable="false" remarks="隔離の受信記録の数" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="discrepancy_count" nullable="false" remarks="差異の受信記録の数" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="unattributable_count" nullable="false" remarks="取得時刻がなく停止期間に結びつけられない受信記録の数" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="started_by" nullable="false" remarks="照合を始めたデータ責任者" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="11" name="started_at" nullable="false" remarks="照合を始めた時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="12" name="confirmed_by" nullable="true" remarks="完了を確認したデータ責任者（完了まで空。Bolt 79）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="13" name="completed_at" nullable="true" remarks="完了の時刻（完了まで空。Bolt 79）" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_recovery_reconciliation" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="uk_recovery_reconciliation_outage" unique="true">
+            <column ascending="true" name="outage_id"/>
+         </index>
+         <checkConstraint constraint="(((status)::text = 'COMPLETED'::text) = ((completed_at IS NOT NULL) AND (confirmed_by IS NOT NULL)))" name="ck_recovery_reconciliation_completed"/>
+         <checkConstraint constraint="((expected_count &gt;= 0) AND (received_count &gt;= 0) AND (adopted_count &gt;= 0) AND (duplicate_count &gt;= 0) AND (quarantined_count &gt;= 0) AND (discrepancy_count &gt;= 0) AND (unattributable_count &gt;= 0))" name="ck_recovery_reconciliation_counts"/>
+         <checkConstraint constraint="((status)::text = ANY ((ARRAY['IN_PROGRESS'::character varying, 'COMPLETED'::character varying])::text[]))" name="ck_recovery_reconciliation_status"/>
       </table>
       <table name="stored_payload" remarks="保存した原本 [append-only]" schema="external_data" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="object_key" nullable="false" remarks="原本のオブジェクトキー" size="500" type="varchar" typeCode="12">

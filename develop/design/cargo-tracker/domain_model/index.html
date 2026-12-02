@@ -13607,6 +13607,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18541,7 +18576,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -21444,7 +21479,7 @@
 <tr>
 <td style="text-align: left;">必要書類</td>
 <td style="text-align: left;">RequiredDocument</td>
-<td style="text-align: left;">輸送条件に添付した書類 1 件。書類番号（版の中で 1 から）、書類の種類、ファイル名、形式、大きさ、SHA-256、オブジェクトキーを持つ。版に付き、提出後は変えない（2026-10-03 の D-20。Bolt 7）</td>
+<td style="text-align: left;">輸送条件に添付した書類 1 件。書類番号（版の中で 1 から）、書類の種類、ファイル名、形式、大きさ、SHA-256、オブジェクトキーを持つ。版に付き、提出後は変えない（2026-10-03 の D-20。Bolt 7）。検査の状態（検査中・検査済み・拒否・検査できません）は保存先（S3 のタグ）から読み、集約には持たない（ADR-022。Bolt 60）</td>
 <td style="text-align: left;">見積り</td>
 </tr>
 <tr>
@@ -21457,6 +21492,12 @@
 <td style="text-align: left;">書類の種類</td>
 <td style="text-align: left;">DocumentType</td>
 <td style="text-align: left;">商業送り状（COMMERCIAL_INVOICE）、梱包明細（PACKING_LIST）、その他（OTHER）</td>
+<td style="text-align: left;">見積り</td>
+</tr>
+<tr>
+<td style="text-align: left;">書類の検査の状態</td>
+<td style="text-align: left;">DocumentScanStatus</td>
+<td style="text-align: left;">検査中（PENDING）、検査済み（CLEAN）、拒否（INFECTED）、検査できません（UNSCANNABLE）。開けるのは検査済みだけ。保存先から読み、集約には持たない（ADR-022。Bolt 60）</td>
 <td style="text-align: left;">見積り</td>
 </tr>
 <tr>
@@ -23442,13 +23483,49 @@
 <tr>
 <td style="text-align: left;">手動情報</td>
 <td style="text-align: left;">ManualEntry</td>
-<td style="text-align: left;">連携停止中に出典・入力者・入力時刻・仮状態を伴って入力した情報（BR-08）</td>
+<td style="text-align: left;">連携停止中に出典・入力者・入力時刻・仮状態を伴って入力した情報（BR-08）。続いている停止にだけ登録でき、修正も削除もしない。追跡や経路の値は変えない（Bolt 77）</td>
+<td style="text-align: left;">外部データ</td>
+</tr>
+<tr>
+<td style="text-align: left;">停止期間</td>
+<td style="text-align: left;">Outage</td>
+<td style="text-align: left;">情報源ごとの外部連携の停止の開始と復旧を、記録した人と時刻とともに持つ record（<code>externaldata.domain.model.aggregates</code>。Bolt 77、US-15 AC1）。終わっていない停止は情報源ごとに 1 つだけ（アプリケーションと PostgreSQL の部分一意索引 <code>ux_outage_open_data_source</code> で守る）。開始は過去を許し未来は断る。復旧は開始より後で未来は断る</td>
+<td style="text-align: left;">外部データ</td>
+</tr>
+<tr>
+<td style="text-align: left;">手動情報の対象の種類</td>
+<td style="text-align: left;">ManualEntryTargetType</td>
+<td style="text-align: left;">手動情報の対象の種類（enum。<code>VOYAGE</code>、<code>MILESTONE</code>。<code>externaldata.domain.model.valueobjects</code>。Bolt 77）。対象のキーは種類ごとに航海番号か追跡番号で、形式だけを確かめる</td>
+<td style="text-align: left;">外部データ</td>
+</tr>
+<tr>
+<td style="text-align: left;">手動情報を受け付けない理由</td>
+<td style="text-align: left;">ManualEntryRefusal</td>
+<td style="text-align: left;">手動情報を受け付けない業務の理由の値オブジェクト（enum。対象のキーの形式・内容の空と長さ・出典の空と長さ。<code>externaldata.domain.model.valueobjects</code>。Bolt 77）。画面の文は持たない</td>
 <td style="text-align: left;">外部データ</td>
 </tr>
 <tr>
 <td style="text-align: left;">復旧照合</td>
 <td style="text-align: left;">RecoveryReconciliation</td>
-<td style="text-align: left;">停止期間の全原本の分類・件数照合・手動情報との差異確認（BR-12）。件数はファイルの物理データ行の数で数える（Bolt 39b2）</td>
+<td style="text-align: left;">停止期間の全原本の分類・件数照合・手動情報との差異確認（BR-12）。件数はファイルの物理データ行の数で数える（Bolt 39b2）。停止期間ごとに 1 つ持つ record（<code>externaldata.domain.model.aggregates</code>。Bolt 78、US-15 AC3）で、照合中だけ作り直せる。照合は規則 <code>ReconciliationRule</code> の結果を保存する</td>
+<td style="text-align: left;">外部データ</td>
+</tr>
+<tr>
+<td style="text-align: left;">手動情報との差異</td>
+<td style="text-align: left;">ReconciliationDiscrepancy</td>
+<td style="text-align: left;">復旧照合で、手動情報に対応する採用の原本がない、または内容の文が原本と違うと分かった 1 件（<code>externaldata.domain.model.aggregates</code>。Bolt 78）。原本だけにあって手動情報にないものは差異にしない。Bolt 79 で、データ責任者が 1 件に 1 回だけ対応の記録（必須、4000 文字まで）を残す。記録した人と時刻も持つ</td>
+<td style="text-align: left;">外部データ</td>
+</tr>
+<tr>
+<td style="text-align: left;">復旧照合の状態</td>
+<td style="text-align: left;">ReconciliationStatus</td>
+<td style="text-align: left;">復旧照合の状態（enum。<code>IN_PROGRESS</code> 照合中、<code>COMPLETED</code> 完了。<code>externaldata.domain.model.valueobjects</code>。Bolt 78。完了は Bolt 79 で、件数の一致とすべての差異への対応がそろったときだけ。完了後と差異の確認の開始後は作り直せない）</td>
+<td style="text-align: left;">外部データ</td>
+</tr>
+<tr>
+<td style="text-align: left;">手動情報との差異の種類</td>
+<td style="text-align: left;">ManualDifferenceKind</td>
+<td style="text-align: left;">手動情報との差異の種類（enum。<code>NO_ORIGINAL</code> 原本なし、<code>VALUE_DIFFERS</code> 内容の違い。<code>externaldata.domain.model.valueobjects</code>。Bolt 78）</td>
 <td style="text-align: left;">外部データ</td>
 </tr>
 <tr>

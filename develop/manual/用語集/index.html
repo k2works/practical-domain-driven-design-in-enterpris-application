@@ -13124,6 +13124,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18139,7 +18174,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -20916,6 +20951,10 @@
 <td style="text-align: left;">営業担当者が見積依頼の輸送条件と書類を確かめること。確定すると見積りの作成へ進み、足りなければ差し戻します</td>
 </tr>
 <tr>
+<td style="text-align: left;">書類の検査</td>
+<td style="text-align: left;">添付した書類が、保存のあとに自動で受けるウイルスの検査。状態は「検査中」「検査済み」「拒否」「検査できません」の 4 つで、取り出せるのは「検査済み」だけです（3.3、6.2）</td>
+</tr>
+<tr>
 <td style="text-align: left;">差戻し</td>
 <td style="text-align: left;">営業担当者が見積依頼の直しを荷主に求めること。理由と不足事項が荷主に示されます</td>
 </tr>
@@ -21158,6 +21197,18 @@
 <tr>
 <td style="text-align: left;">差異</td>
 <td style="text-align: left;">取り込んだ行の分類の 1 つ。この外部版の採用値がない行（新しい外部版の行など）のうち、この外部 ID の採用値と食い違う行。理由は版の逆転と既存の採用値との矛盾の 2 つです（差異の理由）。差異の行は採用されず、経路設計の航海や追跡の実績は変わりません。差異の原本を送り直しても再び差異になります。正しい値なら、提供元に後の取得した日時の新しい外部版で送り直してもらう（版の逆転）か、追跡管理者に正しい追跡記録へ手入力してもらいます（既存の採用値との矛盾）。差異は隔離・差異の確認の一覧に出て、却下だけができます（採用はできません。<a href="../12-%E5%A4%96%E9%83%A8%E3%83%87%E3%83%BC%E3%82%BF/#差異の理由">12.1</a>、<a href="../12-%E5%A4%96%E9%83%A8%E3%83%87%E3%83%BC%E3%82%BF/#差異を却下する">12.2</a>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">停止（連携停止）</td>
+<td style="text-align: left;">外部連携が止まっていた期間。情報源ごとに開始と復旧を記録します。終わっていない停止は情報源ごとに 1 つだけです（12.3）</td>
+</tr>
+<tr>
+<td style="text-align: left;">復旧照合</td>
+<td style="text-align: left;">連携の復旧後に、停止期間に届いた原本を分類別に数え、受信件数と提供元の知らせの件数（期待する件数）を照合し、停止中の手動情報との差異を確かめること。停止ごとに 1 つで、照合中は作り直せます。差異ごとに対応を記録し、件数の一致とすべての差異への対応がそろったら完了します（12.3）</td>
+</tr>
+<tr>
+<td style="text-align: left;">手動情報</td>
+<td style="text-align: left;">連携停止中に、出典を示して登録した情報。「仮」の状態で残り、修正も削除もできません。追跡や経路の値は変えません（12.3）</td>
 </tr>
 <tr>
 <td style="text-align: left;">差異の理由</td>

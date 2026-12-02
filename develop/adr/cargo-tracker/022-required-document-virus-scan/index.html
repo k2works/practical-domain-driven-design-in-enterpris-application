@@ -13124,6 +13124,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18074,7 +18109,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -18099,7 +18134,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -20897,7 +20932,7 @@
 <h1 id="adr-022-s3">ADR-022: 必要書類のウイルスの検査は S3 の非同期の検査（マネージド）で行う<a class="headerlink" href="#adr-022-s3" title="Permanent link">&para;</a></h1>
 <p>日付: 2026-11-16</p>
 <h2 id="_1">ステータス<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p>採用（2026-11-16、human:kakimomokuri が「推奨で進めて」）。実装は Release 1.1 の頭。<strong>それまで、パイロットで書類の添付を使わない</strong>（Bolt 7 の決定のとおり、パイロット開始の条件）。</p>
+<p>採用（2026-11-16、human:kakimomokuri が「推奨で進めて」）。実装は Bolt 60（2026-12-02）で行った。アプリ（検査の状態の読み取り・開く前の判定・S3 の実装・起動時の守り）と Terraform（GuardDuty のマルウェア保護プラン・ロール・タグによる読み取りの拒否）は書いてテストした。<strong>実環境（AWS の GuardDuty）では確かめていない</strong>。東京リージョンでの提供・料金・検査にかかる時間・タグの値は、人が実環境で確かめるまで未確認で、確かめて apply するまで、パイロットで書類の添付を使わない（Bolt 7 の決定のとおり、パイロット開始の条件）。</p>
 <h2 id="_2">コンテキスト<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Bolt 7 は必要書類の形式を 3 つに絞り、中身で判定し、<code>attachment</code> と <code>nosniff</code> で返すところまでを作った。ウイルスの検査は入れておらず、方式は W10 で決めるとした（Bolt 7 終了報告）。</li>

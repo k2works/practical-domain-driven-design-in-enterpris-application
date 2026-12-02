@@ -13124,6 +13124,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -16184,6 +16219,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#q3-9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Q3-9. 連携停止を記録できない（「終わっていない停止があります」など）
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -18432,7 +18478,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -21704,6 +21750,69 @@
 </tr>
 </tbody>
 </table>
+<h3 id="q3-9">Q3-9. 連携停止を記録できない（「終わっていない停止があります」など）<a class="headerlink" href="#q3-9" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">確認すること</th>
+<th style="text-align: left;">対処</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">「この情報源には、終わっていない停止があります。先に復旧を記録してください。」と示される</td>
+<td style="text-align: left;">同じ情報源で続いている停止があります。連携停止の一覧から開き、復旧を記録してから、新しい停止を記録してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「開始の時刻は今より前にしてください。」「復旧の時刻は開始より後にしてください。」と示される</td>
+<td style="text-align: left;">未来の時刻は入れられません。復旧の時刻は開始より後にしてください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「出典を入力してください（例: 電話の相手と日時）。」と示される</td>
+<td style="text-align: left;">手動情報には出典が必須です。誰からいつ受けた情報かを書いてください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「この停止にはもう登録できません。」と示される</td>
+<td style="text-align: left;">復旧を記録した停止には手動情報を登録できません。連携が止まっているなら、新しい停止を記録してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「期待する件数は 0 以上の整数で入力してください。」と示される</td>
+<td style="text-align: left;">復旧照合の期待する件数は、提供元の知らせにある件数を、符号や小数点のない 0 以上の整数で入れます</td>
+</tr>
+<tr>
+<td style="text-align: left;">「復旧を記録していない停止には、照合を始められません。」と示される</td>
+<td style="text-align: left;">復旧照合は、復旧を記録した停止だけで始められます。先に復旧を記録してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「この停止の復旧照合はすでに完了しています。」と示される</td>
+<td style="text-align: left;">完了した復旧照合は作り直せません</td>
+</tr>
+<tr>
+<td style="text-align: left;">「差異の確認が始まっているため、復旧照合を作り直せません。」と示される</td>
+<td style="text-align: left;">差異に 1 件でも対応を記録すると、作り直せません。件数を直したいときは、対応を記録する前に作り直してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「対応の記録を入力してください（何をしたか、なぜ問題ないか）。」と示される</td>
+<td style="text-align: left;">差異の対応の記録は必須です。何をしたか、なぜ問題ないかを書いてください（4,000 文字まで）</td>
+</tr>
+<tr>
+<td style="text-align: left;">「この差異には、もう対応を記録しています。」と示される</td>
+<td style="text-align: left;">対応の記録は、差異 1 件に 1 回だけで、修正できません</td>
+</tr>
+<tr>
+<td style="text-align: left;">「対応を記録していない差異があるため、完了できません。」と示される</td>
+<td style="text-align: left;">すべての差異に対応を記録してから、完了してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「受信件数と期待する件数が一致しないため、完了できません。」と示される</td>
+<td style="text-align: left;">取込が足りないか、期待する件数の入力が誤っている可能性があります。対応を記録する前なら、期待する件数を入れ直して作り直せます。取込が足りないときは、取込を済ませてから作り直してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「件数が一致しません」と示される</td>
+<td style="text-align: left;">受信件数と期待する件数が違います。取込が足りないか、期待する件数の入力が誤っている可能性があります。提供元の知らせと取込の結果を確かめ、必要なら期待する件数を入れ直して作り直してください</td>
+</tr>
+</tbody>
+</table>
 <h2 id="4">4. エラーメッセージ早見表<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
 <p>入力欄の下とエラー要約、画面の上に示される主なメッセージです。</p>
 <table>
@@ -21799,6 +21908,21 @@
 <td style="text-align: left;">1 件 10 MB までのファイルを選び直してください</td>
 <td style="text-align: left;">見積依頼の作成（書類）</td>
 <td style="text-align: left;">10 MB までのファイルを選んでください</td>
+</tr>
+<tr>
+<td style="text-align: left;">検査が終わるまで、書類は開けません。しばらくしてからもう一度ご確認ください。</td>
+<td style="text-align: left;">見積依頼の詳細・審査画面（書類の「検査」の列）</td>
+<td style="text-align: left;">書類は保存のあと自動でウイルスの検査を受けます。しばらくしてから画面を開き直してください。長く「検査中」のままなら、担当者へ連絡してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">この書類は安全が確認できないため、開けません。</td>
+<td style="text-align: left;">見積依頼の詳細・審査画面（書類の「検査」の列）</td>
+<td style="text-align: left;">検査で脅威が見つかった書類です。取り出せません。書類を作り直して、見積依頼を出し直してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">この書類は検査できませんでした。開けません。書類を差し替えるか、担当者へ連絡してください。</td>
+<td style="text-align: left;">見積依頼の詳細・審査画面（書類の「検査」の列）</td>
+<td style="text-align: left;">パスワード付きの圧縮など、検査できない書類です。パスワードを外した書類に差し替えて、出し直してください</td>
 </tr>
 <tr>
 <td style="text-align: left;">1 行以上入力してください</td>
@@ -22034,6 +22158,21 @@
 <td style="text-align: left;">訂正 M は承認できません。…（続けて理由）</td>
 <td style="text-align: left;">追跡の詳細</td>
 <td style="text-align: left;">Q3-8 を確かめてください</td>
+</tr>
+<tr>
+<td style="text-align: left;">出典: 出典を入力してください（例: 電話の相手と日時）。</td>
+<td style="text-align: left;">停止の詳細（手動情報の登録）</td>
+<td style="text-align: left;">Q3-9 を確かめてください</td>
+</tr>
+<tr>
+<td style="text-align: left;">開始の時刻: 2026-12-02 10:00 の形（日本時間）で入力してください。</td>
+<td style="text-align: left;">連携停止、停止の詳細（復旧）</td>
+<td style="text-align: left;">日本時間で「2026-12-02 10:00」の形に直してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">期待する件数: 期待する件数は 0 以上の整数で入力してください。</td>
+<td style="text-align: left;">停止の詳細（復旧照合）</td>
+<td style="text-align: left;">Q3-9 を確かめてください</td>
 </tr>
 <tr>
 <td style="text-align: left;">却下の理由: 入力してください / 4000 文字までで入力してください</td>

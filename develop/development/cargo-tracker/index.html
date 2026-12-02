@@ -13305,6 +13305,41 @@
   
   
     <li class="md-nav__item">
+      <a href="bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="bolt_40_plan/" class="md-nav__link">
         
   
@@ -18239,7 +18274,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -22464,6 +22499,41 @@
 <td style="text-align: left;">完了（承認済み 2026-12-01）</td>
 </tr>
 <tr>
+<td style="text-align: left;">77</td>
+<td style="text-align: left;"><a href="bolt_77_plan/">連携停止の記録と手動情報の登録</a>（<a href="iteration_plan-W12/">W12 計画</a>）</td>
+<td style="text-align: left;">計画に報告を含む</td>
+<td style="text-align: left;">W12</td>
+<td style="text-align: left;">実装済み（報告の承認待ち。2026-12-02）。デモ動画は未撮影</td>
+</tr>
+<tr>
+<td style="text-align: left;">78</td>
+<td style="text-align: left;"><a href="bolt_78_plan/">復旧照合（停止期間の原本の分類と、手動情報との差異）</a>（<a href="iteration_plan-W12/">W12 計画</a>）</td>
+<td style="text-align: left;">計画に報告を含む</td>
+<td style="text-align: left;">W12</td>
+<td style="text-align: left;">完了（2026-12-02。報告を承認してコミット済み。push はまだ）</td>
+</tr>
+<tr>
+<td style="text-align: left;">79</td>
+<td style="text-align: left;"><a href="bolt_79_plan/">復旧照合の差異の確認と完了</a>（<a href="iteration_plan-W12/">W12 計画</a>）</td>
+<td style="text-align: left;">計画</td>
+<td style="text-align: left;">W12</td>
+<td style="text-align: left;">完了（2026-12-02。報告は承認待ち。コミットはまだ）</td>
+</tr>
+<tr>
+<td style="text-align: left;">60</td>
+<td style="text-align: left;"><a href="bolt_60_plan/">必要書類のウイルス検査（ADR-022）</a>（<a href="iteration_plan-W12/">W12 計画</a>）</td>
+<td style="text-align: left;">実装済み</td>
+<td style="text-align: left;">W12</td>
+<td style="text-align: left;">実装済み（2026-12-02）。GuardDuty の実環境は未確認で、人が確かめて apply するまで書類の添付は使わない</td>
+</tr>
+<tr>
+<td style="text-align: left;">81</td>
+<td style="text-align: left;"><a href="bolt_81_plan/">承認待ちの申請を予約ごとに 1 件に DB で縛る（M-15）</a>（<a href="iteration_plan-W12/">W12 計画</a>）</td>
+<td style="text-align: left;">計画</td>
+<td style="text-align: left;">W12</td>
+<td style="text-align: left;">計画は承認済み（2026-12-02）。実装は未着手</td>
+</tr>
+<tr>
 <td style="text-align: left;">40-16</td>
 <td style="text-align: left;"><a href="bolt_40-16_plan/">W8 の受入条件の照合とマニュアル・動画の総点検（US-11・US-20 を締める）</a>（<a href="iteration_plan-W8/">W8 計画</a>）</td>
 <td style="text-align: left;"><a href="bolt_40-16_report/">終了報告</a></td>
@@ -23148,6 +23218,9 @@
 <li><a href="bolt_58_plan/">Bolt 58 計画と報告 - 取込がない日の検知（FRS-04）</a> - W10-1 計画の Bolt 58（技術、SP 0）。</li>
 <li><a href="bolt_61_plan/">Bolt 61 計画と報告 - 失敗した荷主への通知の再送</a> - W10-1 計画の Bolt 61（技術、SP 0。</li>
 <li><a href="bolt_52-2_plan/">Bolt 52-2 計画と報告 - Terraform の PR 検査</a> - W10-1 計画の Bolt 52-2（技術、SP 0）。</li>
+<li><a href="bolt_79_plan/">Bolt 79 計画 - 復旧照合の差異の確認と完了</a> - W12 の Bolt 79（US-15 AC4。差異の確認と復旧照合の完了）の計画。差異の対応の記録、完了の条件、作り直しの禁止、画面の流れの、承認が要る判断を含む。</li>
+<li><a href="bolt_60_plan/">Bolt 60 計画 - 必要書類のウイルス検査（ADR-022）</a> - W12 の Bolt 60（技術、SP 0。ADR-022 の実装）の計画。AWS の仕様と費用の確認結果、書類の検査の状態と開けない制御、S3 のアダプター、Terraform、人が用意するものの、承認が要る判断を含む。</li>
+<li><a href="bolt_81_plan/">Bolt 81 計画 - 承認待ちの申請を予約ごとに 1 件に DB で縛る</a> - W12 の Bolt 81（技術、SP 0。W11 週全体レビューの M-15）の計画。PostgreSQL の部分一意索引、既存データの重複の確認、振る舞いを変えない判断を含む。</li>
 </ul>
 
 

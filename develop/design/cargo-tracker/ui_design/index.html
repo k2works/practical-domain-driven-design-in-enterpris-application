@@ -13915,6 +13915,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18849,7 +18884,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -21878,7 +21913,7 @@
 <td style="text-align: left;">C-04</td>
 <td style="text-align: left;">見積依頼の詳細</td>
 <td style="text-align: left;">版、進み具合（いま誰の対応待ちか）、担当営業、審査結果、差戻し理由、見積りを確認する。予約があれば予約へのリンク</td>
-<td style="text-align: left;">編集（新しい版）、複製、取下げ、見積りへの回答・承認へ</td>
+<td style="text-align: left;">編集（新しい版）、複製、取下げ、見積りへの回答・承認へ。書類は「検査」の列に状態を示し、検査済みの書類だけ開くリンクを出す（ADR-022。Bolt 60）</td>
 <td style="text-align: left;">輸送要求・見積りを照会する</td>
 <td style="text-align: left;">UC-01〜03、US-03、US-05</td>
 </tr>
@@ -22156,8 +22191,8 @@
 <tr>
 <td style="text-align: left;">S-18</td>
 <td style="text-align: left;">手動情報と復旧照合</td>
-<td style="text-align: left;">停止中の手動情報を登録し、復旧後に照合する</td>
-<td style="text-align: left;">手動情報登録、照合、完了</td>
+<td style="text-align: left;">停止中の手動情報を登録し、復旧後に照合する（Bolt 77 で停止の開始・手動情報の登録・復旧の記録まで作った。一覧 <code>/staff/external-data/outages</code>、詳細 <code>/staff/external-data/outages/{停止 ID}</code>、登録 <code>…/manual-entries</code>、復旧 <code>…/end</code>。ナビは「連携停止」。時刻は日本時間の「2026-12-02 10:00」の形。入力者の名前は出さず入力の時刻を示す。Bolt 78 で、復旧を記録した停止の詳細に「復旧照合」を足した。<code>POST …/reconciliation</code>（期待する件数。0 以上の整数）で始め、PRG で詳細へ戻る。分類別の件数、受信件数と期待する件数（違えば「件数が一致しません」）、結びつけられない件数、手動情報との差異（原本なし・内容の違い）を示す。照合中は入れ直して作り直せる。Bolt 79 で、差異の表の「対応」の列に差異ごとの対応の記録の欄（<code>POST …/reconciliation/discrepancies/{番号}/resolution</code>。必須、4000 文字まで、1 回だけ）と、「復旧照合を完了する」（<code>POST …/reconciliation/completion</code>。件数の一致とすべての差異への対応がそろったときだけ）を足した。断りはエラー要約（<code>#error-summary</code>）に示し、完了後は完了の時刻を示して操作の欄を出さない。差異の確認が始まると作り直しの欄を出さない）</td>
+<td style="text-align: left;">停止の開始、手動情報登録、復旧の記録、照合、完了</td>
 <td style="text-align: left;">データ責任者</td>
 <td style="text-align: left;">US-15</td>
 </tr>

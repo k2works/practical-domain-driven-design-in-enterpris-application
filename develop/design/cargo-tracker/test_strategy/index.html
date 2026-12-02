@@ -13539,6 +13539,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -18473,7 +18508,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -22633,9 +22668,9 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 <tr>
 <td style="text-align: left;">US-15 外部連携停止から復旧する</td>
 <td style="text-align: left;">Should</td>
-<td style="text-align: center;">4（AC2 は後の段階。2026-12-01）</td>
+<td style="text-align: center;">4（AC2 は後の段階。2026-12-01）。AC1 は Bolt 77、AC3 は Bolt 78、AC4 は Bolt 79</td>
 <td style="text-align: left;">external_data/</td>
-<td style="text-align: center;">—</td>
+<td style="text-align: center;">AC1 ○（record_outage.feature、record_outage_ui.feature）、AC3 ○（reconcile_recovery.feature、reconcile_recovery_ui.feature。<code>@US-15-AC3</code>）、AC4 ○（complete_reconciliation.feature、reconcile_recovery_ui.feature。<code>@US-15-AC4</code>）</td>
 </tr>
 <tr>
 <td style="text-align: left;">US-18 本人として認証される</td>
@@ -23373,6 +23408,12 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 <td style="text-align: left;">AC3（別企業の荷主情報では提出・出し直しを受け付けず、確定済みのデータは変更されない。荷主企業は利用者の所属から決め、他社の輸送要求は見つからない）</td>
 <td style="text-align: left;">45</td>
 <td style="text-align: left;"><code>@US-01-AC3</code>（<code>features/quotation/resubmit_transport_request.feature</code>。他社の見積依頼を出し直そうとしても見つからず、社内の読みで版・状態が変わっていない。Q-INV-08）、<code>TransportRequestControllerTest</code>・<code>TransportRequestCommandServiceTest</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">US-01</td>
+<td style="text-align: left;">ADR-022（必要書類のウイルス検査。検査中・拒否・検査できない書類は荷主・営業担当者のどちらにも開かせず、検査済みだけ開ける。S3 の実装はクライアントを置き換えて確かめ、実環境の検査は人が確かめる）</td>
+<td style="text-align: left;">60</td>
+<td style="text-align: left;"><code>@ADR-022</code>（<code>features/quotation/scan_required_documents.feature</code>、<code>features/ui/attach_required_documents_ui.feature</code>）、<code>S3RequiredDocumentStorageTest</code>、<code>RequiredDocumentStorageGuardTest</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">US-01</td>

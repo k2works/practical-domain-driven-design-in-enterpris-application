@@ -1,7 +1,11 @@
-stored_payload
 data_source
+stored_payload
+outage
 external_record
 ingestion
 received_record
+recovery_reconciliation
+manual_entry
 adopted_value
 received_record_decision
+reconciliation_discrepancy

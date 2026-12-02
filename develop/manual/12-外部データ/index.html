@@ -13124,6 +13124,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_77_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 77 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/bolt_40_plan/" class="md-nav__link">
         
   
@@ -16192,6 +16227,122 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#123" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3 連携停止と手動情報
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.3 連携停止と手動情報">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_39" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        この画面でできること
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_40" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        画面の開き方
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_41" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        画面の説明
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_42" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        手動情報を登録する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        復旧を記録する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_44" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        復旧照合を始める
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_45" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        差異に対応を記録する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_46" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        復旧照合を完了する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_47" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        注意・補足
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -18599,7 +18750,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -21346,6 +21497,21 @@
 <td style="text-align: left;"><a href="#差異を却下する">12.2</a></td>
 </tr>
 <tr>
+<td style="text-align: left;">連携停止</td>
+<td style="text-align: left;">外部連携が止まっている間、情報源ごとに停止の開始と復旧を記録する</td>
+<td style="text-align: left;"><a href="#123-連携停止と手動情報">12.3</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">停止の詳細</td>
+<td style="text-align: left;">停止中に出典を示して手動情報を登録し、復旧を記録する</td>
+<td style="text-align: left;"><a href="#123-連携停止と手動情報">12.3</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">復旧照合（停止の詳細の中）</td>
+<td style="text-align: left;">復旧を記録した停止で、期待する件数を入れて照合を始め、停止期間の原本の分類別の件数と、受信件数と期待する件数の一致、手動情報との差異を確かめる</td>
+<td style="text-align: left;"><a href="#123-連携停止と手動情報">12.3</a></td>
+</tr>
+<tr>
 <td style="text-align: left;">形式の誤りのまとめての却下</td>
 <td style="text-align: left;">1 つの取込の判断を待つ形式の誤りの件数を確かめ、1 つの理由ですべて却下する</td>
 <td style="text-align: left;"><a href="#形式の誤りをまとめて却下する">12.2</a></td>
@@ -22454,6 +22620,119 @@
 <li>まとめて却下できるのは、1 つの取込の判断を待つ形式の誤りだけです。内容の違う原本と差異と、ほかの取込の隔離は含みません。すべての取込にわたってまとめて却下することはできないので、取込ごとに取込で絞った一覧から却下してください。取込で絞った一覧は、その取込の結果の画面の「この取込の隔離・差異をすべて確認する」か、絞らない一覧の「この取込で絞る」から開けます（<a href="#形式の誤りをまとめて却下する">形式の誤りをまとめて却下する</a>）</li>
 <li>形式の誤りのまとめての却下の画面の URL の取込の指定がないとき、誤っているとき、指定した取込がないときは、「画面が見つかりません」と示されます（<a href="../02-%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E3%81%A8%E5%85%B1%E9%80%9A%E3%81%AE%E7%94%BB%E9%9D%A2/#28-画面が見つかりません">2.8</a>）</li>
 <li>隔離・差異の確認と隔離の判断と差異の判断と形式の誤りのまとめての却下は、データ責任者だけが開けます。ほかの役割の利用者が開くと「権限がありません」と示されます（<a href="../02-%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E3%81%A8%E5%85%B1%E9%80%9A%E3%81%AE%E7%94%BB%E9%9D%A2/">2 章</a>）</li>
+</ul>
+<h2 id="123">12.3 連携停止と手動情報<a class="headerlink" href="#123" title="Permanent link">&para;</a></h2>
+<h3 id="_39">この画面でできること<a class="headerlink" href="#_39" title="Permanent link">&para;</a></h3>
+<p>外部連携が止まっている間、情報源ごとに停止の開始を記録し、停止中に出典を示して手動情報を登録し、復旧したら復旧を記録します。復旧したら、停止の詳細で復旧照合を始め、停止期間に届いた原本の件数と、停止中に入れた手動情報との差異を確かめます。手動情報は「仮」の状態で残り、追跡や経路の値は変えません。</p>
+<h3 id="_40">画面の開き方<a class="headerlink" href="#_40" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ナビゲーションの「連携停止」（URL: <code>/staff/external-data/outages</code>）から開きます</li>
+<li>データ責任者だけが開けます。ほかの役割の利用者には「403」の画面が示されます</li>
+</ul>
+<h3 id="_41">画面の説明<a class="headerlink" href="#_41" title="Permanent link">&para;</a></h3>
+<p><img alt="連携停止" src="../assets/12-outages.png" /></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">①</td>
+<td style="text-align: left;">情報源</td>
+<td style="text-align: left;">停止を記録できる情報源（承認済みか停止中のもの）を「提供元（原本の種別）」の形で選びます</td>
+</tr>
+<tr>
+<td style="text-align: left;">②</td>
+<td style="text-align: left;">開始の時刻（日本時間）</td>
+<td style="text-align: left;">停止が始まった時刻を「2026-12-02 10:00」の形で入れます。過去の時刻は入れられますが、未来の時刻は入れられません</td>
+</tr>
+<tr>
+<td style="text-align: left;">③</td>
+<td style="text-align: left;">停止の一覧</td>
+<td style="text-align: left;">記録した停止を開始の新しい順に示します。復旧の列は、続いている間は「続いている」と示されます。「…の停止の詳細」から詳細を開きます</td>
+</tr>
+</tbody>
+</table>
+<p>同じ情報源で、終わっていない停止は 1 つだけです。続いている停止があるときは、先に復旧を記録してください。</p>
+<h3 id="_42">手動情報を登録する<a class="headerlink" href="#_42" title="Permanent link">&para;</a></h3>
+<p>停止の詳細で、対象の種類（航海か主要実績）と対象のキー（航海なら航海番号、主要実績なら追跡番号）、内容、出典を入れて「手動情報を登録する」を押します。<strong>出典は必須</strong>です（例: 運送会社 A 担当への電話と日時）。記録した人と入力の時刻は自動で残ります。</p>
+<p><img alt="出典がないときのエラー" src="../assets/12-outage-entry-error.png" /></p>
+<p>登録すると、手動情報の一覧に「仮」の状態で示されます。</p>
+<p><img alt="停止の詳細と手動情報" src="../assets/12-outage-detail.png" /></p>
+<p>登録した手動情報は、修正も削除もできません。誤って登録したときは、正しい内容で登録し直し、出典に誤りの訂正であることを書いてください。</p>
+<h3 id="_43">復旧を記録する<a class="headerlink" href="#_43" title="Permanent link">&para;</a></h3>
+<p>連携が戻ったら、停止の詳細の「復旧の時刻（日本時間）」に時刻を入れて「復旧を記録する」を押します。復旧の時刻は開始より後で、今より前にしてください。</p>
+<p><img alt="復旧を記録した停止" src="../assets/12-outage-ended.png" /></p>
+<p>復旧を記録した停止には、手動情報を登録できません。続けて、復旧照合を始めます。</p>
+<h3 id="_44">復旧照合を始める<a class="headerlink" href="#_44" title="Permanent link">&para;</a></h3>
+<p>復旧を記録した停止の詳細に「復旧照合」の欄が示されます。提供元の知らせにある停止期間の件数を「期待する件数」に 0 以上の整数で入れ、「復旧照合を始める」を押します。期待する件数が空のとき、整数でないとき、負のときは、始められません。</p>
+<p><img alt="期待する件数が誤っているときのエラー" src="../assets/12-reconciliation-error.png" /></p>
+<p>始めると、次のことが示されます。照合は、停止の開始から復旧までの間に取得した原本（受信記録）を対象にします。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">①</td>
+<td style="text-align: left;">状態</td>
+<td style="text-align: left;">始めた直後は「照合中」です。完了すると「完了」になり、完了した時刻が示されます</td>
+</tr>
+<tr>
+<td style="text-align: left;">②</td>
+<td style="text-align: left;">件数の一致</td>
+<td style="text-align: left;">受信件数（原本の物理行の合計）と期待する件数が違うと、「件数が一致しません」と示されます。一致していれば、一致していることが示されます</td>
+</tr>
+<tr>
+<td style="text-align: left;">③</td>
+<td style="text-align: left;">分類別の件数</td>
+<td style="text-align: left;">採用・重複・隔離・差異の受信記録の数と、受信件数、期待する件数の表です</td>
+</tr>
+<tr>
+<td style="text-align: left;">④</td>
+<td style="text-align: left;">結びつけられない件数</td>
+<td style="text-align: left;">取得時刻がなく、停止期間に結びつけられない受信記録の数です。上の件数には含まれません。ある間だけ示されます</td>
+</tr>
+<tr>
+<td style="text-align: left;">⑤</td>
+<td style="text-align: left;">手動情報との差異</td>
+<td style="text-align: left;">停止中に入れた手動情報ごとに、同じ対象の採用の原本と比べた結果です。「原本なし」は対応する採用の原本がないもの、「内容の違い」は原本があって内容の文が違うものです。原本だけにあって手動情報にないものは差異にしません</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="復旧照合の結果" src="../assets/12-reconciliation.png" /></p>
+<p>照合中は、期待する件数を入れ直して「復旧照合を作り直す」を押すと、その時点の原本と手動情報で作り直せます。作り直しても、停止ごとの復旧照合は 1 つのままです。続いている停止には、復旧照合を始められません。先に復旧を記録してください。</p>
+<h3 id="_45">差異に対応を記録する<a class="headerlink" href="#_45" title="Permanent link">&para;</a></h3>
+<p>手動情報との差異の表の「対応」の列に、差異ごとの入力欄が示されます。差異を確かめて、何をしたか、なぜ問題ないかを「対応の記録」に書き（4,000 文字まで）、「対応を記録する」を押します。例えば「提供元に電話で確認した。原本は後から届く」のように書きます。</p>
+<p><img alt="差異に対応を記録した復旧照合" src="../assets/12-reconciliation-resolved.png" /></p>
+<ul>
+<li>対応の記録は<strong>必須</strong>です。空のままだと、エラー要約に「対応の記録を入力してください（何をしたか、なぜ問題ないか）。」と示されます</li>
+<li>対応の記録は、差異 1 件に 1 回だけで、修正も削除もできません。対応を記録した時刻が一緒に示されます</li>
+<li>1 件でも対応を記録すると、差異の確認が始まったとみなされ、復旧照合は作り直せなくなります（「差異の確認が始まっているため、復旧照合を作り直せません。」と示されます）。件数を直したいときは、対応を記録する前に作り直してください</li>
+</ul>
+<h3 id="_46">復旧照合を完了する<a class="headerlink" href="#_46" title="Permanent link">&para;</a></h3>
+<p>次の 2 つがそろったら、「復旧照合を完了する」を押します。</p>
+<ol>
+<li>受信件数が期待する件数と一致している</li>
+<li>すべての差異に対応を記録している（差異がなければ、この条件は満たしています）</li>
+</ol>
+<p><img alt="完了した復旧照合" src="../assets/12-reconciliation-completed.png" /></p>
+<p>完了すると、「完了した時刻」が示され、対応の記録や完了の欄は表示されません。完了した復旧照合は作り直せません。条件がそろっていないときは、エラー要約に「受信件数と期待する件数が一致しないため、完了できません。」または「対応を記録していない差異があるため、完了できません。」と示され、照合は「照合中」のままです。</p>
+<h3 id="_47">注意・補足<a class="headerlink" href="#_47" title="Permanent link">&para;</a></h3>
+<ul>
+<li>停止を記録できるのは、承認済みか停止中の情報源だけです。候補の情報源は選べません</li>
+<li>日時の形が誤っているときは「2026-12-02 10:00 の形（日本時間）で入力してください。」と示されます</li>
+<li>対象のキーは、航海なら 30 文字までの航海番号、主要実績なら追跡番号（<code>CT</code> で始まる 14 文字）の形で入れます。実在の確認はしません</li>
+<li>手動情報は、追跡の実績にも経路の値にもなりません。外部のファイルを取り込んだときの照合は、復旧照合で行います</li>
+<li>復旧照合を始める・差異に対応を記録する・完了するのは、データ責任者だけです。ほかの役割の利用者には「403」の画面が示されます</li>
 </ul>
 
 
