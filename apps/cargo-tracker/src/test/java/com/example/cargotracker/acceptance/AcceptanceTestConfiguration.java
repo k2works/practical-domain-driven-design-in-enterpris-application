@@ -16,6 +16,7 @@ import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackin
 import com.example.cargotracker.booking.interfaces.api.internal.TrackingStartNotificationAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.TransportPhaseNotificationAdapter;
 import com.example.cargotracker.externaldata.application.internal.commandservices.IngestionService;
+import com.example.cargotracker.externaldata.application.internal.commandservices.OutageService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.PilotReadinessQueryService;
 import com.example.cargotracker.externaldata.domain.events.MilestoneAdoptedValueAccepted;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryAdoptedValueRepository;
@@ -23,6 +24,8 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryDat
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryExternalPayloadStorage;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryExternalRecordRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryIngestionRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryManualEntryRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryOutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryReceivedRecordRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
 import com.example.cargotracker.identity.application.internal.eventhandlers.KpiObservationEventHandler;
@@ -718,6 +721,26 @@ public class AcceptanceTestConfiguration {
                     payloadStorage,
                     eventDelivery,
                     clock);
+        }
+
+        @Bean
+        InMemoryOutageRepository outageRepository() {
+            return new InMemoryOutageRepository();
+        }
+
+        @Bean
+        InMemoryManualEntryRepository manualEntryRepository() {
+            return new InMemoryManualEntryRepository();
+        }
+
+        /** 連携停止の記録と手動情報の登録（US-15 AC1。Bolt 77）。 */
+        @Bean
+        OutageService outageService(
+                InMemoryOutageRepository outages,
+                InMemoryManualEntryRepository entries,
+                InMemoryDataSourceRepository dataSources,
+                MutableClock clock) {
+            return new OutageService(outages, entries, dataSources, clock);
         }
 
         /** パイロットの開始判定（ED-INV-01、BR-18。Bolt 39b）。 */

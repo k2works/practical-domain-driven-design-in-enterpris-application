@@ -37,6 +37,16 @@ public abstract class DataSourceRepositoryContract {
     }
 
     @Test
+    void 停止の記録の選択肢のために状態を問わずにすべての情報源を返す() {
+        DataSource candidate = source(ApprovalStatus.CANDIDATE);
+        DataSource suspended = source(ApprovalStatus.SUSPENDED);
+        given(candidate);
+        given(suspended);
+
+        assertThat(repository().findAll()).contains(candidate, suspended);
+    }
+
+    @Test
     void 行6_入れていないIDの情報源は引けない() {
         assertThat(repository().findById(UUID.randomUUID())).isEmpty();
     }

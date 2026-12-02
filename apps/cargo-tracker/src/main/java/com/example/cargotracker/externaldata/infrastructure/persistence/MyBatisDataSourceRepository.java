@@ -30,6 +30,13 @@ public class MyBatisDataSourceRepository implements DataSourceRepository {
     }
 
     @Override
+    public List<DataSource> findAll() {
+        return mapper.selectAll().stream()
+                .map(MyBatisDataSourceRepository::toDomain)
+                .toList();
+    }
+
+    @Override
     public int countApproved() {
         return mapper.countApproved();
     }

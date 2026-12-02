@@ -42,6 +42,11 @@ public class InMemoryDataSourceRepository implements DataSourceRepository {
     }
 
     @Override
+    public List<DataSource> findAll() {
+        return all();
+    }
+
+    @Override
     public int countApproved() {
         return (int) sources.values().stream()
                 .filter(source -> source.approvalStatus() == ApprovalStatus.APPROVED)

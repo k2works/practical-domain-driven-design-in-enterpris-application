@@ -1,10 +1,12 @@
 package com.example.cargotracker.externaldata.infrastructure.config;
 
 import com.example.cargotracker.externaldata.application.internal.commandservices.IngestionService;
+import com.example.cargotracker.externaldata.application.internal.commandservices.OutageService;
 import com.example.cargotracker.externaldata.application.internal.commandservices.ReceivedRecordDecisionService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.IngestibleDataSourceQueryService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.IngestionSummaryQueryService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.MissingIngestionQueryService;
+import com.example.cargotracker.externaldata.application.internal.queryservices.OutageQueryService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.PilotReadinessQueryService;
 import com.example.cargotracker.externaldata.application.internal.queryservices.UndecidedRecordQueryService;
 import com.example.cargotracker.externaldata.domain.model.aggregates.AdoptedValueRepository;
@@ -12,6 +14,8 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.DataSourceR
 import com.example.cargotracker.externaldata.domain.model.aggregates.ExternalPayloadStorage;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ExternalRecordRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.IngestionRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.ManualEntryRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.OutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ReceivedRecordDecisionRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.ReceivedRecordRepository;
 import java.time.Clock;
@@ -84,6 +88,20 @@ public class ExternalDataConfiguration {
                 adoptedValues,
                 eventPublisher,
                 clock);
+    }
+
+    /** S-18 の連携停止の記録と手動情報の登録（Bolt 77）。 */
+    @Bean
+    OutageService outageService(
+            OutageRepository outages, ManualEntryRepository entries, DataSourceRepository dataSources, Clock clock) {
+        return new OutageService(outages, entries, dataSources, clock);
+    }
+
+    /** S-18 の停止の一覧と詳細（Bolt 77）。 */
+    @Bean
+    OutageQueryService outageQueryService(
+            OutageRepository outages, ManualEntryRepository entries, DataSourceRepository dataSources) {
+        return new OutageQueryService(outages, entries, dataSources);
     }
 
     @Bean

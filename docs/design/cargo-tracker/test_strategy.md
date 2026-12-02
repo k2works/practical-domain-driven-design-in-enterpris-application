@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T11:14:25Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T01:39:21Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -531,7 +531,7 @@ Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し�
 | US-12 主要実績を登録する | Must | 5 | tracking/ | ○ |
 | US-13 主要実績を訂正する | Should | 6 | tracking/ | ○ |
 | US-14 外部原本を安全に取り込む | Must | 5 | external_data/ | ○ |
-| US-15 外部連携停止から復旧する | Should | 4（AC2 は後の段階。2026-12-01） | external_data/ | — |
+| US-15 外部連携停止から復旧する | Should | 4（AC2 は後の段階。2026-12-01）。AC1 は Bolt 77 | external_data/ | AC1 ○（record_outage.feature、record_outage_ui.feature） |
 | US-18 本人として認証される | Must | 9 | identity/ | ○ |
 | US-19 荷受人の参照許可を管理する | Could | 7 | identity/ | — |
 | US-16 利用者と権限を管理する | Must | 5 | identity/ | — |

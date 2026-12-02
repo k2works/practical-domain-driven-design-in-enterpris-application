@@ -39,6 +39,11 @@ class IngestibleDataSourceQueryServiceTest {
             }
 
             @Override
+            public List<DataSource> findAll() {
+                return sources;
+            }
+
+            @Override
             public int countApproved() {
                 return sources.size();
             }

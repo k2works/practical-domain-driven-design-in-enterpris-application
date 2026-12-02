@@ -46,6 +46,7 @@ class AppendOnlyGrantIntegrationTest {
             "external_data.received_record",
             "external_data.received_record_decision",
             "external_data.adopted_value",
+            "external_data.manual_entry",
             "tracking.rejected_milestone",
             "tracking.service_case_source",
             "tracking.service_case_progress");

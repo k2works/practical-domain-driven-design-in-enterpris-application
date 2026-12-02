@@ -22,6 +22,11 @@
          WHERE approval_status = 'APPROVED'
     </select>
 
+    <!-- S-18 の停止の記録の選択肢（Bolt 77）。候補を除くのは照会のサービス -->
+    <select id="selectAll" resultMap="dataSourceRow">
+        SELECT id, provider, record_type, approval_status FROM external_data.data_source
+    </select>
+
     <!-- ED-INV-01。候補（CANDIDATE）と停止中（SUSPENDED）は数えない -->
     <select id="countApproved" resultType="int">
         SELECT COUNT(*) FROM external_data.data_source WHERE approval_status = 'APPROVED'

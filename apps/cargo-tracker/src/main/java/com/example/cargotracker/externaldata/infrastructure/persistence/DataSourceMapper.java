@@ -15,5 +15,7 @@ public interface DataSourceMapper {
 
     List<DataSourceRow> selectApproved();
 
+    List<DataSourceRow> selectAll();
+
     int countApproved();
 }

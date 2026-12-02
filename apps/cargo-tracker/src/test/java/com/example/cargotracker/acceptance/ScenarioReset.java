@@ -7,6 +7,8 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryDat
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryExternalPayloadStorage;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryExternalRecordRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryIngestionRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryManualEntryRepository;
+import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryOutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryReceivedRecordRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
@@ -52,6 +54,8 @@ public class ScenarioReset {
     private final InMemoryAdoptedValueRepository adoptedValueRepository;
     private final InMemoryExternalPayloadStorage externalPayloadStorage;
     private final InMemoryServiceCaseRepository serviceCaseRepository;
+    private final InMemoryOutageRepository outageRepository;
+    private final InMemoryManualEntryRepository manualEntryRepository;
 
     public ScenarioReset(
             MutableClock clock,
@@ -75,7 +79,9 @@ public class ScenarioReset {
             InMemoryReceivedRecordRepository receivedRecordRepository,
             InMemoryAdoptedValueRepository adoptedValueRepository,
             InMemoryExternalPayloadStorage externalPayloadStorage,
-            InMemoryServiceCaseRepository serviceCaseRepository) {
+            InMemoryServiceCaseRepository serviceCaseRepository,
+            InMemoryOutageRepository outageRepository,
+            InMemoryManualEntryRepository manualEntryRepository) {
         this.clock = clock;
         this.transportRequestRepository = transportRequestRepository;
         this.transportRequestNumberIssuer = transportRequestNumberIssuer;
@@ -98,6 +104,8 @@ public class ScenarioReset {
         this.adoptedValueRepository = adoptedValueRepository;
         this.externalPayloadStorage = externalPayloadStorage;
         this.serviceCaseRepository = serviceCaseRepository;
+        this.outageRepository = outageRepository;
+        this.manualEntryRepository = manualEntryRepository;
     }
 
     @Before
@@ -124,5 +132,7 @@ public class ScenarioReset {
         adoptedValueRepository.clear();
         serviceCaseRepository.clear();
         externalPayloadStorage.clear();
+        outageRepository.clear();
+        manualEntryRepository.clear();
     }
 }

@@ -99,6 +99,13 @@
                        th:attr="aria-current=${active == 'undecided-records'} ? 'page' : null"
                        th:href="@{/staff/external-data/undecided-records}">隔離・差異の確認</a>
                 </li>
+                <!--/* 連携停止（S-18）もデータ責任者を持つ利用者だけ、隔離・差異の確認の後（Bolt 77） */-->
+                <li class="nav-item"
+                    th:if="${currentActor != null and currentActor.hasRole(T(com.example.cargotracker.shared.domain.Role).DATA_STEWARD)}">
+                    <a class="nav-link" th:classappend="${active == 'outages'} ? 'fw-bold'"
+                       th:attr="aria-current=${active == 'outages'} ? 'page' : null"
+                       th:href="@{/staff/external-data/outages}">連携停止</a>
+                </li>
                 <li class="nav-item"
                     th:if="${currentActor != null and currentActor.hasRole(T(com.example.cargotracker.shared.domain.Role).SYSTEM_ADMIN)}">
                     <a class="nav-link" th:classappend="${active == 'users'} ? 'fw-bold'"

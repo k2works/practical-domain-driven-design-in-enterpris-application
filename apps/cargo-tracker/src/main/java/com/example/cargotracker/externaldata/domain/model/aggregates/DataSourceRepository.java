@@ -17,6 +17,9 @@ public interface DataSourceRepository {
     /** 承認済み（{@link DataSource.ApprovalStatus#APPROVED}）の情報源を返す（S-16 の選択肢。Bolt 39c）。順は約束しない（並べるのは照会のサービス。Bolt 39d4）。 */
     List<DataSource> findApproved();
 
+    /** すべての情報源を返す（S-18 が候補を除いて停止の記録の選択肢にする。Bolt 77）。順は約束しない。 */
+    List<DataSource> findAll();
+
     /** 承認済み（{@link DataSource.ApprovalStatus#APPROVED}）の情報源の件数。候補と停止中は数えない。 */
     int countApproved();
 }
