@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T06:05:22Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T23:35:09Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1267,8 +1267,8 @@ D-144 の注（Bolt 39h2 の開始準備）: 判断の画面に差異を出し�
 | W9 | 15 | 15 | 100% | 完了（2026-11-14〜11-15 に Bolt 41〜48 の 18 本を終え、2026-11-15 に締めた。US-23・US-22・US-21・US-01・US-24・US-09 を閉じ、Release 1.0 は 54/54 SP。[完了報告書](iteration_report-W9.md)。承認済み） |
 | W10 | 0 | - | - | 一部完了（2026-11-16。[W10 完了報告書](iteration_report-W10.md)。承認済み。残りは Release 1.1 の頭へ持ち越し。そのうち実環境なしで進められる分は [W10-1](iteration_plan-W10-1.md) で実施した。[締めの報告](bolt_56-1_plan.md)は承認済み 2026-11-28） |
 | W11 | 11 | 8 | 73% | 一部完了（2026-11-28〜11-30。US-05（8 SP）は受入条件 7 件がそろった。US-17（3 SP）は照会の画面までで、締めていない。68-1・68-2 は週が未定。[完了報告書](iteration_report-W11.md)。承認済み 2026-12-01。デモ環境の配備の失敗は Heroku の利用超過（2026-12-01 の人の説明）。同じ日の `ef070118e0` の push で配備が成功した） |
-| W12 | 10 | - | - | 進行中（2026-12-01 現在。Bolt 73〜76 を終え、US-13（5 SP）が完了した。承認済み。残りは Bolt 77〜79（US-15）、60、81、80。実績 SP は週の締めで記入する）。計画は [W12 計画](iteration_plan-W12.md)（承認済み 2026-12-01）。US-13・US-15 のほかに、W11 から移した Bolt 60（ウイルス検査。技術、SP 0、見積り 240 分）と、承認待ちの一意制約の Bolt 81。US-15 は AC2 を除く 3 件で締める（D-177）。68-1・68-2 は入れず、週は W13 の計画で決める |
-| W13 | 8 | - | - | 未着手 |
+| W12 | 10 | 10 | 100% | 完了（2026-12-01〜12-03。Bolt 73〜79、60、81、80 の 11 本（74-1 を途中で足した）。US-13（5 SP）と US-15（5 SP。AC2 は外部 API と接続する段階へ送った）を完了した。[W12 完了報告書](iteration_report-W12.md)は承認済み 2026-12-03。計画は [W12 計画](iteration_plan-W12.md)。週全体レビューで見つけた H-1（本番の既定のプロファイルで起動時の守りが効かない）・H-2・H-8 は、人の指示で W13 の最初の Bolt に持ち越す。Bolt 60 の実環境（GuardDuty）は未確認） |
+| W13 | 8 | - | - | 未着手（最初の Bolt に W12 の H-1・H-2・H-8 の直しを足す。[W12 完了報告書](iteration_report-W12.md)） |
 | W14 | 8 | - | - | 未着手 |
 
 ### バーンダウンチャート
@@ -1790,3 +1790,4 @@ xychart-beta
 | 2026-12-01 | GitHub と同期した（human:kakimomokuri の指示と承認）。#29 を閉じ、#53・#54 にコメントし、Project の項目を直した。「GitHub との同期」を直した | anthropic/claude-sonnet-5-5 |
 | 2026-12-01 | [W12 計画](iteration_plan-W12.md)を作った（承認待ち）。US-15 AC2 の扱い（CP-2）と、68-1・68-2 を入れないこと（CP-1）は、承認で決める | anthropic/claude-sonnet-5-5 |
 | 2026-12-01 | W12 計画の承認（human:kakimomokuri。CP-1〜CP-8 は推奨のとおり）を記録し、台帳に D-177・D-178 を足した | anthropic/claude-sonnet-5-5 |
+| 2026-12-03 | W12 を完了として締める作業を終えた（Bolt 80。[W12 完了報告書](iteration_report-W12.md)は 2026-12-03 に承認）。実績 10 SP（US-13、US-15）、累計 107 / 126 SP。週全体レビューの H-1・H-2・H-8 は人の指示で W13 の最初の Bolt に持ち越す（Bolt 82 は W12 では実施しない） | anthropic/claude-sonnet-5-5 |

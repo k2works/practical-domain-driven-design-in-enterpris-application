@@ -1,1 +1,1 @@
-- [cargo-tracker の業務と利用者視点の論点](project_cargo_tracker_domain.md) — 業務の流れ・呼び分け、Bolt 1〜21・W6・W11 横断レビューの未解消の論点（再設計要の出口なし、承認待ちの申請の見落とし等）
+- [cargo-tracker の業務と利用者視点の論点](project_cargo_tracker_domain.md) — 業務の流れ・呼び分け、Bolt 1〜21・W6・W11・W12 横断レビューの未解消の論点（復旧照合の行き止まり、検査の文言等）

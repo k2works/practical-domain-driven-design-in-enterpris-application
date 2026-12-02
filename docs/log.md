@@ -1,6 +1,31 @@
 # Docs Update Log
 
 ## 2026-12-02
+* **Verification**: [w12_review_20261202](/review/cargo-tracker/w12_review_20261202.md) を human:kakimomokuri が検証
+* **Verification**: [bolt_80_plan](/development/cargo-tracker/bolt_80_plan.md) を human:kakimomokuri が検証
+* **Verification**: [iteration_report-W12](/development/cargo-tracker/iteration_report-W12.md) を human:kakimomokuri が検証
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_81_plan](/development/cargo-tracker/bolt_81_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_60_plan](/development/cargo-tracker/bolt_60_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_79_plan](/development/cargo-tracker/bolt_79_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_78_plan](/development/cargo-tracker/bolt_78_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_77_plan](/development/cargo-tracker/bolt_77_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_80_plan](/development/cargo-tracker/bolt_80_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [iteration_report-W12](/development/cargo-tracker/iteration_report-W12.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [w12_review_20261202](/review/cargo-tracker/w12_review_20261202.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_82_plan](/development/cargo-tracker/bolt_82_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_80_plan](/development/cargo-tracker/bolt_80_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [iteration_report-W12](/development/cargo-tracker/iteration_report-W12.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [12-外部データ](/manual/12-外部データ.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [03-見積依頼](/manual/03-見積依頼.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [00-はじめに](/manual/00-はじめに.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [022-required-document-virus-scan](/adr/cargo-tracker/022-required-document-virus-scan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [w12_review_20261202](/review/cargo-tracker/w12_review_20261202.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_82_plan](/development/cargo-tracker/bolt_82_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_80_plan](/development/cargo-tracker/bolt_80_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_80_plan](/development/cargo-tracker/bolt_80_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_80_plan](/development/cargo-tracker/bolt_80_plan.md) を更新（anthropic/claude-sonnet-5-5）

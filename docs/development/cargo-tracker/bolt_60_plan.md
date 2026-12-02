@@ -4,7 +4,7 @@ title: "Bolt 60 計画 - 必要書類のウイルス検査（ADR-022）"
 description: "W12 の Bolt 60（技術、SP 0。ADR-022 の実装）の計画。AWS の仕様と費用の確認結果、書類の検査の状態と開けない制御、S3 のアダプター、Terraform、人が用意するものの、承認が要る判断を含む。"
 tags: [plan, security]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T07:43:59Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T23:35:09Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-02T06:15:36Z }
   - { by: human:kakimomokuri, at: 2026-12-02T08:22:46Z }
@@ -14,7 +14,7 @@ verified:
 
 [W12 計画](iteration_plan-W12.md)の Bolt 60（技術、SP 0。W11 から移した）。[ADR-022](../../adr/cargo-tracker/022-required-document-virus-scan.md)（採用。S3 のマネージドの非同期の検査）の実装です。パイロット開始の条件（H-11）で、それまで書類の添付は使いません。[W12 の CP-5](iteration_plan-W12.md)に従い、**最初に AWS の公式の資料で仕様と費用を確かめ、人に示してから実装に進みます。** この計画はその確認結果と、実装の範囲の判断です。
 
-**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-60-1〜CP-60-5 は推奨のとおりです（AWS SDK の S3 の導入を含む）。実装はまだ始めていません。
+**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-60-1〜CP-60-5 は推奨のとおりです（AWS SDK の S3 の導入を含む）。実装は終わり、コミット済みです（2026-12-02）。結果は「結果」の節にあります。
 
 ## AWS の公式資料で確かめたこと（2026-12-02）
 

@@ -21,3 +21,4 @@
 - [Bolt 39h 計画の判断](project_bolt39h_plan.md) — 4 本に分ける、比べる相手を 2 つの時計で分けた、差異は却下だけ、D-115 の道が閉じる
 - [Bolt 39h4 計画の検証](project_bolt39h4_plan.md) — 照合の表の見出しの前方一致、航海に矛盾なし（D-143）、候補なしの案件、全 Must の表の持ち主
 - [Bolt 34f レビューの指摘](project_bolt34f_review.md) — 書き手 1 か所が規則で守られない、refuse の section の二重、Javadoc の残り、役割 POST の版
+- [W12 週全体レビューの指摘](project_w12_review.md) — 本番のプロファイル名の食い違いで S3 の守りが外れる、新しい表の削除の印の漏れ、照合の件数の古さ

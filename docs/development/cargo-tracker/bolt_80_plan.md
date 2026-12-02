@@ -4,16 +4,17 @@ title: "Bolt 80 計画 - W12 の締め"
 description: "W12 の Bolt 80（技術、SP 0）の計画。週全体のレビュー、品質ゲート、SonarQube、デモ動画 4 本、受入条件と完了条件の照合、完了報告書（ふりかえりを含む）。判定、動画、レビューの直しの扱い、GitHub と push の範囲の、承認が要る判断を含む。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T09:33:29Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T23:35:09Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-02T09:33:30Z }
+  - { by: human:kakimomokuri, at: 2026-12-02T23:35:09Z }
 ---
 
 # Bolt 80 計画 - W12 の締め
 
 [W12 計画](iteration_plan-W12.md)の Bolt 80（技術、SP 0）。W12 の Bolt（73〜79、60、81）を締めます。前例は [Bolt 69 計画](bolt_69_plan.md)（W11 の締め）です。週全体のレビュー、全部の品質ゲート、SonarQube、デモ動画、完了条件の照合、完了報告書（ふりかえりを含む）を行います。
 
-**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-80-1〜CP-80-6 は推奨のとおりです。実行は未着手です。
+**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-80-1〜CP-80-6 は推奨のとおりです。実行は終わり、[W12 完了報告書](iteration_report-W12.md)は承認済みです（2026-12-03、human:kakimomokuri。「議題 2〜6 も推奨のまま承認してコミット」）。
 
 ## 調べて分かったこと（2026-12-02。計画、各 Bolt の計画と結果、git、手元の環境を確かめた）
 
@@ -43,13 +44,13 @@ verified:
 
 作る新しいファイルは、週全体レビュー（`docs/review/cargo-tracker/w12_review_<日付>.md`）と完了報告書（`iteration_report-W12.md`）の 2 つです。
 
-- [ ] (1) 週全体の開発レビュー（CP-80-3）。報告を保存し、指摘を「この Bolt で直した・止まって諮る・持ち越す」に分ける。あわせて、W11 の持ち越し（M-14・M-16・M-17、#53・#54、#29）の今の扱いを照らす
-- [ ] (2) デモ動画 4 本を撮る（CP-80-2）。`demoVideo` の前後で `docs/assets/demo` の差を確かめ、W12 の 4 本以外が変わっていたら戻す
-- [ ] (3) 品質ゲート。develop の最新で `spotlessApply check documentationTest uiTest` と `manual:build` を流し直す。レビューの直しがあれば、直した後に流す。`checkstyleTest` も流す
-- [ ] (4) SonarQube（`npx gulp sonar-local:check`。CP-80-4）。指標を記録する
-- [ ] (5) W12 の完了条件の照合。受入条件の照合の表の US-13・US-15 の行、`@ui` と axe-core、マニュアルと動画の食い違い、古い記述の検索（PROJECT.md の決まり 1）、認可・スキーマの決定の記録
-- [ ] (6) 持ち越しと期限の確認。未確認のもの（GuardDuty、重複の確認の SQL）、業務の確認（D-177〜D-186）、OP-05（期限 2026-12-04）、W13（US-08、8 SP）の稼働
-- [ ] (7) 完了報告書（指標、Bolt の結果、見積りと実績、KPT、持ち越し、人に諮る議題）と、`release_plan.md` の週の実績・バーンダウン、索引、`mkdocs.yml`、OKF の適用と検査
+- [x] (1) 週全体の開発レビュー（CP-80-3）。報告を保存し、指摘を「この Bolt で直した・止まって諮る・持ち越す」に分ける。あわせて、W11 の持ち越し（M-14・M-16・M-17、#53・#54、#29）の今の扱いを照らす
+- [x] (2) デモ動画 4 本を撮る（CP-80-2）。`demoVideo` の前後で `docs/assets/demo` の差を確かめ、W12 の 4 本以外が変わっていたら戻す
+- [x] (3) 品質ゲート。develop の最新で `spotlessApply check documentationTest uiTest` と `manual:build` を流し直す。レビューの直しがあれば、直した後に流す。`checkstyleTest` も流す
+- [x] (4) SonarQube（`npx gulp sonar-local:check`。CP-80-4）。指標を記録する
+- [x] (5) W12 の完了条件の照合。受入条件の照合の表の US-13・US-15 の行、`@ui` と axe-core、マニュアルと動画の食い違い、古い記述の検索（PROJECT.md の決まり 1）、認可・スキーマの決定の記録
+- [x] (6) 持ち越しと期限の確認。未確認のもの（GuardDuty、重複の確認の SQL）、業務の確認（D-177〜D-186）、OP-05（期限 2026-12-04）、W13（US-08、8 SP）の稼働
+- [x] (7) 完了報告書（指標、Bolt の結果、見積りと実績、KPT、持ち越し、人に諮る議題）と、`release_plan.md` の週の実績・バーンダウン、索引、`mkdocs.yml`、OKF の適用と検査
 
 予定の区切り（見積りの 160 分は W12 計画のまま。実測の根拠はありません）: (1) の指摘で止まる場合は、そこで中間の報告をします。品質ゲートは 1 回 約 33〜39 分かかります。動画の撮影は 1 本あたり約 1 分のシナリオを `demoVideo` が流します。
 
@@ -64,14 +65,27 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] 週全体レビューの記録があり、高の指摘は直したか、扱いを人が決めた
-- [ ] develop の最新で `check`・`documentationTest`・`uiTest`・`manual:build` が成功する
-- [ ] SonarQube の Quality Gate が PASS
-- [ ] デモ動画 4 本を撮った（撮れなかったものは理由を書いた）
-- [ ] W12 の完了条件を照合し、満たしていないものを完了報告書に書いた。PROJECT.md の決まり 1〜3 を守ったかを書いた
-- [ ] 完了報告書、`release_plan.md`、索引、`mkdocs.yml` が実績と合っている。OKF の検査が ERROR 0
+- [x] 週全体レビューの記録があり、高の指摘は直したか、扱いを人が決めた
+- [x] develop の最新で `check`・`documentationTest`・`uiTest`・`manual:build` が成功する
+- [x] SonarQube の Quality Gate が PASS
+- [x] デモ動画 4 本を撮った（撮れなかったものは理由を書いた）
+- [x] W12 の完了条件を照合し、満たしていないものを完了報告書に書いた。PROJECT.md の決まり 1〜3 を守ったかを書いた
+- [x] 完了報告書、`release_plan.md`、索引、`mkdocs.yml` が実績と合っている。OKF の検査が ERROR 0
 
 CI の確認、GitHub の更新、push、`verify` は、人の指示と承認の後に行います。
+
+## 結果（2026-12-03。報告は承認済み）
+
+| 観点 | 結果 |
+| :--- | :--- |
+| 週全体レビュー | [W12 週全体レビュー](../../review/cargo-tracker/w12_review_20261202.md)。止まって諮る 11 件（H-1〜H-11）、この Bolt で直した 5 件（D-1〜D-5）、持ち越し 9 件（C-1〜C-9）。H-1（本番の既定のプロファイルで起動時の守りが効かない）は安全の問題。人が、H-1・H-2・H-8 を W13 の最初の Bolt に持ち越して W12 を締めると決めた（2026-12-03）。[Bolt 82 計画](bolt_82_plan.md)は W13 の下書きとして残す |
+| 品質ゲート | `spotlessApply check documentationTest uiTest` が成功（`test` 7,308 件、`uiTest` 279 シナリオ、`documentationTest` 13 件。失敗 0）。`manual:build` 成功。`spotlessApply` は最後の直しの後に 1 度失敗して（整形ツールが `Unavailable(_, var status)` の `_` を扱えない）、書き方を戻して成功 |
+| SonarQube | 1 回目は FAILED（新しいコードの 34 件）。振る舞いを変えずに直し、3 回目で PASS（Bug 0、脆弱性 0、Code Smell 0、ホットスポット 0、カバレッジ 95.4%、重複 0.2%）。抑止は 1 件（`NOSONAR S7475`、理由を書いた） |
+| デモ動画 | 4 本（`bolt-60/scan-pending`、`bolt-77/record-outage`、`bolt-78/reconcile-recovery`、`bolt-79/complete-reconciliation`）を撮った。`demoVideo` が既存の動画を消したぶんは、`git checkout` で戻した |
+| 完了条件の照合 | [W12 完了報告書](iteration_report-W12.md)のとおり。US-13・US-15 の受入条件はそろい、古い記述の検索は W12 の機能で見つからなかった |
+| 完了報告書 | [iteration_report-W12.md](iteration_report-W12.md)（承認済み）。`release_plan.md`・索引・`mkdocs.yml` を実績に合わせた |
+
+CI の確認、GitHub の更新、push、`verify` は、人の指示と承認の後に行います（CP-80-6）。
 
 ## 検証の結果（2026-12-02。承認の前に実施）
 
@@ -87,3 +101,4 @@ CI の確認、GitHub の更新、push、`verify` は、人の指示と承認の
 | 日付 | 更新内容 | 更新者 |
 | :--- | :--- | :--- |
 | 2026-12-02 | 初版（draft。検証の結果を反映） | anthropic/claude-sonnet-5-5 |
+| 2026-12-03 | 実行を終え、結果を書いた（報告は承認待ち） | anthropic/claude-sonnet-5-5 |

@@ -4,7 +4,7 @@ title: "Bolt 79 計画 - 復旧照合の差異の確認と完了"
 description: "W12 の Bolt 79（US-15 AC4。差異の確認と復旧照合の完了）の計画。差異の対応の記録、完了の条件、作り直しの禁止、画面の流れの、承認が要る判断を含む。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T06:05:22Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T23:35:09Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-02T05:06:05Z }
   - { by: human:kakimomokuri, at: 2026-12-02T06:06:00Z }
@@ -14,7 +14,7 @@ verified:
 
 [W12 計画](iteration_plan-W12.md)の Bolt 79（US-15 AC4。機能、SP 0）。Bolt 78 で始めた復旧照合について、データ責任者が手動情報との差異を 1 件ずつ確認して対応を記録し、件数が一致して差異の確認が済んだときだけ、復旧照合を完了にします（完了時刻と確認者を残す）。これで US-15 は、AC2（外部 API を使う段階に送った）を除いて終わります。
 
-**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-79-1〜CP-79-4 は推奨のとおりです。実装は終わり、報告は人の承認待ちです。
+**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-79-1〜CP-79-4 は推奨のとおりです。実装は終わり、コミット済みです（2026-12-02）。結果は「結果」の節にあります。
 
 検証（承認の前に、計画を作った AI が実施）:
 

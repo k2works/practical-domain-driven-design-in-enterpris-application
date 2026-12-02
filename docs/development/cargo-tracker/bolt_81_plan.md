@@ -4,7 +4,7 @@ title: "Bolt 81 計画 - 承認待ちの申請を予約ごとに 1 件に DB で
 description: "W12 の Bolt 81（技術、SP 0。W11 週全体レビューの M-15）の計画。承認待ちの変更・取消申請を DB の部分一意索引で予約につき 1 件に縛る。スキーマの変更、既存データの確認、テストの、承認が要る判断を含む。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T09:30:20Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T23:35:09Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-02T08:52:57Z }
   - { by: human:kakimomokuri, at: 2026-12-02T09:31:12Z }
@@ -14,7 +14,7 @@ verified:
 
 [W12 計画](iteration_plan-W12.md)の Bolt 81（技術、SP 0）。承認待ちの変更・取消申請は予約につき 1 件まで（B-INV-13）という規則を、今は予約の行のロックと予約の版だけで守っています。W11 の週全体レビューで architect が「DB の制約で縛っていない」と指摘しました（M-15。[w11_review_20261130](../../review/cargo-tracker/w11_review_20261130.md)）。同じ学びで Bolt 73 は、訂正の承認待ちに部分一意索引を足しています。申請にも同じ索引を足し、集約の規則が破れても承認待ちが 2 件にならないようにします。
 
-**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-81-1〜CP-81-3 は推奨のとおりです。実装は終わり、報告は人の承認待ちです。
+**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-81-1〜CP-81-3 は推奨のとおりです。実装は終わり、コミット済みです（2026-12-02）。結果は「結果」の節にあります。
 
 ## 調べて分かったこと
 
