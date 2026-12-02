@@ -73,6 +73,11 @@ variable "application_db_secret_arn" {
   type        = string
 }
 
+variable "required_documents_bucket" {
+  description = "必要書類の S3 バケットの名前（アプリが書類の保存と検査の結果の読み取りに使う。ADR-022）"
+  type        = string
+}
+
 variable "storage_bucket_arns" {
   description = "アプリケーションが使う S3 バケットの ARN"
   type        = list(string)

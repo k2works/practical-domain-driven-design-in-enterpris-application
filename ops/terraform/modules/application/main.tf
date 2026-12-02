@@ -239,7 +239,8 @@ resource "aws_iam_role" "task" {
 
 data "aws_iam_policy_document" "task_storage" {
   statement {
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:GetObjectVersion", "s3:ListBucket"]
+    # s3:GetObjectTagging は、必要書類の検査の結果のタグ（GuardDutyMalwareScanStatus）を読むため（ADR-022）
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:GetObjectVersion", "s3:GetObjectTagging", "s3:ListBucket"]
     resources = flatten([for arn in var.storage_bucket_arns : [arn, "${arn}/*"]])
   }
 }
@@ -275,6 +276,8 @@ resource "aws_ecs_task_definition" "this" {
       { name = "SPRING_PROFILES_ACTIVE", value = var.spring_profile },
       # アプリの起動時の検査（DevProfileGuard）が、この環境で dev プロファイルを拒否するために読む（#48 K-03）
       { name = "CARGOTRACKER_DEPLOYMENT_ENVIRONMENT", value = var.deployment_environment },
+      # 必要書類の S3 のバケット（アプリの起動時の検査 RequiredDocumentStorageGuard が、ステージング・本番で要求する。ADR-022）
+      { name = "CARGOTRACKER_DOCUMENTSTORAGE_S3_BUCKET", value = var.required_documents_bucket },
       { name = "SPRING_DATASOURCE_URL", value = "jdbc:postgresql://${var.database_endpoint}:${var.database_port}/${var.database_name}" },
     ]
 

@@ -34,6 +34,7 @@ import com.example.cargotracker.quotation.application.internal.commandservices.S
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.WithdrawalOutcome;
 import com.example.cargotracker.quotation.application.internal.queryservices.DocumentFile;
+import com.example.cargotracker.quotation.application.internal.queryservices.DocumentOpening;
 import com.example.cargotracker.quotation.application.internal.queryservices.QuotationQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestQueryService;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentTransportRequestUpdateException;
@@ -43,6 +44,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.AssignedRout
 import com.example.cargotracker.quotation.domain.model.valueobjects.AssignedRouteLeg;
 import com.example.cargotracker.quotation.domain.model.valueobjects.CargoCategory;
 import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentMediaType;
+import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentScanStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentType;
 import com.example.cargotracker.quotation.domain.model.valueobjects.PackageType;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationFixture;
@@ -1553,11 +1555,13 @@ class TransportRequestControllerTest {
     @Test
     void 詳細に現在の版の書類の一覧と取得のリンクを示す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReviewWithInvoice()));
+        given(queryService.scanStatuses(any())).willReturn(java.util.Map.of(1, DocumentScanStatus.CLEAN));
 
         mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("商業送り状")))
                 .andExpect(content().string(containsString("送り状 invoice.pdf")))
+                .andExpect(content().string(containsString("検査済み")))
                 .andExpect(content()
                         .string(containsString(
                                 "href=\"/customer/transport-requests/TR-2026-0001/versions/1/documents/1\"")));
@@ -1567,7 +1571,7 @@ class TransportRequestControllerTest {
     void 書類はattachmentとnosniffと形式でダウンロードさせる() throws Exception {
         byte[] content = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
         given(queryService.findDocument(NUMBER, SHIPPER, 1, 1))
-                .willReturn(Optional.of(new DocumentFile(invoiceDocument(), content)));
+                .willReturn(Optional.of(new DocumentOpening.Opened(new DocumentFile(invoiceDocument(), content))));
 
         mockMvc.perform(get("/customer/transport-requests/TR-2026-0001/versions/1/documents/1"))
                 .andExpect(status().isOk())
@@ -1576,6 +1580,49 @@ class TransportRequestControllerTest {
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment;")))
                 .andExpect(header().string("Content-Disposition", containsString("filename*=UTF-8''")))
                 .andExpect(content().bytes(content));
+    }
+
+    @Test
+    void 検査中の書類の一覧は開くリンクを出さず状態と案内を示す() throws Exception {
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReviewWithInvoice()));
+        given(queryService.scanStatuses(any())).willReturn(java.util.Map.of(1, DocumentScanStatus.PENDING));
+
+        mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("検査中")))
+                .andExpect(content().string(containsString(DocumentScanStatus.PENDING.guidance())))
+                .andExpect(content()
+                        .string(not(containsString(
+                                "href=\"/customer/transport-requests/TR-2026-0001/versions/1/documents/1\""))));
+    }
+
+    @Test
+    void 検査の状態が分からない書類は開けない扱いにする() throws Exception {
+        given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReviewWithInvoice()));
+        given(queryService.scanStatuses(any())).willReturn(java.util.Map.of());
+
+        mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("検査中")))
+                .andExpect(content()
+                        .string(not(containsString(
+                                "href=\"/customer/transport-requests/TR-2026-0001/versions/1/documents/1\""))));
+    }
+
+    @Test
+    void 開けない書類の取得は409で案内を返し中身を返さない() throws Exception {
+        for (DocumentScanStatus status : DocumentScanStatus.values()) {
+            if (status.openable()) {
+                continue;
+            }
+            given(queryService.findDocument(NUMBER, SHIPPER, 1, 1))
+                    .willReturn(Optional.of(new DocumentOpening.Unavailable(invoiceDocument(), status)));
+
+            mockMvc.perform(get("/customer/transport-requests/TR-2026-0001/versions/1/documents/1"))
+                    .andExpect(status().isConflict())
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(content().string(containsString(status.guidance())));
+        }
     }
 
     @Test

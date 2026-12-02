@@ -1,5 +1,6 @@
 package com.example.cargotracker.quotation.domain.model.aggregates;
 
+import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentScanStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
 
 /**
@@ -18,4 +19,10 @@ public interface RequiredDocumentStorage {
 
     /** オブジェクトキーで中身を読む。 */
     byte[] read(String objectKey);
+
+    /**
+     * 書類の検査の状態を読む（ADR-022）。本番は S3 のオブジェクトのタグ、開発は設定で決める。
+     * 結果のタグがまだ付いていないオブジェクトは検査中として返す。
+     */
+    DocumentScanStatus scanStatus(String objectKey);
 }

@@ -3,10 +3,12 @@ package com.example.cargotracker.quotation.application.internal.queryservices;
 import com.example.cargotracker.quotation.domain.model.aggregates.RequiredDocumentStorage;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequestRepository;
+import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentScanStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestSummary;
 import com.example.cargotracker.shared.domain.CompanyId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,11 +48,17 @@ public class TransportRequestQueryService {
      * 荷主企業の輸送要求の必要書類を取得する（D-20: 提出した荷主は開ける）。他社の輸送要求の書類は見つからない（Q-INV-08）。
      */
     @Transactional(readOnly = true)
-    public Optional<DocumentFile> findDocument(
+    public Optional<DocumentOpening> findDocument(
             TransportRequestNumber number, CompanyId shipperCompanyId, int versionNo, int documentNo) {
         return repository
                 .findByNumber(number, shipperCompanyId)
                 .flatMap(request -> request.document(versionNo, documentNo))
-                .map(document -> new DocumentFile(document, documentStorage.read(document.objectKey())));
+                .map(document -> DocumentOpenings.open(documentStorage, document));
+    }
+
+    /** 輸送要求の現在の版の書類の検査の状態（書類番号ごと。ADR-022）。 */
+    @Transactional(readOnly = true)
+    public Map<Integer, DocumentScanStatus> scanStatuses(TransportRequest request) {
+        return DocumentOpenings.scanStatuses(documentStorage, request);
     }
 }

@@ -23,13 +23,33 @@ module "external_originals" {
   retention_days = var.object_lock_days
 }
 
-# 必要書類（Bolt 7）
+# 必要書類（Bolt 7）。ウイルス検査（ADR-022。Bolt 60）の結果のタグが無害でないオブジェクトは、検査のロール以外が読めない
+locals {
+  required_documents_bucket_name = "${var.name}-required-documents"
+}
+
+module "required_documents_scan_role" {
+  source = "../malware_protection_role"
+
+  name        = var.name
+  bucket_name = local.required_documents_bucket_name
+}
+
 module "required_documents" {
   source = "../storage"
 
-  bucket_name    = "${var.name}-required-documents"
-  retention_mode = var.object_lock_mode
-  retention_days = var.object_lock_days
+  bucket_name           = local.required_documents_bucket_name
+  retention_mode        = var.object_lock_mode
+  retention_days        = var.object_lock_days
+  malware_scan_role_arn = module.required_documents_scan_role.role_arn
+}
+
+# 保護プランはバケットができてから作る（バケットの名前は、バケットを作った後の値で渡して順序を決める）
+module "required_documents_malware_protection" {
+  source = "../malware_protection_plan"
+
+  role_arn    = module.required_documents_scan_role.role_arn
+  bucket_name = module.required_documents.bucket_id
 }
 
 module "database" {
@@ -73,6 +93,7 @@ module "application" {
   database_name             = module.database.database_name
   application_db_secret_arn = var.application_db_secret_arn
   storage_bucket_arns       = [module.external_originals.bucket_arn, module.required_documents.bucket_arn]
+  required_documents_bucket = module.required_documents.bucket_id
   desired_count             = var.desired_count
   log_retention_days        = var.log_retention_days
   deletion_protection       = var.deletion_protection

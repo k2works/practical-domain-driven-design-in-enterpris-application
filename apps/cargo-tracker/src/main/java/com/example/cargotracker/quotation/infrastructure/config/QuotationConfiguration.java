@@ -31,6 +31,8 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.TransportReq
 import com.example.cargotracker.quotation.infrastructure.persistence.MyBatisTransportRequestNumberIssuer;
 import com.example.cargotracker.quotation.infrastructure.storage.DocumentStorageProperties;
 import com.example.cargotracker.quotation.infrastructure.storage.LocalFileSystemRequiredDocumentStorage;
+import com.example.cargotracker.quotation.infrastructure.storage.RequiredDocumentStorageGuard;
+import com.example.cargotracker.quotation.infrastructure.storage.S3RequiredDocumentStorage;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import org.springframework.boot.ApplicationRunner;
@@ -38,6 +40,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import software.amazon.awssdk.services.s3.S3Client;
 
 /**
  * 見積りコンテキストの組み立て。アプリケーションサービスに送信アダプターをつなぐ。
@@ -67,8 +71,14 @@ public class QuotationConfiguration {
 
     /** 書類の保存。開発環境はローカルのファイルシステム（ADR-007）。S3 の実装は運用準備（W10、#28）で差し替える。 */
     @Bean
-    RequiredDocumentStorage requiredDocumentStorage(DocumentStorageProperties properties) {
-        return new LocalFileSystemRequiredDocumentStorage(properties.baseDir());
+    RequiredDocumentStorage requiredDocumentStorage(DocumentStorageProperties properties, Environment environment) {
+        RequiredDocumentStorageGuard.check(environment);
+        if (RequiredDocumentStorageGuard.usesS3(environment)) {
+            // ステージング・本番は S3（検査の結果のタグを読む。ADR-022）。リージョンと認証情報は ECS のタスクの環境から決まる
+            return new S3RequiredDocumentStorage(
+                    S3Client.create(), environment.getRequiredProperty("cargotracker.document-storage.s3.bucket"));
+        }
+        return new LocalFileSystemRequiredDocumentStorage(properties.baseDir(), properties.scanStatus());
     }
 
     /**

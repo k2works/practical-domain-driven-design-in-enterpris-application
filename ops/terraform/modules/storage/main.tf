@@ -66,6 +66,36 @@ data "aws_iam_policy_document" "tls_only" {
       values   = ["false"]
     }
   }
+
+  # 必要書類のウイルス検査（ADR-022）。GuardDuty の検査の結果のタグが NO_THREATS_FOUND でないオブジェクトは、
+  # 検査のロール以外が読めないようにする（アプリの制御と合わせた多重の防御）。タグのないオブジェクトも拒否になる
+  dynamic "statement" {
+    for_each = var.malware_scan_role_arn == null ? [] : [1]
+
+    content {
+      sid       = "DenyReadUnlessScanned"
+      effect    = "Deny"
+      actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+      resources = ["${aws_s3_bucket.this.arn}/*"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+
+      condition {
+        test     = "StringNotEquals"
+        variable = "s3:ExistingObjectTag/GuardDutyMalwareScanStatus"
+        values   = ["NO_THREATS_FOUND"]
+      }
+
+      condition {
+        test     = "StringNotEquals"
+        variable = "aws:PrincipalArn"
+        values   = [var.malware_scan_role_arn]
+      }
+    }
+  }
 }
 
 resource "aws_s3_bucket_policy" "tls_only" {
@@ -88,6 +118,12 @@ variable "retention_mode" {
     condition     = contains(["GOVERNANCE", "COMPLIANCE"], var.retention_mode)
     error_message = "GOVERNANCE か COMPLIANCE を指定する。"
   }
+}
+
+variable "malware_scan_role_arn" {
+  description = "GuardDuty のマルウェア保護が引き受けるロールの ARN。指定すると、検査の結果のタグが NO_THREATS_FOUND でないオブジェクトの読み取りを、このロール以外に対して拒否する（ADR-022）。null なら拒否しない（外部原本のバケット）"
+  type        = string
+  default     = null
 }
 
 variable "retention_days" {

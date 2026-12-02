@@ -22,6 +22,7 @@ import com.example.cargotracker.quotation.application.internal.commands.SendBack
 import com.example.cargotracker.quotation.application.internal.commandservices.ReviewOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestReviewService;
 import com.example.cargotracker.quotation.application.internal.queryservices.DocumentFile;
+import com.example.cargotracker.quotation.application.internal.queryservices.DocumentOpening;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffQuotationQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffTransportRequestLookup;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffTransportRequestQueryService;
@@ -29,6 +30,7 @@ import com.example.cargotracker.quotation.domain.model.aggregates.TransportReque
 import com.example.cargotracker.quotation.domain.model.valueobjects.AwaitingBookingSummary;
 import com.example.cargotracker.quotation.domain.model.valueobjects.CargoCategory;
 import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentMediaType;
+import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentScanStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentType;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotedRequestSummary;
@@ -702,13 +704,31 @@ class TransportRequestReviewControllerTest {
                 "a".repeat(64),
                 "quotation/x/y");
         given(queryService.findDocument(eq(NUMBER), eq(1), eq(1), any()))
-                .willReturn(Optional.of(new DocumentFile(document, content)));
+                .willReturn(Optional.of(new DocumentOpening.Opened(new DocumentFile(document, content))));
 
         mockMvc.perform(get("/staff/transport-requests/TR-2026-0001/versions/1/documents/1"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment;")))
                 .andExpect(content().bytes(content));
+    }
+
+    @Test
+    void 開けない書類の取得は409で案内を返す() throws Exception {
+        RequiredDocument document = new RequiredDocument(
+                1,
+                DocumentType.PACKING_LIST,
+                "packing.pdf",
+                DocumentMediaType.PDF,
+                14,
+                "a".repeat(64),
+                "quotation/x/y");
+        given(queryService.findDocument(eq(NUMBER), eq(1), eq(1), any()))
+                .willReturn(Optional.of(new DocumentOpening.Unavailable(document, DocumentScanStatus.INFECTED)));
+
+        mockMvc.perform(get("/staff/transport-requests/TR-2026-0001/versions/1/documents/1"))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(containsString(DocumentScanStatus.INFECTED.guidance())));
     }
 
     @Test

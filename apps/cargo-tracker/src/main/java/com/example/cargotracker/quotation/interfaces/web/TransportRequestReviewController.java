@@ -270,7 +270,9 @@ public class TransportRequestReviewController {
                         .map(TransportRequestReviewController::history)
                         .toList());
         model.addAttribute("fieldLabels", FIELD_LABELS);
-        model.addAttribute("documents", RequiredDocumentViews.rows(request, "/staff/transport-requests"));
+        model.addAttribute(
+                "documents",
+                RequiredDocumentViews.rows(request, "/staff/transport-requests", queryService.scanStatuses(request)));
         return REVIEW_VIEW;
     }
 
@@ -283,7 +285,7 @@ public class TransportRequestReviewController {
             AuthenticatedActor actor) {
         return TransportRequestViews.parseNumber(number)
                 .flatMap(found -> queryService.findDocument(found, versionNo, documentNo, actor))
-                .map(RequiredDocumentViews::download)
+                .map(RequiredDocumentViews::respond)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

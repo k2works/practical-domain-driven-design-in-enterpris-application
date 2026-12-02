@@ -196,7 +196,8 @@ public class TransportRequestController {
         model.addAttribute("editable", request.checkResubmittable().isEmpty());
         // 本予約の前の条件の変更の入口（US-05 AC1。Bolt 62-1）。変更できるかは集約が判定する
         model.addAttribute("revisable", isRevisable(request));
-        model.addAttribute("documents", RequiredDocumentViews.rows(request, BASE_PATH));
+        model.addAttribute(
+                "documents", RequiredDocumentViews.rows(request, BASE_PATH, queryService.scanStatuses(request)));
         // 見積りの節は提示した見積りから出し、輸送要求の状態の更新（DE-03 の受け取り）を待たない（Bolt 10。US-03 AC2）。
         // 最新の見積りを先に、以前の見積りを読み取り専用で並べる。失効は表示する時刻で判定する（Bolt 11。US-03 AC5）
         UtcInstant now = new UtcInstant(clock.instant());
@@ -256,7 +257,7 @@ public class TransportRequestController {
             AuthenticatedActor actor) {
         return TransportRequestViews.parseNumber(number)
                 .flatMap(found -> queryService.findDocument(found, actor.companyId(), versionNo, documentNo))
-                .map(RequiredDocumentViews::download)
+                .map(RequiredDocumentViews::respond)
                 .orElseThrow(TransportRequestController::notFound);
     }
 
@@ -388,7 +389,8 @@ public class TransportRequestController {
     /** 本予約の前の条件の変更の画面（US-05 AC1）。送る前に、審査からやり直すことと見積りが使えなくなることを示す。 */
     private String showReviseForm(TransportRequest request, int baseVersionNo, Model model) {
         String number = request.number().text();
-        model.addAttribute("carriedDocuments", RequiredDocumentViews.rows(request, BASE_PATH));
+        model.addAttribute(
+                "carriedDocuments", RequiredDocumentViews.rows(request, BASE_PATH, queryService.scanStatuses(request)));
         model.addAttribute(FORM_TITLE, "見積依頼の条件の変更");
         model.addAttribute(FORM_ACTION, BASE_PATH + "/" + number + "/versions");
         model.addAttribute(SUBMIT_LABEL, "条件を変更して送る");
@@ -526,7 +528,8 @@ public class TransportRequestController {
 
     /** 編集画面。前の版の書類を一覧で示し、選ばなかった種類は引き継ぎ、選んだ種類は差し替えることを案内する（D-25）。 */
     private String showEditForm(TransportRequest request, Model model) {
-        model.addAttribute("carriedDocuments", RequiredDocumentViews.rows(request, BASE_PATH));
+        model.addAttribute(
+                "carriedDocuments", RequiredDocumentViews.rows(request, BASE_PATH, queryService.scanStatuses(request)));
         return showEditForm(request.number(), request.currentVersion().versionNo() + 1, model);
     }
 

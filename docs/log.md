@@ -1,6 +1,16 @@
 # Docs Update Log
 
 ## 2026-12-02
+* **Verification**: [022-required-document-virus-scan](/adr/cargo-tracker/022-required-document-virus-scan.md) を human:kakimomokuri が検証
+* **Verification**: [test_strategy](/design/cargo-tracker/test_strategy.md) を human:kakimomokuri が検証
+* **Verification**: [ui_design](/design/cargo-tracker/ui_design.md) を human:kakimomokuri が検証
+* **Verification**: [domain_model](/design/cargo-tracker/domain_model.md) を human:kakimomokuri が検証
+* **Verification**: [bolt_60_plan](/development/cargo-tracker/bolt_60_plan.md) を human:kakimomokuri が検証
+* **Update**: [022-required-document-virus-scan](/adr/cargo-tracker/022-required-document-virus-scan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_60_plan](/development/cargo-tracker/bolt_60_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_60_plan](/development/cargo-tracker/bolt_60_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_60_plan](/development/cargo-tracker/bolt_60_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_60_plan](/development/cargo-tracker/bolt_60_plan.md) を更新（anthropic/claude-sonnet-5-5）

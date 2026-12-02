@@ -1,7 +1,9 @@
 package com.example.cargotracker.quotation.interfaces.web;
 
 import com.example.cargotracker.quotation.application.internal.queryservices.DocumentFile;
+import com.example.cargotracker.quotation.application.internal.queryservices.DocumentOpening;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
+import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentScanStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentType;
 import com.example.cargotracker.quotation.domain.model.valueobjects.RequiredDocument;
 import com.example.cargotracker.quotation.domain.model.valueobjects.RequiredDocumentAttachment;
@@ -11,10 +13,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
@@ -81,15 +85,23 @@ public final class RequiredDocumentViews {
     }
 
     /** 現在の版の書類の一覧の行。取得の URL は画面の領域（荷主・社内）ごとに渡す。 */
-    static List<Row> rows(TransportRequest request, String basePath) {
+    static List<Row> rows(TransportRequest request, String basePath, Map<Integer, DocumentScanStatus> statuses) {
         int versionNo = request.currentVersion().versionNo();
         return request.currentVersion().terms().documents().stream()
-                .map(document -> new Row(
-                        type(document.type()),
-                        document.fileName(),
-                        size(document.sizeBytes()),
-                        basePath + "/" + request.number().text() + "/versions/" + versionNo + "/documents/"
-                                + document.documentNo()))
+                .map(document -> {
+                    // 検査の状態が分からない書類は、検査中として開けない扱いにする（ADR-022）
+                    DocumentScanStatus status =
+                            statuses.getOrDefault(document.documentNo(), DocumentScanStatus.PENDING);
+                    return new Row(
+                            type(document.type()),
+                            document.fileName(),
+                            size(document.sizeBytes()),
+                            basePath + "/" + request.number().text() + "/versions/" + versionNo + "/documents/"
+                                    + document.documentNo(),
+                            status.label(),
+                            status.guidance(),
+                            status.openable());
+                })
                 .toList();
     }
 
@@ -97,7 +109,19 @@ public final class RequiredDocumentViews {
      * 書類をダウンロードさせる応答。ブラウザの中で開かせない（{@code attachment}、{@code nosniff}。2026-10-03 に承認）。
      * ファイル名は RFC 6266 の {@code filename*} で返す。
      */
-    static ResponseEntity<byte[]> download(DocumentFile file) {
+    static ResponseEntity<byte[]> respond(DocumentOpening opening) {
+        return switch (opening) {
+            case DocumentOpening.Opened opened -> download(opened.file());
+            case DocumentOpening.Unavailable unavailable ->
+                ResponseEntity.status(HttpStatus.CONFLICT)
+                        .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
+                        .header("X-Content-Type-Options", "nosniff")
+                        .body(unavailable.status().guidance().getBytes(StandardCharsets.UTF_8));
+        };
+    }
+
+    /** 書類をダウンロードさせる応答（検査済みの書類だけ。{@link #respond}）。 */
+    private static ResponseEntity<byte[]> download(DocumentFile file) {
         RequiredDocument document = file.document();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(document.mediaType().contentType()))
@@ -134,6 +158,10 @@ public final class RequiredDocumentViews {
      * @param fileName ファイル名
      * @param size 大きさ
      * @param url 取得の URL
+     * @param status 検査の状態名（ADR-022）
+     * @param guidance 開けないときの案内（開けるときは空）
+     * @param openable 開けるか（検査済みだけ）
      */
-    public record Row(String type, String fileName, String size, String url) {}
+    public record Row(
+            String type, String fileName, String size, String url, String status, String guidance, boolean openable) {}
 }

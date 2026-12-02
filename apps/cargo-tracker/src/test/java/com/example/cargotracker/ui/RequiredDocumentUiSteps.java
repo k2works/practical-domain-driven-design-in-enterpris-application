@@ -2,15 +2,22 @@ package com.example.cargotracker.ui;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
+import com.example.cargotracker.quotation.domain.model.aggregates.RequiredDocumentStorage;
+import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentScanStatus;
+import com.example.cargotracker.quotation.infrastructure.storage.LocalFileSystemRequiredDocumentStorage;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import io.cucumber.java.After;
 import io.cucumber.java.ja.ならば;
+import io.cucumber.java.ja.もし;
+import io.cucumber.java.ja.前提;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import org.assertj.core.api.Assertions;
 
 /**
@@ -19,9 +26,52 @@ import org.assertj.core.api.Assertions;
 public class RequiredDocumentUiSteps {
 
     private final BrowserSession browser;
+    private final LocalFileSystemRequiredDocumentStorage storage;
 
-    public RequiredDocumentUiSteps(BrowserSession browser) {
+    public RequiredDocumentUiSteps(BrowserSession browser, RequiredDocumentStorage storage) {
         this.browser = browser;
+        // 画面の層は本物のアプリで動くので、開発環境の保存（ローカル）の検査の状態を、シナリオごとに与える（ADR-022）
+        this.storage = (LocalFileSystemRequiredDocumentStorage) storage;
+    }
+
+    /** 書類の検査の状態は、シナリオの後に既定（検査済み）へ戻す。 */
+    @After
+    public void 検査の状態を戻す() {
+        storage.useScanStatus(DocumentScanStatus.CLEAN);
+    }
+
+    @前提("書類の検査の状態を {string} にしておく")
+    public void 検査の状態を与える(String label) {
+        storage.useScanStatus(Arrays.stream(DocumentScanStatus.values())
+                .filter(status -> status.label().equals(label))
+                .findFirst()
+                .orElseThrow());
+    }
+
+    @もし("書類の一覧の画面を開き直す")
+    public void 開き直す() {
+        page().reload();
+        page().waitForLoadState();
+    }
+
+    @ならば("書類の一覧で {string} は検査の状態 {string} と案内 {string} が示され、開くリンクはない")
+    public void 開けない書類が示される(String fileName, String statusLabel, String guidance) {
+        Locator row = documents().getByRole(AriaRole.ROW).filter(new Locator.FilterOptions().setHasText(fileName));
+        assertThat(row).hasCount(1);
+        assertThat(row).containsText(statusLabel);
+        assertThat(row).containsText(guidance);
+        assertThat(row.getByRole(AriaRole.LINK)).hasCount(0);
+        browser.checkAccessibility();
+    }
+
+    @ならば("書類の一覧で {string} は検査の状態 {string} で、開くリンクがある")
+    public void 開ける書類が示される(String fileName, String statusLabel) {
+        Locator row = documents().getByRole(AriaRole.ROW).filter(new Locator.FilterOptions().setHasText(fileName));
+        assertThat(row).hasCount(1);
+        assertThat(row).containsText(statusLabel);
+        assertThat(row.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(fileName)))
+                .hasCount(1);
+        browser.checkAccessibility();
     }
 
     /** テスト用のファイルの場所。 */

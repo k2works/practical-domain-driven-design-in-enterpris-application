@@ -6,10 +6,12 @@ import com.example.cargotracker.quotation.application.internal.commands.Resubmit
 import com.example.cargotracker.quotation.application.internal.commandservices.ResubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.queryservices.DocumentFile;
+import com.example.cargotracker.quotation.application.internal.queryservices.DocumentOpening;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffTransportRequestQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestQueryService;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
 import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentMediaType;
+import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentScanStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.DocumentType;
 import com.example.cargotracker.quotation.domain.model.valueobjects.RequiredDocument;
 import com.example.cargotracker.quotation.domain.model.valueobjects.RequiredDocumentAttachment;
@@ -196,9 +198,43 @@ public class RequiredDocumentSteps {
         assertThat(storage.count()).isEqualTo(count);
     }
 
-    private void assertSameContent(Optional<DocumentFile> found, String fileName, String mediaType) {
+    @前提("書類の検査の状態が {string} である")
+    public void 書類の検査の状態が(String label) {
+        storage.useScanStatus(scanStatus(label));
+    }
+
+    @ならば("荷主が版 {int} の書類 {int} を取得すると検査の状態 {string} のため開けない")
+    public void 荷主は検査の状態のため開けない(int versionNo, int documentNo, String label) {
+        assertThat(queryService.findDocument(current().number(), SHIPPER, versionNo, documentNo))
+                .contains(new DocumentOpening.Unavailable(documentOf(versionNo, documentNo), scanStatus(label)));
+    }
+
+    @ならば("営業担当者が版 {int} の書類 {int} を取得すると検査の状態 {string} のため開けない")
+    public void 営業担当者は検査の状態のため開けない(int versionNo, int documentNo, String label) {
+        assertThat(staffQueryService.findDocument(current().number(), versionNo, documentNo, OPERATOR))
+                .contains(new DocumentOpening.Unavailable(documentOf(versionNo, documentNo), scanStatus(label)));
+    }
+
+    @ならば("荷主が版 {int} の書類の検査の状態は {string} である")
+    public void 一覧の検査の状態(int versionNo, String label) {
+        assertThat(queryService.scanStatuses(current()).get(1)).isEqualTo(scanStatus(label));
+    }
+
+    private RequiredDocument documentOf(int versionNo, int documentNo) {
+        return current().document(versionNo, documentNo).orElseThrow();
+    }
+
+    private static DocumentScanStatus scanStatus(String label) {
+        return Arrays.stream(DocumentScanStatus.values())
+                .filter(status -> status.label().equals(label))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private void assertSameContent(Optional<DocumentOpening> found, String fileName, String mediaType) {
         RequiredDocumentAttachment attached = attachments.attached(fileName);
-        assertThat(found).hasValueSatisfying(file -> {
+        assertThat(found).hasValueSatisfying(opening -> {
+            DocumentFile file = ((DocumentOpening.Opened) opening).file();
             assertThat(file.document().fileName()).isEqualTo(fileName);
             assertThat(file.document().mediaType()).isEqualTo(DocumentMediaType.valueOf(mediaType));
             assertThat(Arrays.equals(file.content(), attached.content())).isTrue();

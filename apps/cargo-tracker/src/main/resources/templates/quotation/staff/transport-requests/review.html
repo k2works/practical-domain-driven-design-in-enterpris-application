@@ -55,13 +55,21 @@
                 <th scope="col">種類</th>
                 <th scope="col">ファイル</th>
                 <th scope="col">大きさ</th>
+                <th scope="col">検査</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="document : ${documents}">
                 <td th:text="${document.type()}">商業送り状</td>
-                <td><a th:href="@{${document.url()}}" th:text="${document.fileName()}" download>invoice.pdf</a></td>
+                <td>
+                    <a th:if="${document.openable()}" th:href="@{${document.url()}}" th:text="${document.fileName()}" download>invoice.pdf</a>
+                    <span th:unless="${document.openable()}" th:text="${document.fileName()}">invoice.pdf</span>
+                </td>
                 <td th:text="${document.size()}">120 KB</td>
+                <td>
+                    <span th:text="${document.status()}">検査済み</span>
+                    <span th:unless="${document.openable()}" th:text="|（${document.guidance()}）|">（検査が終わるまで、書類は開けません。）</span>
+                </td>
             </tr>
             </tbody>
         </table>

@@ -3,8 +3,10 @@ type: ADR
 title: "ADR-022: 必要書類のウイルスの検査は S3 の非同期の検査（マネージド）で行う"
 description: "必要書類のウイルスの検査の方式（W10 で決める予定だった持ち越し H-11、パイロット開始の条件）の選択肢と推奨。推奨のとおり採用し、実装は Release 1.1 の頭に載せる。"
 tags: [adr, security]
-status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-16T07:14:13Z }
+status: stable
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T07:43:59Z }
+verified:
+  - { by: human:kakimomokuri, at: 2026-12-02T08:22:46Z }
 ---
 
 # ADR-022: 必要書類のウイルスの検査は S3 の非同期の検査（マネージド）で行う
@@ -13,7 +15,7 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-16T07:14:13Z }
 
 ## ステータス
 
-採用（2026-11-16、human:kakimomokuri が「推奨で進めて」）。実装は Release 1.1 の頭。**それまで、パイロットで書類の添付を使わない**（Bolt 7 の決定のとおり、パイロット開始の条件）。
+採用（2026-11-16、human:kakimomokuri が「推奨で進めて」）。実装は Bolt 60（2026-12-02）で行った。アプリ（検査の状態の読み取り・開く前の判定・S3 の実装・起動時の守り）と Terraform（GuardDuty のマルウェア保護プラン・ロール・タグによる読み取りの拒否）は書いてテストした。**実環境（AWS の GuardDuty）では確かめていない**。東京リージョンでの提供・料金・検査にかかる時間・タグの値は、人が実環境で確かめるまで未確認で、確かめて apply するまで、パイロットで書類の添付を使わない（Bolt 7 の決定のとおり、パイロット開始の条件）。
 
 ## コンテキスト
 
