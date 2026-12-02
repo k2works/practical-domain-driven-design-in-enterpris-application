@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T06:05:22Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T08:57:43Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -23,6 +23,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-11-02T13:43:30Z }
   - { by: human:kakimomokuri, at: 2026-11-03T00:39:43Z }
   - { by: human:kakimomokuri, at: 2026-11-03T01:43:33Z }
+  - { by: human:kakimomokuri, at: 2026-12-02T09:31:12Z }
 ---
 
 # cargo-tracker データモデル
@@ -373,7 +374,7 @@ q |o--o| q : 置換
 
 `transport_request` の取下げの 3 列（`withdrawal_reason`・`withdrawn_by`・`withdrawn_at`。Bolt 63。移行 `V20261128110000`）は、そろって空かそろって値を持ち、値を持つのは `status` が `WITHDRAWN` のときだけ（`ck_transport_request_withdrawal`）。値があれば荷主の取下げ、なければ見積りの辞退で終了（US-24）。
 
-`amendment_request`（Bolt 64。移行 `V20261128120000`）は、`request_no` が予約の中の 1 からの申請番号で、`(booking_id, request_no)` が一意。`status` は `PENDING`・`APPROVED`・`REJECTED`・`ESCALATED`（有人対応へ引き継ぎ。Bolt 66。移行 `V20261130100000`）。`PENDING` は判断の列と受付番号が空、`APPROVED`・`REJECTED` は `decided_by`・`decided_at` が必須で受付番号は空、`ESCALATED` は `decided_by`・`decision_note` が空で `decided_at`（引き継ぎの時刻）と `service_case_number` が必須（`ck_amendment_request_decision`）。引き継いだ申請ができた後は、前の版のアプリケーションに戻せない。承認待ちを予約につき 1 件にする制約は DB に置かず、予約の行のロックと予約の版で守る（B-INV-13）。判断の列は Bolt 65 から書く。`price_affected`・`route_affected` は承認した変更の申請のときだけ値を持つ（`ck_amendment_request_impact`。Bolt 65-1。移行 `V20261129110000`）。同じ移行で `booking_version.confirmed_by`・`committed_at` を空にできる形にした（2 つはそろって空か値あり。空は変更中の版）。`booking.status` は Bolt 65（移行 `V20261129100000`）で `CONFIRMED`・`AMENDING`・`CANCELLED`・`IN_TRANSIT`・`COMPLETED` の 5 つにした。`service_case_number` は引き継いだ申請だけに書く（追跡の有人案件の参照で、外部キーは持たない）。
+`amendment_request`（Bolt 64。移行 `V20261128120000`）は、`request_no` が予約の中の 1 からの申請番号で、`(booking_id, request_no)` が一意。`status` は `PENDING`・`APPROVED`・`REJECTED`・`ESCALATED`（有人対応へ引き継ぎ。Bolt 66。移行 `V20261130100000`）。`PENDING` は判断の列と受付番号が空、`APPROVED`・`REJECTED` は `decided_by`・`decided_at` が必須で受付番号は空、`ESCALATED` は `decided_by`・`decision_note` が空で `decided_at`（引き継ぎの時刻）と `service_case_number` が必須（`ck_amendment_request_decision`）。引き継いだ申請ができた後は、前の版のアプリケーションに戻せない。承認待ちを予約につき 1 件にすることは、予約の行のロックと予約の版で守るうえで、PostgreSQL に部分一意索引 `ux_amendment_request_pending`（`booking_id`、`WHERE status = 'PENDING'`。Bolt 81、W11 の M-15。移行 `V20261202120000`）を置いて DB でも守る（B-INV-13。H2 は集約の規則と版で守る。ADR-007）。`ESCALATED` は承認待ちにしないので対象にしない。既存の行に重複があると索引は作れず移行は戻るので、配備の前に重複の確認の SQL（移行の説明にある）が 0 行であることを確かめる。判断の列は Bolt 65 から書く。`price_affected`・`route_affected` は承認した変更の申請のときだけ値を持つ（`ck_amendment_request_impact`。Bolt 65-1。移行 `V20261129110000`）。同じ移行で `booking_version.confirmed_by`・`committed_at` を空にできる形にした（2 つはそろって空か値あり。空は変更中の版）。`booking.status` は Bolt 65（移行 `V20261129100000`）で `CONFIRMED`・`AMENDING`・`CANCELLED`・`IN_TRANSIT`・`COMPLETED` の 5 つにした。`service_case_number` は引き継いだ申請だけに書く（追跡の有人案件の参照で、外部キーは持たない）。
 
 ### 経路設計（`routing`）
 

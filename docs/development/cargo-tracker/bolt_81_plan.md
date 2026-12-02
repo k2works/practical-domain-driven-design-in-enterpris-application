@@ -4,16 +4,17 @@ title: "Bolt 81 計画 - 承認待ちの申請を予約ごとに 1 件に DB で
 description: "W12 の Bolt 81（技術、SP 0。W11 週全体レビューの M-15）の計画。承認待ちの変更・取消申請を DB の部分一意索引で予約につき 1 件に縛る。スキーマの変更、既存データの確認、テストの、承認が要る判断を含む。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T08:52:57Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T09:30:20Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-02T08:52:57Z }
+  - { by: human:kakimomokuri, at: 2026-12-02T09:31:12Z }
 ---
 
 # Bolt 81 計画 - 承認待ちの申請を予約ごとに 1 件に DB で縛る
 
 [W12 計画](iteration_plan-W12.md)の Bolt 81（技術、SP 0）。承認待ちの変更・取消申請は予約につき 1 件まで（B-INV-13）という規則を、今は予約の行のロックと予約の版だけで守っています。W11 の週全体レビューで architect が「DB の制約で縛っていない」と指摘しました（M-15。[w11_review_20261130](../../review/cargo-tracker/w11_review_20261130.md)）。同じ学びで Bolt 73 は、訂正の承認待ちに部分一意索引を足しています。申請にも同じ索引を足し、集約の規則が破れても承認待ちが 2 件にならないようにします。
 
-**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-81-1〜CP-81-3 は推奨のとおりです。実装は未着手です。
+**状態**: **承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。** CP-81-1〜CP-81-3 は推奨のとおりです。実装は終わり、報告は人の承認待ちです。
 
 ## 調べて分かったこと
 
@@ -38,25 +39,45 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) PostgreSQL の結合テストを先に書いて失敗を確かめる。承認待ちの申請を同じ予約に直接 2 件入れると断られる、別の予約・判断済み（承認・却下）・引き継ぎ済みは同じ予約にいくつあっても入る、承認待ちが判断された後は次の承認待ちが入る
-- [ ] (2) PostgreSQL のベンダーの移行（`V20261202100000__add_amendment_request_pending_index.sql`）を足して、テストを通す
-- [ ] (3) 重複の確認の SQL を、`PostgreSQL` に重複を入れたデータで動かして確かめる（件数が出ること、索引を足す前の状態でだけ出ること）
-- [ ] (4) 設計文書（`data_model.md` に索引、`domain_model.md` の B-INV-13 に DB でも守ること、`test_strategy.md`）、ADR-007 の関連の節の更新要否の確認
-- [ ] (5) 全部の品質ゲート（`spotlessApply check documentationTest uiTest`）を流し、この計画に結果と、重複の確認の手順を書く
+- [x] (1) PostgreSQL の結合テストを先に書いて失敗を確かめる。承認待ちの申請を同じ予約に直接 2 件入れると断られる、別の予約・判断済み（承認・却下）・引き継ぎ済みは同じ予約にいくつあっても入る、承認待ちが判断された後は次の承認待ちが入る
+- [x] (2) PostgreSQL のベンダーの移行（`V20261202100000__add_amendment_request_pending_index.sql`）を足して、テストを通す
+- [x] (3) 重複の確認の SQL を、`PostgreSQL` に重複を入れたデータで動かして確かめる（件数が出ること、索引を足す前の状態でだけ出ること）
+- [x] (4) 設計文書（`data_model.md` に索引、`domain_model.md` の B-INV-13 に DB でも守ること、`test_strategy.md`）、ADR-007 の関連の節の更新要否の確認
+- [x] (5) 全部の品質ゲート（`spotlessApply check documentationTest uiTest`）を流し、この計画に結果と、重複の確認の手順を書く
 
 見積りは 90 分です。画面の変更はないので、マニュアルとキャプチャは直しません（振る舞いが変わらないため）。
 
 ## 完了条件（DoD）
 
-- [ ] 承認待ちの申請を、同じ予約に 2 件入れられないことを PostgreSQL のテストで確かめた
-- [ ] 判断済み・引き継ぎ済みの申請は、同じ予約にいくつあっても入ることを確かめた
-- [ ] 既存の移行を変えていない。H2 の dev は今までどおり起動する
-- [ ] 配備前の重複の確認の手順を書いた
-- [ ] `check`・`documentationTest`・`uiTest` が成功する
-- [ ] マニュアルは、振る舞いが変わらないので直さない（理由を結果に書く）
+- [x] 承認待ちの申請を、同じ予約に 2 件入れられないことを PostgreSQL のテストで確かめた
+- [x] 判断済み・引き継ぎ済みの申請は、同じ予約にいくつあっても入ることを確かめた
+- [x] 既存の移行を変えていない。H2 の dev は今までどおり起動する
+- [x] 配備前の重複の確認の手順を書いた
+- [x] `check`・`documentationTest`・`uiTest` が成功する
+- [x] マニュアルは、振る舞いが変わらないので直さない（理由を結果に書く）
+
+## 結果（2026-12-02）
+
+- PostgreSQL の結合テスト（`AmendmentRequestPendingIndexIntegrationTest`）を先に書き、索引がない状態で、承認待ちの 2 件目のテストだけが赤になることを確かめてから、移行を足した
+- 移行は `db/migration/postgresql/V20261202120000__add_amendment_request_pending_index.sql`。最初に付けた `V20261202100000` は共通の移行（outage）と同じ版で、Flyway の検証が全部の結合テストを落としたので、重ならない版に変えた
+- 確かめたこと: 承認待ちの 2 件目は DB が拒む（`ux_amendment_request_pending`）。別の予約の承認待ち、判断済み（承認・却下）、引き継ぎ済みは、同じ予約にいくつあっても入る。承認待ちが判断された後は次が入る
+- 配備前の重複の確認の SQL は、索引を持たない一時表で動かして、重複のある予約だけを返すことを確かめた
+- 既存の移行は変えていない。H2 の dev は今までどおり起動する（`check`・`uiTest` が成功）
+- 設計文書（`data_model`、`domain_model` の B-INV-13、`test_strategy`）を更新した。ADR-007 は前例（Bolt 73）のとおりで、更新は要らない
+- マニュアルは、画面・操作・文言が変わらないので直さない
+- 品質ゲート: `spotlessApply check documentationTest uiTest` が成功（32 分 15 秒）。OKF は ERROR 0 / WARN 11
+
+### 配備の前に人が確かめること（CP-81-2）
+
+ステージング・本番の DB で、運用手順書のタスクで次の SQL を実行し、0 行であることを確かめる。1 行以上あれば、移行は失敗して戻る（業務のデータは自動では直さない）。
+
+```sql
+SELECT booking_id, count(*) FROM booking.amendment_request WHERE status = 'PENDING' GROUP BY booking_id HAVING count(*) > 1;
+```
 
 ## 更新履歴
 
 | 日付 | 更新内容 | 更新者 |
 | :--- | :--- | :--- |
 | 2026-12-02 | 初版（draft） | anthropic/claude-sonnet-5-5 |
+| 2026-12-02 | 実装を終え、結果を追記 | anthropic/claude-sonnet-5-5 |

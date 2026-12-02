@@ -4,12 +4,13 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T07:43:59Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T08:57:43Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
   - { by: human:kakimomokuri, at: 2026-10-02T01:37:43Z }
   - { by: human:kakimomokuri, at: 2026-12-02T08:22:46Z }
+  - { by: human:kakimomokuri, at: 2026-12-02T09:31:12Z }
 ---
 
 # cargo-tracker テスト戦略
@@ -694,6 +695,7 @@ Release 1.0 の受入条件のうち、上の照合の表にまだ入れてい�
 | US-23 | AC4（受付時間を利用者のタイムゾーンで示す） | 42-2 | `@US-23-AC4`（同上）、`CustomerServiceCaseControllerTest` 行 4 |
 | US-01 | AC3（別企業の荷主情報では提出・出し直しを受け付けず、確定済みのデータは変更されない。荷主企業は利用者の所属から決め、他社の輸送要求は見つからない） | 45 | `@US-01-AC3`（`features/quotation/resubmit_transport_request.feature`。他社の見積依頼を出し直そうとしても見つからず、社内の読みで版・状態が変わっていない。Q-INV-08）、`TransportRequestControllerTest`・`TransportRequestCommandServiceTest` |
 | US-01 | ADR-022（必要書類のウイルス検査。検査中・拒否・検査できない書類は荷主・営業担当者のどちらにも開かせず、検査済みだけ開ける。S3 の実装はクライアントを置き換えて確かめ、実環境の検査は人が確かめる） | 60 | `@ADR-022`（`features/quotation/scan_required_documents.feature`、`features/ui/attach_required_documents_ui.feature`）、`S3RequiredDocumentStorageTest`、`RequiredDocumentStorageGuardTest` | 自動 |
+| US-05 | M-15（承認待ちの変更・取消申請は予約につき 1 件を DB の部分一意索引でも守る。承認待ちの 2 件目は拒み、別の予約・判断済み・引き継ぎ済みは入り、判断の後は次が入る。配備前の重複の確認の SQL は重複のある予約だけを返す。H2 には索引を置かない） | 81 | `AmendmentRequestPendingIndexIntegrationTest`（PostgreSQL） | 自動 |
 | US-01 | AC5（自社の過去の見積依頼を複製すると、輸送条件を引き継いだ新しい下書きが作られ、希望到着期限と必要書類は再入力を求める。他社の見積依頼は見つからない） | 45-1 | `@US-01-AC5`（`features/ui/submit_transport_request_ui.feature`）、`TransportRequestControllerTest`（Bolt 45-1 の 3 行。他社は 404） |
 | US-22 | AC1（見積りの提示・経路の承認・本予約の確定・追跡が確認中のとき、対象の荷主担当者へ件名と導線だけのメールが送られる） | 43・43-1 | `@US-22-AC1`（`features/ui/shipper_notification_ui.feature`）、`ShipperNotificationEventHandlerTest`・`ShipperNotificationIntegrationTest`（PostgreSQL と Mailpit）・`ShipperNotificationMailIntegrationTest` |
 | US-22 | AC2（承認待ちの見積りの有効期限の 24 時間前にメールが送られる） | 43-2 | `@US-22-AC2`（同上）、`QuotationExpiryNotificationServiceTest`・`QuotationExpirySchedulerTest`・`MyBatisQuotationIntegrationTest` の窓の境界 |
