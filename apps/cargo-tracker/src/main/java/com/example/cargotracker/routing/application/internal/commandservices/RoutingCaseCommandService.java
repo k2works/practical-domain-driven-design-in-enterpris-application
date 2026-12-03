@@ -153,7 +153,10 @@ public class RoutingCaseCommandService {
         } catch (ConcurrentRoutingCaseUpdateException _) {
             return new RouteConfirmationOutcome.Conflict();
         }
-        eventPublisher.publishEvent(confirmed);
+        // 再設計の版の確定（旧版を旧版にした確定）は、見積り・予約・追跡への割当てを決める Bolt 84-1 まで DE-05 を出さない
+        if (routingCase.supersededRouteVersion().isEmpty()) {
+            eventPublisher.publishEvent(confirmed);
+        }
         return new RouteConfirmationOutcome.Confirmed(
                 routingCase.number(), confirmed.routeVersionNo(), command.candidateNo());
     }

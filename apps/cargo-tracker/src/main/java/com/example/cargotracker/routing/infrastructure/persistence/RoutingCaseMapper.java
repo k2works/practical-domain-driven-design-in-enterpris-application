@@ -39,6 +39,8 @@ public interface RoutingCaseMapper {
     int updateRouteVersion(RouteVersionRow row);
 
     /** 確定の経路版だけを再設計要にし、再設計要の記録を書く（候補・確定の記録は書き直さない。Bolt 37d）。書き直した件数を返す。 */
+    int updateRouteVersionToSuperseded(RouteVersionRow row);
+
     int updateRouteVersionToRedesignRequired(RouteVersionRow row);
 
     /** 経路版の候補・区間・除外理由を消す（再算出で入れ直すため）。 */

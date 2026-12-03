@@ -597,6 +597,49 @@ class MyBatisRoutingRepositoriesIntegrationTest {
                     .containsExactly(RouteVersionStatus.DRAFT);
         }
 
+        @Test
+        void 再設計の版の候補の算出と確定を保存すると旧版は旧版になり確定の記録と再設計要の記録が残り新しい版が確定する() {
+            RoutingCase redesigned = redesignRequiredAndSaved();
+            RoutingCase started = repository.findByNumber(redesigned.number()).orElseThrow();
+            started.startRedesign(APPROVER);
+            repository.update(started, APPROVER.userId());
+            RoutingCase calculating =
+                    repository.findByNumber(redesigned.number()).orElseThrow();
+            calculating.calculateCandidates(
+                    voyages(),
+                    rules(),
+                    at("2083-10-07T05:00:00Z"),
+                    new RouteCandidateFinder(),
+                    new ConstraintEvaluator(),
+                    new InfoFreshnessPolicy(Duration.ofHours(24)));
+            repository.update(calculating, OPERATOR);
+            RoutingCase confirming =
+                    repository.findByNumber(redesigned.number()).orElseThrow();
+            RouteVersion previousBefore = confirming.routeVersions().getFirst();
+
+            confirming.confirm(
+                    1,
+                    "新しい経路で確定する。",
+                    APPROVER,
+                    voyages(),
+                    rules(),
+                    at("2083-10-07T06:00:00Z"),
+                    new ConstraintEvaluator(),
+                    new InfoFreshnessPolicy(Duration.ofHours(24)));
+            repository.update(confirming, APPROVER.userId());
+
+            RoutingCase found = repository.findByNumber(redesigned.number()).orElseThrow();
+            RouteVersion superseded = found.routeVersions().getFirst();
+            assertThat(superseded.status()).isEqualTo(RouteVersionStatus.SUPERSEDED);
+            assertThat(superseded.confirmation()).isEqualTo(previousBefore.confirmation());
+            assertThat(superseded.redesign()).isEqualTo(previousBefore.redesign());
+            assertThat(superseded.candidates()).isEqualTo(previousBefore.candidates());
+            assertThat(found.routeVersion().status()).isEqualTo(RouteVersionStatus.CONFIRMED);
+            assertThat(found.routeVersion().redesignOrigin()).isPresent();
+            assertThat(found.supersededRouteVersion()).isEmpty();
+            assertThat(found.confirmedRouteVersion()).contains(found.routeVersion());
+        }
+
         @ParameterizedTest(name = "{0} は表が拒む")
         @ValueSource(
                 strings = {
@@ -604,9 +647,9 @@ class MyBatisRoutingRepositoriesIntegrationTest {
                     "UPDATE routing.route_version SET redesign_cause = 'X;' WHERE routing_case_id = ? AND route_version_no = 1",
                 })
         void 前の版と再設計条件はそろって空かそろって値で前の版は自分より小さい(String violation) {
-            RoutingCase redesigned = redesignRequiredAndSaved();
+            UUID caseId = redesignRequiredAndSaved().id().value();
 
-            assertThatThrownBy(() -> jdbc.update(violation, redesigned.id().value()))
+            assertThatThrownBy(() -> jdbc.update(violation, caseId))
                     .isInstanceOf(DataIntegrityViolationException.class);
         }
     }

@@ -248,12 +248,15 @@ public class RoutingCaseController {
                 new StartRedesignCommand(
                         caseNumber, expectedVersion, actor.userId(), actor.hasRole(Role.ROUTE_DESIGNER)),
                 actor)) {
-            case RedesignStartOutcome.Started started -> {
+            case RedesignStartOutcome.Started(
+                    RoutingCaseNumber startedNumber,
+                    int startedVersionNo,
+                    int previousVersionNo) -> {
                 redirectAttributes.addFlashAttribute(
                         RESULT,
                         "再設計を始めました。経路版 %d を作りました（経路版 %d の再設計）。候補を算出してください。"
-                                .formatted(started.routeVersionNo(), started.previousRouteVersionNo()));
-                yield REDIRECT + started.number().text();
+                                .formatted(startedVersionNo, previousVersionNo));
+                yield REDIRECT + startedNumber.text();
             }
             case RedesignStartOutcome.Rejected(RedesignStartRejectionReason reason) -> {
                 redirectAttributes.addFlashAttribute(PROBLEM, message(reason));

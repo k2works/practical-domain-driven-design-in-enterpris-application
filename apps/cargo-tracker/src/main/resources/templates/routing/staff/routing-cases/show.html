@@ -108,6 +108,8 @@
                         <span th:text="|${leg.voyageNumber()}　${leg.route()}|">V-101　JPTYO から NLRTM</span><br>
                         <span th:text="|出発予定 ${leg.departure()}|">出発予定 …</span><br>
                         <span th:text="|到着予定 ${leg.arrival()}|">到着予定 …</span>
+                        <em class="d-block" th:if="${leg.executedNote() != null}"
+                            th:text="${leg.executedNote()}">実行済み</em>
                         <strong class="d-block" th:if="${leg.staleNote() != null}"
                                 th:text="${leg.staleNote()}">参照した航海情報の版が変わりました。</strong>
                     </li>

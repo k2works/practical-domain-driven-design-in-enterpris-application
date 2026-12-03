@@ -4,7 +4,7 @@ title: "W13 計画 - 経路の再設計と、W12 の週全体レビューの安�
 description: "cargo-tracker の W13（2027-01-04〜01-08）の Bolt 計画。US-08（経路の再設計、8 SP）に、W12 から持ち越した起動時の守り・削除禁止の印・検査ロールの権限の直し（Bolt 82）と、並行テスト・移行の版の採番の技術 Bolt を加えた 6 本を、分の見積りで稼働と比べる。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T11:15:38Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T13:00:52Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-03T02:18:07Z }
   - { by: human:kakimomokuri, at: 2026-12-03T11:15:29Z }
@@ -107,7 +107,7 @@ verified:
 
 - [ ] (1) Bolt 82: H-1・H-2・H-8 の直し（CP-6 の決定の後。テストを先に書いて失敗を確かめる）
 - [ ] (2) Bolt 83: 再設計を始める（S-08 の入口、スキーマ）
-- [ ] (3) Bolt 84: 未実行区間の新候補の算出と、新しい経路版の確定・割当て。SonarQube を 1 回流す
+- [x] (3) Bolt 84: 未実行区間の新候補の算出と、新しい経路版の確定・割当て。SonarQube を 1 回流す
 - [ ] (4) Bolt 85: 候補なしの有人の引き継ぎ。US-08 を締める
 - [ ] (5) Bolt 86: 並行テストと移行の版の採番
 - [ ] (6) Bolt 87: W13 の締め

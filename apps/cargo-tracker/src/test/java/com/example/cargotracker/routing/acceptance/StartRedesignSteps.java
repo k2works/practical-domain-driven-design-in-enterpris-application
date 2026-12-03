@@ -8,6 +8,7 @@ import com.example.cargotracker.routing.application.internal.commandservices.Rou
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.entities.RouteVersion;
+import com.example.cargotracker.routing.domain.model.valueobjects.Leg;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignReasonCode;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignStartRejectionReason;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteVersionStatus;
@@ -89,7 +90,7 @@ public class StartRedesignSteps {
         assertThat(version.confirmation())
                 .hasValueSatisfying(c -> assertThat(c.candidateNo()).isEqualTo(candidateNo));
         assertThat(routingCase.confirmedCandidateOf(routeVersionNo).orElseThrow().legs().stream()
-                        .map(leg -> leg.infoVersion())
+                        .map(Leg::infoVersion)
                         .toList())
                 .isEqualTo(List.of(infoVersions.split(",")));
     }

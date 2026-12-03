@@ -193,7 +193,13 @@ final class RoutingCaseViews {
      *
      * @param staleNote 古くなった区間の文（古くなければ null。Bolt 39f2）
      */
-    record LegView(String voyageNumber, String route, String departure, String arrival, String staleNote) {}
+    record LegView(
+            String voyageNumber,
+            String route,
+            String departure,
+            String arrival,
+            String staleNote,
+            String executedNote) {}
 
     /** 案件一覧の 1 行。見積有効期限を過ぎていれば期限切れと示す（経路設計は期限で確定を拒否しない。Bolt 19）。 */
     static CaseRow row(RoutingCaseSummary summary, Instant now) {
@@ -230,6 +236,7 @@ final class RoutingCaseViews {
                         confirmable,
                         Integer.valueOf(candidate.candidateNo()).equals(confirmedNo),
                         version.redesign().isPresent(),
+                        version.redesignOrigin().isPresent(),
                         staleByCandidate.getOrDefault(candidate.candidateNo(), Map.of())))
                 .toList();
         return new CaseDetail(
@@ -332,7 +339,14 @@ final class RoutingCaseViews {
                 expiresAt(routingCase),
                 expired(routingCase, now),
                 routingCase.aggregateVersion(),
-                candidate(candidate, routingCase.specification().arrivalDeadline(), true, false, false, Map.of()));
+                candidate(
+                        candidate,
+                        routingCase.specification().arrivalDeadline(),
+                        true,
+                        false,
+                        false,
+                        routingCase.routeVersion().redesignOrigin().isPresent(),
+                        Map.of()));
     }
 
     /** 見積有効期限と同時刻または後は期限切れ（見積りの失効 Q-INV-07 と同じ向き）。経路設計は期限で確定を拒否しない。 */
@@ -393,6 +407,7 @@ final class RoutingCaseViews {
             boolean versionConfirmable,
             boolean confirmed,
             boolean judgedAtConfirmation,
+            boolean redesignVersion,
             Map<Integer, StaleLegReason> staleReasons) {
         boolean conforming = candidate.evaluation().conforming();
         boolean stale = !staleReasons.isEmpty();
@@ -401,7 +416,7 @@ final class RoutingCaseViews {
                 conforming,
                 conforming ? "適合" : "除外",
                 routeSummary(candidate.legs()),
-                legs(candidate.legs(), staleReasons),
+                legs(candidate, redesignVersion, staleReasons),
                 dateTime(candidate.evaluation().estimatedArrivalAt()),
                 candidate
                         .evaluation()
@@ -416,7 +431,9 @@ final class RoutingCaseViews {
                 stale);
     }
 
-    private static List<LegView> legs(List<Leg> legs, Map<Integer, StaleLegReason> staleReasons) {
+    private static List<LegView> legs(
+            RouteCandidate candidate, boolean redesignVersion, Map<Integer, StaleLegReason> staleReasons) {
+        List<Leg> legs = candidate.legs();
         List<LegView> views = new ArrayList<>();
         for (int index = 0; index < legs.size(); index++) {
             Leg leg = legs.get(index);
@@ -426,10 +443,19 @@ final class RoutingCaseViews {
                     route(leg.load(), leg.discharge()),
                     dateTime(leg.departureAt()),
                     dateTime(leg.arrivalAt()),
-                    reason == null ? null : staleNote(reason)));
+                    reason == null ? null : staleNote(reason),
+                    redesignVersion
+                                    && !leg.departureAt()
+                                            .instant()
+                                            .isAfter(candidate.evaluatedAt().instant())
+                            ? EXECUTED_NOTE
+                            : null));
         }
         return views;
     }
+
+    /** 再設計の版の実行済みの区間の下の文（予定で決める。実績ではない。Bolt 84 の計画 CP-84-2）。 */
+    static final String EXECUTED_NOTE = "実行済み（出発予定が算出時刻以前のため変えません。実績ではなく予定で決めています）";
 
     /** 区間の下の文。変わったことだけを示し、今の値は示さない（Bolt 39f2 の決定 (3)）。 */
     static String staleNote(StaleLegReason reason) {

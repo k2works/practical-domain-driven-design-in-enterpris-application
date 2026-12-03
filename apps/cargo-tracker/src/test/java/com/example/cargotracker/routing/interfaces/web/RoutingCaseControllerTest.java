@@ -1196,6 +1196,59 @@ class RoutingCaseControllerTest {
         }
 
         @Test
+        void 再設計の版の比較の画面は出発済みの区間に実行済みと予定で決めていることを示し未実行区間には示さない() throws Exception {
+            Leg executed = new Leg(
+                    "V-DONE",
+                    TOKYO,
+                    SINGAPORE,
+                    at("2026-10-08T00:00:00Z"),
+                    at("2026-10-09T00:00:00Z"),
+                    "V-DONE@1",
+                    at("2026-10-07T01:00:00Z"));
+            Leg remaining = new Leg(
+                    "V-NEXT",
+                    SINGAPORE,
+                    ROTTERDAM,
+                    at("2026-10-09T12:00:00Z"),
+                    at("2026-10-30T00:00:00Z"),
+                    "V-NEXT@1",
+                    at("2026-10-07T01:00:00Z"));
+            RouteCandidate candidate = new RouteCandidate(
+                    1,
+                    List.of(executed, remaining),
+                    new ConstraintEvaluation(remaining.arrivalAt(), List.of(), java.time.Duration.ofHours(12)),
+                    at("2026-10-08T06:00:00Z"));
+            RouteVersion version = new RouteVersion(
+                    2,
+                    RouteVersionStatus.CANDIDATES_PRESENTED,
+                    List.of(candidate),
+                    at("2026-10-08T06:00:00Z"),
+                    1,
+                    null,
+                    null,
+                    new com.example.cargotracker.routing.domain.model.valueobjects.RedesignOrigin(
+                            1,
+                            new com.example.cargotracker.routing.domain.model.valueobjects.RedesignCondition(
+                                    List.of(RedesignReasonCode.DEADLINE_EXCEEDED), List.of("V-DONE@1"))));
+            when(queryService.findByNumber(eq(NUMBER), any()))
+                    .thenReturn(Optional.of(
+                            com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseFixture
+                                    .withRouteVersions(
+                                            reconstitute(redesignRequired().routeVersion()),
+                                            List.of(redesignRequired().routeVersion(), version))));
+
+            String body = mockMvc.perform(get(SHOW))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+
+            org.assertj.core.api.Assertions.assertThat(body).contains("実行済み（出発予定が算出時刻以前のため変えません。実績ではなく予定で決めています）");
+            org.assertj.core.api.Assertions.assertThat(body.split("実行済み（出発予定が算出時刻以前").length - 1)
+                    .isEqualTo(1);
+        }
+
+        @Test
         void 再設計要でない案件の再設計の画面は開かず比較の画面で理由を示す() throws Exception {
             when(queryService.findByNumber(eq(NUMBER), any())).thenReturn(Optional.of(confirmed()));
 

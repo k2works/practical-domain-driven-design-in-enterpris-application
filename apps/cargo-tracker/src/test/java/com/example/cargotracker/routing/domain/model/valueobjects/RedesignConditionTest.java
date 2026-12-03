@@ -28,10 +28,15 @@ class RedesignConditionTest {
 
     @Test
     void 理由がないか重なるか形が違えば拒否する() {
-        assertThatThrownBy(() -> new RedesignCondition(List.of(), List.of("V-1@1")))
+        List<String> versions = List.of("V-1@1");
+        List<RedesignReasonCode> duplicated =
+                List.of(RedesignReasonCode.NOT_CONNECTABLE, RedesignReasonCode.NOT_CONNECTABLE);
+        List<RedesignReasonCode> noReasons = List.of();
+        List<String> noVersions = List.of();
+
+        assertThatThrownBy(() -> new RedesignCondition(noReasons, versions))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new RedesignCondition(
-                        List.of(RedesignReasonCode.NOT_CONNECTABLE, RedesignReasonCode.NOT_CONNECTABLE), List.of()))
+        assertThatThrownBy(() -> new RedesignCondition(duplicated, noVersions))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RedesignCondition.parse("区切りがない")).isInstanceOf(IllegalArgumentException.class);
     }
@@ -40,11 +45,14 @@ class RedesignConditionTest {
     void 旧情報版に空白と区切りは使えない() {
         List<RedesignReasonCode> reasons = List.of(RedesignReasonCode.NOT_CONNECTABLE);
 
-        assertThatThrownBy(() -> new RedesignCondition(reasons, List.of("V 1@1")))
+        List<String> withSpace = List.of("V 1@1");
+        List<String> withSeparator = List.of("V;1@1");
+        List<String> blank = List.of(" ");
+
+        assertThatThrownBy(() -> new RedesignCondition(reasons, withSpace))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new RedesignCondition(reasons, List.of("V;1@1")))
+        assertThatThrownBy(() -> new RedesignCondition(reasons, withSeparator))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new RedesignCondition(reasons, List.of(" ")))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new RedesignCondition(reasons, blank)).isInstanceOf(IllegalArgumentException.class);
     }
 }

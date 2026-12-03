@@ -104,11 +104,13 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
         if (mapper.touchRoutingCase(id, routingCase.aggregateVersion(), OffsetDateTime.now(clock), operatorId) == 0) {
             throw new ConcurrentRoutingCaseUpdateException(routingCase.number(), routingCase.aggregateVersion());
         }
-        if (routingCase.addedRouteVersion().isPresent()) {
+        Optional<RouteVersion> added = routingCase.addedRouteVersion();
+        if (added.isPresent()) {
             // 再設計を始めて足した経路版は新しい行。旧版（再設計要）の行は書き直さない（Bolt 83）
-            mapper.insertRouteVersion(toRow(id, routingCase.addedRouteVersion().get(), OffsetDateTime.now(clock)));
+            mapper.insertRouteVersion(toRow(id, added.get(), OffsetDateTime.now(clock)));
             return;
         }
+        writeSuperseded(routingCase, id);
         RouteVersion version = routingCase.routeVersion();
         if (version.status() == RouteVersionStatus.REDESIGN_REQUIRED) {
             // 確定から再設計要に変わるときは、状態と再設計要の記録だけを書く（候補と確定の記録は書き直さない。旧情報版の保持。Bolt 37d）。
@@ -133,6 +135,16 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
         mapper.deleteLegs(id, version.routeVersionNo());
         mapper.deleteCandidates(id, version.routeVersionNo());
         insertCandidates(id, version);
+    }
+
+    /** 新しい経路版の確定で旧版にした経路版は、状態だけを書く。再設計要の行だけ書け、書けなければ例外にする（Bolt 84）。 */
+    private void writeSuperseded(RoutingCase routingCase, UUID id) {
+        routingCase.supersededRouteVersion().ifPresent(superseded -> {
+            if (mapper.updateRouteVersionToSuperseded(toRow(id, superseded, null)) == 0) {
+                throw new IllegalStateException(
+                        "再設計要でない経路版は旧版にできない: " + routingCase.number().text() + " 版 " + superseded.routeVersionNo());
+            }
+        });
     }
 
     @Override

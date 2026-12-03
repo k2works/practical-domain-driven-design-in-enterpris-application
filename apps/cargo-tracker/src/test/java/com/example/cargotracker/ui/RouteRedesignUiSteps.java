@@ -174,6 +174,20 @@ public class RouteRedesignUiSteps {
         browser.checkAccessibility();
     }
 
+    @ならば("新しい経路版 2 が確定し、旧版の経路版 1 は旧版になっている")
+    public void 新しい経路版が確定し旧版は旧版になっている() {
+        assertThat(page().locator("main")).containsText("経路版 1 の再設計として作った経路版 2 です。");
+        assertThat(page().locator("main")).containsText("の経路を確定しました");
+        assertThat(page().locator("main")).containsText("確定した経路");
+        java.util.List<String> statuses = jdbc.queryForList(
+                "SELECT v.status FROM routing.route_version v JOIN routing.routing_case c ON c.id = v.routing_case_id"
+                        + " WHERE c.case_number = ? ORDER BY v.route_version_no",
+                String.class,
+                caseNumber);
+        org.assertj.core.api.Assertions.assertThat(statuses).containsExactly("SUPERSEDED", "CONFIRMED");
+        browser.checkAccessibility();
+    }
+
     @もし("経路設計者が再設計要の案件の確定した候補の確定を直接開く")
     public void 再設計要の案件の確定を直接開く() {
         browser.navigate(

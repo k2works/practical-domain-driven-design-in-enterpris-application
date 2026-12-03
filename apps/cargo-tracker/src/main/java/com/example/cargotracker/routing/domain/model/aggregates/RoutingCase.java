@@ -79,6 +79,9 @@ public final class RoutingCase {
     /** 再設計を始めて足した経路版（保存の層が新しい行として書く。保存した案件を読み直すと持たない）。 */
     private RouteVersion addedRouteVersion;
 
+    /** 新しい経路版の確定で旧版にした経路版（保存の層が状態だけを書く。保存した案件を読み直すと持たない。Bolt 84）。 */
+    private RouteVersion supersededRouteVersion;
+
     @SuppressWarnings("java:S107") // 保存されている状態から組み立てるため、集約の値をすべて受け取る
     private RoutingCase(
             RoutingCaseId id,
@@ -208,13 +211,9 @@ public final class RoutingCase {
         if (status != RouteVersionStatus.DRAFT && status != RouteVersionStatus.CANDIDATES_PRESENTED) {
             throw new IllegalStateException("候補を算出できない経路版の状態です: " + status);
         }
-        List<Evaluated> evaluated = finder.find(specification, voyages, judgedAt).stream()
-                .map(legs -> new Evaluated(
-                        legs,
-                        evaluator
-                                .evaluate(specification, legs, rules)
-                                .withAddedReasons(freshness.evaluate(legs, judgedAt))
-                                .withAddedReasons(RoutableCargoPolicy.evaluate(specification.cargoCategory(), legs))))
+        List<Leg> executed = executedLegs(routeVersion, judgedAt);
+        List<Evaluated> evaluated = findRemaining(executed, voyages, judgedAt, finder).stream()
+                .map(remaining -> evaluated(executed, remaining, rules, judgedAt, evaluator, freshness))
                 .sorted(PRESENTATION_ORDER)
                 .toList();
         List<RouteCandidate> candidates = new ArrayList<>();
@@ -228,11 +227,82 @@ public final class RoutingCase {
                 candidates,
                 judgedAt,
                 evaluated.size(),
-                null));
+                null,
+                null,
+                routeVersion.redesignOrigin().orElse(null)));
         int conforming = (int) candidates.stream()
                 .filter(candidate -> candidate.evaluation().conforming())
                 .count();
         return new CandidateCalculation(evaluated.size(), candidates.size(), conforming, judgedAt);
+    }
+
+    /**
+     * 再設計の版の実行済みの区間（US-08 AC2。Bolt 84）。旧版の確定の記録の候補の区間の先頭から、出発予定が判定時刻と同時刻か前の
+     * 区間まで。実績は見ず、予定で決める（Bolt 84 の計画 CP-84-2。追跡の実績を読むと経路設計から追跡への依存が増える）。再設計の版
+     * でなければ空。
+     */
+    private List<Leg> executedLegs(RouteVersion version, UtcInstant judgedAt) {
+        List<Leg> previous = version.redesignOrigin()
+                .flatMap(origin -> confirmedCandidateOf(origin.previousRouteVersionNo()))
+                .map(RouteCandidate::legs)
+                .orElse(List.of());
+        return previous.stream()
+                .takeWhile(leg -> !leg.departureAt().instant().isAfter(judgedAt.instant()))
+                .toList();
+    }
+
+    /**
+     * 未実行区間の列を探す。実行済みの区間がなければ案件の経路条件のまま、あれば最後の実行済みの区間の揚地を出発地にして探す
+     * （目的地・期限・貨物種別は変えない。保存した経路条件は変えない）。最後の実行済みの区間がすでに目的地に着いていれば、未実行区間が
+     * ないので候補はできない（候補なしは Bolt 85 の例外対応）。
+     */
+    private List<List<Leg>> findRemaining(
+            List<Leg> executed, List<Voyage> voyages, UtcInstant judgedAt, RouteCandidateFinder finder) {
+        if (executed.isEmpty()) {
+            return finder.find(specification, voyages, judgedAt);
+        }
+        Location from = executed.getLast().discharge();
+        if (from.equals(specification.destination())) {
+            return List.of();
+        }
+        return finder.find(
+                new RouteSpecification(
+                        from,
+                        specification.destination(),
+                        specification.arrivalDeadline(),
+                        specification.cargoCategory()),
+                voyages,
+                judgedAt);
+    }
+
+    /** 実行済みの区間に未実行区間を続けた候補を判定する。接続時間規則は全体で、情報鮮度と貨物種別は未実行区間だけを見る。 */
+    private Evaluated evaluated(
+            List<Leg> executed,
+            List<Leg> remaining,
+            List<ConnectionRule> rules,
+            UtcInstant judgedAt,
+            ConstraintEvaluator evaluator,
+            InfoFreshnessPolicy freshness) {
+        List<Leg> legs = new ArrayList<>(executed);
+        legs.addAll(remaining);
+        return new Evaluated(
+                List.copyOf(legs),
+                evaluator
+                        .evaluate(specification, legs, rules)
+                        .withAddedReasons(freshness.evaluate(remaining, judgedAt))
+                        .withAddedReasons(RoutableCargoPolicy.evaluate(specification.cargoCategory(), remaining)));
+    }
+
+    /** 候補の未実行区間（再設計の版の候補は先頭に実行済みの区間を持つ。算出の判定時刻で分ける）。再設計の版でなければ全区間。 */
+    private static List<Leg> unexecutedLegs(RouteVersion version, RouteCandidate candidate) {
+        if (version.redesignOrigin().isEmpty()) {
+            return candidate.legs();
+        }
+        return candidate.legs().stream()
+                .dropWhile(leg -> !leg.departureAt()
+                        .instant()
+                        .isAfter(candidate.evaluatedAt().instant()))
+                .toList();
     }
 
     /**
@@ -272,7 +342,8 @@ public final class RoutingCase {
             throw reject(RouteConfirmationRejectionReason.CANDIDATE_EXCLUDED, "除外の候補は確定できません");
         }
         Map<String, Voyage> current = byVoyageNumber(voyages);
-        if (anyLegChanged(candidate, current)) {
+        List<Leg> unexecuted = unexecutedLegs(routeVersion, candidate);
+        if (anyLegChanged(unexecuted, current)) {
             throw reject(RouteConfirmationRejectionReason.INFO_VERSION_CHANGED, "候補を算出した後に区間の航海の情報が更新されました");
         }
         DecisionRationale.rejectionOf(rationale).ifPresent(reason -> {
@@ -283,11 +354,11 @@ public final class RoutingCase {
                             : "判断根拠は " + DecisionRationale.MAX_LENGTH + " 文字までです");
         });
         DecisionRationale decisionRationale = DecisionRationale.of(rationale);
-        if (!candidate.legs().getFirst().departureAt().instant().isAfter(commitAt.instant())) {
+        if (!unexecuted.getFirst().departureAt().instant().isAfter(commitAt.instant())) {
             throw reject(RouteConfirmationRejectionReason.ALREADY_DEPARTED, "最初の区間が出発済みです");
         }
         // 航海がない区間は航海の情報の更新で先に拒否しているが、判定の順に頼らないよう、ないときも情報不足として扱う
-        if (candidate.legs().stream()
+        if (unexecuted.stream()
                 .anyMatch(leg -> Optional.ofNullable(current.get(leg.voyageNumber()))
                         .map(voyage -> freshness.insufficient(voyage.acquiredAt(), commitAt))
                         .orElse(true))) {
@@ -296,13 +367,16 @@ public final class RoutingCase {
         if (!evaluator.evaluate(specification, candidate.legs(), rules).conforming()) {
             throw reject(RouteConfirmationRejectionReason.NO_LONGER_CONFORMING, "確定のときに判定し直すと不適合です");
         }
+        supersedePrevious(routeVersion);
         replaceLatest(new RouteVersion(
                 routeVersion.routeVersionNo(),
                 RouteVersionStatus.CONFIRMED,
                 routeVersion.candidates(),
                 routeVersion.candidatesEvaluatedAt(),
                 routeVersion.candidatesFound(),
-                new RouteConfirmation(candidateNo, decisionRationale, approver.userId(), commitAt)));
+                new RouteConfirmation(candidateNo, decisionRationale, approver.userId(), commitAt),
+                null,
+                routeVersion.redesignOrigin().orElse(null)));
         return new RouteConfirmed(
                 id.value(),
                 number.text(),
@@ -338,7 +412,7 @@ public final class RoutingCase {
         RouteCandidate candidate =
                 confirmedCandidateOf(routeVersion.routeVersionNo()).orElseThrow();
         Map<String, Voyage> current = byVoyageNumber(voyages);
-        if (!anyLegChanged(candidate, current)) {
+        if (!anyLegChanged(unexecutedLegs(routeVersion, candidate), current)) {
             return Optional.empty();
         }
         List<RedesignReasonCode> reasons = redesignReasons(candidate.legs(), voyages, rules, finder, evaluator);
@@ -402,6 +476,37 @@ public final class RoutingCase {
         routeVersions.add(added);
         addedRouteVersion = added;
         return added;
+    }
+
+    /**
+     * 再設計の版の確定で、前の版（再設計要）を旧版にする（US-08 AC1、R-INV-08。Bolt 84）。確定の記録と再設計要の記録は残す。再設計の版
+     * でなければ何もしない。
+     */
+    private void supersedePrevious(RouteVersion confirming) {
+        confirming.redesignOrigin().ifPresent(origin -> {
+            int index = origin.previousRouteVersionNo() - 1;
+            RouteVersion previous = routeVersions.get(index);
+            RouteVersion superseded = new RouteVersion(
+                    previous.routeVersionNo(),
+                    RouteVersionStatus.SUPERSEDED,
+                    previous.candidates(),
+                    previous.candidatesEvaluatedAt(),
+                    previous.candidatesFound(),
+                    previous.routeConfirmation(),
+                    previous.redesignRecord(),
+                    previous.redesignOrigin().orElse(null));
+            routeVersions.set(index, superseded);
+            supersededRouteVersion = superseded;
+        });
+    }
+
+    /**
+     * 新しい経路版の確定で旧版にした経路版（保存の層が状態だけを書くため。保存の後に読み直した案件には持たない）。
+     *
+     * @return 旧版にした経路版。旧版にしていなければ空
+     */
+    public Optional<RouteVersion> supersededRouteVersion() {
+        return Optional.ofNullable(supersededRouteVersion);
     }
 
     /** 再設計の経路版が確定する前か（作成中・候補提示済み・要専門家判断）。 */
@@ -488,8 +593,8 @@ public final class RoutingCase {
     }
 
     /** 候補の区間のどれかが今の航海と一致しないか（確定と評価の照合。R-INV-03。航海がない区間は変わったとみなす）。 */
-    private static boolean anyLegChanged(RouteCandidate candidate, Map<String, Voyage> current) {
-        return candidate.legs().stream().anyMatch(leg -> changeOf(leg, current).isPresent());
+    private static boolean anyLegChanged(List<Leg> legs, Map<String, Voyage> current) {
+        return legs.stream().anyMatch(leg -> changeOf(leg, current).isPresent());
     }
 
     /**
@@ -699,7 +804,9 @@ public final class RoutingCase {
         List<StaleLeg> staleLegs = new ArrayList<>();
         for (RouteCandidate candidate : routeVersion().candidates()) {
             List<Leg> legs = candidate.legs();
-            for (int index = 0; index < legs.size(); index++) {
+            int executedCount =
+                    legs.size() - unexecutedLegs(routeVersion(), candidate).size();
+            for (int index = executedCount; index < legs.size(); index++) {
                 int legNo = index + 1;
                 staleReasonOf(candidate, legs.get(index), current, freshness, judgedAt)
                         .ifPresent(reason -> staleLegs.add(new StaleLeg(candidate.candidateNo(), legNo, reason)));
