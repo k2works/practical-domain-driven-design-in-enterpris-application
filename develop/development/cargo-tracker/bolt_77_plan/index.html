@@ -12921,6 +12921,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_plan-W12/" class="md-nav__link">
         
   
@@ -17291,6 +17326,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -20981,7 +21051,7 @@
 
 <h1 id="bolt-77-">Bolt 77 計画 - 連携停止の記録と手動情報の登録<a class="headerlink" href="#bolt-77-" title="Permanent link">&para;</a></h1>
 <p><a href="../iteration_plan-W12/">W12 計画</a>の Bolt 77（US-15 AC1。機能、SP 0）。外部連携が止まっている間、データ責任者が、出典を示して手動情報を登録できるようにします。手動情報は仮の状態で残し、復旧の後の照合（Bolt 78・79）に使います（BR-08）。</p>
-<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「承認してここで中断」）。</strong> CP-77-1〜CP-77-4 は推奨のとおりです。<strong>実装はまだ始めていません</strong>（新しいセッションで「Bolt 77 を実装して」から始めます）。業務の確認事項は台帳の D-184 にあります。</p>
+<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「承認してここで中断」）。</strong> CP-77-1〜CP-77-4 は推奨のとおりです。実装は終わり、コミット済みです（2026-12-02）。結果は「結果」の節にあります。業務の確認事項は台帳の D-184 にあります。</p>
 <p>検証（2026-12-01。承認の前に、計画を作った AI が実施）:</p>
 <ul>
 <li><code>validating-iteration-plan</code>: US-15 AC1、BR-08、<code>domain_model.md</code>（ED-INV-04、手動情報、復旧照合）、<code>data_model.md</code>（<code>outage</code>・<code>manual_entry</code>）、<code>ui_design.md</code>（S-18）と今のコードを突き合わせました。<strong>停止を誰が記録するか、手動情報の内容の項目、画面の URL は、どの文書にも定めがありません</strong>（CP-77-2〜4）。<code>data_model.md</code> には、停止を記録した人の列がありません（CP-77-1）。</li>

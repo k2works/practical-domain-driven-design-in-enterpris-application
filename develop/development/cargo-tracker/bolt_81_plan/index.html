@@ -12908,6 +12908,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_plan-W12/" class="md-nav__link">
         
   
@@ -17108,6 +17143,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -20798,7 +20868,7 @@
 
 <h1 id="bolt-81-1-db">Bolt 81 計画 - 承認待ちの申請を予約ごとに 1 件に DB で縛る<a class="headerlink" href="#bolt-81-1-db" title="Permanent link">&para;</a></h1>
 <p><a href="../iteration_plan-W12/">W12 計画</a>の Bolt 81（技術、SP 0）。承認待ちの変更・取消申請は予約につき 1 件まで（B-INV-13）という規則を、今は予約の行のロックと予約の版だけで守っています。W11 の週全体レビューで architect が「DB の制約で縛っていない」と指摘しました（M-15。<a href="../../../review/cargo-tracker/w11_review_20261130/">w11_review_20261130</a>）。同じ学びで Bolt 73 は、訂正の承認待ちに部分一意索引を足しています。申請にも同じ索引を足し、集約の規則が破れても承認待ちが 2 件にならないようにします。</p>
-<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。</strong> CP-81-1〜CP-81-3 は推奨のとおりです。実装は未着手です。</p>
+<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。</strong> CP-81-1〜CP-81-3 は推奨のとおりです。実装は終わり、コミット済みです（2026-12-02）。結果は「結果」の節にあります。</p>
 <h2 id="_1">調べて分かったこと<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -20875,22 +20945,37 @@
 <p><code>apps/cargo-tracker/**</code> と <code>docs/design/cargo-tracker/**</code> を push すると、デモ環境に配備されます。デモの DB は H2 で、この移行は PostgreSQL にだけ効きます。<strong>push は、人が明示的に指示したときだけ行います。</strong></p>
 <h2 id="_3">計画（承認の後に実行）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (1) PostgreSQL の結合テストを先に書いて失敗を確かめる。承認待ちの申請を同じ予約に直接 2 件入れると断られる、別の予約・判断済み（承認・却下）・引き継ぎ済みは同じ予約にいくつあっても入る、承認待ちが判断された後は次の承認待ちが入る</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (2) PostgreSQL のベンダーの移行（<code>V20261202100000__add_amendment_request_pending_index.sql</code>）を足して、テストを通す</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (3) 重複の確認の SQL を、<code>PostgreSQL</code> に重複を入れたデータで動かして確かめる（件数が出ること、索引を足す前の状態でだけ出ること）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (4) 設計文書（<code>data_model.md</code> に索引、<code>domain_model.md</code> の B-INV-13 に DB でも守ること、<code>test_strategy.md</code>）、ADR-007 の関連の節の更新要否の確認</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (5) 全部の品質ゲート（<code>spotlessApply check documentationTest uiTest</code>）を流し、この計画に結果と、重複の確認の手順を書く</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (1) PostgreSQL の結合テストを先に書いて失敗を確かめる。承認待ちの申請を同じ予約に直接 2 件入れると断られる、別の予約・判断済み（承認・却下）・引き継ぎ済みは同じ予約にいくつあっても入る、承認待ちが判断された後は次の承認待ちが入る</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (2) PostgreSQL のベンダーの移行（<code>V20261202100000__add_amendment_request_pending_index.sql</code>）を足して、テストを通す</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (3) 重複の確認の SQL を、<code>PostgreSQL</code> に重複を入れたデータで動かして確かめる（件数が出ること、索引を足す前の状態でだけ出ること）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (4) 設計文書（<code>data_model.md</code> に索引、<code>domain_model.md</code> の B-INV-13 に DB でも守ること、<code>test_strategy.md</code>）、ADR-007 の関連の節の更新要否の確認</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) 全部の品質ゲート（<code>spotlessApply check documentationTest uiTest</code>）を流し、この計画に結果と、重複の確認の手順を書く</li>
 </ul>
 <p>見積りは 90 分です。画面の変更はないので、マニュアルとキャプチャは直しません（振る舞いが変わらないため）。</p>
 <h2 id="dod">完了条件（DoD）<a class="headerlink" href="#dod" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 承認待ちの申請を、同じ予約に 2 件入れられないことを PostgreSQL のテストで確かめた</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 判断済み・引き継ぎ済みの申請は、同じ予約にいくつあっても入ることを確かめた</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 既存の移行を変えていない。H2 の dev は今までどおり起動する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 配備前の重複の確認の手順を書いた</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>check</code>・<code>documentationTest</code>・<code>uiTest</code> が成功する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> マニュアルは、振る舞いが変わらないので直さない（理由を結果に書く）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 承認待ちの申請を、同じ予約に 2 件入れられないことを PostgreSQL のテストで確かめた</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 判断済み・引き継ぎ済みの申請は、同じ予約にいくつあっても入ることを確かめた</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 既存の移行を変えていない。H2 の dev は今までどおり起動する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 配備前の重複の確認の手順を書いた</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>check</code>・<code>documentationTest</code>・<code>uiTest</code> が成功する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> マニュアルは、振る舞いが変わらないので直さない（理由を結果に書く）</li>
 </ul>
+<h2 id="2026-12-02">結果（2026-12-02）<a class="headerlink" href="#2026-12-02" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PostgreSQL の結合テスト（<code>AmendmentRequestPendingIndexIntegrationTest</code>）を先に書き、索引がない状態で、承認待ちの 2 件目のテストだけが赤になることを確かめてから、移行を足した</li>
+<li>移行は <code>db/migration/postgresql/V20261202120000__add_amendment_request_pending_index.sql</code>。最初に付けた <code>V20261202100000</code> は共通の移行（outage）と同じ版で、Flyway の検証が全部の結合テストを落としたので、重ならない版に変えた</li>
+<li>確かめたこと: 承認待ちの 2 件目は DB が拒む（<code>ux_amendment_request_pending</code>）。別の予約の承認待ち、判断済み（承認・却下）、引き継ぎ済みは、同じ予約にいくつあっても入る。承認待ちが判断された後は次が入る</li>
+<li>配備前の重複の確認の SQL は、索引を持たない一時表で動かして、重複のある予約だけを返すことを確かめた</li>
+<li>既存の移行は変えていない。H2 の dev は今までどおり起動する（<code>check</code>・<code>uiTest</code> が成功）</li>
+<li>設計文書（<code>data_model</code>、<code>domain_model</code> の B-INV-13、<code>test_strategy</code>）を更新した。ADR-007 は前例（Bolt 73）のとおりで、更新は要らない</li>
+<li>マニュアルは、画面・操作・文言が変わらないので直さない</li>
+<li>品質ゲート: <code>spotlessApply check documentationTest uiTest</code> が成功（32 分 15 秒）。OKF は ERROR 0 / WARN 11</li>
+</ul>
+<h3 id="cp-81-2">配備の前に人が確かめること（CP-81-2）<a class="headerlink" href="#cp-81-2" title="Permanent link">&para;</a></h3>
+<p>ステージング・本番の DB で、運用手順書のタスクで次の SQL を実行し、0 行であることを確かめる。1 行以上あれば、移行は失敗して戻る（業務のデータは自動では直さない）。</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">booking_id</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">booking</span><span class="p">.</span><span class="n">amendment_request</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'PENDING'</span><span class="w"> </span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">booking_id</span><span class="w"> </span><span class="k">HAVING</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
 <h2 id="_4">更新履歴<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -20904,6 +20989,11 @@
 <tr>
 <td style="text-align: left;">2026-12-02</td>
 <td style="text-align: left;">初版（draft）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-02</td>
+<td style="text-align: left;">実装を終え、結果を追記</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>

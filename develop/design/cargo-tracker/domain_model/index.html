@@ -13397,6 +13397,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_plan-W12/" class="md-nav__link">
         
   
@@ -17580,6 +17615,41 @@
   
   
     <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -24245,7 +24315,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">B-INV-13</td>
-<td style="text-align: left;">承認待ちの変更・取消申請は予約につき 1 件まで。申請は確定済みで輸送段階が集荷前の予約に、内容と理由（前後の空白を除いて 1〜4,000 文字）を持って行う。集荷の後の申請は引き継ぐために受け付け、承認待ちにしないので、この件数に数えず何度でも受け付ける（Bolt 66）。予約の行を押さえて判定し、申請の保存で予約の版を進める（2026-11-28 の決定。Bolt 64）</td>
+<td style="text-align: left;">承認待ちの変更・取消申請は予約につき 1 件まで。申請は確定済みで輸送段階が集荷前の予約に、内容と理由（前後の空白を除いて 1〜4,000 文字）を持って行う。集荷の後の申請は引き継ぐために受け付け、承認待ちにしないので、この件数に数えず何度でも受け付ける（Bolt 66）。予約の行を押さえて判定し、申請の保存で予約の版を進める。DB でも PostgreSQL の部分一意索引 <code>ux_amendment_request_pending</code> が承認待ちの 2 件目を拒む（Bolt 81）（2026-11-28 の決定。Bolt 64）</td>
 <td style="text-align: left;">US-05</td>
 </tr>
 </tbody>
@@ -24496,7 +24566,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">T-INV-06</td>
-<td style="text-align: left;">訂正には理由が必要。採用済みまたは顧客表示済みの実績の訂正は、登録者と異なる追跡管理者の承認まで採用値を変えない。採用済みの実績と値が違う下書きを採用して値を変えることも訂正に当たるので、下書きの採用では拒否する（Bolt 39gb。値を直す道は US-13） 訂正の登録は Bolt 73 で作った（理由は必須。同じ実績の承認待ちは 1 件まで。<a href="../../../development/cargo-tracker/bolt_73_plan/">Bolt 73 計画</a>）。承認は Bolt 74</td>
+<td style="text-align: left;">訂正には理由が必要。採用済みまたは顧客表示済みの実績の訂正は、登録者と異なる追跡管理者の承認まで採用値を変えない。採用済みの実績と値が違う下書きを採用して値を変えることも訂正に当たるので、下書きの採用では拒否する（Bolt 39gb。値を直す道は US-13）。訂正の登録は Bolt 73、承認は Bolt 74、却下と下書きの修正は Bolt 74-1・75、完了した追跡の状態の訂正は Bolt 76 で作った（理由は必須。同じ実績の承認待ちは 1 件まで。<a href="../../../development/cargo-tracker/bolt_73_plan/">Bolt 73 計画</a>）</td>
 <td style="text-align: left;">BR-05、US-13</td>
 </tr>
 <tr>

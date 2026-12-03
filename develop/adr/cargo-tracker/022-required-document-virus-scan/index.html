@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="必要書類のウイルスの検査の方式（W10 で決める予定だった持ち越し H-11、パイロット開始の条件）の選択肢と推奨。推奨のとおり採用し、実装は Release 1.1 の頭に載せる。">
+        <meta name="description" content="必要書類のウイルスの検査の方式（W10 で決める予定だった持ち越し H-11、パイロット開始の条件）の選択肢と推奨。推奨のとおり採用し、Bolt 60（W12）で実装した。実環境（GuardDuty）は未確認。">
       
       
         <meta name="author" content="k2works">
@@ -12914,6 +12914,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_plan-W12/" class="md-nav__link">
         
   
@@ -17114,6 +17149,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -20972,6 +21042,7 @@
 </table>
 <h2 id="_4">決定<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <p><strong>B（推奨のとおり）。</strong> 書類は次の状態を持つ: 検査中（保存直後）、検査済み（タグが無害を示す）、拒否（タグが脅威を示す。書類を隔離し、有人案件にする）。開けるのは検査済みだけ。実装は Release 1.1 の頭に Bolt を立てて行い、Terraform（必要書類のバケットの保護の設定）、アプリの状態、画面、マニュアルを含める。</p>
+<p><strong>実装で改めたこと（Bolt 60。2026-12-02）。</strong> 状態は 4 つにした: 検査中、検査済み、拒否（脅威が見つかった）、検査できません（検査の結果が <code>UNSUPPORTED</code>・<code>ACCESS_DENIED</code>・<code>FAILED</code> などのとき）。拒否しても有人案件にはしない（案件の作成は別の業務の判断で、実装していない）。検査の状態は DB に持たず、画面を出すたびに保存先のタグから読む。実装は Bolt 60 で終えたが、実環境（GuardDuty）では確かめていない。確かめて <code>apply</code> するまで、パイロットで書類の添付を使わない。</p>
 <h2 id="_5">影響と確かめること（実装の前）<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>AWS の機能の仕様と費用の確認</strong>: この ADR は機能の存在と動作の理解にもとづく。実装の計画で、公式の資料で対象のバケット・結果のタグの名前・費用・リージョンの対応を確かめる。確かめて合わなければ A に切り替える。</li>

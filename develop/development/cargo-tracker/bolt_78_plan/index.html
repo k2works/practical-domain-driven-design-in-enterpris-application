@@ -12908,6 +12908,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_plan-W12/" class="md-nav__link">
         
   
@@ -17108,6 +17143,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -20798,7 +20868,7 @@
 
 <h1 id="bolt-78-">Bolt 78 計画 - 復旧照合（停止期間の原本の分類と、手動情報との差異）<a class="headerlink" href="#bolt-78-" title="Permanent link">&para;</a></h1>
 <p><a href="../iteration_plan-W12/">W12 計画</a>の Bolt 78（US-15 AC3。機能、SP 0。見積り 280 分）。連携が復旧したら、データ責任者が停止期間の原本を分類別に数え、受信件数と照合し、手動情報との差異を一覧にできるようにします（BR-12）。差異の確認と照合の完了は Bolt 79 です。</p>
-<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。</strong> CP-78-1〜CP-78-4 は推奨のとおりです。<strong>実装はまだ始めていません。</strong> 業務の確認事項（CP-78-2・CP-78-3 の仮の決定）は台帳の D-185 に足します。</p>
+<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。</strong> CP-78-1〜CP-78-4 は推奨のとおりです。実装は終わり、コミット済みです（2026-12-02）。結果は「結果」の節にあります。 業務の確認事項（CP-78-2・CP-78-3 の仮の決定）は台帳の D-185 に足します。</p>
 <p>検証（2026-12-02。承認の前に、計画を作った AI が実施）:</p>
 <ul>
 <li><code>validating-iteration-plan</code>: US-15 AC3、BR-12、<code>domain_model.md</code>（復旧照合、ED-INV-05）、<code>data_model.md</code>（<code>recovery_reconciliation</code>・<code>reconciliation_discrepancy</code>・<code>received_record</code>・<code>ingestion</code>）、<code>ui_design.md</code>（S-18）と今のコード（Bolt 77 の停止期間・手動情報）を突き合わせました。<strong><code>recovery_reconciliation.status</code> の値、停止期間の原本の選び方、受信件数の数え方、差異の定義は、設計にありません。</strong>（W12 計画の注のとおり、この Bolt の開始準備で決めて設計に足します）</li>

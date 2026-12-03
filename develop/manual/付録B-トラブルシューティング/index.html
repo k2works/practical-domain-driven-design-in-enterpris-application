@@ -12914,6 +12914,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/iteration_plan-W12/" class="md-nav__link">
         
   
@@ -16223,7 +16258,7 @@
   <a href="#q3-9" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Q3-9. 連携停止を記録できない（「終わっていない停止があります」など）
+        Q3-9. 連携停止・復旧照合で進めない（「終わっていない停止があります」「復旧照合を作り直せません」など）
       
     </span>
   </a>
@@ -17482,6 +17517,41 @@
   
   
     <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -21750,7 +21820,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="q3-9">Q3-9. 連携停止を記録できない（「終わっていない停止があります」など）<a class="headerlink" href="#q3-9" title="Permanent link">&para;</a></h3>
+<h3 id="q3-9">Q3-9. 連携停止・復旧照合で進めない（「終わっていない停止があります」「復旧照合を作り直せません」など）<a class="headerlink" href="#q3-9" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -21773,7 +21843,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">「この停止にはもう登録できません。」と示される</td>
-<td style="text-align: left;">復旧を記録した停止には手動情報を登録できません。連携が止まっているなら、新しい停止を記録してください</td>
+<td style="text-align: left;">復旧を記録した停止には手動情報を登録できません。連携が止まっているなら、停止の一覧から開き直し、連携が止まっているなら新しい停止を記録してください</td>
 </tr>
 <tr>
 <td style="text-align: left;">「期待する件数は 0 以上の整数で入力してください。」と示される</td>
@@ -21782,6 +21852,18 @@
 <tr>
 <td style="text-align: left;">「復旧を記録していない停止には、照合を始められません。」と示される</td>
 <td style="text-align: left;">復旧照合は、復旧を記録した停止だけで始められます。先に復旧を記録してください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「この停止の復旧照合は、まだ始めていません。先に始めてください。」と示される</td>
+<td style="text-align: left;">差異への対応の記録と完了は、復旧照合を始めた後だけです。停止の画面で復旧照合を始めてください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「この停止はすでに終わっています。停止の一覧から開き直してください。」と示される</td>
+<td style="text-align: left;">すでに復旧を記録した停止です。停止の一覧から開き直して、状態を確かめてください</td>
+</tr>
+<tr>
+<td style="text-align: left;">「選んだ情報源は承認されていないため、停止を記録できません。選び直してください。」と示される</td>
+<td style="text-align: left;">承認された情報源だけが選べます。承認済みの情報源を選び直してください。承認されていない情報源の停止は記録できません</td>
 </tr>
 <tr>
 <td style="text-align: left;">「この停止の復旧照合はすでに完了しています。」と示される</td>

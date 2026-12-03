@@ -12908,6 +12908,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_plan-W12/" class="md-nav__link">
         
   
@@ -17108,6 +17143,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -20798,7 +20868,7 @@
 
 <h1 id="bolt-79-">Bolt 79 計画 - 復旧照合の差異の確認と完了<a class="headerlink" href="#bolt-79-" title="Permanent link">&para;</a></h1>
 <p><a href="../iteration_plan-W12/">W12 計画</a>の Bolt 79（US-15 AC4。機能、SP 0）。Bolt 78 で始めた復旧照合について、データ責任者が手動情報との差異を 1 件ずつ確認して対応を記録し、件数が一致して差異の確認が済んだときだけ、復旧照合を完了にします（完了時刻と確認者を残す）。これで US-15 は、AC2（外部 API を使う段階に送った）を除いて終わります。</p>
-<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。</strong> CP-79-1〜CP-79-4 は推奨のとおりです。実装は終わり、報告は人の承認待ちです。</p>
+<p><strong>状態</strong>: <strong>承認済み（2026-12-02、human:kakimomokuri。「推奨のまま承認してコミット」）。</strong> CP-79-1〜CP-79-4 は推奨のとおりです。実装は終わり、コミット済みです（2026-12-02）。結果は「結果」の節にあります。</p>
 <p>検証（承認の前に、計画を作った AI が実施）:</p>
 <ul>
 <li><code>validating-iteration-plan</code>: US-15 AC4（「受信件数が一致して手動情報との差異確認が完了する、Then 復旧照合が完了となり完了時刻と確認者が記録される」）、BR-12、<code>domain_model.md</code>（ED-INV-05）、<code>data_model.md</code>（<code>recovery_reconciliation</code> の <code>confirmed_by</code>・<code>completed_at</code>、<code>reconciliation_discrepancy</code> の <code>resolution</code>・<code>resolved_by</code>・<code>resolved_at</code>）、Bolt 78 で作った実装（移行 <code>V20261202110000</code>、<code>ReconciliationService</code>）を突き合わせました。<strong>列はすべて Bolt 78 の移行にあるので、スキーマは変えません。</strong> 差異の「確認」の中身（何を書くか）は、どの文書にも定めがありません（CP-79-1）。</li>

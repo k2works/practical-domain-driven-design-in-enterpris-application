@@ -26,6 +26,9 @@
             <column ascending="true" name="booking_id"/>
             <column ascending="true" name="request_no"/>
          </index>
+         <index name="ux_amendment_request_pending" unique="true">
+            <column ascending="true" name="booking_id"/>
+         </index>
          <checkConstraint constraint="((((status)::text = 'PENDING'::text) AND (decided_by IS NULL) AND (decided_at IS NULL) AND (decision_note IS NULL) AND (service_case_number IS NULL)) OR (((status)::text = ANY ((ARRAY['APPROVED'::character varying, 'REJECTED'::character varying])::text[])) AND (decided_by IS NOT NULL) AND (decided_at IS NOT NULL) AND (service_case_number IS NULL)) OR (((status)::text = 'ESCALATED'::text) AND (decided_by IS NULL) AND (decided_at IS NOT NULL) AND (decision_note IS NULL) AND (service_case_number IS NOT NULL)))" name="ck_amendment_request_decision"/>
          <checkConstraint constraint="(((price_affected IS NULL) AND (route_affected IS NULL) AND (NOT (((kind)::text = 'CHANGE'::text) AND ((status)::text = 'APPROVED'::text)))) OR ((price_affected IS NOT NULL) AND (route_affected IS NOT NULL) AND ((kind)::text = 'CHANGE'::text) AND ((status)::text = 'APPROVED'::text)))" name="ck_amendment_request_impact"/>
          <checkConstraint constraint="((kind)::text = ANY ((ARRAY['CHANGE'::character varying, 'CANCELLATION'::character varying])::text[]))" name="ck_amendment_request_kind"/>

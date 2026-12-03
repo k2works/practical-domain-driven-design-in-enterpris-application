@@ -13329,6 +13329,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/iteration_report-W12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_plan-W12/" class="md-nav__link">
         
   
@@ -17512,6 +17547,41 @@
   
   
     <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w12_review_20261202/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W12 週全体レビュー（2026-12-02）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -23414,6 +23484,12 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 <td style="text-align: left;">ADR-022（必要書類のウイルス検査。検査中・拒否・検査できない書類は荷主・営業担当者のどちらにも開かせず、検査済みだけ開ける。S3 の実装はクライアントを置き換えて確かめ、実環境の検査は人が確かめる）</td>
 <td style="text-align: left;">60</td>
 <td style="text-align: left;"><code>@ADR-022</code>（<code>features/quotation/scan_required_documents.feature</code>、<code>features/ui/attach_required_documents_ui.feature</code>）、<code>S3RequiredDocumentStorageTest</code>、<code>RequiredDocumentStorageGuardTest</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">US-05</td>
+<td style="text-align: left;">M-15（承認待ちの変更・取消申請は予約につき 1 件を DB の部分一意索引でも守る。承認待ちの 2 件目は拒み、別の予約・判断済み・引き継ぎ済みは入り、判断の後は次が入る。配備前の重複の確認の SQL は重複のある予約だけを返す。H2 には索引を置かない）</td>
+<td style="text-align: left;">81</td>
+<td style="text-align: left;"><code>AmendmentRequestPendingIndexIntegrationTest</code>（PostgreSQL）</td>
 </tr>
 <tr>
 <td style="text-align: left;">US-01</td>

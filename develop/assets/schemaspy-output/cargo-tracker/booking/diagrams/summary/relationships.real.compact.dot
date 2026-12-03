@@ -72,7 +72,7 @@ digraph "compactRelationshipsDiagram" {
     target="_top"
     tooltip="booking"
   ];
-  "amendment_request":"booking_id":w -> "booking":"id":e [arrowhead=none dir=back arrowtail=crowodot];
+  "amendment_request":"booking_id":w -> "booking":"id":e [arrowhead=none dir=back arrowtail=teeodot];
   "booking_saga":"booking_id":w -> "booking":"id":e [arrowhead=none dir=back arrowtail=teeodot];
   "booking_version":"booking_id":w -> "booking":"id":e [arrowhead=none dir=back arrowtail=crowodot];
 }

@@ -164,9 +164,10 @@
 <!-- amendment_request&#45;&gt;booking -->
 <g id="edge1" class="edge">
 <title>amendment_request:w&#45;&gt;booking:e</title>
-<path fill="none" stroke="#000000" d="M283.5865,-234.7C261.7493,-234.7 251.4931,-234.7 224,-234.7"/>
-<polygon fill="#000000" stroke="#000000" points="290,-234.7001 298,-238.3 294,-234.7 298,-234.7 298,-234.7 298,-234.7 294,-234.7 298,-231.1 290,-234.7001 290,-234.7001"/>
-<ellipse fill="none" stroke="#000000" cx="286.8" cy="-234.7001" rx="3.2" ry="3.2"/>
+<path fill="none" stroke="#000000" d="M287.3743,-234.7C262.8453,-234.7 253.0347,-234.7 224,-234.7"/>
+<polygon fill="#000000" stroke="#000000" points="297.2,-230.7 297.2,-238.7 295.6,-238.7 295.6,-230.7 297.2,-230.7"/>
+<polyline fill="none" stroke="#000000" points="298,-234.7 294,-234.7 "/>
+<ellipse fill="none" stroke="#000000" cx="290.8" cy="-234.7001" rx="3.2" ry="3.2"/>
 </g>
 <!-- booking_version -->
 <g id="node4" class="node">
