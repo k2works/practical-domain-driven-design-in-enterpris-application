@@ -535,6 +535,82 @@ class MyBatisRoutingRepositoriesIntegrationTest {
                 .isEqualTo("CONNECTION_TOO_SHORT DEADLINE_EXCEEDED");
     }
 
+    /** 再設計を始めた案件（Bolt 83。US-08 AC3）。再設計要にして、新しい作成中の経路版を足して保存する。 */
+    @Nested
+    class Bolt83_再設計の開始 {
+
+        private RoutingCase redesignRequiredAndSaved() {
+            RoutingCase confirmed = confirmedAndSaved();
+            RoutingCase loaded = repository.findByNumber(confirmed.number()).orElseThrow();
+            RouteVersion version = loaded.routeVersion();
+            RoutingCase redesigned = RoutingCaseFixture.withRouteVersions(
+                    loaded,
+                    List.of(new RouteVersion(
+                            version.routeVersionNo(),
+                            RouteVersionStatus.REDESIGN_REQUIRED,
+                            version.candidates(),
+                            version.evaluatedAt().orElseThrow(),
+                            version.candidatesFound(),
+                            version.confirmation().orElseThrow(),
+                            new RedesignRecord(
+                                    at("2083-10-08T00:00:00Z"), List.of(RedesignReasonCode.DEADLINE_EXCEEDED)))));
+            repository.update(redesigned, OPERATOR);
+            return redesigned;
+        }
+
+        @Test
+        void 再設計を始めると新しい作成中の経路版が足され前の版の番号と再設計条件を読み戻せ旧版は変わらない() {
+            RoutingCase redesigned = redesignRequiredAndSaved();
+            RoutingCase loaded = repository.findByNumber(redesigned.number()).orElseThrow();
+            RouteVersion before = loaded.routeVersion();
+
+            RouteVersion started = loaded.startRedesign(APPROVER);
+            repository.update(loaded, APPROVER.userId());
+
+            RoutingCase found = repository.findByNumber(redesigned.number()).orElseThrow();
+            assertThat(found.routeVersions()).hasSize(2).containsExactly(before, started);
+            assertThat(found.routeVersion().status()).isEqualTo(RouteVersionStatus.DRAFT);
+            assertThat(found.routeVersion().redesignOrigin()).hasValueSatisfying(origin -> {
+                assertThat(origin.previousRouteVersionNo()).isEqualTo(1);
+                assertThat(origin.condition().reasons()).containsExactly(RedesignReasonCode.DEADLINE_EXCEEDED);
+                assertThat(origin.condition().oldInfoVersions()).isNotEmpty();
+            });
+            assertThat(found.addedRouteVersion()).isEmpty();
+            assertThat(jdbc.queryForObject(
+                            "SELECT redesign_cause FROM routing.route_version"
+                                    + " WHERE routing_case_id = ? AND route_version_no = 2",
+                            String.class,
+                            found.id().value()))
+                    .startsWith("DEADLINE_EXCEEDED;");
+        }
+
+        @Test
+        void 再設計を始めた案件の一覧は最新の経路版の作成中を示す() {
+            RoutingCase redesigned = redesignRequiredAndSaved();
+            RoutingCase loaded = repository.findByNumber(redesigned.number()).orElseThrow();
+            loaded.startRedesign(APPROVER);
+            repository.update(loaded, APPROVER.userId());
+
+            assertThat(repository.findSummaries(Set.of(SHIPPER)).stream()
+                            .filter(summary -> summary.number().equals(redesigned.number()))
+                            .map(RoutingCaseSummary::status))
+                    .containsExactly(RouteVersionStatus.DRAFT);
+        }
+
+        @ParameterizedTest(name = "{0} は表が拒む")
+        @ValueSource(
+                strings = {
+                    "UPDATE routing.route_version SET previous_route_version_no = 1 WHERE routing_case_id = ? AND route_version_no = 1",
+                    "UPDATE routing.route_version SET redesign_cause = 'X;' WHERE routing_case_id = ? AND route_version_no = 1",
+                })
+        void 前の版と再設計条件はそろって空かそろって値で前の版は自分より小さい(String violation) {
+            RoutingCase redesigned = redesignRequiredAndSaved();
+
+            assertThatThrownBy(() -> jdbc.update(violation, redesigned.id().value()))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+    }
+
     /** 確定の航海の照会、寄港の位置、システムの更新（Bolt 39f の行 1〜3・29）。 */
     @Nested
     class Bolt39f_照会と寄港の位置とシステムの更新 {

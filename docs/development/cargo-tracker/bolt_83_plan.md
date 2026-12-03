@@ -4,16 +4,17 @@ title: "Bolt 83 計画 - 再設計要の経路について再設計を始める�
 description: "W13 の Bolt 83（機能、SP 0、280 分）の計画。再設計要の確定経路について、予約を維持したまま、旧情報版と不適合理由を再設計条件として引き継ぐ新しい作成中の経路版を作る。route_version に新旧関係と再設計条件の列を足すスキーマの変更と、S-08 の入口（認可）を含む。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T09:41:50Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T11:03:53Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-03T09:41:50Z }
+  - { by: human:kakimomokuri, at: 2026-12-03T11:04:00Z }
 ---
 
 # Bolt 83 計画 - 再設計要の経路について再設計を始める（US-08 AC3）
 
 [W13 計画](iteration_plan-W13.md)の Bolt 83。US-08 の受入条件 3（Given 外部情報更新により確定経路が再設計要、When 再設計を開始する、Then 予約を維持したまま参照した旧情報版と不適合理由が再設計条件として引き継がれる）を満たす。新候補の算出と確定は Bolt 84、候補なしの引き継ぎは Bolt 85。SP は 0（US-08 の 8 SP は Bolt 85 で数える）。
 
-**状態**: **承認済み（2026-12-03、human:kakimomokuri。CP-83-1〜CP-83-5 は推奨のまま）。実装はまだ始めていません。**検証は、`validating-iteration-plan` は設計（ユーザーストーリー、ユースケース、データモデル、UI 設計）とコードの突き合わせ、`validating-design` は 3 軸で実施しました（下の「検証の結果」）。push と GitHub への書き込みは含みません。
+**状態**: **完了（2026-12-03、報告は human:kakimomokuri が承認。push はしない）。**計画は承認済み（2026-12-03、human:kakimomokuri。CP-83-1〜CP-83-5 は推奨のまま）。結果は下の「実施の結果」。
 
 ## 調べて分かったこと（2026-12-03。ファイルを読んで確かめた）
 
@@ -38,13 +39,13 @@ verified:
 
 ## 計画（承認の後に実行。アウトサイドイン）
 
-- [ ] (1) 受入シナリオ `@US-08-AC3` を先に書いて失敗を確かめる（再設計要の確定経路がある案件で、経路設計者が再設計を始めると、新しい作成中の版ができ、旧版の理由と旧情報版が再設計条件に残り、予約・見積りは変わらない）。Cucumber の日本語。画面を伴うので `@ui` のシナリオと、権限（経路設計者以外は拒否）、再設計要でない案件・二重の開始の拒否を足す
-- [ ] (2) 画面と入口のテスト（WebMvc）を先に書いて失敗を確かめる: `GET`・`POST /staff/routing-cases/{番号}/redesign`、S-05 の「再設計要」の行と S-06 の入口、認可
-- [ ] (3) 集約のテストを先に書く: `RoutingCase.startRedesign(...)`（再設計要のときだけ。二重の開始の拒否。旧版は変えない。新しい版の番号・前の版・再設計条件。経路仕様の引き継ぎ）→ 実装
-- [ ] (4) 保存のテスト（PostgreSQL の統合テスト）を先に書く → 移行（足す前に版の重なりを `ls`）と mapper。新旧関係の外部キーと CHECK を確かめる。`SchemaCommentIntegrationTest`（日本語名のコメント）、`AppendOnlyGrantIntegrationTest`（印の要否。経路版は追記専用でない）
-- [ ] (5) アプリケーションサービス（`startRedesign` のコマンド）と、画面（S-08 の表示と開始）を実装して (1)(2) を通す。`ArchitectureTest`、`LivingGlossaryConsistencyTest`、Checkstyle（複雑さ 10 以下）を確かめる
-- [ ] (6) 古い記述の検索（決まり 1）: 「再設計」を「まだありません」と書くマニュアル・画面・テストの期待を `grep` で探して直す。ユーザーマニュアル（該当節と画面キャプチャ）を更新する
-- [ ] (7) `data_model.md`（列の実装済み）、`ui_design.md`（S-08 の URL）、`test_strategy.md`（US-08 の行）、`domain_model.md`（再設計の開始）を更新する。この計画の状態の行と索引を同じコミットで更新する（決まり 6）。全部の品質ゲートを流して、この計画に結果を書く
+- [x] (1) 受入シナリオ `@US-08-AC3` を先に書いて失敗を確かめる（再設計要の確定経路がある案件で、経路設計者が再設計を始めると、新しい作成中の版ができ、旧版の理由と旧情報版が再設計条件に残り、予約・見積りは変わらない）。Cucumber の日本語。画面を伴うので `@ui` のシナリオと、権限（経路設計者以外は拒否）、再設計要でない案件・二重の開始の拒否を足す
+- [x] (2) 画面と入口のテスト（WebMvc）を先に書いて失敗を確かめる: `GET`・`POST /staff/routing-cases/{番号}/redesign`、S-05 の「再設計要」の行と S-06 の入口、認可
+- [x] (3) 集約のテストを先に書く: `RoutingCase.startRedesign(...)`（再設計要のときだけ。二重の開始の拒否。旧版は変えない。新しい版の番号・前の版・再設計条件。経路仕様の引き継ぎ）→ 実装
+- [x] (4) 保存のテスト（PostgreSQL の統合テスト）を先に書く → 移行（足す前に版の重なりを `ls`）と mapper。新旧関係の外部キーと CHECK を確かめる。`SchemaCommentIntegrationTest`（日本語名のコメント）、`AppendOnlyGrantIntegrationTest`（印の要否。経路版は追記専用でない）
+- [x] (5) アプリケーションサービス（`startRedesign` のコマンド）と、画面（S-08 の表示と開始）を実装して (1)(2) を通す。`ArchitectureTest`、`LivingGlossaryConsistencyTest`、Checkstyle（複雑さ 10 以下）を確かめる
+- [x] (6) 古い記述の検索（決まり 1）: 「再設計」を「まだありません」と書くマニュアル・画面・テストの期待を `grep` で探して直す。ユーザーマニュアル（該当節と画面キャプチャ）を更新する
+- [x] (7) `data_model.md`（列の実装済み）、`ui_design.md`（S-08 の URL）、`test_strategy.md`（US-08 の行）、`domain_model.md`（再設計の開始）を更新する。この計画の状態の行と索引を同じコミットで更新する（決まり 6）。全部の品質ゲートを流して、この計画に結果を書く
 
 見積りは 280 分（[W13 計画](iteration_plan-W13.md)のとおり。実測がなく仮定。内訳: (1)(2) 60、(3) 45、(4) 50、(5) 55、(6) 35、(7) 35）。マニュアルは直す（画面と操作が変わるため）。超える見込みのとき（R-1）は、(6)(7) の一部を 83-1 に分ける。
 
@@ -68,13 +69,29 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] 再設計要の確定経路について、経路設計者が再設計を始められ、新しい作成中の版に前の版の番号と再設計条件（理由・旧情報版）が残る（受入シナリオ `@US-08-AC3`）
-- [ ] 旧版の行、予約、見積り、実績は変わらない（テストで確かめた）
-- [ ] 経路設計者以外、再設計要でない案件、すでに再設計を始めた案件は拒否される
-- [ ] 新旧関係と再設計条件の移行が PostgreSQL のテストを通る
-- [ ] 古い記述を検索して直した（決まり 1）。ユーザーマニュアルを更新した
-- [ ] 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）
-- [ ] `check`・`documentationTest`・`uiTest` が成功する（`./gradlew spotlessApply check documentationTest uiTest --continue --offline`、`npx gulp manual:build`）
+- [x] 再設計要の確定経路について、経路設計者が再設計を始められ、新しい作成中の版に前の版の番号と再設計条件（理由・旧情報版）が残る（受入シナリオ `@US-08-AC3`）
+- [x] 旧版の行、予約、見積り、実績は変わらない（テストで確かめた）
+- [x] 経路設計者以外、再設計要でない案件、すでに再設計を始めた案件は拒否される
+- [x] 新旧関係と再設計条件の移行が PostgreSQL のテストを通る
+- [x] 古い記述を検索して直した（決まり 1）。ユーザーマニュアルを更新した
+- [x] 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）
+- [x] `check`・`documentationTest`・`uiTest` が成功する（`./gradlew spotlessApply check documentationTest uiTest --continue --offline`、`npx gulp manual:build`）
+
+## 実施の結果（2026-12-03）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| 受入シナリオ `@US-08-AC3`（`start_redesign.feature`） | 4 本が成功（開始、再設計要でない案件の拒否、経路設計者以外の拒否、二重の開始の拒否）。画面の層は `manual_screenshots.feature` の 1 本に開始の操作を足して、画面のアクセシビリティの確認まで通した |
+| 集約・値オブジェクト | `RoutingCase.startRedesign`、`RedesignOrigin`、`RedesignCondition`（直列化と読み戻し）、`RedesignStartRejectionReason`。旧版の行は変えず、新しい作成中の版（`DRAFT`）を足す |
+| 保存 | 移行 `V20261203110000__add_route_version_redesign_origin.sql`（`previous_route_version_no`・`redesign_cause`、CHECK `ck_route_version_origin`、外部キー `fk_route_version_previous`）。PostgreSQL の統合テストで、新しい版の行の追加、読み戻し、旧版が変わらないこと、案件一覧が作成中を示すこと、CHECK の拒否を確かめた。`SchemaCommentIntegrationTest`・`AppendOnlyGrantIntegrationTest` は成功 |
+| 画面 S-08 | `GET`・`POST /staff/routing-cases/{番号}/redesign`。S-06 の再設計要の欄に「再設計を始める」、再設計を始めた版に由来と引き継いだ理由。WebMvc テストで、表示・拒否の全理由の文言・競合・404・範囲の外の記録を確かめた |
+| 古い記述（決まり 1） | 「再設計の操作は今後の更新で入れます」「担当営業が荷主に新しい見積依頼を出すよう案内します」（S-06・S-07 の文言）を `grep` で探し、画面・テスト・UI 設計・マニュアル 8 章・付録 B・用語集を直した。見積り・予約の側（6・7 章、付録 B の見積りの拒否）は、見積りへの反映と案件を終える操作が入るまでの運用の決まりとして残し、言い回しだけ合わせた |
+| マニュアル | 8.4「経路の再設計」を足し、画面キャプチャ 2 枚（`08-redesign`、`08-routing-case-redesign-started`）と、変えた 1 枚（`08-routing-case-redesign-required`）。`manualScreenshots` は絞り込みが効かず全画面を撮り直したので、変わっていない画像は元に戻した |
+| 設計書 | `data_model.md`（列と制約）、`ui_design.md`（S-08 の URL・項目と文言の変更）、`domain_model.md`（状態遷移・操作・用語集 2 行）、`test_strategy.md`（US-08 の行） |
+| 品質ゲート | `./gradlew spotlessApply check documentationTest uiTest --continue --offline` は 34 分 50 秒。落ちたのは `LivingGlossaryConsistencyTest`（新しい値オブジェクトが用語集になかった）の 1 件だけで、用語集に 2 行を足して `documentationTest` が成功。ほかは成功。`npx gulp manual:build` 成功、`okf_check` は ERROR 0 / WARN 11 |
+| 見積りの差 | 見積り 280 分に対し、実績は測っていない（背景の品質ゲートと撮影の待ちが長かった） |
+
+次の Bolt 84（AC2・AC1）に残した点: 再設計を始めたときに割り当てた経路を見積りから外すこと、荷主への案内、新しい版の確定で旧版を `SUPERSEDED` にすること（Bolt 85）。再設計を始めた案件の「引き継ぎ元の予約の番号」は、予約を維持する扱いを Bolt 84 の計画で決める。
 
 ## 更新履歴
 
@@ -82,3 +99,4 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-03 | 初版（draft。検証の結果を反映） | anthropic/claude-sonnet-5-5 |
 | 2026-12-03 | 人の承認（CP-83-1〜5 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
+| 2026-12-03 | 実装の結果と品質ゲートの成功を記録した（報告の承認待ち） | anthropic/claude-sonnet-5-5 |

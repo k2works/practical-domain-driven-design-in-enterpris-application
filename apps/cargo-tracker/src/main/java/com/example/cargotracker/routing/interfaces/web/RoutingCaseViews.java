@@ -99,7 +99,10 @@ final class RoutingCaseViews {
             boolean allConformingStale,
             boolean infoInsufficientStale,
             boolean allExcludedForCargo,
-            String handoffNote) {
+            String handoffNote,
+            boolean redesignStartable,
+            String redesignOriginNote,
+            String redesignOriginReasons) {
 
         /** 再算出を促す上の文（再算出は案件に 1 つの操作なので候補ごとに繰り返さない。Bolt 39f2 の決定 (3)）。古くなった候補がなければ null。 */
         public String staleNotice() {
@@ -136,6 +139,15 @@ final class RoutingCaseViews {
             return redesignRequired() ? "再設計要の経路" : "確定した経路";
         }
     }
+
+    /** 再設計の開始（S-08）。 */
+    record RedesignPage(
+            String number,
+            String transportRequest,
+            String route,
+            String redesignRequiredAt,
+            String redesignReasons,
+            long aggregateVersion) {}
 
     /** 経路の確定（S-07）。 */
     record ConfirmationPage(
@@ -251,7 +263,34 @@ final class RoutingCaseViews {
                 routingCase
                         .candidatesNotFoundReason()
                         .map(RoutingCaseViews::handoffNote)
+                        .orElse(null),
+                version.status() == RouteVersionStatus.REDESIGN_REQUIRED,
+                version.redesignOrigin()
+                        .map(origin -> "経路版 %d の再設計として作った経路版 %d です。"
+                                .formatted(origin.previousRouteVersionNo(), version.routeVersionNo()))
+                        .orElse(null),
+                version.redesignOrigin()
+                        .map(origin -> redesignReasons(origin.condition().reasons()))
                         .orElse(null));
+    }
+
+    /** 再設計要の理由の画面の語を「、」でつなぐ。 */
+    static String redesignReasons(List<RedesignReasonCode> reasons) {
+        return reasons.stream().map(RoutingCaseViews::redesignReason).collect(Collectors.joining("、"));
+    }
+
+    /** 再設計の開始（S-08）の画面。再設計要でない案件には呼ばない（呼び出し側が確かめる）。 */
+    static RedesignPage redesignPage(RoutingCase routingCase) {
+        RedesignRecord redesign = routingCase.routeVersion().redesign().orElseThrow();
+        return new RedesignPage(
+                routingCase.number().text(),
+                transportRequest(routingCase.transportRequestNumber(), routingCase.transportRequestVersionNo()),
+                route(
+                        routingCase.specification().origin(),
+                        routingCase.specification().destination()),
+                dateTime(redesign.requiredAt()),
+                redesignReasons(redesign.reasons()),
+                routingCase.aggregateVersion());
     }
 
     /** 適合する候補がないときの専門判断への引き継ぎの文（UC-06 3a。引き継ぐ有人案件の種類を示す。Bolt 40-14）。 */

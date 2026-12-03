@@ -16,6 +16,8 @@ import com.example.cargotracker.routing.domain.model.valueobjects.ExclusionThres
 import com.example.cargotracker.routing.domain.model.valueobjects.ExclusionThreshold.StaleVoyageInfo;
 import com.example.cargotracker.routing.domain.model.valueobjects.ExclusionThreshold.UnsupportedCargo;
 import com.example.cargotracker.routing.domain.model.valueobjects.Leg;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignCondition;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignOrigin;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignReasonCode;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignRecord;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteCargoCategory;
@@ -101,6 +103,11 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
         UUID id = routingCase.id().value();
         if (mapper.touchRoutingCase(id, routingCase.aggregateVersion(), OffsetDateTime.now(clock), operatorId) == 0) {
             throw new ConcurrentRoutingCaseUpdateException(routingCase.number(), routingCase.aggregateVersion());
+        }
+        if (routingCase.addedRouteVersion().isPresent()) {
+            // 再設計を始めて足した経路版は新しい行。旧版（再設計要）の行は書き直さない（Bolt 83）
+            mapper.insertRouteVersion(toRow(id, routingCase.addedRouteVersion().get(), OffsetDateTime.now(clock)));
+            return;
         }
         RouteVersion version = routingCase.routeVersion();
         if (version.status() == RouteVersionStatus.REDESIGN_REQUIRED) {
@@ -286,7 +293,8 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
                 versionRow.candidatesEvaluatedAt() == null ? null : toUtc(versionRow.candidatesEvaluatedAt()),
                 versionRow.candidatesFound(),
                 confirmation,
-                toRedesign(versionRow));
+                toRedesign(versionRow),
+                toOrigin(versionRow));
     }
 
     /** 再設計要の記録（理由の区分は空白で区切る。Bolt 37d）。 */
@@ -299,6 +307,14 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
                 Arrays.stream(row.redesignReasons().split(REDESIGN_REASON_SEPARATOR))
                         .map(RedesignReasonCode::valueOf)
                         .toList());
+    }
+
+    /** 再設計で作った版の由来（前の版の番号と再設計条件。Bolt 83）。 */
+    private static RedesignOrigin toOrigin(RouteVersionRow row) {
+        if (row.previousRouteVersionNo() == null) {
+            return null;
+        }
+        return new RedesignOrigin(row.previousRouteVersionNo(), RedesignCondition.parse(row.redesignCause()));
     }
 
     private static RouteCandidate toCandidate(
@@ -448,6 +464,12 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
                         .map(redesign -> redesign.reasons().stream()
                                 .map(Enum::name)
                                 .collect(Collectors.joining(REDESIGN_REASON_SEPARATOR)))
+                        .orElse(null),
+                version.redesignOrigin()
+                        .map(RedesignOrigin::previousRouteVersionNo)
+                        .orElse(null),
+                version.redesignOrigin()
+                        .map(origin -> origin.condition().serialize())
                         .orElse(null),
                 createdAt);
     }

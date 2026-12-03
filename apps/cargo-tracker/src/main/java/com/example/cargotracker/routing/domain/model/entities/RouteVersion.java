@@ -1,5 +1,6 @@
 package com.example.cargotracker.routing.domain.model.entities;
 
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignOrigin;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignRecord;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteConfirmation;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteVersionStatus;
@@ -23,6 +24,7 @@ import java.util.Set;
  * @param candidatesFound 見つけた候補の数（上限で切る前。示す候補の数以上。Bolt 19。Bolt 17 レビュー D-64）
  * @param routeConfirmation 確定の記録（確定と、確定の後の再設計要・旧版。ほかは null）
  * @param redesignRecord 再設計要の記録（再設計要は必ず、旧版は任意。ほかは null。Bolt 37d）
+ * @param origin 再設計で作った版の由来（前の版の番号と再設計条件。再設計で作った版だけ。ほかは null。US-08。Bolt 83）
  */
 @Entity
 public record RouteVersion(
@@ -32,7 +34,8 @@ public record RouteVersion(
         UtcInstant candidatesEvaluatedAt,
         int candidatesFound,
         RouteConfirmation routeConfirmation,
-        RedesignRecord redesignRecord) {
+        RedesignRecord redesignRecord,
+        RedesignOrigin origin) {
 
     /** 再設計要の記録を持てる状態（再設計要と、再設計要の後の旧版。Bolt 37d）。 */
     private static final Set<RouteVersionStatus> CAN_HOLD_REDESIGN =
@@ -59,6 +62,14 @@ public record RouteVersion(
         }
         requireConsistentConfirmation(status, candidates, routeConfirmation);
         requireConsistentRedesign(status, routeConfirmation, redesignRecord);
+        requireConsistentOrigin(routeVersionNo, origin);
+    }
+
+    /** 再設計で作った版は、前の版の番号が自分より小さい（US-08。Bolt 83）。 */
+    private static void requireConsistentOrigin(int routeVersionNo, RedesignOrigin origin) {
+        if (origin != null && origin.previousRouteVersionNo() >= routeVersionNo) {
+            throw new IllegalArgumentException("前の経路版番号は自分より小さくします: " + origin.previousRouteVersionNo());
+        }
     }
 
     /**
@@ -75,6 +86,26 @@ public record RouteVersion(
         }
     }
 
+    /** 再設計で作った版の由来を持たない経路版（Bolt 83 より前の形）。 */
+    public RouteVersion(
+            int routeVersionNo,
+            RouteVersionStatus status,
+            List<RouteCandidate> candidates,
+            UtcInstant candidatesEvaluatedAt,
+            int candidatesFound,
+            RouteConfirmation routeConfirmation,
+            RedesignRecord redesignRecord) {
+        this(
+                routeVersionNo,
+                status,
+                candidates,
+                candidatesEvaluatedAt,
+                candidatesFound,
+                routeConfirmation,
+                redesignRecord,
+                null);
+    }
+
     /** 再設計要の記録を持たない経路版（Bolt 37d より前の形）。 */
     public RouteVersion(
             int routeVersionNo,
@@ -83,7 +114,7 @@ public record RouteVersion(
             UtcInstant candidatesEvaluatedAt,
             int candidatesFound,
             RouteConfirmation routeConfirmation) {
-        this(routeVersionNo, status, candidates, candidatesEvaluatedAt, candidatesFound, routeConfirmation, null);
+        this(routeVersionNo, status, candidates, candidatesEvaluatedAt, candidatesFound, routeConfirmation, null, null);
     }
 
     /** 確定の記録を持つ経路版（見つけた候補の数は示す候補の数）。 */
@@ -93,7 +124,15 @@ public record RouteVersion(
             List<RouteCandidate> candidates,
             UtcInstant candidatesEvaluatedAt,
             RouteConfirmation routeConfirmation) {
-        this(routeVersionNo, status, candidates, candidatesEvaluatedAt, candidates.size(), routeConfirmation, null);
+        this(
+                routeVersionNo,
+                status,
+                candidates,
+                candidatesEvaluatedAt,
+                candidates.size(),
+                routeConfirmation,
+                null,
+                null);
     }
 
     /** 確定していない経路版。 */
@@ -102,7 +141,7 @@ public record RouteVersion(
             RouteVersionStatus status,
             List<RouteCandidate> candidates,
             UtcInstant candidatesEvaluatedAt) {
-        this(routeVersionNo, status, candidates, candidatesEvaluatedAt, candidates.size(), null, null);
+        this(routeVersionNo, status, candidates, candidatesEvaluatedAt, candidates.size(), null, null, null);
     }
 
     /** 確定の経路版は確定の記録を持ち、確定していない経路版は持たない。記録の候補は経路版にある。 */
@@ -129,6 +168,11 @@ public record RouteVersion(
     /** 再設計要の記録（再設計要と、記録を持つ旧版。Bolt 37d）。 */
     public Optional<RedesignRecord> redesign() {
         return Optional.ofNullable(redesignRecord);
+    }
+
+    /** 再設計で作った版の由来（前の版の番号と再設計条件）。 */
+    public Optional<RedesignOrigin> redesignOrigin() {
+        return Optional.ofNullable(origin);
     }
 
     /** 確定の記録（確定と、確定の後の再設計要・旧版）。 */

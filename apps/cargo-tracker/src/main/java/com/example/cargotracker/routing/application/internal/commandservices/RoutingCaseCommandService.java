@@ -3,6 +3,7 @@ package com.example.cargotracker.routing.application.internal.commandservices;
 import com.example.cargotracker.routing.application.internal.commands.CalculateCandidatesCommand;
 import com.example.cargotracker.routing.application.internal.commands.ConfirmRouteCommand;
 import com.example.cargotracker.routing.application.internal.commands.EvaluateConfirmedRouteCommand;
+import com.example.cargotracker.routing.application.internal.commands.StartRedesignCommand;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteConditions;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseLookup;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
@@ -10,10 +11,12 @@ import com.example.cargotracker.routing.domain.events.RouteConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignRequired;
 import com.example.cargotracker.routing.domain.model.aggregates.ConcurrentRoutingCaseUpdateException;
 import com.example.cargotracker.routing.domain.model.aggregates.ConnectionRuleRepository;
+import com.example.cargotracker.routing.domain.model.aggregates.RedesignStartRejected;
 import com.example.cargotracker.routing.domain.model.aggregates.RouteConfirmationRejected;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseRepository;
 import com.example.cargotracker.routing.domain.model.aggregates.VoyageRepository;
+import com.example.cargotracker.routing.domain.model.entities.RouteVersion;
 import com.example.cargotracker.routing.domain.model.rules.ConstraintEvaluator;
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
 import com.example.cargotracker.routing.domain.model.rules.RouteCandidateFinder;
@@ -153,6 +156,44 @@ public class RoutingCaseCommandService {
         eventPublisher.publishEvent(confirmed);
         return new RouteConfirmationOutcome.Confirmed(
                 routingCase.number(), confirmed.routeVersionNo(), command.candidateNo());
+    }
+
+    /**
+     * 再設計要の経路について再設計を始める（US-08 AC3。Bolt 83）。旧版（再設計要）は変えず、前の版の番号と再設計条件（不適合の理由と
+     * 参照した旧情報版）を持つ新しい作成中の経路版を足す。予約・見積り・実績は変えず、イベントも発行しない。経路設計者の役割と、
+     * 最新の版が再設計要であること、まだ始めていないことは集約が確かめる。
+     */
+    @Transactional
+    public RedesignStartOutcome startRedesign(StartRedesignCommand command, AuthenticatedActor operator) {
+        RoutingCase routingCase;
+        switch (scope.find(command.number(), operator)) {
+            case RoutingCaseLookup.Found(RoutingCase found) -> routingCase = found;
+            case RoutingCaseLookup.NotFound _ -> {
+                return new RedesignStartOutcome.NotFound();
+            }
+            case RoutingCaseLookup.OutOfScope _ -> {
+                return new RedesignStartOutcome.OutOfScope();
+            }
+        }
+        if (routingCase.aggregateVersion() != command.expectedVersion()) {
+            return new RedesignStartOutcome.Conflict();
+        }
+        RouteVersion started;
+        try {
+            started = routingCase.startRedesign(
+                    new RouteApprover(command.operator().value(), command.routeDesigner()));
+        } catch (RedesignStartRejected rejected) {
+            return new RedesignStartOutcome.Rejected(rejected.reason());
+        }
+        try {
+            repository.update(routingCase, command.operator().value());
+        } catch (ConcurrentRoutingCaseUpdateException _) {
+            return new RedesignStartOutcome.Conflict();
+        }
+        return new RedesignStartOutcome.Started(
+                routingCase.number(),
+                started.routeVersionNo(),
+                started.redesignOrigin().orElseThrow().previousRouteVersionNo());
     }
 
     /**

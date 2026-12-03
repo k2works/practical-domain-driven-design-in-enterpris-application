@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'routing-cases')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>経路の再設計 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|経路の再設計 ${page.number()}|">経路の再設計 RC-2026-0001</h1>
+    <!-- S-08（Bolt 83、US-08 AC3）。再設計要の経路だけ開ける。始めると新しい作成中の経路版ができ、再設計要の理由と参照した旧情報版を引き継ぐ。
+         旧版は変わらない。確定済みの経路への割り当てを外すことは、見積りとの連携（Bolt 84）で扱う -->
+    <dl class="row">
+        <dt class="col-sm-3">見積依頼</dt>
+        <dd class="col-sm-9" th:text="${page.transportRequest()}">TR-2026-0001 版 1</dd>
+        <dt class="col-sm-3">出発地・目的地</dt>
+        <dd class="col-sm-9" th:text="${page.route()}">JPTYO から NLRTM</dd>
+        <dt class="col-sm-3">再設計要の理由</dt>
+        <dd class="col-sm-9" th:text="${page.redesignReasons()}">期限超過</dd>
+        <dt class="col-sm-3">再設計要にした時刻</dt>
+        <dd class="col-sm-9" th:text="${page.redesignRequiredAt()}">2026-10-08 15:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 06:00）</dd>
+    </dl>
+    <h2 class="h4">再設計を始めますか</h2>
+    <p>始めると、新しい経路版を作成中の状態で作ります。再設計要の理由と、参照していた旧情報版を引き継ぎます。前の経路版は変わりません。</p>
+    <form th:action="@{/staff/routing-cases/{number}/redesign(number=${page.number()})}" method="post">
+        <input type="hidden" name="expectedVersion" th:value="${page.aggregateVersion()}">
+        <button type="submit" class="btn btn-primary">再設計を始める</button>
+    </form>
+    <p class="mt-3"><a th:href="@{/staff/routing-cases/{number}(number=${page.number()})}">経路候補の比較へ戻る</a></p>
+</main>
+</body>
+</html>

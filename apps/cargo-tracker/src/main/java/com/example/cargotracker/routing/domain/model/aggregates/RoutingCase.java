@@ -15,8 +15,11 @@ import com.example.cargotracker.routing.domain.model.valueobjects.ConstraintEval
 import com.example.cargotracker.routing.domain.model.valueobjects.DecisionRationale;
 import com.example.cargotracker.routing.domain.model.valueobjects.ExclusionReasonCode;
 import com.example.cargotracker.routing.domain.model.valueobjects.Leg;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignCondition;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignOrigin;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignReasonCode;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignRecord;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignStartRejectionReason;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteApprover;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteConfirmation;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteConfirmationRejectionReason;
@@ -33,6 +36,7 @@ import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -71,6 +75,9 @@ public final class RoutingCase {
     private final CompanyId shipperCompanyId;
     private final long aggregateVersion;
     private final List<RouteVersion> routeVersions;
+
+    /** 再設計を始めて足した経路版（保存の層が新しい行として書く。保存した案件を読み直すと持たない）。 */
+    private RouteVersion addedRouteVersion;
 
     @SuppressWarnings("java:S107") // 保存されている状態から組み立てるため、集約の値をすべて受け取る
     private RoutingCase(
@@ -356,6 +363,68 @@ public final class RoutingCase {
                 evaluatedAt,
                 reasons.stream().map(RedesignReasonCode::name).toList(),
                 candidate.legs().stream().map(Leg::infoVersion).toList()));
+    }
+
+    /**
+     * 再設計を始める（US-08 AC3、UC-08 の手順 2。Bolt 83）。最新の経路版が再設計要のとき、旧版は変えず、前の版の番号と再設計条件
+     * （再設計要の記録の理由と、確定の記録の候補が参照した旧情報版）を持つ新しい作成中の経路版を足す。案件の経路仕様（出発地・
+     * 目的地・期限）は引き継ぐ。予約・見積り・実績は変えず、イベントも発行しない。
+     *
+     * @return 足した経路版
+     * @throws RedesignStartRejected 経路設計者でない、最新の版が再設計要でない、すでに始めているとき
+     */
+    public RouteVersion startRedesign(RouteApprover operator) {
+        if (!operator.routeDesigner()) {
+            throw rejectStart(RedesignStartRejectionReason.NOT_ROUTE_DESIGNER, "再設計を始められるのは経路設計者だけです");
+        }
+        RouteVersion latest = routeVersion();
+        if (latest.status() != RouteVersionStatus.REDESIGN_REQUIRED) {
+            throw rejectStart(
+                    redesignInProgress(latest)
+                            ? RedesignStartRejectionReason.ALREADY_STARTED
+                            : RedesignStartRejectionReason.NOT_REDESIGN_REQUIRED,
+                    "最新の経路版が再設計要ではありません: " + latest.status());
+        }
+        RedesignCondition condition = new RedesignCondition(
+                latest.redesign().orElseThrow().reasons(),
+                confirmedCandidateOf(latest.routeVersionNo()).orElseThrow().legs().stream()
+                        .map(Leg::infoVersion)
+                        .toList());
+        RouteVersion added = new RouteVersion(
+                latest.routeVersionNo() + 1,
+                RouteVersionStatus.DRAFT,
+                List.of(),
+                null,
+                0,
+                null,
+                null,
+                new RedesignOrigin(latest.routeVersionNo(), condition));
+        routeVersions.add(added);
+        addedRouteVersion = added;
+        return added;
+    }
+
+    /** 再設計の経路版が確定する前か（作成中・候補提示済み・要専門家判断）。 */
+    private static boolean redesignInProgress(RouteVersion latest) {
+        return latest.redesignOrigin().isPresent()
+                && EnumSet.of(
+                                RouteVersionStatus.DRAFT,
+                                RouteVersionStatus.CANDIDATES_PRESENTED,
+                                RouteVersionStatus.EXPERT_REVIEW)
+                        .contains(latest.status());
+    }
+
+    /**
+     * 再設計を始めて足した経路版（保存の層が新しい行として書くため。保存の後に読み直した案件には持たない）。
+     *
+     * @return 足した経路版。再設計を始めていなければ空
+     */
+    public Optional<RouteVersion> addedRouteVersion() {
+        return Optional.ofNullable(addedRouteVersion);
+    }
+
+    private static RedesignStartRejected rejectStart(RedesignStartRejectionReason reason, String message) {
+        return new RedesignStartRejected(reason, message);
     }
 
     /**

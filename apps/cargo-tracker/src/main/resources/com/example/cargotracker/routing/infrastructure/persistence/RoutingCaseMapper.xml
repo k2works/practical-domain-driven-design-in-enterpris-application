@@ -40,6 +40,8 @@
             <arg column="approved_at" name="approvedAt" javaType="java.time.OffsetDateTime"/>
             <arg column="redesign_required_at" name="redesignRequiredAt" javaType="java.time.OffsetDateTime"/>
             <arg column="redesign_reasons" name="redesignReasons" javaType="String"/>
+            <arg column="previous_route_version_no" name="previousRouteVersionNo" javaType="Integer"/>
+            <arg column="redesign_cause" name="redesignCause" javaType="String"/>
             <arg column="created_at" name="createdAt" javaType="java.time.OffsetDateTime"/>
         </constructor>
     </resultMap>
@@ -125,11 +127,12 @@
         INSERT INTO routing.route_version
             (routing_case_id, route_version_no, status, candidates_evaluated_at, candidates_found,
              selected_candidate_no, rationale, approved_by, approved_at, redesign_required_at, redesign_reasons,
-             created_at)
+             previous_route_version_no, redesign_cause, created_at)
         VALUES (#{routingCaseId}, #{routeVersionNo}, #{status},
                 #{candidatesEvaluatedAt}, #{candidatesFound},
                 #{selectedCandidateNo}, #{rationale}, #{approvedBy},
-                #{approvedAt}, #{redesignRequiredAt}, #{redesignReasons}, #{createdAt})
+                #{approvedAt}, #{redesignRequiredAt}, #{redesignReasons},
+                #{previousRouteVersionNo}, #{redesignCause}, #{createdAt})
     </insert>
 
     <insert id="insertCandidate">
@@ -221,7 +224,7 @@
     <select id="selectRouteVersions" resultMap="routeVersionRow">
         SELECT routing_case_id, route_version_no, status, candidates_evaluated_at, candidates_found,
                selected_candidate_no, rationale, approved_by, approved_at, redesign_required_at, redesign_reasons,
-               created_at
+               previous_route_version_no, redesign_cause, created_at
           FROM routing.route_version WHERE routing_case_id = #{routingCaseId} ORDER BY route_version_no
     </select>
 

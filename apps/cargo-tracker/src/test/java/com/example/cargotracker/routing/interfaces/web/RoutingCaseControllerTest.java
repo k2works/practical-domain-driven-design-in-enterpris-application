@@ -18,7 +18,9 @@ import com.example.cargotracker.identity.infrastructure.security.TestActors;
 import com.example.cargotracker.identity.infrastructure.security.WithAuthenticatedActor;
 import com.example.cargotracker.routing.application.internal.commands.CalculateCandidatesCommand;
 import com.example.cargotracker.routing.application.internal.commands.ConfirmRouteCommand;
+import com.example.cargotracker.routing.application.internal.commands.StartRedesignCommand;
 import com.example.cargotracker.routing.application.internal.commandservices.CandidateCalculationOutcome;
+import com.example.cargotracker.routing.application.internal.commandservices.RedesignStartOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RouteConfirmationOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
@@ -37,6 +39,7 @@ import com.example.cargotracker.routing.domain.model.valueobjects.Leg;
 import com.example.cargotracker.routing.domain.model.valueobjects.PortCall;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignReasonCode;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignRecord;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignStartRejectionReason;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteApprover;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteCargoCategory;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteConfirmationRejectionReason;
@@ -69,6 +72,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -458,9 +462,10 @@ class RoutingCaseControllerTest {
                                 "(?s).*再設計要にした時刻</dt>\\s*<dd[^>]*>2026-10-08 15:00 Asia/Tokyo.*")))
                 .andExpect(content().string(Matchers.containsString("候補の判定は確定のときのものです。")))
                 .andExpect(content().string(Matchers.containsString("この経路では確定し直せません。")))
-                .andExpect(content().string(Matchers.containsString("再設計の操作は今後の更新で入れます。")))
-                // Bolt 38h の状態の組み合わせの行 2（S-06。担当営業との相談を求めない）
-                .andExpect(content().string(Matchers.containsString("担当営業が荷主に新しい見積依頼を出すよう案内します。")))
+                // Bolt 83（US-08 AC3）。再設計の操作を示す。Bolt 38h の状態の組み合わせの行 2（S-06。担当営業との相談を求めない）
+                .andExpect(content().string(Matchers.containsString("再設計を始めて、新しい経路版で候補を算出し直してください。")))
+                .andExpect(content().string(Matchers.containsString("href=\"" + SHOW + "/redesign\"")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("今後の更新で入れます"))))
                 .andExpect(content().string(Matchers.not(Matchers.containsString("担当営業と扱いを相談してください。"))))
                 .andExpect(content().string(Matchers.containsString(">再設計要の経路<")))
                 .andExpect(content().string(Matchers.containsString("✓ 適合（確定のとき）")))
@@ -620,7 +625,7 @@ class RoutingCaseControllerTest {
 
         mockMvc.perform(get(SHOW + "/confirmation").param("candidate", "1"))
                 .andExpect(redirectedUrl(SHOW))
-                .andExpect(flash().attribute("problem", "この案件の経路は再設計要のため確定し直せません。担当営業が荷主に新しい見積依頼を出すよう案内します。"));
+                .andExpect(flash().attribute("problem", "この案件の経路は再設計要のため確定し直せません。再設計を始めて、新しい経路版で候補を算出し直してください。"));
     }
 
     @Test
@@ -1155,6 +1160,125 @@ class RoutingCaseControllerTest {
 
             verify(queryService, never()).staleLegsOf(any(), any());
         }
+    }
+
+    /** S-08 再設計の開始（US-08 AC3。Bolt 83）。 */
+    @Nested
+    @Import(FixedClock.class)
+    class Bolt83_再設計の開始 {
+
+        private RoutingCase redesignRequired() {
+            RouteVersion version = confirmed().routeVersion();
+            return reconstitute(new RouteVersion(
+                    1,
+                    RouteVersionStatus.REDESIGN_REQUIRED,
+                    version.candidates(),
+                    version.candidatesEvaluatedAt(),
+                    version.candidatesFound(),
+                    version.routeConfirmation(),
+                    new RedesignRecord(
+                            at("2026-10-08T06:00:00Z"),
+                            List.of(RedesignReasonCode.CONNECTION_TOO_SHORT, RedesignReasonCode.DEADLINE_EXCEEDED))));
+        }
+
+        @Test
+        void 再設計の画面は再設計要の理由と時刻と開始の操作を示す() throws Exception {
+            when(queryService.findByNumber(eq(NUMBER), any())).thenReturn(Optional.of(redesignRequired()));
+
+            mockMvc.perform(get(SHOW + "/redesign"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(Matchers.containsString("経路の再設計 RC-2026-0088")))
+                    .andExpect(content().string(Matchers.containsString("接続不足、期限超過")))
+                    .andExpect(content().string(Matchers.containsString("2026-10-08 15:00 Asia/Tokyo")))
+                    .andExpect(content().string(Matchers.containsString("再設計を始める")))
+                    .andExpect(content().string(Matchers.containsString("name=\"expectedVersion\"")))
+                    .andExpect(content().string(Matchers.containsString("action=\"" + SHOW + "/redesign\"")));
+        }
+
+        @Test
+        void 再設計要でない案件の再設計の画面は開かず比較の画面で理由を示す() throws Exception {
+            when(queryService.findByNumber(eq(NUMBER), any())).thenReturn(Optional.of(confirmed()));
+
+            mockMvc.perform(get(SHOW + "/redesign"))
+                    .andExpect(redirectedUrl(SHOW))
+                    .andExpect(flash().attribute("problem", CONFIRM_NOT_REDESIGN));
+        }
+
+        @Test
+        void ない案件の再設計の画面は404() throws Exception {
+            when(queryService.findByNumber(eq(NUMBER), any())).thenReturn(Optional.empty());
+
+            mockMvc.perform(get(SHOW + "/redesign")).andExpect(status().isNotFound());
+        }
+
+        @Test
+        void 再設計を始めると比較の画面に戻り新しい経路版を始めたと示す() throws Exception {
+            when(commandService.startRedesign(
+                            eq(new StartRedesignCommand(NUMBER, 3, TestActors.STAFF_USER, true)), any()))
+                    .thenReturn(new RedesignStartOutcome.Started(NUMBER, 2, 1));
+
+            mockMvc.perform(post(SHOW + "/redesign").param("expectedVersion", "3"))
+                    .andExpect(redirectedUrl(SHOW))
+                    .andExpect(flash().attribute("result", "再設計を始めました。経路版 2 を作りました（経路版 1 の再設計）。候補を算出してください。"));
+        }
+
+        @ParameterizedTest(name = "{0} は比較の画面に戻して理由を示す")
+        @EnumSource(RedesignStartRejectionReason.class)
+        void 開始を拒否されたら比較の画面に戻して理由を示す(RedesignStartRejectionReason reason) throws Exception {
+            when(commandService.startRedesign(any(), any())).thenReturn(new RedesignStartOutcome.Rejected(reason));
+
+            mockMvc.perform(post(SHOW + "/redesign").param("expectedVersion", "3"))
+                    .andExpect(redirectedUrl(SHOW))
+                    .andExpect(flash().attribute("problem", RoutingCaseController.message(reason)));
+            assertThat(RoutingCaseController.message(reason)).isNotBlank();
+        }
+
+        @Test
+        void 競合は確かめるよう示しない案件は404で範囲の外は記録して404() throws Exception {
+            when(commandService.startRedesign(any(), any())).thenReturn(new RedesignStartOutcome.Conflict());
+            mockMvc.perform(post(SHOW + "/redesign").param("expectedVersion", "3"))
+                    .andExpect(redirectedUrl(SHOW))
+                    .andExpect(flash().attributeExists("problem"));
+
+            when(commandService.startRedesign(any(), any())).thenReturn(new RedesignStartOutcome.NotFound());
+            mockMvc.perform(post(SHOW + "/redesign").param("expectedVersion", "3"))
+                    .andExpect(status().isNotFound());
+
+            when(outOfScope.recordAndNotFound(any(), eq("RC-2026-0088")))
+                    .thenReturn(new ResponseStatusException(HttpStatus.NOT_FOUND));
+            when(commandService.startRedesign(any(), any())).thenReturn(new RedesignStartOutcome.OutOfScope());
+            mockMvc.perform(post(SHOW + "/redesign").param("expectedVersion", "3"))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void 範囲の外の案件の再設計はコマンドの前に記録して404() throws Exception {
+            when(queryService.outOfScope(eq(NUMBER), any())).thenReturn(true);
+            when(outOfScope.recordAndNotFound(any(), eq("RC-2026-0088")))
+                    .thenReturn(new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+            mockMvc.perform(post(SHOW + "/redesign").param("expectedVersion", "3"))
+                    .andExpect(status().isNotFound());
+
+            verify(commandService, never()).startRedesign(any(), any());
+        }
+
+        @Test
+        void 再設計を始めた案件は前の経路版と引き継いだ再設計の理由を示し候補の算出を出す() throws Exception {
+            RoutingCase redesigned = redesignRequired();
+            redesigned.startRedesign(new RouteApprover(TestActors.STAFF_USER.value(), true));
+            when(queryService.findByNumber(eq(NUMBER), any())).thenReturn(Optional.of(redesigned));
+
+            mockMvc.perform(get(SHOW))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(Matchers.containsString("経路版 1 の再設計として作った経路版 2 です。")))
+                    .andExpect(content().string(Matchers.containsString("引き継いだ再設計の理由: 接続不足、期限超過")))
+                    .andExpect(content().string(Matchers.containsString("候補を算出")))
+                    .andExpect(
+                            content().string(Matchers.not(Matchers.containsString("href=\"" + SHOW + "/redesign\""))));
+        }
+
+        private static final String CONFIRM_NOT_REDESIGN = "この案件の経路は再設計要ではありません。再設計を始められるのは再設計要の経路だけです。";
     }
 
     static RoutingCase withExpiry(RoutingCase source, String expiresAt) {

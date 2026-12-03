@@ -154,6 +154,26 @@ public class RouteRedesignUiSteps {
         browser.checkAccessibility();
     }
 
+    @もし("経路設計者が再設計を始める画面を開く")
+    public void 再設計を始める画面を開く() {
+        page().getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("再設計を始める"))
+                .click();
+        page().waitForURL("**/staff/routing-cases/" + caseNumber + "/redesign");
+        assertThat(page().locator("main")).containsText("経路の再設計 " + caseNumber);
+        assertThat(page().locator("main")).containsText("再設計要の理由");
+        browser.checkAccessibility();
+    }
+
+    @もし("経路設計者が画面から再設計を始める")
+    public void 再設計を始める() {
+        page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("再設計を始める"))
+                .click();
+        page().waitForURL("**/staff/routing-cases/" + caseNumber);
+        assertThat(page().locator("main")).containsText("再設計を始めました。経路版 2 を作りました（経路版 1 の再設計）。");
+        assertThat(page().locator("main")).containsText("経路版 1 の再設計として作った経路版 2 です。");
+        browser.checkAccessibility();
+    }
+
     @もし("経路設計者が再設計要の案件の確定した候補の確定を直接開く")
     public void 再設計要の案件の確定を直接開く() {
         browser.navigate(

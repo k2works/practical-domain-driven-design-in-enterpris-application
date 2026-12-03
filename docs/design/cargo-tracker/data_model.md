@@ -4,7 +4,7 @@ title: "cargo-tracker データモデル"
 description: "cargo-tracker の概念データモデル、スキーマ分割、命名と型の規約（H2 と PostgreSQL の共通部分）、コンテキストごとの論理データモデルと ER 図、版・追記専用・冪等性・イベント配信の表現。"
 tags: [design, data-model]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-02T08:57:43Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T11:03:53Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:37Z }
@@ -24,6 +24,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-11-03T00:39:43Z }
   - { by: human:kakimomokuri, at: 2026-11-03T01:43:33Z }
   - { by: human:kakimomokuri, at: 2026-12-02T09:31:12Z }
+  - { by: human:kakimomokuri, at: 2026-12-03T11:04:00Z }
 ---
 
 # cargo-tracker データモデル
@@ -409,8 +410,8 @@ entity "route_version\n経路版" as rver {
   --
   * status : VARCHAR(30)
   candidates_evaluated_at : TIMESTAMPTZ
-  previous_route_version_no : INTEGER（US-08）
-  redesign_cause : VARCHAR(4000)（US-08）
+  previous_route_version_no : INTEGER（US-08 AC3。Bolt 83。再設計で作った版だけ）
+  redesign_cause : VARCHAR(4000)（US-08 AC3。Bolt 83。再設計で作った版だけ）
   redesign_required_at : TIMESTAMPTZ（US-07 AC4。Bolt 37d）
   redesign_reasons : VARCHAR(200)（US-07 AC4。Bolt 37d）
   rationale : VARCHAR(4000)（US-07）
@@ -536,6 +537,7 @@ Bolt 17（US-06 AC1〜AC3）で作る範囲（[Bolt 17 計画](../../development
 - 候補を再算出したら、経路版の候補・区間・除外理由を消して入れ直す（候補は追記専用ではない）。確定した経路版の候補は書き換えない（Bolt 19）。
 - Bolt 19（US-07 AC1・AC2）で足す列: `route_version` の `candidates_found`（見つけた候補の数。上限で示さなかった候補の数を常に示す。Bolt 17 レビュー D-64。既存の行は示した候補の数で埋める）、`selected_candidate_no`・`rationale`（VARCHAR(4000)）・`approved_by`・`approved_at`。4 列はそろって NULL かそろって値を持ち、確定では値を持ち、作成中・候補提示済み・要専門家判断では持たない（再設計要・旧版は確定の後の状態なので持てる）（CHECK `ck_route_version_confirmed`）。確定すると `routing_case.confirmed_route_version_no` に経路版番号を入れる（Bolt 37d まで。Bolt 37d でこの列と外部キーを消した）。`routing_case` の `quotation_expires_at`（DE-16 の見積有効期限。S-05 の並び）・`created_by`（行を作った操作者ではなく、DE-16 の依頼者の荷主担当者。行はイベントの購読が作る）・`updated_by`（最後に算出・確定した経路設計者）。Bolt 17 で作った行のために NULL を許す（デモ環境のサンプルの案件は `db/dev-data` で依頼元の見積りから写す）。S-05 は最新の経路版の状態を示し、見積有効期限の近い順（NULL は後ろ）、同じなら依頼の古い順に並べる。確定した経路版の行は、`updateRouteVersion` の条件（作成中・候補提示済みだけ）で書き直さない。参照情報版は `candidate_leg.info_version` から読み、写しの列は作らない。開発レビューの後に外部キーを 2 本足した（`V20261007140000`）。`routing_case`（`id`、`confirmed_route_version_no`）→ `route_version`、`route_version`（`routing_case_id`、`route_version_no`、`selected_candidate_no`）→ `route_candidate`（確定した候補を消せない）。「確定は案件に 1 つ」は H2 で部分一意インデックスを作れないため `confirmed_route_version_no` と集約の検証で守る。`decided_by`（専門判断）と再設計の列は使う Bolt で足す。
 - Bolt 37d（US-07 AC4 の準備）で足す列と消す列: `route_version` の `redesign_required_at`（再設計要にした時刻）と `redesign_reasons`（不適合の理由の区分の名前を空白で区切る。`DEADLINE_EXCEEDED`・`CONNECTION_TOO_SHORT`・`NOT_CONNECTABLE`・`VOYAGE_UNAVAILABLE`）。2 列はそろって NULL かそろって値を持ち、値を持てるのは再設計要と旧版だけ、再設計要は必ず持つ（CHECK `ck_route_version_redesign`）。再設計要は確定の記録も持つ（CHECK `ck_route_version_redesign_confirmed`）。設計の `redesign_cause`（US-08 の再設計の変更根拠）とは別の列。`routing_case.confirmed_route_version_no` と外部キーを消した。
+- Bolt 83（US-08 AC3）で足す列: `route_version` の `previous_route_version_no`（前の経路版の番号。INTEGER、NULL 可）と `redesign_cause`（再設計条件。VARCHAR(4000)、NULL 可。形は「不適合の理由の区分を空白で区切る;旧情報版を空白で区切る」。例 `DEADLINE_EXCEEDED;V-201@1 V-301@1`）。再設計で作った版だけが値を持ち、2 列はそろって NULL かそろって値（`ck_route_version_origin`）で、前の版の番号は自分の番号より小さい。同じ案件の経路版への外部キー（`fk_route_version_previous`）を持つ。再設計を始めても前の版の行は書き直さず、新しい版の行を足す。移行は `V20261203110000__add_route_version_redesign_origin.sql`。経路版は追記専用の印を付けない（確定・再設計要の更新があるため）
 - 経路設計の表と見積りの表の間に外部キーは張らない（スキーマの所有。ADR-001）。輸送要求・見積りの ID は、見積りの公開 API とイベントから得た値の写し。
 - Bolt 38g（US-16 AC4）で足す列: `routing_case.shipper_company_id`（荷主企業。見積りの公開 API「経路条件の照会」の結果の写しで、社内の経路設計の画面を担当企業で絞るのに使う。NOT NULL）。3 段で入れる: common の `V20261029100000` で null 可で足し索引 `ix_routing_case_shipper`（`shipper_company_id`、`quotation_expires_at`）を付ける → dev だけの `V20261029100900` で既存の行を輸送要求の荷主企業から埋める → common の `V20261029101000` で `SET NOT NULL`。ステージング・本番には行がない
 - 航海・寄港は、外部原本の取込（US-14、W7）で採用した値を経路設計の listener が書く（Bolt 39e）。出典 `EXTERNAL_RECORD`、参照は受信記録 ID、情報版は外部版。ステージング・本番では初めての DE-12 で行を作る。開発環境の `db/dev-data` の仮の航海（出典 `MANUAL_ENTRY`、情報版 `PROVISIONAL-1`、架空の航海番号）はそのまま残す。接続時間規則は、規則の管理ができるまで `db/dev-data` にだけ入れる仮のデータで、ステージング・本番では 0 件。

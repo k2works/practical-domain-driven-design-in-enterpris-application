@@ -38,7 +38,9 @@
                 th:text="|${routingCase.confirmedRoute().label()}（候補 ${routingCase.confirmedRoute().candidateNo()}）|">確定した経路（候補 1）</h2>
             <div class="alert alert-warning" th:if="${routingCase.confirmedRoute().redesignRequired()}">
                 <p class="mb-1">外部情報の更新で条件を満たさなくなったため再設計要です。</p>
-                <p class="mb-0">候補の判定は確定のときのものです。この経路では確定し直せません。再設計の操作は今後の更新で入れます。担当営業が荷主に新しい見積依頼を出すよう案内します。</p>
+                <p class="mb-1">候補の判定は確定のときのものです。この経路では確定し直せません。再設計を始めて、新しい経路版で候補を算出し直してください。</p>
+                <a class="btn btn-primary" th:if="${routingCase.redesignStartable()}"
+                   th:href="@{/staff/routing-cases/{number}/redesign(number=${routingCase.number()})}">再設計を始める</a>
             </div>
             <dl class="row mb-0">
                 <th:block th:if="${routingCase.confirmedRoute().redesignRequired()}">
@@ -56,6 +58,10 @@
             </dl>
         </div>
     </section>
+    <div class="alert alert-info" th:if="${routingCase.redesignOriginNote() != null}">
+        <p class="mb-1" th:text="${routingCase.redesignOriginNote()}">経路版 1 の再設計として作った経路版 2 です。</p>
+        <p class="mb-0" th:text="|引き継いだ再設計の理由: ${routingCase.redesignOriginReasons()}|">引き継いだ再設計の理由: 期限超過</p>
+    </div>
     <p th:unless="${routingCase.calculated()}">まだ候補を算出していません。航海と接続時間規則から候補を算出してください。</p>
     <form th:if="${routingCase.confirmedRoute() == null}"
           th:action="@{/staff/routing-cases/{number}/candidates(number=${routingCase.number()})}" method="post" class="mb-3">
