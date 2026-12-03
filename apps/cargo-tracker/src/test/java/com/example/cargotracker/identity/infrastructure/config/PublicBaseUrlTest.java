@@ -48,4 +48,15 @@ class PublicBaseUrlTest {
         assertRejected(environment("https://[::1]", "prod"));
         assertRejected(environment("http://cargo.example", "staging"));
     }
+
+    @Test
+    void 本番の既定のproductionのプロファイルでも環境の名前だけがproductionでもhttpsでループバックでない値を求める() {
+        assertRejected(environment("http://localhost:8080", "production"));
+        assertRejected(environment("http://cargo.example", "production"));
+        MockEnvironment deploymentOnly = environment("http://cargo.example");
+        deploymentOnly.setProperty("cargotracker.deployment.environment", "production");
+        assertRejected(deploymentOnly);
+        assertThat(IdentityConfiguration.publicBaseUrl(environment("https://cargo.example", "production")))
+                .isEqualTo("https://cargo.example");
+    }
 }

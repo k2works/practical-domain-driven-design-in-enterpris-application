@@ -11,6 +11,7 @@
             "shared",
             "quotation :: events",
             "platform :: web",
+            "platform :: environment",
             "notification :: api",
             "externaldata :: events",
             "booking :: events",

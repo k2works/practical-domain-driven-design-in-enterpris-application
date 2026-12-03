@@ -4,7 +4,7 @@ title: "Bolt 82 計画 - 起動時の守りの環境判定と、新しい表の�
 description: "W13 の最初の Bolt 82（技術、SP 0、180 分）の計画。W12 週全体レビューの H-1（本番の既定のプロファイルで起動時の守りが効かない）、H-2（新しい表の削除禁止の印がない）、H-8（検査ロールの KMS 権限と GetObjectTagging の範囲）を直す。判定の方式、スキーマ、Terraform の、承認が要る判断を含む。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T05:12:35Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T09:30:12Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-03T05:12:48Z }
 ---
@@ -13,7 +13,7 @@ verified:
 
 [W12 計画](iteration_plan-W12.md)に、週全体レビュー（[w12_review_20261202](../../review/cargo-tracker/w12_review_20261202.md)）の結果として足す技術 Bolt（SP 0）。Bolt 80 の週全体レビューで見つかった、安全とスキーマと権限の 3 件（H-1・H-2・H-8）を W12 の中で直す。2026-12-02 に、人が「Bolt 82 を立てる」を選んだ（AskUserQuestion）。ほかの指摘（H-3〜H-7、H-9〜H-11）は W13 の計画の入力として完了報告書に持ち越す。
 
-**状態**: **承認済み（2026-12-03、human:kakimomokuri。CP-82-4・CP-82-5 は推奨のまま）。実装はまだ始めていません。push と GitHub への書き込みは含みません。** W13 の最初の Bolt です（W12 では実施せず、2026-12-03 に人が持ち越しを選びました）。CP-82-1（共通の判定）・CP-82-2（3 表の印）・CP-82-3（鍵と範囲を絞る）は、[W13 計画](iteration_plan-W13.md)の CP-6 で推奨のとおり決まりました（2026-12-03、human:kakimomokuri）。この計画の承認で、CP-82-4（ADR-027 を足す）と CP-82-5（push なし）も推奨のとおり決まりました。 検証は、`validating-iteration-plan` は事実の確認で代え（技術 Bolt のため）、`validating-design` は実施しました（下の「検証の結果」）。実装は、人の指示（「Bolt 82 を実装して」）で始めます。
+**状態**: **承認済み（2026-12-03、human:kakimomokuri。CP-82-4・CP-82-5 は推奨のまま）。実装は終わり、報告は承認済みです（2026-12-03、human:kakimomokuri。推奨のまま）。push と GitHub への書き込みは含みません。** W13 の最初の Bolt です（W12 では実施せず、2026-12-03 に人が持ち越しを選びました）。CP-82-1（共通の判定）・CP-82-2（3 表の印）・CP-82-3（鍵と範囲を絞る）は、[W13 計画](iteration_plan-W13.md)の CP-6 で推奨のとおり決まりました（2026-12-03、human:kakimomokuri）。この計画の承認で、CP-82-4（ADR-027 を足す）と CP-82-5（push なし）も推奨のとおり決まりました。 検証は、`validating-iteration-plan` は事実の確認で代え（技術 Bolt のため）、`validating-design` は実施しました（下の「検証の結果」）。実装は 2026-12-03 に、/goal の W13 の指示で始めました。
 
 ## 調べて分かったこと（2026-12-02。ファイルを読んで確かめた）
 
@@ -50,12 +50,12 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 判定の単体テストを先に書いて失敗を確かめる。プロファイル `staging`・`prod`・`production`、環境の名前 `staging`・`production` のどちらかでステージング・本番とみなし、`dev`・`test`・`demo`・プロファイルなし・環境の名前なしはみなさない。`dev` と `production` を併用したときはステージング・本番とみなす（安全側）
-- [ ] (2) 4 つの守りのテストを先に書いて失敗を確かめる: `production` のプロファイルと、環境の名前だけが `production` の場合に、書類の保存は S3 を求める・メールは SMTP を求める・公開の URL は https を求める・dev の設定の混入は起動を止める
-- [ ] (3) 共通の判定（`platform`）を作り、4 つの守りがそれを使うようにして、(1)(2) を通す。`ArchitectureTest` と `LivingGlossaryConsistencyTest` を確かめる
-- [ ] (4) `AppendOnlyGrantIntegrationTest` の一覧に W12 の表を足して失敗を確かめ、移行（印）を足して通す。足す前に版の重なりを `ls` で確かめる。`SchemaCommentIntegrationTest` も通す
-- [ ] (5) Terraform（KMS の範囲、`GetObjectTagging` の範囲）。`terraform fmt`・`validate`（ステージング・本番）。`apply` はしない
-- [ ] (6) ADR-027、`data_model.md`（印）、`test_strategy.md`、運用要件に環境の判定の注意（あれば）。Bolt 80 の週全体レビューの記録に「Bolt 82 で直した」を足す。この計画の「状態」の行と索引を同じコミットで更新する（決まり 6）。全部の品質ゲートを流して、この計画に結果を書く
+- [x] (1) 判定の単体テストを先に書いて失敗を確かめる。プロファイル `staging`・`prod`・`production`、環境の名前 `staging`・`production` のどちらかでステージング・本番とみなし、`dev`・`test`・`demo`・プロファイルなし・環境の名前なしはみなさない。`dev` と `production` を併用したときはステージング・本番とみなす（安全側）
+- [x] (2) 4 つの守りのテストを先に書いて失敗を確かめる: `production` のプロファイルと、環境の名前だけが `production` の場合に、書類の保存は S3 を求める・メールは SMTP を求める・公開の URL は https を求める・dev の設定の混入は起動を止める
+- [x] (3) 共通の判定（`platform`）を作り、4 つの守りがそれを使うようにして、(1)(2) を通す。`ArchitectureTest` と `LivingGlossaryConsistencyTest` を確かめる
+- [x] (4) `AppendOnlyGrantIntegrationTest` の一覧に W12 の表を足して失敗を確かめ、移行（印）を足して通す。足す前に版の重なりを `ls` で確かめる。`SchemaCommentIntegrationTest` も通す
+- [x] (5) Terraform（KMS の範囲、`GetObjectTagging` の範囲）。`terraform fmt`・`validate`（ステージング・本番）。`apply` はしない
+- [x] (6) ADR-027、`data_model.md`（印）、`test_strategy.md`、運用要件に環境の判定の注意（あれば）。Bolt 80 の週全体レビューの記録に「Bolt 82 で直した」を足す。この計画の「状態」の行と索引を同じコミットで更新する（決まり 6）。全部の品質ゲートを流して、この計画に結果を書く
 
 見積りは **180 分**（[W13 計画](iteration_plan-W13.md)に合わせた。内訳: (1)(2) 40、(3) 40、(4) 30、(5) 25、(6) 25、全部の品質ゲートの待ちと見直し 20。実測がなく仮定）。マニュアルは直さない（画面と操作が変わらないため）。
 
@@ -69,13 +69,26 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] `production` のプロファイルでも、環境の名前だけが `production` でも、書類の保存は S3 を求める（テストで確かめた）。メール・公開の URL・dev の設定の混入の守りも同じ
-- [ ] `tracking.correction`・`tracking.draft_revision`・`external_data.outage` の印が付き、アプリの利用者が DELETE できないことを PostgreSQL のテストで確かめた
-- [ ] Terraform が `validate` を通る。`apply` はしていない
-- [ ] ADR-027 がある
-- [ ] 守りが見る環境の名前（`staging`・`prod`・`production`・`production` の環境の名前）を、Terraform の既定値（`spring_profile`・`deployment_environment`）とテストで突き合わせた（決まり 4）
-- [ ] 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）
-- [ ] `check`・`documentationTest`・`uiTest` が成功する（`./gradlew spotlessApply check documentationTest uiTest --continue --offline`、`npx gulp manual:build`）
+- [x] `production` のプロファイルでも、環境の名前だけが `production` でも、書類の保存は S3 を求める（テストで確かめた）。メール・公開の URL・dev の設定の混入の守りも同じ
+- [x] `tracking.correction`・`tracking.draft_revision`・`external_data.outage` の印が付き、アプリの利用者が DELETE できないことを PostgreSQL のテストで確かめた
+- [x] Terraform が `validate` を通る。`apply` はしていない
+- [x] ADR-027 がある
+- [x] 守りが見る環境の名前（`staging`・`prod`・`production`・`production` の環境の名前）を、Terraform の既定値（`spring_profile`・`deployment_environment`）とテストで突き合わせた（決まり 4）
+- [x] 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）
+- [x] `check`・`documentationTest`・`uiTest` が成功する（`./gradlew spotlessApply check documentationTest uiTest --continue --offline`、`npx gulp manual:build`）
+
+## 結果（2026-12-03）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| H-1 | `platform.environment.DeploymentEnvironment` に判定を 1 か所にまとめた。プロファイル `staging`・`prod`・`production`、または環境の名前 `staging`・`production` で、ステージング・本番とみなす。4 つの守り（書類の保存・メール・dev だけの設定・公開の URL）が使う。それぞれのテストで、`production` のプロファイルと、環境の名前だけが `production` の場合を確かめた。赤を先に確かめた（判定 3 件、守り 5 件の失敗） |
+| 層の規則 | 判定を `infrastructure` から使うと「platform は参照されない」に反した。人に諮り（2026-12-03）、`platform.environment` を `infrastructure` の層からだけ参照できる例外を足した（`LayerArchitectureTest`）。判定は Spring の型に依存させず、素の値を受ける形にして、`platform` の規則は変えなかった |
+| H-2 | 移行 `V20261203100000__mark_w12_tables_protected.sql`。`draft_revision` は `[append-only]`、`correction` と `outage` は `[no-delete]`。移行を外して `AppendOnlyGrantIntegrationTest` の失敗を確かめ、戻して通した。W12 の表で DELETE を使うのは `recovery_reconciliation` だけで、印は付けていない |
+| H-8 | `malware_protection_role` の KMS を `alias/aws/s3` の鍵の ARN に絞った。アプリの `GetObjectTagging` は必要書類のバケットだけにした。`terraform fmt`・`validate`（ステージング・本番）は通り、`apply` はしていない |
+| ADR | ADR-027（status draft。承認は報告で取る）。`data_model.md`・`test_strategy.md`・W12 のレビュー記録を更新した |
+| 品質ゲート | `./gradlew spotlessApply check documentationTest uiTest --continue --offline` が成功（41 分 38 秒）。`npx gulp manual:build` も成功。`okf_check` は ERROR 0 / WARN 11 |
+| 決まり 4・6 | 決まり 4: 守りが見る名前を、Terraform の既定値（`production`・`staging`）と `DeploymentEnvironmentTest` の一覧で突き合わせた。決まり 6: この計画の状態の行と索引を同じコミットで更新した |
+| 残り | 人が確かめる項目に追加: AWS 管理の鍵 `aws/s3` のポリシーが検査のロールの復号を許すか（公式の資料でまだ確かめていない。GuardDuty の実環境の確認と一緒に行う）。本番の `apply` の前に、H-1 は直った |
 
 ## 更新履歴
 
@@ -85,3 +98,5 @@ verified:
 | 2026-12-03 | W12 では実施せず、W13 の最初の Bolt の下書きとして残すと記録した | anthropic/claude-sonnet-5-5 |
 | 2026-12-03 | 人の指示で計画を作った。W13 の CP-6 の決定を反映し、検証の結果・見積り 180 分・決まり 4・6 を足した。承認は CP-82-4・CP-82-5 | anthropic/claude-sonnet-5-5 |
 | 2026-12-03 | 人の承認（CP-82-4・CP-82-5 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
+| 2026-12-03 | 実装を終え、結果を書いた（報告は人の承認待ち）。層の規則の例外を人に諮った | anthropic/claude-sonnet-5-5 |
+| 2026-12-03 | 人の承認（報告と ADR-027。推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |

@@ -1,5 +1,6 @@
 package com.example.cargotracker.notification.infrastructure.mail;
 
+import com.example.cargotracker.platform.environment.DeploymentEnvironment;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
@@ -11,10 +12,14 @@ public final class NotificationMailGuard {
 
     private NotificationMailGuard() {}
 
+    private static boolean isStagingOrProduction(Environment environment) {
+        return DeploymentEnvironment.isStagingOrProduction(
+                environment.getActiveProfiles(), environment.getProperty(DeploymentEnvironment.DEPLOYMENT_PROPERTY));
+    }
+
     /** ログに出す送信を使ってよいか（dev かつ staging・prod と併用しない）。 */
     public static boolean logsMail(Environment environment) {
-        return environment.acceptsProfiles(Profiles.of("dev"))
-                && !environment.acceptsProfiles(Profiles.of("staging | prod"));
+        return environment.acceptsProfiles(Profiles.of("dev")) && !isStagingOrProduction(environment);
     }
 
     /**
@@ -26,8 +31,7 @@ public final class NotificationMailGuard {
         if (environment.acceptsProfiles(Profiles.of("dev")) && !logsMail(environment)) {
             throw new IllegalStateException("メールをログに出す送信は dev プロファイルでだけ使える（staging・prod と併用しない）");
         }
-        if (environment.acceptsProfiles(Profiles.of("staging | prod"))
-                && !environment.containsProperty("spring.mail.host")) {
+        if (isStagingOrProduction(environment) && !environment.containsProperty("spring.mail.host")) {
             throw new IllegalStateException("ステージング・本番ではメールの SMTP の設定（spring.mail.host）が要る");
         }
     }

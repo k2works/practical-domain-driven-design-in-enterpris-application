@@ -69,6 +69,7 @@ import com.example.cargotracker.notification.interfaces.api.ShipperNotificationM
 import com.example.cargotracker.notification.interfaces.api.TotpEnrollmentMail;
 import com.example.cargotracker.notification.interfaces.api.TotpResetMail;
 import com.example.cargotracker.notification.interfaces.api.UserInvitationMail;
+import com.example.cargotracker.platform.environment.DeploymentEnvironment;
 import com.example.cargotracker.tracking.interfaces.api.InquiryStatistics;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -81,7 +82,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -103,7 +103,8 @@ public class IdentityConfiguration {
     static String publicBaseUrl(Environment environment) {
         String value = environment.getProperty(PUBLIC_BASE_URL, "").strip();
         URI uri = absoluteHttpUrl(value);
-        boolean production = environment.acceptsProfiles(Profiles.of("staging | prod"));
+        boolean production = DeploymentEnvironment.isStagingOrProduction(
+                environment.getActiveProfiles(), environment.getProperty(DeploymentEnvironment.DEPLOYMENT_PROPERTY));
         if (production && (!"https".equalsIgnoreCase(uri.getScheme()) || isLoopback(uri.getHost()))) {
             throw new IllegalStateException("ステージング・本番の " + PUBLIC_BASE_URL + " は https でループバックでない URL にする");
         }

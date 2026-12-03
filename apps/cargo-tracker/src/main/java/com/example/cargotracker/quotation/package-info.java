@@ -4,5 +4,5 @@
  */
 @org.springframework.modulith.ApplicationModule(
         displayName = "見積り",
-        allowedDependencies = {"shared", "platform :: web"})
+        allowedDependencies = {"shared", "platform :: web", "platform :: environment"})
 package com.example.cargotracker.quotation;

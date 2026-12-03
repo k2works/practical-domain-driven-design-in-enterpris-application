@@ -153,4 +153,18 @@ class NotificationMailAdaptersTest {
                 .as("テストなどのプロファイルなしは SMTP の設定がなくても起動する（送ると失敗を記録する）")
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    void 本番の既定のproductionのプロファイルでもSMTPの設定がなければ起動を止め_devとの併用も止める() {
+        MockEnvironment production = profiles("production");
+        MockEnvironment devAndProduction = profiles("dev", "production");
+        MockEnvironment deploymentOnly = profiles();
+        deploymentOnly.setProperty("cargotracker.deployment.environment", "production");
+
+        assertThatThrownBy(() -> NotificationMailGuard.check(production)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> NotificationMailGuard.check(deploymentOnly)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> NotificationMailGuard.check(devAndProduction))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(NotificationMailGuard.logsMail(devAndProduction)).isFalse();
+    }
 }

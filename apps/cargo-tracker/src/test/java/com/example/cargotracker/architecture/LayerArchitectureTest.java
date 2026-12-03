@@ -309,14 +309,26 @@ class LayerArchitectureTest {
 
     /**
      * platform の部品は設定を通してだけ使う。コンテキストのコードから参照しない（バックエンドアーキテクチャ）。
-     * 例外は画面の表示の部品（platform.web）で、次の規則のとおり画面の層からだけ参照できる（Bolt 22）。
+     * 例外は 2 つ。画面の表示の部品（platform.web）は、次の規則のとおり画面の層からだけ参照できる（Bolt 22）。
+     * 環境の判定（platform.environment）は、その次の規則のとおり infrastructure の層からだけ参照できる（ADR-027。Bolt 82）。
      */
     @ArchTest
     static final ArchRule platformはほかから参照されない = noClasses()
             .that()
             .resideOutsideOfPackage("..platform..")
             .should()
-            .dependOnClassesThat(resideInAPackage("..platform..").and(not(resideInAPackage("..platform.web.."))));
+            .dependOnClassesThat(resideInAPackage("..platform..")
+                    .and(not(resideInAPackage("..platform.web..")))
+                    .and(not(resideInAPackage("..platform.environment.."))));
+
+    /** 環境の判定（platform.environment）は、起動時の守りを置く infrastructure の層からだけ参照する（ADR-027。Bolt 82 の H-1）。 */
+    @ArchTest
+    static final ArchRule platformの環境の判定はinfrastructureからだけ参照される = noClasses()
+            .that()
+            .resideOutsideOfPackages("..platform..", "..infrastructure..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("..platform.environment..");
 
     /** 画面の表示の部品（platform.web）は、コンテキストの画面の層（interfaces.web）からだけ参照する（Bolt 22、#41）。 */
     @ArchTest

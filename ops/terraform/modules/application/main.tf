@@ -239,9 +239,16 @@ resource "aws_iam_role" "task" {
 
 data "aws_iam_policy_document" "task_storage" {
   statement {
-    # s3:GetObjectTagging は、必要書類の検査の結果のタグ（GuardDutyMalwareScanStatus）を読むため（ADR-022）
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:GetObjectVersion", "s3:GetObjectTagging", "s3:ListBucket"]
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:GetObjectVersion", "s3:ListBucket"]
     resources = flatten([for arn in var.storage_bucket_arns : [arn, "${arn}/*"]])
+  }
+
+  # s3:GetObjectTagging は、必要書類の検査の結果のタグ（GuardDutyMalwareScanStatus）を読むため、必要書類のバケットだけに付ける
+  # （外部原本のバケットには付けない。ADR-022、Bolt 82 の H-8）
+  statement {
+    sid       = "ReadRequiredDocumentScanTags"
+    actions   = ["s3:GetObjectTagging"]
+    resources = ["arn:aws:s3:::${var.required_documents_bucket}/*"]
   }
 }
 

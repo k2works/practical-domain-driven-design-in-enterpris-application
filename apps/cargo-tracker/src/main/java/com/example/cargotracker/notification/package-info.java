@@ -6,5 +6,5 @@
  */
 @org.springframework.modulith.ApplicationModule(
         displayName = "通知",
-        allowedDependencies = {"shared", "platform :: web"})
+        allowedDependencies = {"shared", "platform :: web", "platform :: environment"})
 package com.example.cargotracker.notification;

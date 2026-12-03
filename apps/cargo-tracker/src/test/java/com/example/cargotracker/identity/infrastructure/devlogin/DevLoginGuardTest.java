@@ -66,4 +66,18 @@ class DevLoginGuardTest {
 
         assertThatCode(() -> DevLoginGuard.check(EMPTY, prod)).doesNotThrowAnyException();
     }
+
+    @Test
+    void 本番の既定のproductionと一緒でも環境の名前がproductionでも_devだけの設定があれば起動させない() {
+        MockEnvironment devProduction = profiles("dev", "production");
+        MockEnvironment devWithDeployment =
+                profiles("dev").withProperty("cargotracker.deployment.environment", "production");
+        MockEnvironment production = profiles("production").withProperty("spring.flyway.locations", DEV_DATA_LOCATIONS);
+
+        assertThatThrownBy(() -> DevLoginGuard.check(CONFIGURED, devProduction))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> DevLoginGuard.check(CONFIGURED, devWithDeployment))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> DevLoginGuard.check(EMPTY, production)).isInstanceOf(IllegalStateException.class);
+    }
 }

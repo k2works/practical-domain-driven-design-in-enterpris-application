@@ -590,6 +590,7 @@ nav:
           - ADR-024 承認の時点の集荷の確かめと依存の逆転: adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface.md
           - ADR-025 有人対応への引き継ぎの起票と依存の逆転: adr/cargo-tracker/025-booking-opens-case-by-inverted-interface.md
           - ADR-026 反映した訂正は効く値として重ねる: adr/cargo-tracker/026-applied-correction-overlays-recorded-milestone.md
+          - ADR-027 ステージング・本番かの判定は 1 か所にまとめる: adr/cargo-tracker/027-staging-production-judgment-in-one-place.md
   - 記事:
       - 概要: article/index.md
       - 第 1 章 ドメイン駆動設計: article/01-ddd-fundamentals.md

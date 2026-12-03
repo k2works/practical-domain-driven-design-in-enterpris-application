@@ -1,7 +1,7 @@
 package com.example.cargotracker.quotation.infrastructure.storage;
 
+import com.example.cargotracker.platform.environment.DeploymentEnvironment;
 import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 
 /**
  * 書類の保存の守り（ADR-022、Bolt 60 の CP-60-4）。ステージング・本番は S3 に固定し、バケットの設定がなければ起動を止める。
@@ -20,7 +20,8 @@ public final class RequiredDocumentStorageGuard {
 
     /** S3 を使うか（ステージング・本番）。それ以外（開発・テスト）はローカル。 */
     public static boolean usesS3(Environment environment) {
-        return environment.acceptsProfiles(Profiles.of("staging | prod"));
+        return DeploymentEnvironment.isStagingOrProduction(
+                environment.getActiveProfiles(), environment.getProperty(DeploymentEnvironment.DEPLOYMENT_PROPERTY));
     }
 
     /**

@@ -56,4 +56,26 @@ class RequiredDocumentStorageGuardTest {
             RequiredDocumentStorageGuard.check(environment);
         }
     }
+
+    @Test
+    void 本番の既定のproductionのプロファイルでもS3を使いバケットの設定が要る() {
+        MockEnvironment production = environment("production");
+        assertThat(RequiredDocumentStorageGuard.usesS3(production)).isTrue();
+        assertThatThrownBy(() -> RequiredDocumentStorageGuard.check(production))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(RequiredDocumentStorageGuard.BUCKET_PROPERTY);
+    }
+
+    @Test
+    void 環境の名前だけがproductionやstagingでもS3を使いバケットの設定が要る() {
+        for (String deployment : new String[] {"production", "staging"}) {
+            MockEnvironment environment = environment();
+            environment.setProperty("cargotracker.deployment.environment", deployment);
+            assertThat(RequiredDocumentStorageGuard.usesS3(environment))
+                    .as(deployment)
+                    .isTrue();
+            assertThatThrownBy(() -> RequiredDocumentStorageGuard.check(environment))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+    }
 }

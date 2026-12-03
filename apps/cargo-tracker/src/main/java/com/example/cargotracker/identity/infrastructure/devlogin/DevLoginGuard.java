@@ -1,5 +1,6 @@
 package com.example.cargotracker.identity.infrastructure.devlogin;
 
+import com.example.cargotracker.platform.environment.DeploymentEnvironment;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
@@ -24,7 +25,9 @@ public final class DevLoginGuard {
      */
     public static void check(DevLoginProperties properties, Environment environment) {
         boolean devOnly = environment.acceptsProfiles(Profiles.of("dev"))
-                && !environment.acceptsProfiles(Profiles.of("staging | prod"));
+                && !DeploymentEnvironment.isStagingOrProduction(
+                        environment.getActiveProfiles(),
+                        environment.getProperty(DeploymentEnvironment.DEPLOYMENT_PROPERTY));
         if (devOnly) {
             return;
         }
