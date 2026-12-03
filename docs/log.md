@@ -1,6 +1,9 @@
 # Docs Update Log
 
 ## 2026-12-03
+* **Verification**: [bolt_83_plan](/development/cargo-tracker/bolt_83_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_83_plan](/development/cargo-tracker/bolt_83_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_83_plan](/development/cargo-tracker/bolt_83_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [027-staging-production-judgment-in-one-place](/adr/cargo-tracker/027-staging-production-judgment-in-one-place.md) を human:kakimomokuri が検証
 * **Update**: [027-staging-production-judgment-in-one-place](/adr/cargo-tracker/027-staging-production-judgment-in-one-place.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_82_plan](/development/cargo-tracker/bolt_82_plan.md) を更新（anthropic/claude-sonnet-5-5）
