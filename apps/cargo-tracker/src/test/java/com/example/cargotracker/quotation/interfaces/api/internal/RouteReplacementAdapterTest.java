@@ -72,14 +72,21 @@ class RouteReplacementAdapterTest {
     }
 
     @Test
-    void 輸送要求の予約が確定していれば差し替えない() {
+    void 輸送要求の予約が確定していれば荷主の承認と状態を残して経路版だけ差し替えDE35は出さない() {
         TransportRequestId transportRequestId = bookedTransportRequest();
         Quotation quotation = awaitingApproval(transportRequestId.value());
+        Quotation approved = quotations.findById(quotation.id()).orElseThrow();
+        approved.approveByShipper(STAFF, new UtcInstant(Instant.parse("2026-10-07T06:00:00Z")));
+        quotations.update(approved);
 
         assertThat(adapter.reassign(request(quotation.id().value(), 1, 2, legs())))
-                .isEqualTo(new RouteReplacementReceipt.NotReplaced(RouteReplacementReceipt.NotReplaced.ALREADY_BOOKED));
-        assertThat(quotations.findById(quotation.id()).orElseThrow().assignedRoute())
-                .hasValueSatisfying(route -> assertThat(route.routeVersionNo()).isEqualTo(1));
+                .isEqualTo(new RouteReplacementReceipt.Replaced());
+
+        Quotation after = quotations.findById(quotation.id()).orElseThrow();
+        assertThat(after.status()).isEqualTo(QuotationStatus.APPROVED);
+        assertThat(after.shipperApproval()).isPresent();
+        assertThat(after.assignedRoute())
+                .hasValueSatisfying(route -> assertThat(route.routeVersionNo()).isEqualTo(2));
         assertThat(published).isEmpty();
     }
 

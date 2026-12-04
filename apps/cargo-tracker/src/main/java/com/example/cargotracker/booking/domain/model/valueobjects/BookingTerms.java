@@ -38,6 +38,23 @@ public record BookingTerms(
         String cargoSummary,
         UUID shipperApproverId) {
 
+    /** 経路版番号だけを新しい版に変えた写し（再設計で確定した経路版への割当て直し。US-08 AC1。Bolt 84-2）。 */
+    public BookingTerms withRouteVersionNo(int newRouteVersionNo) {
+        return new BookingTerms(
+                transportRequestId,
+                transportRequestVersionNo,
+                transportRequestNumber,
+                quotationId,
+                quotationNo,
+                shipperCompanyId,
+                consigneeCompanyId,
+                routingCaseNumber,
+                newRouteVersionNo,
+                cargoCategory,
+                cargoSummary,
+                shipperApproverId);
+    }
+
     public BookingTerms {
         Objects.requireNonNull(transportRequestId, "transportRequestId");
         Objects.requireNonNull(transportRequestNumber, "transportRequestNumber");

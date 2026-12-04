@@ -32,9 +32,6 @@ public sealed interface RouteReplacementReceipt {
         /** 割り当て済みの経路版が、差し替え前として伝えられた経路版と一致しない。 */
         public static final String PREVIOUS_VERSION_MISMATCH = "PREVIOUS_VERSION_MISMATCH";
 
-        /** 予約が確定している（予約の経路版の更新は Bolt 84-2）。 */
-        public static final String ALREADY_BOOKED = "ALREADY_BOOKED";
-
         /** 依頼が不正（区間がない・経路版番号が 1 未満・到着が出発より後でない区間など）。再配信しても変わらないため例外にしない。 */
         public static final String INVALID_REQUEST = "INVALID_REQUEST";
 

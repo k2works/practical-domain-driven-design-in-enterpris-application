@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>見積りの公開 API の経路の差し替えの実装（US-08 AC1。Bolt 84-1）。経路設計の DE-34 の listener のトランザクションの中で見積りの
  * 集約だけを更新し、DE-35 を発行する。輸送要求の荷主承認待ちへの変更は DE-35 を受けて別のトランザクションで行う。輸送要求の予約が
- * 確定していれば差し替えない（予約の経路版の更新は Bolt 84-2。荷主の承認だけ取り消して予約とずれる状態を作らない）。
+ * 確定していれば荷主の承認と状態を残して経路版だけ差し替える（予約の経路版の更新は予約の公開 API。Bolt 84-2）。
  *
  * <p>{@code @Service} は JIG がユースケースとして読むための印で、部品探索の対象にはしない（CargoTrackerApplication）。
  * 組み立ては {@code QuotationConfiguration} が担う。
@@ -61,7 +61,7 @@ public class RouteReplacementService {
         }
         Quotation quotation = found.get();
         if (booked(quotation)) {
-            return Optional.of(RouteReplacementResult.ALREADY_BOOKED);
+            return Optional.of(reassignBooked(quotation, route, previousRouteVersionNo));
         }
         RouteReplacementResult result =
                 quotation.replaceRoute(route, previousRouteVersionNo, new UtcInstant(clock.instant()));
@@ -72,6 +72,16 @@ public class RouteReplacementService {
             quotation.clearDomainEvents();
         }
         return Optional.of(result);
+    }
+
+    /** 予約確定済みの見積りは、荷主の承認と状態を残して経路版だけ差し替える（Bolt 84-2 の計画 CP-842-3。DE-35 は出さない）。 */
+    private RouteReplacementResult reassignBooked(
+            Quotation quotation, AssignedRoute route, int previousRouteVersionNo) {
+        RouteReplacementResult result = quotation.replaceBookedRoute(route, previousRouteVersionNo);
+        if (result == RouteReplacementResult.REPLACED) {
+            quotationRepository.update(quotation);
+        }
+        return result;
     }
 
     private boolean booked(Quotation quotation) {

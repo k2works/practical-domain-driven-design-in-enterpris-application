@@ -9,6 +9,7 @@
             "shared",
             "quotation :: events",
             "quotation :: api",
+            "booking :: api",
             "externaldata :: events",
             "platform :: web"
         })

@@ -118,6 +118,16 @@ class RandomTrackingNumberIssuerTest {
         }
 
         @Override
+        public Optional<Booking> findByQuotationIdForUpdate(UUID quotationId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public void saveRouteReassignment(Booking booking, UUID operator) {
+            // この確かめでは使わない
+        }
+
+        @Override
         public void update(Booking booking, UUID operator) {
             throw new UnsupportedOperationException();
         }

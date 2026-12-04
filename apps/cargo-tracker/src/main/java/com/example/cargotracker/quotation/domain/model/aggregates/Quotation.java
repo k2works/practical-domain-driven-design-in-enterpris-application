@@ -607,6 +607,30 @@ public final class Quotation {
         return result;
     }
 
+    /**
+     * 予約確定済みの見積りの経路版を、再設計で確定した新しい経路版に差し替える（US-08 AC1、Bolt 84-2 の計画 CP-842-3）。荷主の承認と
+     * 承認済みの状態は残し（予約を確定した合意を戻さない）、割り当てた経路だけを新しい経路版の写しに置き換える。予約・見積り・輸送要求が
+     * 同じ経路版を指すようにするための操作なので、荷主承認待ちへ戻すイベント（DE-35）は発行しない。承認済みでない見積りは差し替えない。
+     *
+     * @param route 差し替える新しい経路（経路版の写し）
+     * @param previousRouteVersionNo 差し替え前の経路版番号（同じ案件の旧版）
+     * @return 差し替えの結果
+     */
+    public RouteReplacementResult replaceBookedRoute(AssignedRoute route, int previousRouteVersionNo) {
+        Objects.requireNonNull(route, "route");
+        RouteReplacementResult result =
+                switch (status) {
+                    case APPROVED -> replacementOf(route, previousRouteVersionNo);
+                    case EXPIRED, REPLACED, VOIDED -> RouteReplacementResult.RETIRED;
+                    case DRAFT, PENDING_APPROVAL, PRESENTED, ROUTING_REQUESTED, AWAITING_SHIPPER_APPROVAL ->
+                        RouteReplacementResult.NOT_REPLACEABLE;
+                };
+        if (result == RouteReplacementResult.REPLACED) {
+            assignedRoute = route;
+        }
+        return result;
+    }
+
     private RouteReplacementResult replacementOf(AssignedRoute route, int previousRouteVersionNo) {
         if (assignedRoute.isSameVersionAs(route)) {
             return RouteReplacementResult.ALREADY_REPLACED;

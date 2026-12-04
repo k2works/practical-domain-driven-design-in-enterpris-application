@@ -13,7 +13,5 @@ public enum RouteReplacementResult {
     /** 経路版を割り当てていない見積り（詳細設計依頼済みの前後）。 */
     NOT_REPLACEABLE,
     /** 見積りが置換済み・失効・無効（記録）。 */
-    RETIRED,
-    /** 輸送要求の予約が確定している（予約の経路版の更新は Bolt 84-2）。見積りの集約ではなく入力ポートが判定する。 */
-    ALREADY_BOOKED
+    RETIRED
 }

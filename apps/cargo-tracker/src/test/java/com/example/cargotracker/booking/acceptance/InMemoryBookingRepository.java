@@ -84,6 +84,21 @@ public class InMemoryBookingRepository implements BookingRepository {
                 .findFirst();
     }
 
+    /** 行のロックはない。見積り ID で引く（Bolt 84-2）。 */
+    @Override
+    public synchronized Optional<Booking> findByQuotationIdForUpdate(UUID quotationId) {
+        return byTrackingNumber.values().stream()
+                .filter(booking ->
+                        booking.currentVersion().terms().quotationId().equals(quotationId))
+                .findFirst();
+    }
+
+    /** 期待版で版を 1 進め、予約版を足した予約を保存する（Bolt 84-2）。 */
+    @Override
+    public synchronized void saveRouteReassignment(Booking booking, UUID operator) {
+        update(booking, operator);
+    }
+
     /** 期待版で保存して版を 1 進め、更新者を残す（MyBatis の実装と同じく、版が違えば競合の例外。Bolt 39g2）。 */
     @Override
     public synchronized void update(Booking booking, UUID operator) {

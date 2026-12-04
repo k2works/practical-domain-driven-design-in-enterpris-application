@@ -182,6 +182,11 @@
         SELECT id FROM booking.booking WHERE id = #{id} FOR UPDATE
     </select>
 
+    <!-- 見積り ID の予約の行を押さえる（再設計の経路版の割当てを集荷・引渡しの通知と直列にする。Bolt 84-2。lockBookingById と同じ） -->
+    <select id="lockBookingByQuotationId" resultType="java.util.UUID" flushCache="true" timeout="10">
+        SELECT id FROM booking.booking WHERE quotation_id = #{quotationId} FOR UPDATE
+    </select>
+
     <select id="findBookingById" resultMap="bookingRow">
         SELECT id, tracking_number, transport_request_number, quotation_no, quotation_id, shipper_company_id, status,
                transport_phase, current_version_no, version, created_at, created_by, updated_at, updated_by

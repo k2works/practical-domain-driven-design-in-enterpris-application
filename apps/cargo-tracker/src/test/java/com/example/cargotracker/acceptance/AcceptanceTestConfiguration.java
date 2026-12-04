@@ -5,6 +5,7 @@ import com.example.cargotracker.booking.acceptance.InMemoryBookingSagaRepository
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingSagaCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.RouteReassignmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
@@ -13,6 +14,7 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
+import com.example.cargotracker.booking.interfaces.api.internal.RouteReassignmentAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.TrackingStartNotificationAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.TransportPhaseNotificationAdapter;
 import com.example.cargotracker.externaldata.application.internal.commandservices.IngestionService;
@@ -82,10 +84,12 @@ import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseNumberIssu
 import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseRepository;
 import com.example.cargotracker.routing.acceptance.InMemoryVoyageRepository;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
+import com.example.cargotracker.routing.application.internal.eventhandlers.BookingRouteReassignmentEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteAssignmentEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteRedesignEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteReplacementEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.RoutingCaseOpeningEventHandler;
+import com.example.cargotracker.routing.application.internal.outboundservices.acl.BookingRouteReassignments;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteAssignments;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteConditions;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteRedesigns;
@@ -519,15 +523,25 @@ public class AcceptanceTestConfiguration {
             return new QuotationRouteReplacedEventHandler(repository, quotationRepository);
         }
 
+        /** 経路設計は DE-34 を受けて予約の公開 API（経路の割当て直し）を呼ぶ（Bolt 84-2）。 */
+        @Bean
+        BookingRouteReassignmentEventHandler bookingRouteReassignmentEventHandler(
+                InMemoryBookingRepository bookingRepository) {
+            return new BookingRouteReassignmentEventHandler(new BookingRouteReassignments(
+                    new RouteReassignmentAdapter(new RouteReassignmentCommandService(bookingRepository))));
+        }
+
         /** 経路の差し替えのイベント（DE-34・DE-35）の購読を配信に登録する（Bolt 84-1）。 */
         @Bean
         ReplacementSubscriptions replacementSubscriptions(
                 DeferredEventDelivery delivery,
                 QuotationRouteReplacementEventHandler replacementHandler,
+                BookingRouteReassignmentEventHandler reassignmentHandler,
                 QuotationRouteReplacedEventHandler replacedHandler) {
             delivery.subscribe(event -> {
                 if (event instanceof RouteRedesignConfirmed confirmed) {
                     replacementHandler.on(confirmed);
+                    reassignmentHandler.on(confirmed);
                 } else if (event instanceof QuotationRouteReplaced replaced) {
                     replacedHandler.on(replaced);
                 }

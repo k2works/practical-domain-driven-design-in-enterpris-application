@@ -344,6 +344,62 @@ public final class Booking {
         return decide(request, AmendmentStatus.APPROVED, BookingStatus.AMENDING, added, decision);
     }
 
+    /**
+     * 再設計で確定した新しい経路版を予約に割り当てる（US-08 AC1、B-INV-08。Bolt 84-2）。現在の合意の経路版が差し替え前と一致するときだけ、
+     * 経路版番号だけを新しい版に変えた前の版の写しを、確定済みの新しい予約版として足す（前の版は変えない。確定者は経路設計者、
+     * 確定の時刻は新しい経路版の確定時刻）。予約の状態は変えず、現在の合意は新しい版になる。確定済みまたは輸送中の予約が対象で、
+     * 取消済み・配送完了・変更中は割り当てない。すでに同じ新しい経路版を指していれば何もしない（再配信の冪等）。
+     *
+     * @param routingCaseNumber 案件番号の表記
+     * @param previousRouteVersionNo 差し替え前の経路版番号
+     * @param routeVersionNo 新しい経路版番号
+     * @param confirmedBy 新しい予約版の確定者（新しい経路版を確定した経路設計者の利用者 ID）
+     * @param committedAt 新しい予約版の確定の時刻（新しい経路版の確定時刻）
+     * @return 割り当てた予約か、何もしなかった、割り当てない理由
+     */
+    public RouteReassignmentChange reassignRoute(
+            String routingCaseNumber,
+            int previousRouteVersionNo,
+            int routeVersionNo,
+            UUID confirmedBy,
+            UtcInstant committedAt) {
+        Objects.requireNonNull(routingCaseNumber, "routingCaseNumber");
+        Objects.requireNonNull(confirmedBy, "confirmedBy");
+        Objects.requireNonNull(committedAt, "committedAt");
+        Optional<RouteReassignmentRefusal> refusal = routeReassignmentRefusal();
+        if (refusal.isPresent()) {
+            return new RouteReassignmentChange.Refused(refusal.get());
+        }
+        BookingTerms agreedTerms = agreedVersion().terms();
+        if (!agreedTerms.routingCaseNumber().equals(routingCaseNumber)) {
+            return new RouteReassignmentChange.Refused(RouteReassignmentRefusal.PREVIOUS_VERSION_MISMATCH);
+        }
+        if (agreedTerms.routeVersionNo() == routeVersionNo) {
+            return new RouteReassignmentChange.Unchanged();
+        }
+        if (agreedTerms.routeVersionNo() != previousRouteVersionNo) {
+            return new RouteReassignmentChange.Refused(RouteReassignmentRefusal.PREVIOUS_VERSION_MISMATCH);
+        }
+        BookingVersion reassigned = new BookingVersion(
+                currentVersion().versionNo() + 1,
+                agreedTerms.withRouteVersionNo(routeVersionNo),
+                confirmedBy,
+                committedAt);
+        List<BookingVersion> added =
+                Stream.concat(versions.stream(), Stream.of(reassigned)).toList();
+        return new RouteReassignmentChange.Changed(
+                new Booking(id, trackingNumber, status, transportPhase, added, aggregateVersion, amendmentRequests));
+    }
+
+    private Optional<RouteReassignmentRefusal> routeReassignmentRefusal() {
+        return switch (status) {
+            case CONFIRMED, IN_TRANSIT -> Optional.empty();
+            case CANCELLED -> Optional.of(RouteReassignmentRefusal.BOOKING_CANCELLED);
+            case COMPLETED -> Optional.of(RouteReassignmentRefusal.BOOKING_COMPLETED);
+            case AMENDING -> Optional.of(RouteReassignmentRefusal.BOOKING_UNDER_AMENDMENT);
+        };
+    }
+
     /** 現在の合意の予約版（確定した版のうち予約版番号がいちばん大きいもの）。 */
     public BookingVersion agreedVersion() {
         return versions.reversed().stream()

@@ -79,6 +79,31 @@ class QuotationRouteReplacementTest {
     }
 
     @Test
+    void 予約確定済みの差し替えは荷主の承認と承認済みの状態を残して経路だけ置き換えイベントを残さない() {
+        Quotation quotation = awaitingApproval();
+        quotation.approveByShipper(shipperUser, at("2026-10-07T06:00:00Z"));
+        quotation.clearDomainEvents();
+
+        RouteReplacementResult result = quotation.replaceBookedRoute(route(2, "V-303"), 1);
+
+        assertThat(result).isEqualTo(RouteReplacementResult.REPLACED);
+        assertThat(quotation.status()).isEqualTo(QuotationStatus.APPROVED);
+        assertThat(quotation.shipperApproval()).isPresent();
+        assertThat(quotation.assignedRoute().orElseThrow().routeVersionNo()).isEqualTo(2);
+        assertThat(quotation.domainEvents()).isEmpty();
+        assertThat(quotation.replaceBookedRoute(route(2, "V-303"), 1))
+                .isEqualTo(RouteReplacementResult.ALREADY_REPLACED);
+        assertThat(quotation.replaceBookedRoute(route(4, "V-303"), 3))
+                .isEqualTo(RouteReplacementResult.PREVIOUS_VERSION_MISMATCH);
+    }
+
+    @Test
+    void 承認済みでない見積りの予約確定済みの差し替えは行わない() {
+        assertThat(awaitingApproval().replaceBookedRoute(route(2, "V-303"), 1))
+                .isEqualTo(RouteReplacementResult.NOT_REPLACEABLE);
+    }
+
+    @Test
     void 同じ新しい経路版の差し替えの再配信は何もしない() {
         Quotation quotation = awaitingApproval();
         quotation.replaceRoute(route(2, "V-303"), 1, REPLACED_AT);

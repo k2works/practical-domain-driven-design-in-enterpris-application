@@ -14,6 +14,7 @@ import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
+import io.cucumber.java.ja.かつ;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import java.util.UUID;
@@ -47,6 +48,18 @@ public class RouteReplacementSteps {
         assertThat(staffQueryService.find(number(), quotationNo, OPERATOR)).hasValueSatisfying(quotation -> {
             assertThat(quotation.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
             assertThat(quotation.shipperApproval()).isEmpty();
+        });
+    }
+
+    @かつ("見積り {int} は承認済みのまま案件 {string} の経路版 {int} を指している")
+    public void 承認済みのまま経路版を指す(int quotationNo, String caseNumber, int routeVersionNo) {
+        assertThat(staffQueryService.find(number(), quotationNo, OPERATOR)).hasValueSatisfying(quotation -> {
+            assertThat(quotation.status()).isEqualTo(QuotationStatus.APPROVED);
+            assertThat(quotation.shipperApproval()).isPresent();
+            assertThat(quotation.assignedRoute()).hasValueSatisfying(route -> {
+                assertThat(route.routingCaseNumber()).isEqualTo(caseNumber);
+                assertThat(route.routeVersionNo()).isEqualTo(routeVersionNo);
+            });
         });
     }
 

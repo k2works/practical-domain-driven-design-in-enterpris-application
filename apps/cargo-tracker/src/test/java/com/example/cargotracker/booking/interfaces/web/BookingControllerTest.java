@@ -26,6 +26,7 @@ import com.example.cargotracker.booking.application.internal.queryservices.Recen
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.aggregates.RouteReassignmentChange;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
@@ -566,6 +567,35 @@ class BookingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(">" + shown + "</dd>")))
                 .andExpect(content().string(not(containsString(">確定済み</dd>"))));
+    }
+
+    @Test
+    void 再設計の経路版を割り当てた予約の詳細は現在の合意の予約版と新しい経路版と確定時刻を示す_Bolt84_2() throws Exception {
+        Booking confirmed = Booking.confirm(
+                        new BookingId(UUID.randomUUID()),
+                        BookingFixture.allConditions(),
+                        BookingFixture.terms(),
+                        BookingFixture.TRACKING_NUMBER,
+                        BookingFixture.SALES,
+                        new UtcInstant(Instant.parse("2026-10-08T00:30:00Z")))
+                .booking();
+        Booking reassigned = ((RouteReassignmentChange.Changed) confirmed.reassignRoute(
+                        "RC-2026-0001",
+                        1,
+                        2,
+                        BookingFixture.SALES,
+                        new UtcInstant(Instant.parse("2026-10-12T00:00:00Z"))))
+                .booking();
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(reassigned, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("予約版 2")))
+                .andExpect(content().string(containsString("RC-2026-0001 版 2")))
+                .andExpect(content().string(not(containsString("RC-2026-0001 版 1"))))
+                .andExpect(content()
+                        .string(containsString("2026-10-12 09:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-12 00:00）")));
     }
 
     @Test

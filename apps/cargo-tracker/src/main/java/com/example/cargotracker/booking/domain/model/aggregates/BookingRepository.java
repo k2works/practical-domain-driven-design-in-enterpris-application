@@ -87,6 +87,25 @@ public interface BookingRepository {
     void saveAmendmentHandover(Booking booking, AmendmentRequest request, UUID operator);
 
     /**
+     * 見積り ID の予約の行を押さえてから組み立てる（再設計の経路版の割当てが、集荷・引渡しの通知と同じ予約に重なっても直列にする。
+     * US-08 AC1。Bolt 84-2）。呼び手のトランザクションの中で呼ぶ。
+     *
+     * @param quotationId 見積り ID
+     * @return 押さえた予約。その見積りの予約がなければ空
+     */
+    Optional<Booking> findByQuotationIdForUpdate(UUID quotationId);
+
+    /**
+     * 新しい経路版を指す予約版を足した予約を保存し、予約の版を期待版で 1 進める（US-08 AC1、B-INV-08。Bolt 84-2）。予約の状態は
+     * 変えない。足した予約版（確定済み）は書き、現在の予約版の番号を進める。
+     *
+     * @param booking 予約版を足した予約（{@link Booking#reassignRoute} の結果）
+     * @param operator 新しい経路版を確定した経路設計者の利用者 ID（予約の更新者に書く）
+     * @throws org.springframework.dao.OptimisticLockingFailureException 期待版が保存されている版と違うとき
+     */
+    void saveRouteReassignment(Booking booking, UUID operator);
+
+    /**
      * 荷主企業の集合（営業担当者の担当企業）の予約の要約を、承認待ちの申請がある予約を先に、その中と残りはそれぞれ確定時刻（予約版 1 の
      * commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に上限まで返す（S-10。Bolt 25b。Bolt 38f2 で全件の口から置き換えた。承認待ちを
      * 先にするのは Bolt 69-1）。

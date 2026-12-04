@@ -149,6 +149,27 @@ public class MyBatisBookingRepository implements BookingRepository {
         return mapper.findBookingById(id.value()).map(this::toBooking);
     }
 
+    /** 見積り ID の予約の行を押さえてから組み立てる（Bolt 84-2。前例 {@link #findByIdForUpdate}）。 */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Booking> findByQuotationIdForUpdate(UUID quotationId) {
+        UUID id = mapper.lockBookingByQuotationId(quotationId);
+        if (id == null) {
+            return Optional.empty();
+        }
+        return mapper.findBookingById(id).map(this::toBooking);
+    }
+
+    /** 予約の版を期待版で進め、足した予約版（確定済み）を書き、現在の予約版の番号を進める（Bolt 84-2）。 */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveRouteReassignment(Booking booking, UUID operator) {
+        update(booking, operator);
+        BookingVersion added = booking.currentVersion();
+        mapper.insertBookingVersion(toRow(booking.id(), added));
+        mapper.updateCurrentVersionNo(booking.id().value(), added.versionNo());
+    }
+
     /**
      * 状態と輸送段階を期待版で書き、版を 1 進める（Bolt 39g2）。更新した行がなければ版の不一致で、行を押さえた後には起きないはずの誤りなので、技術の
      * 失敗として例外を上げる（呼び手のトランザクションごと戻り、通知は発行の記録の再配信に任せる。ADR-014）。

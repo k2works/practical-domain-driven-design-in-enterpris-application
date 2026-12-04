@@ -41,8 +41,6 @@ public class RouteReplacementAdapter implements RouteReplacement {
                         new RouteReplacementReceipt.NotReplaced(RouteReplacementReceipt.NotReplaced.NOT_REPLACEABLE);
                     case RETIRED ->
                         new RouteReplacementReceipt.NotReplaced(RouteReplacementReceipt.NotReplaced.RETIRED);
-                    case ALREADY_BOOKED ->
-                        new RouteReplacementReceipt.NotReplaced(RouteReplacementReceipt.NotReplaced.ALREADY_BOOKED);
                 })
                 .orElseGet(() -> new RouteReplacementReceipt.NotReplaced(
                         RouteReplacementReceipt.NotReplaced.QUOTATION_NOT_FOUND));

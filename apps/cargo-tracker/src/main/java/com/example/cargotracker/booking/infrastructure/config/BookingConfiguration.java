@@ -3,6 +3,7 @@ package com.example.cargotracker.booking.infrastructure.config;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingSagaCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.RouteReassignmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
@@ -105,6 +106,11 @@ public class BookingConfiguration {
     }
 
     /** 集荷・引渡しの通知で予約の状態と輸送段階を進める入力ポート。予約の公開 API のインバウンドアダプターが委ねる（ADR-014。Bolt 39g2）。 */
+    @Bean
+    RouteReassignmentCommandService routeReassignmentCommandService(BookingRepository repository) {
+        return new RouteReassignmentCommandService(repository);
+    }
+
     @Bean
     TransportPhaseCommandService transportPhaseCommandService(
             BookingRepository repository, TrackingAmendmentEscalations trackingAmendmentEscalations, Clock clock) {

@@ -38,6 +38,9 @@ public interface BookingMapper {
 
     Optional<BookingRow> findBookingById(@Param("id") UUID id);
 
+    /** 見積り ID の予約の行を押さえて予約 ID を返す。なければ null（Bolt 84-2）。 */
+    UUID lockBookingByQuotationId(@Param("quotationId") UUID quotationId);
+
     /**
      * 予約の状態と輸送段階を期待版で更新し、版を 1 進める（Bolt 39g2）。予約版の番号は書かない（B-INV-08）。更新した行の数（0 なら版の不一致）。
      */
