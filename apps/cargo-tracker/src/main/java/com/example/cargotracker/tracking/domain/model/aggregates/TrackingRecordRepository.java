@@ -34,6 +34,24 @@ public interface TrackingRecordRepository {
     Optional<TrackingRecord> findByTrackingNumber(TrackingNumber trackingNumber);
 
     /**
+     * 案件番号の追跡記録の行を押さえてから組み立てる（再設計の予定の置き換えが、実績の登録と同じ追跡記録に重なっても直列にする。US-08 AC1。Bolt 84-3）。
+     * 呼び手のトランザクションの中で呼ぶ。
+     *
+     * @param routingCaseNumber 案件番号の表記
+     * @return 押さえた追跡記録。その案件の追跡記録がなければ空
+     */
+    Optional<TrackingRecord> findByRoutingCaseNumberForUpdate(String routingCaseNumber);
+
+    /**
+     * 予定を新しい経路版に置き換えた追跡記録を保存し、版を期待版で 1 進める（US-08 AC1。Bolt 84-3）。予定の区間と経路版番号と当初の到着予定と
+     * 導出し直した値を 1 回の更新で書き、実績は書かない。
+     *
+     * @param trackingRecord 予定を置き換えた追跡記録（{@link TrackingRecord#reassignSchedule} の結果）
+     * @throws ConcurrentTrackingRecordUpdateException 期待版が保存されている版と違うとき
+     */
+    void saveScheduleReassignment(TrackingRecord trackingRecord);
+
+    /**
      * DE-13 の受け取りのために、追跡番号の行を呼び手のトランザクションが終わるまで押さえてから、追跡記録を読み直す（Bolt 39g の決定 (4)）。同じ追跡番号の DE-13 を直列にする。
      * 追跡管理者の下書きの採用も、DE-13 の受け取りと直列にするためにこれで読み直す（Bolt 39gb の決定 (5a)）。DE-12 の受け取りも同じく押さえて読み直す
      * （Bolt 39g4b。3 つの目的に使うので {@code findByTrackingNumberForExternalMilestone} から名前を変えた）。

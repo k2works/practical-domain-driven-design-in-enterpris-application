@@ -102,6 +102,23 @@ public class TrackingSteps {
         assertThat(onlyTrackingRecord().lastAcquiredAt()).isEmpty();
     }
 
+    /** Bolt 84-3（US-08 AC1）。保存した追跡記録を読み直して、置き換えた予定を確かめる。 */
+    @ならば("追跡の予定は案件 {string} の経路版 {int} で、最後の区間の航海は {string} である")
+    public void 予定は新しい経路版(String caseNumber, int routeVersionNo, String finalVoyage) {
+        TrackingRecord trackingRecord = onlyTrackingRecord();
+        assertThat(trackingRecord.schedule().routingCaseNumber()).isEqualTo(caseNumber);
+        assertThat(trackingRecord.schedule().routeVersionNo()).isEqualTo(routeVersionNo);
+        assertThat(trackingRecord.schedule().legs().getLast().voyageNumber()).isEqualTo(finalVoyage);
+    }
+
+    @ならば("追跡の当初の到着予定は {string} で、最新の到着見込みも同じである")
+    public void 当初の到着予定が新しい(String originalEta) {
+        TrackingRecord trackingRecord = onlyTrackingRecord();
+        UtcInstant expected = new UtcInstant(Instant.parse(originalEta));
+        assertThat(trackingRecord.originalEta()).isEqualTo(expected);
+        assertThat(trackingRecord.latestEta()).isEqualTo(expected);
+    }
+
     private TrackingRecord onlyTrackingRecord() {
         assertThat(trackingRecords.all()).hasSize(1);
         return trackingRecords.all().getFirst();

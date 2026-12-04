@@ -18,6 +18,30 @@ public interface TrackingRecordMapper {
 
     void insertScheduledLeg(ScheduledLegRow row);
 
+    /** 追跡記録の予定の区間をすべて消す（予定の置き換え。実績からの参照はない。Bolt 84-3）。 */
+    void deleteScheduledLegs(@Param("trackingNumber") String trackingNumber);
+
+    /** 案件番号の追跡記録の追跡番号（行を押さえる。なければ空。Bolt 84-3）。 */
+    List<String> lockByRoutingCaseNumber(@Param("routingCaseNumber") String routingCaseNumber);
+
+    /**
+     * 予定の置き換えの更新（Bolt 84-3）。経路版番号と当初の到着予定と、導出し直した値を 1 回で書き、版を 1 増やす（表の CHECK が当初の到着予定と
+     * 見込みの根拠の関係を守るため、2 回に分けない）。読み込んだときの版と違えば 0 件。
+     */
+    @SuppressWarnings("java:S107") // UPDATE の SET と WHERE の値を名前付きの引数で渡す（MyBatis の @Param）
+    int updateTrackingSchedule(
+            @Param("trackingNumber") String trackingNumber,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("routeVersionNo") int routeVersionNo,
+            @Param("originalEta") OffsetDateTime originalEta,
+            @Param("latestEta") OffsetDateTime latestEta,
+            @Param("latestEtaBasis") String latestEtaBasis,
+            @Param("latestEtaBasisMilestoneNo") Integer latestEtaBasisMilestoneNo,
+            @Param("lastAcquiredAt") OffsetDateTime lastAcquiredAt,
+            @Param("nextExpectedAt") OffsetDateTime nextExpectedAt,
+            @Param("voyageArrival") VoyageArrivalColumns voyageArrival,
+            @Param("updatedAt") OffsetDateTime updatedAt);
+
     /**
      * 導出し直した現在状態と根拠の実績番号と確認中の理由（Bolt 39gc）を書き、版を 1 増やす（Bolt 26b）。航海の到着予定と順の鍵の 4 列（Bolt 39g4b）と見込みの根拠の
      * 2 列（Bolt 39g4c）も書く。読み込んだときの

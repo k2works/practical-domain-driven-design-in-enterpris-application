@@ -1,0 +1,87 @@
+package com.example.cargotracker.tracking.application.internal.eventhandlers;
+
+import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
+import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
+import com.example.cargotracker.tracking.domain.model.aggregates.ScheduleReassignmentChange;
+import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
+import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
+import com.example.cargotracker.tracking.domain.model.valueobjects.Schedule;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ScheduledLeg;
+import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Service;
+
+/**
+ * DE-34 再設計で新しい経路版を確定した を受けて、追跡の予定を新しい経路版に置き換える（US-08 AC1、T-INV-08・T-INV-10。Bolt 84-3）。
+ * 経路設計の公開 API から新しい経路版の区間を引き、案件の追跡記録の行を押さえて {@code reassignSchedule} する。実績は変えず、採用済みの出発の
+ * 実績がある区間まではそのまま、当初の到着予定は新しい経路版の到着予定にする（Bolt 84-3 の計画 CP-843-1〜3）。見積り・予約の更新とは別の
+ * listener で、どれも冪等なので、どれかが失敗して再配信されても互いに影響しない。
+ *
+ * <p>経路設計の確定のコミットの後に、非同期で、新しいトランザクションの中で処理する。追跡のない案件（予約を確定していない）は正常なので何もしない。
+ * 再配信で直らない理由（取消済み・完了・案件と経路版の不一致・実行済みの区間の変化・区間がない・予定の規則に合わない）は、警告のログを残して終える
+ * （経路設計の確定は戻さない）。同時の実績の登録に負けた側は版の競合で戻り、再配信でやり直す。
+ *
+ * <p>{@code @Service} は JIG がユースケースとして読むための印で、部品探索の対象にはしない（CargoTrackerApplication）。
+ * 組み立ては {@code TrackingConfiguration} が担う。
+ */
+@Service
+public class TrackingRouteRedesignEventHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(TrackingRouteRedesignEventHandler.class);
+
+    private final TrackingRecordRepository repository;
+    private final RoutingScheduledLegs scheduledLegs;
+
+    public TrackingRouteRedesignEventHandler(TrackingRecordRepository repository, RoutingScheduledLegs scheduledLegs) {
+        this.repository = repository;
+        this.scheduledLegs = scheduledLegs;
+    }
+
+    @ApplicationModuleListener
+    public void on(RouteRedesignConfirmed event) {
+        Optional<TrackingRecord> found = repository.findByRoutingCaseNumberForUpdate(event.caseNumber());
+        if (found.isEmpty()) {
+            return;
+        }
+        Optional<Schedule> newSchedule = newScheduleOf(event);
+        if (newSchedule.isEmpty()) {
+            return;
+        }
+        switch (found.get().reassignSchedule(event.caseNumber(), event.previousRouteVersionNo(), newSchedule.get())) {
+            case ScheduleReassignmentChange.Changed changed ->
+                repository.saveScheduleReassignment(changed.trackingRecord());
+            case ScheduleReassignmentChange.Unchanged _ -> {
+                // 同じ経路版の再配信。何もしない
+            }
+            case ScheduleReassignmentChange.Refused refused ->
+                LOG.warn(
+                        "DE-34 の経路版を追跡の予定に置き換えなかった: 案件 {}、経路版 {}、追跡番号 {}、理由 {}",
+                        event.caseNumber(),
+                        event.routeVersionNo(),
+                        found.get().trackingNumber().value(),
+                        refused.reason());
+        }
+    }
+
+    /** 新しい経路版の区間を経路設計の公開 API から引いて予定にする。区間がない・予定の規則に合わないときは警告のログを残して空（再配信で直らない）。 */
+    private Optional<Schedule> newScheduleOf(RouteRedesignConfirmed event) {
+        List<ScheduledLeg> legs = scheduledLegs.confirmedLegsOf(event.caseNumber(), event.routeVersionNo());
+        if (legs.isEmpty()) {
+            LOG.warn("新しい経路版の区間がないため追跡の予定を置き換えなかった: 案件 {}、経路版 {}", event.caseNumber(), event.routeVersionNo());
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new Schedule(event.caseNumber(), event.routeVersionNo(), legs));
+        } catch (IllegalArgumentException invalid) {
+            LOG.warn(
+                    "新しい経路版の区間が追跡の予定の規則に合わないため置き換えなかった: 案件 {}、経路版 {}、理由 {}",
+                    event.caseNumber(),
+                    event.routeVersionNo(),
+                    invalid.getMessage());
+            return Optional.empty();
+        }
+    }
+}

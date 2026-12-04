@@ -44,6 +44,7 @@ import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneStat
 import com.example.cargotracker.tracking.domain.model.valueobjects.PublicationOrder;
 import com.example.cargotracker.tracking.domain.model.valueobjects.Schedule;
 import com.example.cargotracker.tracking.domain.model.valueobjects.SchedulePoint;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ScheduledLeg;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackedBookingStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingStatus;
@@ -722,6 +723,87 @@ public final class TrackingRecord {
      */
     private static Milestone decided(Milestone milestone, boolean outOfSequence, UserId adopter, UtcInstant adoptedAt) {
         return outOfSequence ? milestone.adoptUnderReview(adopter, adoptedAt) : milestone.adopt(adopter, adoptedAt);
+    }
+
+    /**
+     * 再設計で確定した新しい経路版へ予定を置き換える（US-08 AC1、T-INV-08・T-INV-10。Bolt 84-3）。新しい経路版の区間の列は、実行済みの区間を
+     * 変えずに未実行の区間だけを置き換えたもので、採用済みの出発の実績がある区間まで（最後に結んだ区間まで）は今の予定と同じでなければならない
+     * （違えば置き換えない）。置き換えると予定と当初の到着予定（新しい経路版の到着予定）を新しくし、現在状態・最新の到着見込み・次の予定の実績の
+     * 予定時刻を導出し直す。実績は変えない（結べなくなる実績は残り、予定に結ばない扱いになる）。最後の区間の航海か揚地が変わるときは、保存した
+     * 航海の到着予定を持ち越さない。判定の順は、取消済み → 完了後 → 案件と差し替え前の経路版 → 同じ経路版（何もしない） → 実行済みの区間の一致。
+     * 版はリポジトリが保存のときに増やす。
+     *
+     * @param routingCaseNumber 案件番号の表記
+     * @param previousRouteVersionNo 差し替え前の経路版番号
+     * @param newSchedule 新しい経路版の予定（区間の全列）
+     * @return 置き換えの結果
+     */
+    public ScheduleReassignmentChange reassignSchedule(
+            String routingCaseNumber, int previousRouteVersionNo, Schedule newSchedule) {
+        Objects.requireNonNull(newSchedule, "newSchedule");
+        if (bookingStatus == TrackedBookingStatus.CANCELLED) {
+            return new ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal.BOOKING_CANCELLED);
+        }
+        if (isCompleted()) {
+            return new ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal.TRACKING_COMPLETED);
+        }
+        if (!schedule.routingCaseNumber().equals(routingCaseNumber)
+                || !newSchedule.routingCaseNumber().equals(routingCaseNumber)) {
+            return new ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal.PREVIOUS_VERSION_MISMATCH);
+        }
+        if (schedule.routeVersionNo() == newSchedule.routeVersionNo()) {
+            return new ScheduleReassignmentChange.Unchanged();
+        }
+        if (schedule.routeVersionNo() != previousRouteVersionNo) {
+            return new ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal.PREVIOUS_VERSION_MISMATCH);
+        }
+        int executed = executedLegCount();
+        if (newSchedule.legs().size() < executed
+                || !newSchedule
+                        .legs()
+                        .subList(0, executed)
+                        .equals(schedule.legs().subList(0, executed))) {
+            return new ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal.EXECUTED_LEG_CHANGED);
+        }
+        return new ScheduleReassignmentChange.Changed(withSchedule(newSchedule));
+    }
+
+    /** 採用済みの出発の実績を予定の時点に結んだ区間のうち、最後の区間までの区間数（実行済みの区間。Bolt 84-3 の計画 CP-843-2）。 */
+    private int executedLegCount() {
+        return milestones.stream()
+                .filter(milestone ->
+                        milestone.state() == MilestoneState.ADOPTED && milestone.kind() == MilestoneKind.DEPARTURE)
+                .flatMap(milestone -> schedule.pointOf(milestone.kind(), milestone.location()).stream())
+                .mapToInt(point -> point.legIndex() + 1)
+                .max()
+                .orElse(0);
+    }
+
+    /** 予定と当初の到着予定を差し替え、導いた値を導出し直した追跡記録（実績は変えない）。最後の区間の航海か揚地が変われば航海の到着予定は持ち越さない。 */
+    private TrackingRecord withSchedule(Schedule newSchedule) {
+        ScheduledLeg oldFinal = schedule.legs().getLast();
+        ScheduledLeg newFinal = newSchedule.legs().getLast();
+        Optional<VoyageArrival> carried = oldFinal.voyageNumber().equals(newFinal.voyageNumber())
+                        && oldFinal.discharge().equals(newFinal.discharge())
+                ? voyageArrival
+                : Optional.empty();
+        List<Milestone> effective = log.effective();
+        return new TrackingRecord(
+                trackingNumber,
+                bookingId,
+                shipperCompanyId,
+                consigneeCompanyId,
+                bookingStatus,
+                newSchedule,
+                DERIVER.derive(effective),
+                log,
+                newSchedule.finalArrival(),
+                estimateOf(newSchedule, effective, carried),
+                lastAcquiredOf(effective, carried),
+                isCompleted(bookingStatus, effective) ? Optional.empty() : nextExpectedOf(newSchedule, effective),
+                carried,
+                startedAt,
+                aggregateVersion);
     }
 
     /** 完了した追跡か（予約状態が完了か、採用済みの実績から導いた状態が引渡し済み。承認の画面が影響を示すのにも使う。Bolt 76）。 */

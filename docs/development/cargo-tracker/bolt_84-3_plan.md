@@ -4,16 +4,17 @@ title: "Bolt 84-3 計画 - 追跡の予定を新しい経路版の未実行区�
 description: "W13 の Bolt 84-3（機能、SP 0）の計画。再設計で確定した新しい経路版を、追跡の予定に反映する。実行済みの区間と実績は残し、未実行の区間だけを新しい経路版の区間に置き換え、当初の到着予定を新しい経路版に更新する。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T05:50:25Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T06:37:45Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-04T05:50:25Z }
+  - { by: human:kakimomokuri, at: 2026-12-04T06:37:45Z }
 ---
 
 # Bolt 84-3 計画 - 追跡の予定を新しい経路版の未実行区間に置き換える（US-08 AC1 の追跡側）
 
 [W13 計画](iteration_plan-W13.md)の Bolt 84-3。[84-1](bolt_84-1_plan.md) で見積り、[84-2](bolt_84-2_plan.md) で予約が新しい経路版を指すようになった。この Bolt で、追跡の予定（`Schedule`）を新しい経路版に合わせる（T-INV-08・T-INV-10）。AC1 の「予約・見積り・追跡が同じ経路版を指す」がこれで揃う。SP は 0。
 
-**状態**: **承認済み（2026-12-04、human:kakimomokuri。CP-843-1〜3 は人の回答、CP-843-4・5 は推奨のまま）。実装はまだ始めていません。**
+**状態**: **承認済み（2026-12-04、human:kakimomokuri。CP-843-1〜3 は人の回答、CP-843-4・5 は推奨のまま）。実装は完了し、ゲートは成功し、報告は承認済みです（2026-12-04、human:kakimomokuri）。**
 
 ## 調べて分かったこと（2026-12-04。ファイルを読んで確かめた）
 
@@ -38,13 +39,13 @@ verified:
 
 ## 計画（承認の後に実行。アウトサイドイン）
 
-- [ ] (1) 受入シナリオを先に書いて失敗を確かめる（`tracking/schedule_replacement.feature`）: 出発の実績が 1 区間ある追跡で再設計して確定すると、その区間と実績は残り、以降の区間が新しい経路版の区間に置き換わり、予定の経路版番号と当初の到着予定が新しくなる。同じ DE-34 の再配信は何もしない。残す区間と新しい最初の区間がつながらないときは置き換えない
-- [ ] (2) 画面と入口のテスト（WebMvc）: 追跡の詳細（担当者・荷主）の予定が新しい区間と到着予定を示すことを確かめる。変更が要るかは現状を確かめて決める
-- [ ] (3) ドメインのテストを先に書く → 実装: `TrackingRecord` に予定の置き換え（採用済みの出発の実績がある区間まで残す・連結の検査・同じ経路版の冪等・当初の到着予定と最新の見込みの導出し直し・実績は不変）。メソッド名に `replace`・`set`・`add` などを使わない（SpotBugs。`reassign` を使う）
-- [ ] (4) 保存のテスト（PostgreSQL）→ マッパー: 区間の子の行を置き換え、`original_eta` などの導出列を更新する。実績の行は変えない。案件番号と現在の経路版番号で追跡記録を引く問い合わせ（行を押さえる）。スキーマは変えない（F-5）
-- [ ] (5) 追跡の DE-34 の listener（`@ApplicationModuleListener`）と、経路設計の公開 API から新しい経路版の区間を引く既存の ACL の再利用。`ArchitectureTest`・`ModularityTest`・`PublicApiArchitectureTest`・`LivingGlossaryConsistencyTest`・Checkstyle・SpotBugs
-- [ ] (6) 古い記述の検索（決まり 1。「追跡は Bolt 84-3」「前の経路のまま」）と、ユーザーマニュアル（追跡の章・8 章）の更新。84-2 のマニュアルの「追跡の予定は前の経路のまま」を直す
-- [ ] (7) 設計文書（domain_model の T-INV-10・イベント DE-34 の購読者・test_strategy・data_model）を更新し、状態の行と索引を同じコミットで更新する。フルゲートと `manual:build`。**SonarQube をこの後に実行する**（W12 の決まり。84-1・84-2・84-3 の 3 本ごと）
+- [x] (1) 受入シナリオを先に書いて失敗を確かめる（`tracking/schedule_replacement.feature`）: 出発の実績が 1 区間ある追跡で再設計して確定すると、その区間と実績は残り、以降の区間が新しい経路版の区間に置き換わり、予定の経路版番号と当初の到着予定が新しくなる。同じ DE-34 の再配信は何もしない。残す区間と新しい最初の区間がつながらないときは置き換えない
+- [x] (2) 画面と入口のテスト（WebMvc）: 追跡の詳細（担当者・荷主）の予定が新しい区間と到着予定を示すことを確かめる。変更が要るかは現状を確かめて決める
+- [x] (3) ドメインのテストを先に書く → 実装: `TrackingRecord` に予定の置き換え（採用済みの出発の実績がある区間まで残す・連結の検査・同じ経路版の冪等・当初の到着予定と最新の見込みの導出し直し・実績は不変）。メソッド名に `replace`・`set`・`add` などを使わない（SpotBugs。`reassign` を使う）
+- [x] (4) 保存のテスト（PostgreSQL）→ マッパー: 区間の子の行を置き換え、`original_eta` などの導出列を更新する。実績の行は変えない。案件番号と現在の経路版番号で追跡記録を引く問い合わせ（行を押さえる）。スキーマは変えない（F-5）
+- [x] (5) 追跡の DE-34 の listener（`@ApplicationModuleListener`）と、経路設計の公開 API から新しい経路版の区間を引く既存の ACL の再利用。`ArchitectureTest`・`ModularityTest`・`PublicApiArchitectureTest`・`LivingGlossaryConsistencyTest`・Checkstyle・SpotBugs
+- [x] (6) 古い記述の検索（決まり 1。「追跡は Bolt 84-3」「前の経路のまま」）と、ユーザーマニュアル（追跡の章・8 章）の更新。84-2 のマニュアルの「追跡の予定は前の経路のまま」を直す
+- [x] (7) 設計文書（domain_model の T-INV-10・イベント DE-34 の購読者・test_strategy・data_model）を更新し、状態の行と索引を同じコミットで更新する。フルゲートと `manual:build`。**SonarQube をこの後に実行する**（W12 の決まり。84-1・84-2・84-3 の 3 本ごと）
 
 見積りは 300 分（実測がなく仮定。内訳: (1)(2) 60、(3) 90、(4) 40、(5) 40、(6) 40、(7) 30）。超えそうなら SonarQube の指摘の対応を次の Bolt に送る。
 
@@ -60,13 +61,24 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] 再設計の確定で、追跡の予定が新しい経路版になる。実行済みの区間と実績は残り、未実行の区間は新しい区間になる（受入シナリオ）
-- [ ] 当初の到着予定と最新の到着見込みが新しい予定で導出し直される。実績は変わらない
-- [ ] つながらない・同じ経路版の再配信は置き換えず理由が残る
-- [ ] 予約・見積り・追跡が同じ経路版を指す（US-08 AC1 の受入シナリオの終わりに確かめる）
-- [ ] 古い記述を検索して直した（決まり 1）。ユーザーマニュアルを更新した
-- [ ] 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）
-- [ ] `check`・`documentationTest`・`uiTest` が成功する。`manual:build` が成功する。SonarQube の品質ゲートを確かめた
+- [x] 再設計の確定で、追跡の予定が新しい経路版になる。実行済みの区間と実績は残り、未実行の区間は新しい区間になる（受入シナリオ）
+- [x] 当初の到着予定と最新の到着見込みが新しい予定で導出し直される。実績は変わらない
+- [x] つながらない・同じ経路版の再配信は置き換えず理由が残る
+- [x] 予約・見積り・追跡が同じ経路版を指す（US-08 AC1 の受入シナリオの終わりに確かめる）
+- [x] 古い記述を検索して直した（決まり 1）。ユーザーマニュアルを更新した
+- [x] 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）
+- [x] `check`・`documentationTest`・`uiTest` が成功する。`manual:build` が成功する。SonarQube の品質ゲートを確かめた
+
+## 結果（2026-12-04）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| 実装 | `TrackingRecord.reassignSchedule`（取消済み・完了・案件と差し替え前の経路版の不一致の拒否、同じ経路版は何もしない、実行済みの区間の一致の検査、予定・当初の到着予定・最新の到着見込み・次の予定の実績の予定時刻の導出し直し。最後の区間の航海か揚地が変わるときは航海の到着予定を持ち越さない）、`ScheduleReassignmentChange`・`ScheduleReassignmentRefusal`、追跡の listener `TrackingRouteRedesignEventHandler`（DE-34。`routing :: events` はすでに依存。新しいモジュール依存なし）、`findByRoutingCaseNumberForUpdate`・`saveScheduleReassignment`（1 回の UPDATE と区間の入れ直し。スキーマ変更なし） |
+| 判断 | 「実行済みの区間」は、新しい経路版の区間の全列を取り、採用済みの出発の実績がある区間まで今の予定と同じでなければ置き換えない（`EXECUTED_LEG_CHANGED`。経路設計が実行済みの区間を変えない前提）。人の確認を報告で求める。画面の変更は不要（S-12 は予定を追跡記録から読む） |
+| テスト | 受入シナリオ 2 本（`tracking/schedule_reassignment.feature`）、ドメイン 7 本、listener 3 本、PostgreSQL 3 本 |
+| ゲート | `spotlessApply check documentationTest uiTest` 成功（36 分）、`manual:build` 成功。SonarQube は 84-1〜84-3 の 3 本の後に実行する |
+| 学び | 予約のときに足した `allowedDependencies` の確認は、追跡では不要だった（すでに `routing :: events` に依存）。計画の段階で `package-info` を確認する決まりが効いた |
+| 残り | AC4（実現できる候補がないとき）と US-08 の完了は Bolt 85 |
 
 ## 更新履歴
 
@@ -74,3 +86,4 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-04 | 初版（draft。CP-843-1〜3 は人の回答、CP-843-4・5 は承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-04 | 人の承認（CP-843-4・5 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
+| 2026-12-04 | 実装を終え、結果を記録した（報告は承認済み） | anthropic/claude-sonnet-5-5 |

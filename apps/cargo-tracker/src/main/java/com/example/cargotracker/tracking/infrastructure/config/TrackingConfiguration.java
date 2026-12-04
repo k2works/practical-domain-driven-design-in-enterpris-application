@@ -19,6 +19,7 @@ import com.example.cargotracker.tracking.application.internal.eventhandlers.Book
 import com.example.cargotracker.tracking.application.internal.eventhandlers.ExternalMilestoneEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.QuotationConsultationRequestedEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.RouteCandidatesNotFoundEventHandler;
+import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingRouteRedesignEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingStartEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.VoyageArrivalEventHandler;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
@@ -71,6 +72,13 @@ public class TrackingConfiguration {
             ApplicationEventPublisher eventPublisher,
             Clock clock) {
         return new TrackingStartEventHandler(repository, scheduledLegs, eventPublisher, clock);
+    }
+
+    /** DE-34 を受けて追跡の予定を新しい経路版に置き換える（別のトランザクションで動く。US-08 AC1。Bolt 84-3）。 */
+    @Bean
+    TrackingRouteRedesignEventHandler trackingRouteRedesignEventHandler(
+            TrackingRecordRepository repository, RoutingScheduledLegs scheduledLegs) {
+        return new TrackingRouteRedesignEventHandler(repository, scheduledLegs);
     }
 
     /** DE-22 を受けて予約サガを完了にする（追跡記録の保存とは別のトランザクションで動く。ADR-014）。 */

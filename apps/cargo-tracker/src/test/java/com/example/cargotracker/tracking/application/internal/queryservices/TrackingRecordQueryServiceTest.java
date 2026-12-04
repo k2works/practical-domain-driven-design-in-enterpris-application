@@ -343,6 +343,16 @@ class TrackingRecordQueryServiceTest {
         }
 
         @Override
+        public Optional<TrackingRecord> findByRoutingCaseNumberForUpdate(String routingCaseNumber) {
+            return delegate.findByRoutingCaseNumberForUpdate(routingCaseNumber);
+        }
+
+        @Override
+        public void saveScheduleReassignment(TrackingRecord trackingRecord) {
+            delegate.saveScheduleReassignment(trackingRecord);
+        }
+
+        @Override
         public List<TrackingNumber> findTrackingNumbersByFinalLegVoyage(String voyageNumber) {
             return delegate.findTrackingNumbersByFinalLegVoyage(voyageNumber);
         }

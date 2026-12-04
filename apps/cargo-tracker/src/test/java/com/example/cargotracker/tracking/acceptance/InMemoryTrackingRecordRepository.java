@@ -89,6 +89,20 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
         return findByTrackingNumber(trackingNumber);
     }
 
+    /** 行のロックはない。案件番号で引く（Bolt 84-3）。 */
+    @Override
+    public synchronized Optional<TrackingRecord> findByRoutingCaseNumberForUpdate(String routingCaseNumber) {
+        return byBookingId.values().stream()
+                .filter(saved -> saved.schedule().routingCaseNumber().equals(routingCaseNumber))
+                .findFirst();
+    }
+
+    /** 期待版で版を 1 進め、置き換えた予定の追跡記録を保存する（Bolt 84-3。実績は変わらないので update と同じ形で足りる）。 */
+    @Override
+    public synchronized void saveScheduleReassignment(TrackingRecord trackingRecord) {
+        update(trackingRecord);
+    }
+
     /** PostgreSQL の照会と同じく、その航海が最後の区間の追跡番号を追跡番号の順に返す（Bolt 39g4b）。 */
     @Override
     public synchronized List<TrackingNumber> findTrackingNumbersByFinalLegVoyage(String voyageNumber) {

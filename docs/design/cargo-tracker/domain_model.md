@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T05:48:03Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T06:37:45Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -31,6 +31,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-12-02T09:31:12Z }
   - { by: human:kakimomokuri, at: 2026-12-03T11:04:00Z }
   - { by: human:kakimomokuri, at: 2026-12-04T05:48:05Z }
+  - { by: human:kakimomokuri, at: 2026-12-04T06:37:46Z }
 ---
 
 # cargo-tracker ドメインモデル
@@ -1541,7 +1542,7 @@ title 有人案件の状態遷移
 | SC-INV-03 | 再開しても受付番号と過去の回答履歴を保持する | US-20、US-23 | **Bolt 42-3（台帳 D-165。仮）: 再開できるのは終結と回答済み（US-23 AC2 の「回答済みの問い合わせ」）。回答済みのままでも顧客が未解決と答えれば再開でき、顧客の回答を最後の回答に記録する**。**Bolt 40-5**: `reopen()` が受付番号・進捗・過去の回答を保持し、顧客の回答を最後の回答に足す。
 | SC-INV-04 | 受領・回答期限は営業日カレンダーで数える。営業時間外の起票は翌営業日の開始から数え、優先度高は起票時に受付番号と次回更新日時を依頼元へ返す | BR-09、US-20 | **Bolt 40-4 で規則を作った**: `BusinessCalendar`・`BusinessDay`（値オブジェクト）、`ServiceDeadlinePolicy`（規則。受領・回答期限。値は仮で `provisional()` の 1 か所。台帳 D-156）、`BusinessCalendarRepository`（読むだけの送信ポート）。登録のない日にかかる計算は `BusinessCalendarNotRegisteredException` で失敗する（SVC-07）。 **Bolt 40-9**: 受領期限の超過は読むときに判定する（`ServiceCase.isReceiptOverdue`。受付済みで期限を厳密に過ぎたものと上位対応中）。依頼元に示す内容は `requesterNotice`（担当未確定と次回更新日時）。照会は `ServiceCaseOverdueQueryService`。上位対応中への書き込みと運用チャンネルへの通知（OBS-05）は定期処理とあわせて W10.
 | SC-INV-05 | 荷主は自社の問い合わせだけを照会・再開できる | BR-07、US-23 |
-| T-INV-10 | 当初の到着予定（確定した経路版）と最新の到着見込みを分けて持ち、どちらかで他方を上書きしない。Bolt 39g3 から最新の到着見込みは採用の実績で動き（`LatestEstimateRule`）、当初の到着予定は動かない。Bolt 39g4b から最後の区間の航海の到着予定（`VoyageArrival`）でも動く（遅れで送った見込みとの遅い方。当初の到着予定より早めない）が、航海の到着予定で当初の到着予定は動かない。Bolt 39g4c から最新の到着見込みは見込みの根拠と一緒に持つ（同じ規則の 1 回の評価で書き、根拠が当初の到着予定なら見込みは当初の到着予定、航海の到着予定なら見込みは航海の到着予定。集約のコンストラクターと表の CHECK が守る） | US-09、要件定義 RQ-03 |
+| T-INV-10 | 当初の到着予定（確定した経路版）と最新の到着見込みを分けて持ち、どちらかで他方を上書きしない。Bolt 39g3 から最新の到着見込みは採用の実績で動き（`LatestEstimateRule`）、当初の到着予定は動かない。Bolt 39g4b から最後の区間の航海の到着予定（`VoyageArrival`）でも動く（遅れで送った見込みとの遅い方。当初の到着予定より早めない）が、航海の到着予定で当初の到着予定は動かない。Bolt 39g4c から最新の到着見込みは見込みの根拠と一緒に持つ（同じ規則の 1 回の評価で書き、根拠が当初の到着予定なら見込みは当初の到着予定、航海の到着予定なら見込みは航海の到着予定。集約のコンストラクターと表の CHECK が守る）。再設計の割当て直し（US-08 AC1。Bolt 84-3）は例外で、新しい経路版の確定を受けて予定を置き換えるとき（`reassignSchedule`）に限り、当初の到着予定を新しい経路版の最後の到着予定にし、最新の到着見込みと次の予定の実績の予定時刻を導出し直す。採用済みの出発の実績がある区間まで（実行済みの区間）は新しい経路版でも同じでなければ置き換えない。実績は変えず、結べなくなる実績は予定に結ばない扱いのまま残る。取消済み・完了した追跡は置き換えない | US-09、US-08、要件定義 RQ-03 |
 | T-INV-11 | 追跡記録は予約 1 件に 1 件。同じ予約の DE-07 の再配信は追跡記録を作らず、DE-22 も発行しない（追跡記録の予約 ID の一意制約。ADR-015 の冪等。Bolt 25） | ADR-015、PV-01 |
 | T-INV-12 | 予定は区間 1 件以上で、列の順に区間番号を 1 から振る。各区間の到着予定は出発予定より後、前の区間の揚地は次の区間の積地と同じ。経路版が見つからない・区間が不正・DE-07 の企業 ID がないときは、警告のログを残して追跡を開始しない（再配信で直らない欠け。予約サガは処理中のまま、W8 の滞留の有人確認要が拾う。Bolt 25） | ADR-015、要件定義 追跡状態モデル |
 | T-INV-13 | 追跡管理者の登録では、発生時刻が登録時刻より後（未来）の実績は登録しない。同時刻は受け付ける（Bolt 26b）。DE-13 の下書きには掛けない（提供元の事実は保持する。Bolt 39g の【業務の判断】(ae)、【前の決定の変更】(13)、台帳 D-118。仮）。下書きの採用のときは掛け、発生時刻が採用時刻より後の下書きは採用しない（同時刻は採用できる。Bolt 39gb） | US-12 |
@@ -2041,7 +2042,7 @@ package "アクセス・監査" {
 | DE-14 | 外部原本を隔離した | 外部データ | 冪等性キー（キーのない隔離は空）、理由の区分、物理行の範囲。`ExternalRecordQuarantined`（`externaldata.domain.events`。Bolt 39b3）: 受信記録 ID、取込 ID、情報源 ID、提供元、原本種別、外部 ID・外部版（キーのない隔離は null）、理由の区分（文字列。内容の違う原本は `CONTENT_MISMATCH`、形式の誤りは形式の誤り `FormatDefect` の名前）、物理行の範囲の始まりと終わり（ファイルの誤りは null）、操作者、隔離した時刻（取込の時刻）。内容の違う原本の隔離に加え、行の誤り・ファイルの誤り・取り込めなかった部分のキーのない隔離にも同じ「外部原本を隔離した」を出す。重複は出さない（採用値に影響しない）。差異は出さない（DE-31。Bolt 39h） | 監査（Bolt 39b3b。`ExternalRecordAuditEventHandler` が `EXTERNAL_RECORD_QUARANTINED` を書く。IA-INV-15）、データ責任者への表示（Bolt 39c・39d） | EV-05 |
 | DE-31 | 外部原本の差異を見つけた（`ExternalRecordDiscrepancyFound`。Bolt 39h） | 外部データ | 受信記録 ID、取込 ID、情報源 ID、提供元、原本種別、外部 ID、外部版、差異の理由（文字列。`VERSION_REVERSED`・`TARGET_KEY_DIFFERS`。`DiscrepancyReason` の名前）、比べた外部版（比べた相手の採用値の外部版）、物理行の範囲の始まりと終わり、操作者、差異にした時刻（取込の時刻）（`externaldata.domain.events`。Java 標準の型と文字列。DE-14・DE-29 と同じ）。取込で受信記録を差異にした行ごとに、取込と同じトランザクションで発行する。差異は隔離と別の事実なので DE-14 の理由の区分に足さない。差異にした原本は採用値を作らないので、DE-12・DE-13・DE-14 は出さない | 監査（`ExternalRecordAuditEventHandler` が `EXTERNAL_RECORD_DISCREPANCY_FOUND` を書く。コミットの後、別のトランザクション。対象と変更後は DE-14 の監査と同じ形で、理由は差異の理由。IA-INV-15）。経路設計と追跡は購読しない | — |
 | DE-33 | 荷主が見積りの条件を相談した（`QuotationConsultationRequested`。W9 の Bolt 46-1。US-24 AC3） | 見積り | 見積り ID・見積り番号・輸送要求 ID・業務番号・荷主企業 ID・相談した荷主担当者・相談内容・相談の時刻 | 追跡（見積り相談の有人案件を起票する）。見積りの状態は変えない | — |
-| DE-34 | 再設計で新しい経路版を確定した（`RouteRedesignConfirmed`。US-08 AC1。Bolt 84-1） | 経路設計 | 経路設計案件 ID・案件番号、経路版番号（新しい版）、前の経路版番号（旧版にした版）、見積り ID、輸送要求 ID・版番号、承認者、承認 commit 時刻、参照情報版の一覧（`routing.domain.events`。イベントはドメインの型を持たない）。DE-05（初回の確定）とは別にして、初回の割当てと差し替えを区別する | 経路設計の中の listener が、見積りの公開 API `RouteReplacement.reassign` で依頼元の見積りの割り当てた経路版を差し替える（予約は Bolt 84-2 で `RouteReassignment.reassign` を別の listener が呼ぶ。追跡の差し替えは Bolt 84-3） | — |
+| DE-34 | 再設計で新しい経路版を確定した（`RouteRedesignConfirmed`。US-08 AC1。Bolt 84-1） | 経路設計 | 経路設計案件 ID・案件番号、経路版番号（新しい版）、前の経路版番号（旧版にした版）、見積り ID、輸送要求 ID・版番号、承認者、承認 commit 時刻、参照情報版の一覧（`routing.domain.events`。イベントはドメインの型を持たない）。DE-05（初回の確定）とは別にして、初回の割当てと差し替えを区別する | 経路設計の中の listener が、見積りの公開 API `RouteReplacement.reassign` で依頼元の見積りの割り当てた経路版を差し替える（予約は Bolt 84-2 で `RouteReassignment.reassign` を別の listener が呼ぶ。追跡は同じ DE-34 を受けた追跡の listener `TrackingRouteRedesignEventHandler` が、経路設計の公開 API で新しい経路版の区間を引いて `TrackingRecord.reassignSchedule` で予定を置き換える。Bolt 84-3） | — |
 | DE-35 | 見積りに割り当てた経路版を差し替えた（`QuotationRouteReplaced`。US-08 AC1。Bolt 84-1） | 見積り | 見積り ID・見積り番号・輸送要求 ID・版番号、案件番号、経路版番号（新しい版）、前の経路版番号、承認を取り消したか、差し替え時刻（`quotation.domain.events`。イベントはドメインの型を持たない） | 見積り: 輸送要求を荷主承認待ちへ戻す（DE-24 と同じ順序の守り）。荷主の承認が済んでいた見積りは承認の記録を消して荷主承認待ちに戻り、荷主が新しい経路で承認し直す | — |
 | DE-32 | 適合する経路候補が見つからなかった（`RouteCandidatesNotFound`。Bolt 40-14。UC-06 3a） | 経路設計 | 経路設計案件 ID・案件番号、見積り ID、輸送要求 ID・版番号、荷主企業、理由の名前（`EXTERNAL_DATA_MISSING` 経路に使える航海がない、`NO_CONFORMING_CANDIDATE` 候補はあるがすべて除外）、見つけた候補の数、時刻、算出した経路設計者（`routing.domain.events`。`RoutingCase.candidatesNotFound` が作り、候補の算出を保存した後に発行する。すべて貨物種別だけで除外された案件は発行しない（手動の窓口。Bolt 39i）。再算出のたびに発行されるが、有人案件の重複の判定が二重の起票を防ぐ） | 追跡: `RouteCandidatesNotFoundEventHandler` が有人案件を起票する（理由が候補なしなら種類 見積り相談・優先度 通常、航海なしなら 外部停止・優先度 高。担当部門 経路設計部。台帳 D-161・D-163。起票元キー `ROUTE_CANDIDATES_NOT_FOUND:<経路設計案件 ID>:<理由>:<算出の時刻>` で冪等）。経路設計は追跡に依存しない（ADR-014） |
 | DE-15 | 参照許可を取り消した | アクセス・監査 | 参照許可 ID、予約 ID、荷受人 | 追跡: 照会の開示判断に反映（次の request から） | — |

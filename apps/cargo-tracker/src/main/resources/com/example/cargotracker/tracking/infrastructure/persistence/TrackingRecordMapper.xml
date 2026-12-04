@@ -171,6 +171,36 @@
            AND version = #{expectedVersion}
     </update>
 
+    <!-- 予定の置き換え（Bolt 84-3）。経路版番号・当初の到着予定と、導出し直した最新の到着見込みと根拠・最終取得時刻・次の予定の実績の予定時刻・航海の到着予定を
+         1 回で書く。現在状態と根拠の実績番号は実績から導いた値で変わらない。読み込んだときの版と同じときだけ書き、版を 1 増やす -->
+    <update id="updateTrackingSchedule">
+        UPDATE tracking.tracking_record
+           SET route_version_no = #{routeVersionNo},
+               original_eta = #{originalEta},
+               latest_eta = #{latestEta},
+               latest_eta_basis = #{latestEtaBasis},
+               latest_eta_basis_milestone_no = #{latestEtaBasisMilestoneNo},
+               last_acquired_at = #{lastAcquiredAt},
+               next_expected_at = #{nextExpectedAt},
+               voyage_arrival_at = #{voyageArrival.arrivalAt},
+               voyage_arrival_published_at = #{voyageArrival.publishedAt},
+               voyage_arrival_acquired_at = #{voyageArrival.acquiredAt},
+               voyage_arrival_source_ref = #{voyageArrival.sourceRef},
+               version = version + 1,
+               updated_at = #{updatedAt}
+         WHERE tracking_number = #{trackingNumber}
+           AND version = #{expectedVersion}
+    </update>
+
+    <delete id="deleteScheduledLegs">
+        DELETE FROM tracking.scheduled_leg WHERE tracking_number = #{trackingNumber}
+    </delete>
+
+    <!-- 案件番号の追跡記録の行を押さえる（予定の置き換えを実績の登録と直列にする。lockByTrackingNumber と同じ。Bolt 84-3） -->
+    <select id="lockByRoutingCaseNumber" resultType="String" flushCache="true" timeout="10">
+        SELECT tracking_number FROM tracking.tracking_record WHERE routing_case_number = #{routingCaseNumber} ORDER BY tracking_number FOR UPDATE
+    </select>
+
     <insert id="insertMilestone">
         INSERT INTO tracking.milestone
             (tracking_number, milestone_no, kind, location_unlocode, occurred_at, source_kind, source_ref, acquired_at,

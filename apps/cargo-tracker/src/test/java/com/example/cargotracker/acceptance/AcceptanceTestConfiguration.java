@@ -115,6 +115,7 @@ import com.example.cargotracker.tracking.application.internal.commandservices.Tr
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTrackingStartNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTransportPhaseNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.ExternalMilestoneEventHandler;
+import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingRouteRedesignEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingStartEventHandler;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTransportPhases;
@@ -434,6 +435,14 @@ public class AcceptanceTestConfiguration {
                     clock);
         }
 
+        /** 追跡は DE-34 を受け、経路設計の公開 API から新しい経路版の区間を引いて予定を置き換える（Bolt 84-3）。 */
+        @Bean
+        TrackingRouteRedesignEventHandler trackingRouteRedesignEventHandler(
+                InMemoryTrackingRecordRepository repository, RoutingCaseQueryService routingCaseQueryService) {
+            return new TrackingRouteRedesignEventHandler(
+                    repository, new RoutingScheduledLegs(new RouteVersionLegQueryAdapter(routingCaseQueryService)));
+        }
+
         /** 荷主の追跡の照会（US-09。Bolt 27）。 */
         @Bean
         CustomerTrackingQueryService customerTrackingQueryService(
@@ -537,11 +546,13 @@ public class AcceptanceTestConfiguration {
                 DeferredEventDelivery delivery,
                 QuotationRouteReplacementEventHandler replacementHandler,
                 BookingRouteReassignmentEventHandler reassignmentHandler,
+                TrackingRouteRedesignEventHandler trackingHandler,
                 QuotationRouteReplacedEventHandler replacedHandler) {
             delivery.subscribe(event -> {
                 if (event instanceof RouteRedesignConfirmed confirmed) {
                     replacementHandler.on(confirmed);
                     reassignmentHandler.on(confirmed);
+                    trackingHandler.on(confirmed);
                 } else if (event instanceof QuotationRouteReplaced replaced) {
                     replacedHandler.on(replaced);
                 }

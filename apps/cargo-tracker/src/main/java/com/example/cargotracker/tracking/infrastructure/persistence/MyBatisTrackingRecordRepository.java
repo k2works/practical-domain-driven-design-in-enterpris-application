@@ -610,6 +610,54 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
         return findByTrackingNumber(trackingNumber);
     }
 
+    /** 案件番号の追跡記録の行を押さえてから組み立てる（Bolt 84-3。前例 {@link #findByTrackingNumberForUpdate}）。 */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<TrackingRecord> findByRoutingCaseNumberForUpdate(String routingCaseNumber) {
+        return mapper.lockByRoutingCaseNumber(routingCaseNumber).stream()
+                .findFirst()
+                .flatMap(number -> findByTrackingNumber(new TrackingNumber(number)));
+    }
+
+    /** 予定を新しい経路版に置き換えて保存する（Bolt 84-3）。予定の区間は全部消して入れ直す（実績からの参照はない）。版が違えば競合。 */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveScheduleReassignment(TrackingRecord trackingRecord) {
+        String trackingNumber = trackingRecord.trackingNumber().value();
+        Schedule schedule = trackingRecord.schedule();
+        if (mapper.updateTrackingSchedule(
+                        trackingNumber,
+                        trackingRecord.aggregateVersion(),
+                        schedule.routeVersionNo(),
+                        offset(trackingRecord.originalEta()),
+                        offset(trackingRecord.latestEta()),
+                        basisKind(trackingRecord),
+                        basisMilestoneNo(trackingRecord),
+                        trackingRecord
+                                .lastAcquiredAt()
+                                .map(MyBatisTrackingRecordRepository::offset)
+                                .orElse(null),
+                        offsetOrNull(trackingRecord.nextExpectedAt()),
+                        voyageArrivalColumns(trackingRecord),
+                        OffsetDateTime.now(clock))
+                == 0) {
+            throw conflict(trackingRecord);
+        }
+        mapper.deleteScheduledLegs(trackingNumber);
+        List<ScheduledLeg> legs = schedule.legs();
+        for (int i = 0; i < legs.size(); i++) {
+            ScheduledLeg leg = legs.get(i);
+            mapper.insertScheduledLeg(new ScheduledLegRow(
+                    trackingNumber,
+                    i + 1,
+                    leg.voyageNumber(),
+                    leg.load().unLocode(),
+                    leg.discharge().unLocode(),
+                    offset(leg.departureAt()),
+                    offset(leg.arrivalAt())));
+        }
+    }
+
     @Override
     public Optional<TrackingRecord> findByTrackingNumber(TrackingNumber trackingNumber, CompanyId shipperCompanyId) {
         return mapper.findTrackingRecordByTrackingNumberAndShipper(trackingNumber.value(), shipperCompanyId.value())
