@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T06:37:45Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T10:26:37Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -14,6 +14,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-12-03T11:04:00Z }
   - { by: human:kakimomokuri, at: 2026-12-04T05:48:05Z }
   - { by: human:kakimomokuri, at: 2026-12-04T06:37:46Z }
+  - { by: human:kakimomokuri, at: 2026-12-04T10:28:48Z }
 ---
 
 # cargo-tracker テスト戦略
@@ -237,7 +238,7 @@ Golden dataset v0（Bolt 37f。仮の値で業務責任者の承認待ち）は�
 | G-02 接続時間の境界 | 接続余裕がちょうど（適合）と 1 分足りない（接続不足） |
 | G-03 期限超過を含む | 到着が期限と同時刻（適合）と 1 分過ぎる（期限超過） |
 | G-04 特殊貨物（MVP 対象外） | 提出で拒まれ、経路設計の案件はできない（US-01 AC4。別の feature の業務ルール層のシナリオ）。経路設計の貨物種別の判定は Bolt 39i（route_candidates.feature の `@US-06-AC2 @BR-02 @BR-03` のシナリオアウトラインで確かめる） |
-| G-05 欠航・港湾閉鎖による再設計 | v0 に入れない（US-08、W13） |
+| G-05 欠航・港湾閉鎖による再設計 | G-05（欠航。直行が外れ、積替えの適合 1 件と接続不足 1 件が残る）と G-05b（港湾閉鎖。積替え港を通る航海が外れ、候補 0 件で有人の例外対応へ引き継ぐ）を仮の値で足した（Bolt 85。US-08 AC4）。実行済みの区間を残す側は `redesign_candidates.feature`、有人案件への引き継ぎは `redesign_no_candidate.feature`。業務責任者の承認待ち（TST-02） |
 | G-06 外部データの古さ | 取得からちょうど許容時間（24 時間）の航海は足り、24 時間 1 分の航海を使う候補だけが情報不足 |
 | G-06b 外部データの欠落（Bolt 39h4。【業務の判断】(bk)） | 経路に使える航海の外部 ID に採用値がない（まだ取り込まれていない、または形式の誤りで隔離のまま）。経路設計に航海がないので候補は 0 件で、除外理由の「情報不足」にしない（情報不足は採用値があり取得から許容時間を過ぎた航海を使う候補。D-89）。UC-06 3a の理由の表示と専門判断への引き継ぎは未実装で、候補 0 件までを縛る（W8 の US-20） |
 | G-06c 外部データの差異（Bolt 39h4。見張り） | 同じ航海の後に取得した外部版を採用した後に前に取得した外部版が届いて差異になる（版の逆転）。経路設計から見える航海は採用中の外部版のままで、差異にした外部版は入力にない。最初から通る見張りで規則の回帰は縛らない（規則は 39h の `IngestionServiceTest`・`discrepancy_ui.feature` が縛る）。航海に既存の採用値との矛盾は起きない（D-143） |

@@ -192,6 +192,10 @@
            AND version = #{expectedVersion}
     </update>
 
+    <select id="findTrackingNumbersByRoutingCaseNumber" resultType="String">
+        SELECT tracking_number FROM tracking.tracking_record WHERE routing_case_number = #{routingCaseNumber} ORDER BY tracking_number
+    </select>
+
     <delete id="deleteScheduledLegs">
         DELETE FROM tracking.scheduled_leg WHERE tracking_number = #{trackingNumber}
     </delete>

@@ -21,6 +21,9 @@ public interface TrackingRecordMapper {
     /** 追跡記録の予定の区間をすべて消す（予定の置き換え。実績からの参照はない。Bolt 84-3）。 */
     void deleteScheduledLegs(@Param("trackingNumber") String trackingNumber);
 
+    /** 案件番号の追跡記録の追跡番号を追跡番号の順に（行は押さえない。Bolt 85）。 */
+    List<String> findTrackingNumbersByRoutingCaseNumber(@Param("routingCaseNumber") String routingCaseNumber);
+
     /** 案件番号の追跡記録の追跡番号（行を押さえる。なければ空。Bolt 84-3）。 */
     List<String> lockByRoutingCaseNumber(@Param("routingCaseNumber") String routingCaseNumber);
 

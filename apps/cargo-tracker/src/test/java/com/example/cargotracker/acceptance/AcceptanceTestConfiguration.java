@@ -96,6 +96,7 @@ import com.example.cargotracker.routing.application.internal.outboundservices.ac
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteReplacements;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
+import com.example.cargotracker.routing.domain.events.RouteCandidatesNotFound;
 import com.example.cargotracker.routing.domain.events.RouteConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignRequired;
@@ -115,6 +116,7 @@ import com.example.cargotracker.tracking.application.internal.commandservices.Tr
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTrackingStartNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTransportPhaseNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.ExternalMilestoneEventHandler;
+import com.example.cargotracker.tracking.application.internal.eventhandlers.RouteCandidatesNotFoundEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingRouteRedesignEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingStartEventHandler;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
@@ -435,6 +437,21 @@ public class AcceptanceTestConfiguration {
                     clock);
         }
 
+        /** 追跡は DE-32 を受けて有人案件を起票する。再設計の候補なしの影響範囲は追跡記録から引く（Bolt 85）。営業カレンダーは未登録（既定のカレンダー）。 */
+        @Bean
+        RouteCandidatesNotFoundEventHandler routeCandidatesNotFoundEventHandler(
+                InMemoryServiceCaseRepository serviceCaseRepository,
+                InMemoryTrackingRecordRepository trackingRecordRepository,
+                MutableClock clock) {
+            BusinessCalendarRepository unregistered = (from, to) -> {
+                throw new BusinessCalendarNotRegisteredException(from);
+            };
+            return new RouteCandidatesNotFoundEventHandler(
+                    new SystemServiceCaseOpener(
+                            serviceCaseRepository, new CountingServiceCaseNumberIssuer(), unregistered, clock),
+                    trackingRecordRepository);
+        }
+
         /** 追跡は DE-34 を受け、経路設計の公開 API から新しい経路版の区間を引いて予定を置き換える（Bolt 84-3）。 */
         @Bean
         TrackingRouteRedesignEventHandler trackingRouteRedesignEventHandler(
@@ -547,12 +564,15 @@ public class AcceptanceTestConfiguration {
                 QuotationRouteReplacementEventHandler replacementHandler,
                 BookingRouteReassignmentEventHandler reassignmentHandler,
                 TrackingRouteRedesignEventHandler trackingHandler,
+                RouteCandidatesNotFoundEventHandler notFoundHandler,
                 QuotationRouteReplacedEventHandler replacedHandler) {
             delivery.subscribe(event -> {
                 if (event instanceof RouteRedesignConfirmed confirmed) {
                     replacementHandler.on(confirmed);
                     reassignmentHandler.on(confirmed);
                     trackingHandler.on(confirmed);
+                } else if (event instanceof RouteCandidatesNotFound notFound) {
+                    notFoundHandler.on(notFound);
                 } else if (event instanceof QuotationRouteReplaced replaced) {
                     replacedHandler.on(replaced);
                 }

@@ -23,8 +23,10 @@ import com.example.cargotracker.routing.domain.model.valueobjects.RedesignRecord
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteConfirmation;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteSpecification;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteVersionStatus;
+import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -100,6 +102,29 @@ class RoutingCaseRedesignCandidatesTest {
         assertThat(calculation.found()).isZero();
         assertThat(routingCase.routeVersion().candidates()).isEmpty();
         assertThat(routingCase.routeVersion().redesignOrigin()).isPresent();
+    }
+
+    @Test
+    void 再設計の版で候補がなければ候補なしのイベントに前の経路版の番号が載り_初回の算出では載らない() {
+        RoutingCase redesign = redesignStarted();
+        calculate(redesign, "2026-10-10T00:00:00Z");
+        UtcInstant at = new UtcInstant(Instant.parse("2026-10-10T00:00:00Z"));
+
+        assertThat(redesign.candidatesNotFound(new UserId(ROUTE_DESIGNER.userId()), at))
+                .hasValueSatisfying(
+                        event -> assertThat(event.previousRouteVersionNo()).isEqualTo(1));
+
+        RoutingCase initial = RoutingCaseTest.open();
+        initial.calculateCandidates(
+                List.of(),
+                List.of(RoutingCaseConfirmationTest.SINGAPORE_8H),
+                RoutingCaseConfirmationTest.JUDGED_AT,
+                new RouteCandidateFinder(),
+                new ConstraintEvaluator(),
+                new InfoFreshnessPolicy(Duration.ofHours(24)));
+        assertThat(initial.candidatesNotFound(new UserId(ROUTE_DESIGNER.userId()), at))
+                .hasValueSatisfying(
+                        event -> assertThat(event.previousRouteVersionNo()).isNull());
     }
 
     @Test

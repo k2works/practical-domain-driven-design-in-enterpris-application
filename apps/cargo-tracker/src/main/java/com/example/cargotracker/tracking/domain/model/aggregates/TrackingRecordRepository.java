@@ -34,6 +34,14 @@ public interface TrackingRecordRepository {
     Optional<TrackingRecord> findByTrackingNumber(TrackingNumber trackingNumber);
 
     /**
+     * 案件番号の追跡記録を読む（行は押さえない。再設計の候補なしの引き継ぎが影響する追跡番号を調べる。US-08 AC4。Bolt 85）。
+     *
+     * @param routingCaseNumber 案件番号の表記
+     * @return その案件の追跡記録。なければ空
+     */
+    Optional<TrackingRecord> findByRoutingCaseNumber(String routingCaseNumber);
+
+    /**
      * 案件番号の追跡記録の行を押さえてから組み立てる（再設計の予定の置き換えが、実績の登録と同じ追跡記録に重なっても直列にする。US-08 AC1。Bolt 84-3）。
      * 呼び手のトランザクションの中で呼ぶ。
      *

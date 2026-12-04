@@ -104,8 +104,8 @@ public class TrackingConfiguration {
     /** DE-32 を受けて、適合する経路候補がなかった経路設計案件の有人案件を起票する（UC-06 3a。別のトランザクションで動く。Bolt 40-14）。 */
     @Bean
     RouteCandidatesNotFoundEventHandler routeCandidatesNotFoundEventHandler(
-            SystemServiceCaseOpener systemServiceCaseOpener) {
-        return new RouteCandidatesNotFoundEventHandler(systemServiceCaseOpener);
+            SystemServiceCaseOpener systemServiceCaseOpener, TrackingRecordRepository trackingRecords) {
+        return new RouteCandidatesNotFoundEventHandler(systemServiceCaseOpener, trackingRecords);
     }
 
     /** 荷主が見積りの条件を相談した を受けて、見積り相談の有人案件を起票する（US-24 AC3。別のトランザクションで動く。W9 の Bolt 46-1）。 */

@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T11:15:38Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T10:28:47Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -54,6 +54,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-11-04T10:20:40Z }
   - { by: human:kakimomokuri, at: 2026-11-04T10:41:12Z }
   - { by: human:kakimomokuri, at: 2026-11-04T12:43:19Z }
+  - { by: human:kakimomokuri, at: 2026-12-04T10:28:47Z }
 ---
 
 # リリース計画 - cargo-tracker（A 社国際貨物輸送管理システム）
@@ -1268,7 +1269,7 @@ D-144 の注（Bolt 39h2 の開始準備）: 判断の画面に差異を出し�
 | W10 | 0 | - | - | 一部完了（2026-11-16。[W10 完了報告書](iteration_report-W10.md)。承認済み。残りは Release 1.1 の頭へ持ち越し。そのうち実環境なしで進められる分は [W10-1](iteration_plan-W10-1.md) で実施した。[締めの報告](bolt_56-1_plan.md)は承認済み 2026-11-28） |
 | W11 | 11 | 8 | 73% | 一部完了（2026-11-28〜11-30。US-05（8 SP）は受入条件 7 件がそろった。US-17（3 SP）は照会の画面までで、締めていない。68-1・68-2 は週が未定。[完了報告書](iteration_report-W11.md)。承認済み 2026-12-01。デモ環境の配備の失敗は Heroku の利用超過（2026-12-01 の人の説明）。同じ日の `ef070118e0` の push で配備が成功した） |
 | W12 | 10 | 10 | 100% | 完了（2026-12-01〜12-03。Bolt 73〜79、60、81、80 の 11 本（74-1 を途中で足した）。US-13（5 SP）と US-15（5 SP。AC2 は外部 API と接続する段階へ送った）を完了した。[W12 完了報告書](iteration_report-W12.md)は承認済み 2026-12-03。計画は [W12 計画](iteration_plan-W12.md)。週全体レビューで見つけた H-1（本番の既定のプロファイルで起動時の守りが効かない）・H-2・H-8 は、人の指示で W13 の最初の Bolt に持ち越す。Bolt 60 の実環境（GuardDuty）は未確認） |
-| W13 | 8 | - | - | 計画は承認済み（2026-12-03。[W13 計画](iteration_plan-W13.md)。Bolt 82〜87 と 84-1 の 7 本。最初の Bolt に W12 の H-1・H-2・H-8 の直しを置く。[W12 完了報告書](iteration_report-W12.md)） |
+| W13 | 8 | - | - | 実施中。Bolt 82〜85 完了（US-08 の 8 SP は Bolt 85 で数えた。残りは Bolt 86・87）（計画は承認済み 2026-12-03。[W13 計画](iteration_plan-W13.md)。Bolt 82〜87 と 84-1 の 7 本。最初の Bolt に W12 の H-1・H-2・H-8 の直しを置く。[W12 完了報告書](iteration_report-W12.md)） |
 | W14 | 8 | - | - | 未着手 |
 
 ### バーンダウンチャート

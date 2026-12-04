@@ -89,6 +89,12 @@ public class InMemoryTrackingRecordRepository implements TrackingRecordRepositor
         return findByTrackingNumber(trackingNumber);
     }
 
+    /** 案件番号で読む（Bolt 85）。 */
+    @Override
+    public synchronized Optional<TrackingRecord> findByRoutingCaseNumber(String routingCaseNumber) {
+        return findByRoutingCaseNumberForUpdate(routingCaseNumber);
+    }
+
     /** 行のロックはない。案件番号で引く（Bolt 84-3）。 */
     @Override
     public synchronized Optional<TrackingRecord> findByRoutingCaseNumberForUpdate(String routingCaseNumber) {

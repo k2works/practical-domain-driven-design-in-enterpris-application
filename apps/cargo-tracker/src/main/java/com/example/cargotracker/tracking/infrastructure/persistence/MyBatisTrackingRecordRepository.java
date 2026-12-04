@@ -610,6 +610,14 @@ public class MyBatisTrackingRecordRepository implements TrackingRecordRepository
         return findByTrackingNumber(trackingNumber);
     }
 
+    /** 案件番号の追跡記録を、行を押さえずに読む（Bolt 85）。 */
+    @Override
+    public Optional<TrackingRecord> findByRoutingCaseNumber(String routingCaseNumber) {
+        return mapper.findTrackingNumbersByRoutingCaseNumber(routingCaseNumber).stream()
+                .findFirst()
+                .flatMap(number -> findByTrackingNumber(new TrackingNumber(number)));
+    }
+
     /** 案件番号の追跡記録の行を押さえてから組み立てる（Bolt 84-3。前例 {@link #findByTrackingNumberForUpdate}）。 */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)

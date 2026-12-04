@@ -343,6 +343,11 @@ class TrackingRecordQueryServiceTest {
         }
 
         @Override
+        public Optional<TrackingRecord> findByRoutingCaseNumber(String routingCaseNumber) {
+            return delegate.findByRoutingCaseNumber(routingCaseNumber);
+        }
+
+        @Override
         public Optional<TrackingRecord> findByRoutingCaseNumberForUpdate(String routingCaseNumber) {
             return delegate.findByRoutingCaseNumberForUpdate(routingCaseNumber);
         }

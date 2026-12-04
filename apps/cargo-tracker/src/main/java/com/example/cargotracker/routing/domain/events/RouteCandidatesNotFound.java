@@ -21,6 +21,7 @@ import java.util.UUID;
  * @param candidatesFound 見つけた候補の数（上限で切る前）
  * @param notFoundAt 算出して見つからなかった時刻
  * @param operatorUserId 算出した経路設計者
+ * @param previousRouteVersionNo 再設計の経路版のときの、前の経路版（旧版）の番号。初回の算出なら null（US-08 AC4。Bolt 85）
  */
 @DomainEvent
 @SuppressWarnings("java:S107") // イベントは運ぶ値をそのまま持つ
@@ -34,4 +35,5 @@ public record RouteCandidatesNotFound(
         String reason,
         int candidatesFound,
         UtcInstant notFoundAt,
-        UserId operatorUserId) {}
+        UserId operatorUserId,
+        Integer previousRouteVersionNo) {}

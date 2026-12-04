@@ -254,7 +254,7 @@ public final class RoutingCase {
     /**
      * 未実行区間の列を探す。実行済みの区間がなければ案件の経路条件のまま、あれば最後の実行済みの区間の揚地を出発地にして探す
      * （目的地・期限・貨物種別は変えない。保存した経路条件は変えない）。最後の実行済みの区間がすでに目的地に着いていれば、未実行区間が
-     * ないので候補はできない（候補なしは Bolt 85 の例外対応）。
+     * ないので候補はできない（候補なしは DE-32 で有人の例外対応へ引き継ぐ。US-08 AC4。Bolt 85）。
      */
     private List<List<Leg>> findRemaining(
             List<Leg> executed, List<Voyage> voyages, UtcInstant judgedAt, RouteCandidateFinder finder) {
@@ -568,7 +568,11 @@ public final class RoutingCase {
                         reason.name(),
                         routeVersion().candidatesFound(),
                         notFoundAt,
-                        operator));
+                        operator,
+                        routeVersion()
+                                .redesignOrigin()
+                                .map(RedesignOrigin::previousRouteVersionNo)
+                                .orElse(null)));
     }
 
     /** 区間を今の航海で引き直して判定し直した不適合の理由（適合なら空）。 */

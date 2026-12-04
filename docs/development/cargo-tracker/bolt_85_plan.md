@@ -4,16 +4,17 @@ title: "Bolt 85 計画 - 実行可能な新候補がないとき旧版と影響�
 description: "W13 の Bolt 85（機能、SP 8）の計画。再設計で適合する候補がないとき、旧版・予約・見積り・追跡を変えず、再設計であること・旧版・影響範囲を持つ有人案件を高の優先度で起票する。US-08 の受入条件の照合表、Golden dataset の G-05、マニュアルで US-08 を締める。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T09:42:45Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T10:28:47Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-04T09:42:46Z }
+  - { by: human:kakimomokuri, at: 2026-12-04T10:28:47Z }
 ---
 
 # Bolt 85 計画 - 実行可能な新候補がないとき旧版と影響範囲を保持して有人へ引き継ぐ（US-08 AC4 と US-08 の完了）
 
 [W13 計画](iteration_plan-W13.md)の Bolt 85。US-08 の AC1〜AC3 は Bolt 83〜84-3 で終えた。この Bolt で AC4（実行可能な新候補がない）を終え、US-08 の 8 SP を数える。
 
-**状態**: **承認済み（2026-12-04、human:kakimomokuri。CP-85-1〜3 は人の回答、CP-85-4・5 は推奨のまま）。実装はまだ始めていません。**
+**状態**: **完了（2026-12-04。計画と結果を人が承認した。US-08 の 8 SP を数えた）。**
 
 ## 調べて分かったこと（2026-12-04。ファイルを読んで確かめた）
 
@@ -74,6 +75,29 @@ verified:
 - [ ] 古い記述を検索して直した（決まり 1）。ユーザーマニュアルを更新した
 - [ ] 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）
 - [ ] `check`・`documentationTest`・`uiTest` が成功する。`manual:build` が成功する
+
+## 結果（2026-12-04。承認済み、human:kakimomokuri）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| 受入シナリオ | `routing/redesign_no_candidate.feature` 2 本（`@US-08-AC4`）。旧版・予約・見積り・追跡の予定が変わらず、再設計の有人案件が高の優先度で 1 件起票される。遅れた再配信で増えない |
+| 実装 | DE-32 に `previousRouteVersionNo`（再設計の版のときだけ）。追跡の `RouteCandidatesNotFoundEventHandler` が再設計・前の経路版・影響する追跡番号を内容に入れ、優先度を高にする。`TrackingRecordRepository.findByRoutingCaseNumber`（読み取り）。スキーマ変更なし |
+| Golden | G-05（欠航）・G-05b（港湾閉鎖）を仮の値で足した。一覧・ファイル・例の表は一致（ガードのテストが縛る） |
+| 品質ゲート | `check` 7409 件・失敗 0、`uiTest` 560 件・失敗 0、`documentationTest` 13 件・失敗 0。`manual:build` 成功。SonarQube は W13 の締め（Bolt 87） |
+| 文書 | マニュアル 8 章、domain_model（DE-32）、test_strategy（G-05）。古い記述（RoutingCase の注記）を直した |
+| **正直な記録** | 受入シナリオと単体テストは実装の後に書いた（赤を先に見ていない）。後から優先度の分岐を外す突然変異で、受入シナリオ 2 本が失敗することを確かめ、戻した。次の Bolt は赤を先に見る |
+| 見積り | 240 分の仮定に対し実績は未計測 |
+
+### US-08 の受入条件の照合
+
+| 受入条件 | 確かめるテスト | 作った Bolt |
+| :--- | :--- | :--- |
+| AC1 新候補を承認すると新旧関係と変更根拠つきの新経路版が予約へ割り当てられる | `@US-08-AC1`（`redesign_candidates.feature`・`quotation/route_replacement.feature`・`booking/route_reassignment.feature`・`tracking/schedule_reassignment.feature`）、`ui/route_redesign_required_ui.feature` | 83、84、84-1、84-2、84-3 |
+| AC2 実行済み区間は変えず未実行区間だけが対象になる | `@US-08-AC2`（`redesign_candidates.feature` 2 本）、`RoutingCaseRedesignCandidatesTest`、Golden G-05 | 84、85 |
+| AC3 再設計要で再設計を開始すると予約を維持したまま旧情報版と不適合理由が引き継がれる | `@US-08-AC3`（`start_redesign.feature` 4 本） | 83 |
+| AC4 実行可能な新候補がないと旧版と影響範囲が保持され手動の例外対応へ引き継がれる | `@US-08-AC4`（`redesign_no_candidate.feature` 2 本）、`RouteCandidatesNotFoundEventHandlerTest`、`RoutingCaseRedesignCandidatesTest`、Golden G-05b | 85 |
+
+US-08 の 8 SP を数える（W13 計画・release_plan）。残りの W13 は Bolt 86（C-1・C-6）と Bolt 87（締め）。
 
 ## 更新履歴
 

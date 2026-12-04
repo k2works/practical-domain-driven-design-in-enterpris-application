@@ -1,0 +1,40 @@
+{
+  "id": "G-05",
+  "title": "欠航による再設計（直行の航海が欠航で外れ、積替えの 2 候補が残る。1 本は接続不足）",
+  "version": "v0",
+  "status": "仮の値。業務責任者の承認待ち（TST-02）",
+  "rationale": [
+    "US-08 AC1・AC2・AC4（再設計は未実行区間だけで新候補を算出する。ここは出発前の区間の候補算出を縛る。実行済みの区間を残す側は redesign_candidates.feature）",
+    "欠航した直行の航海 V-101 は入力から外れる。残る V-201 から V-303 は接続余裕がちょうど 16 時間で適合、V-302 は 4 時間で接続不足"
+  ],
+  "regulatoryReferences": [],
+  "approvers": [],
+  "validity": {
+    "from": null,
+    "to": null
+  },
+  "routeSpecification": {
+    "origin": "JPTYO",
+    "destination": "NLRTM",
+    "arrivalDeadline": "2026-11-02T00:00:00Z",
+    "cargoCategory": "GENERAL"
+  },
+  "judgedAt": "2026-10-07T03:00:00Z",
+  "freshnessTolerance": "PT24H",
+  "connectionRules": [
+    {
+      "port": "SGSIN",
+      "minimumConnection": "PT8H",
+      "validFrom": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "voyages": [
+    {"number": "V-201", "load": "JPTYO", "departureAt": "2026-10-12T00:00:00Z", "discharge": "SGSIN", "arrivalAt": "2026-10-20T00:00:00Z", "acquiredAt": "2026-10-07T01:00:00Z"},
+    {"number": "V-302", "load": "SGSIN", "departureAt": "2026-10-20T04:00:00Z", "discharge": "NLRTM", "arrivalAt": "2026-10-30T00:00:00Z", "acquiredAt": "2026-10-07T01:00:00Z"},
+    {"number": "V-303", "load": "SGSIN", "departureAt": "2026-10-21T00:00:00Z", "discharge": "NLRTM", "arrivalAt": "2026-11-01T00:00:00Z", "acquiredAt": "2026-10-07T01:00:00Z"}
+  ],
+  "expected": [
+    {"voyages": "V-201,V-303", "conforming": true, "estimatedArrivalAt": "2026-11-01T00:00:00Z", "connectionSlack": "PT16H", "reasons": []},
+    {"voyages": "V-201,V-302", "conforming": false, "estimatedArrivalAt": "2026-10-30T00:00:00Z", "connectionSlack": "PT-4H", "reasons": ["CONNECTION_TOO_SHORT"]}
+  ]
+}

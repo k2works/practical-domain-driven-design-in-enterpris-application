@@ -7,12 +7,16 @@ import com.example.cargotracker.routing.domain.events.RouteCandidatesNotFound;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordRepository;
 import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
+import com.example.cargotracker.tracking.domain.model.TrackingFixture;
 import com.example.cargotracker.tracking.domain.model.aggregates.CountingServiceCaseNumberIssuer;
 import com.example.cargotracker.tracking.domain.model.aggregates.InMemoryServiceCaseRepository;
+import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.valueobjects.BusinessCalendar;
 import com.example.cargotracker.tracking.domain.model.valueobjects.BusinessCalendarNotRegisteredException;
 import com.example.cargotracker.tracking.domain.model.valueobjects.BusinessDay;
+import com.example.cargotracker.tracking.domain.model.valueobjects.Schedule;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ServiceCaseKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ServicePriority;
 import java.time.Clock;
@@ -37,6 +41,7 @@ class RouteCandidatesNotFoundEventHandlerTest {
 
     private final InMemoryServiceCaseRepository repository = new InMemoryServiceCaseRepository();
     private final CountingServiceCaseNumberIssuer issuer = new CountingServiceCaseNumberIssuer();
+    private final InMemoryTrackingRecordRepository trackingRecords = new InMemoryTrackingRecordRepository();
 
     private static BusinessCalendar calendar() {
         List<BusinessDay> days = new ArrayList<>();
@@ -53,8 +58,10 @@ class RouteCandidatesNotFoundEventHandlerTest {
     }
 
     private RouteCandidatesNotFoundEventHandler handler() {
-        return new RouteCandidatesNotFoundEventHandler(new SystemServiceCaseOpener(
-                repository, issuer, (from, to) -> calendar(), Clock.fixed(NOW, ZoneOffset.UTC)));
+        return new RouteCandidatesNotFoundEventHandler(
+                new SystemServiceCaseOpener(
+                        repository, issuer, (from, to) -> calendar(), Clock.fixed(NOW, ZoneOffset.UTC)),
+                trackingRecords);
     }
 
     private static RouteCandidatesNotFound event(String reason) {
@@ -73,7 +80,55 @@ class RouteCandidatesNotFoundEventHandlerTest {
                 reason,
                 reason.equals("EXTERNAL_DATA_MISSING") ? 0 : 3,
                 new UtcInstant(notFoundAt),
-                DESIGNER);
+                DESIGNER,
+                null);
+    }
+
+    /** 再設計の版の DE-32（前の経路版 1。US-08 AC4。Bolt 85）。 */
+    private static RouteCandidatesNotFound redesignEvent(String reason) {
+        RouteCandidatesNotFound initial = event(reason);
+        return new RouteCandidatesNotFound(
+                initial.routingCaseId(),
+                initial.caseNumber(),
+                initial.quotationId(),
+                initial.transportRequestId(),
+                initial.transportRequestVersionNo(),
+                initial.shipperCompanyId(),
+                initial.reason(),
+                initial.candidatesFound(),
+                initial.notFoundAt(),
+                initial.operatorUserId(),
+                1);
+    }
+
+    @Test
+    void 再設計の候補なしは優先度を高にし_再設計と前の経路版と影響する追跡番号を内容に入れる() {
+        trackingRecords.save(TrackingRecord.start(
+                        TrackingFixture.TRACKING_NUMBER,
+                        TrackingFixture.BOOKING_ID,
+                        TrackingFixture.SHIPPER,
+                        TrackingFixture.CONSIGNEE,
+                        new Schedule("RC-2026-0042", 1, TrackingFixture.twoLegs()),
+                        TrackingFixture.STARTED_AT)
+                .trackingRecord());
+
+        handler().on(redesignEvent("NO_CONFORMING_CANDIDATE"));
+
+        assertThat(repository.cases.values()).singleElement().satisfies(serviceCase -> {
+            assertThat(serviceCase.kind()).isEqualTo(ServiceCaseKind.QUOTATION_CONSULTATION);
+            assertThat(serviceCase.priority()).isEqualTo(ServicePriority.HIGH);
+            assertThat(serviceCase.cause()).contains("再設計", "前の経路版 1", TrackingFixture.TRACKING_NUMBER.value());
+        });
+    }
+
+    @Test
+    void 再設計の候補なしで追跡記録がまだなければ_その旨を内容に入れる() {
+        handler().on(redesignEvent("EXTERNAL_DATA_MISSING"));
+
+        assertThat(repository.cases.values()).singleElement().satisfies(serviceCase -> {
+            assertThat(serviceCase.priority()).isEqualTo(ServicePriority.HIGH);
+            assertThat(serviceCase.cause()).contains("影響する追跡記録はまだない");
+        });
     }
 
     @Test
@@ -113,14 +168,15 @@ class RouteCandidatesNotFoundEventHandlerTest {
 
     @Test
     void 行4_営業カレンダーが未登録でも既定のカレンダーで期限を計算して起票する() {
-        RouteCandidatesNotFoundEventHandler handler =
-                new RouteCandidatesNotFoundEventHandler(new SystemServiceCaseOpener(
+        RouteCandidatesNotFoundEventHandler handler = new RouteCandidatesNotFoundEventHandler(
+                new SystemServiceCaseOpener(
                         repository,
                         issuer,
                         (from, to) -> {
                             throw new BusinessCalendarNotRegisteredException(from);
                         },
-                        Clock.fixed(NOW, ZoneOffset.UTC)));
+                        Clock.fixed(NOW, ZoneOffset.UTC)),
+                trackingRecords);
         RouteCandidatesNotFound event = event("NO_CONFORMING_CANDIDATE");
 
         handler.on(event);

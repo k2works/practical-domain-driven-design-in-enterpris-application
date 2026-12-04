@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.application.internal.eventhandlers;
 import com.example.cargotracker.routing.domain.events.RouteCandidatesNotFound;
 import com.example.cargotracker.tracking.application.internal.commandservices.OpenServiceCaseOutcome;
 import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
+import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ServiceCaseDraft;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ServiceCaseKind;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ServicePriority;
@@ -26,14 +27,17 @@ public class RouteCandidatesNotFoundEventHandler {
     private static final String DEPARTMENT = "経路設計部";
 
     private final SystemServiceCaseOpener commands;
+    private final TrackingRecordRepository trackingRecords;
 
-    public RouteCandidatesNotFoundEventHandler(SystemServiceCaseOpener commands) {
+    public RouteCandidatesNotFoundEventHandler(
+            SystemServiceCaseOpener commands, TrackingRecordRepository trackingRecords) {
         this.commands = commands;
+        this.trackingRecords = trackingRecords;
     }
 
     @ApplicationModuleListener
     public void on(RouteCandidatesNotFound event) {
-        switch (commands.open(draft(event), event.operatorUserId(), originRef(event))) {
+        switch (commands.open(draft(event, impact(event)), event.operatorUserId(), originRef(event))) {
             case OpenServiceCaseOutcome.Opened _, OpenServiceCaseOutcome.Duplicate _ -> {
                 // 起票した、または未終結の同じ案件がある
             }
@@ -54,20 +58,39 @@ public class RouteCandidatesNotFoundEventHandler {
                 + event.notFoundAt().instant().toEpochMilli();
     }
 
-    private static ServiceCaseDraft draft(RouteCandidatesNotFound event) {
+    /**
+     * 再設計の候補なしの影響範囲の文（US-08 AC4。Bolt 85）。再設計のときだけ、前の経路版（旧版は保持される）と、案件の追跡記録があれば影響する
+     * 追跡番号を示す。初回の算出なら空。
+     */
+    private String impact(RouteCandidatesNotFound event) {
+        if (event.previousRouteVersionNo() == null) {
+            return "";
+        }
+        String tracking = trackingRecords
+                .findByRoutingCaseNumber(event.caseNumber())
+                .map(record -> "。影響する追跡番号 " + record.trackingNumber().value())
+                .orElse("。影響する追跡記録はまだない");
+        return "（再設計: 前の経路版 " + event.previousRouteVersionNo() + " は旧版として保持し、予約・見積り・追跡の予定は変えていない" + tracking + "）";
+    }
+
+    private static ServicePriority priorityOf(RouteCandidatesNotFound event, ServicePriority initial) {
+        return event.previousRouteVersionNo() == null ? initial : ServicePriority.HIGH;
+    }
+
+    private static ServiceCaseDraft draft(RouteCandidatesNotFound event, String impact) {
         return switch (event.reason()) {
             case "NO_CONFORMING_CANDIDATE" ->
                 ServiceCaseDraft.of(
                                 ServiceCaseKind.QUOTATION_CONSULTATION,
-                                ServicePriority.NORMAL,
-                                "経路候補なし: 経路設計案件 " + event.caseNumber() + " の候補の算出で、基本制約を満たす候補がない。専門判断を要する",
+                                priorityOf(event, ServicePriority.NORMAL),
+                                "経路候補なし: 経路設計案件 " + event.caseNumber() + " の候補の算出で、基本制約を満たす候補がない。専門判断を要する" + impact,
                                 DEPARTMENT)
                         .withShipper(event.shipperCompanyId());
             case "EXTERNAL_DATA_MISSING" ->
                 ServiceCaseDraft.of(
                                 ServiceCaseKind.EXTERNAL_OUTAGE,
-                                ServicePriority.HIGH,
-                                "経路候補なし: 経路設計案件 " + event.caseNumber() + " の候補の算出で、経路に使える航海の外部データがない。取込を確かめる",
+                                priorityOf(event, ServicePriority.HIGH),
+                                "経路候補なし: 経路設計案件 " + event.caseNumber() + " の候補の算出で、経路に使える航海の外部データがない。取込を確かめる" + impact,
                                 DEPARTMENT)
                         .withShipper(event.shipperCompanyId())
                         .withManualSource("経路設計案件 " + event.caseNumber() + "（経路に使える航海の情報がない）");

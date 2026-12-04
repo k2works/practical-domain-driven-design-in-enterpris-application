@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T06:37:45Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T10:26:37Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -32,6 +32,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-12-03T11:04:00Z }
   - { by: human:kakimomokuri, at: 2026-12-04T05:48:05Z }
   - { by: human:kakimomokuri, at: 2026-12-04T06:37:46Z }
+  - { by: human:kakimomokuri, at: 2026-12-04T10:28:48Z }
 ---
 
 # cargo-tracker ドメインモデル
@@ -2044,7 +2045,7 @@ package "アクセス・監査" {
 | DE-33 | 荷主が見積りの条件を相談した（`QuotationConsultationRequested`。W9 の Bolt 46-1。US-24 AC3） | 見積り | 見積り ID・見積り番号・輸送要求 ID・業務番号・荷主企業 ID・相談した荷主担当者・相談内容・相談の時刻 | 追跡（見積り相談の有人案件を起票する）。見積りの状態は変えない | — |
 | DE-34 | 再設計で新しい経路版を確定した（`RouteRedesignConfirmed`。US-08 AC1。Bolt 84-1） | 経路設計 | 経路設計案件 ID・案件番号、経路版番号（新しい版）、前の経路版番号（旧版にした版）、見積り ID、輸送要求 ID・版番号、承認者、承認 commit 時刻、参照情報版の一覧（`routing.domain.events`。イベントはドメインの型を持たない）。DE-05（初回の確定）とは別にして、初回の割当てと差し替えを区別する | 経路設計の中の listener が、見積りの公開 API `RouteReplacement.reassign` で依頼元の見積りの割り当てた経路版を差し替える（予約は Bolt 84-2 で `RouteReassignment.reassign` を別の listener が呼ぶ。追跡は同じ DE-34 を受けた追跡の listener `TrackingRouteRedesignEventHandler` が、経路設計の公開 API で新しい経路版の区間を引いて `TrackingRecord.reassignSchedule` で予定を置き換える。Bolt 84-3） | — |
 | DE-35 | 見積りに割り当てた経路版を差し替えた（`QuotationRouteReplaced`。US-08 AC1。Bolt 84-1） | 見積り | 見積り ID・見積り番号・輸送要求 ID・版番号、案件番号、経路版番号（新しい版）、前の経路版番号、承認を取り消したか、差し替え時刻（`quotation.domain.events`。イベントはドメインの型を持たない） | 見積り: 輸送要求を荷主承認待ちへ戻す（DE-24 と同じ順序の守り）。荷主の承認が済んでいた見積りは承認の記録を消して荷主承認待ちに戻り、荷主が新しい経路で承認し直す | — |
-| DE-32 | 適合する経路候補が見つからなかった（`RouteCandidatesNotFound`。Bolt 40-14。UC-06 3a） | 経路設計 | 経路設計案件 ID・案件番号、見積り ID、輸送要求 ID・版番号、荷主企業、理由の名前（`EXTERNAL_DATA_MISSING` 経路に使える航海がない、`NO_CONFORMING_CANDIDATE` 候補はあるがすべて除外）、見つけた候補の数、時刻、算出した経路設計者（`routing.domain.events`。`RoutingCase.candidatesNotFound` が作り、候補の算出を保存した後に発行する。すべて貨物種別だけで除外された案件は発行しない（手動の窓口。Bolt 39i）。再算出のたびに発行されるが、有人案件の重複の判定が二重の起票を防ぐ） | 追跡: `RouteCandidatesNotFoundEventHandler` が有人案件を起票する（理由が候補なしなら種類 見積り相談・優先度 通常、航海なしなら 外部停止・優先度 高。担当部門 経路設計部。台帳 D-161・D-163。起票元キー `ROUTE_CANDIDATES_NOT_FOUND:<経路設計案件 ID>:<理由>:<算出の時刻>` で冪等）。経路設計は追跡に依存しない（ADR-014） |
+| DE-32 | 適合する経路候補が見つからなかった（`RouteCandidatesNotFound`。Bolt 40-14。UC-06 3a） | 経路設計 | 経路設計案件 ID・案件番号、見積り ID、輸送要求 ID・版番号、荷主企業、理由の名前（`EXTERNAL_DATA_MISSING` 経路に使える航海がない、`NO_CONFORMING_CANDIDATE` 候補はあるがすべて除外）、見つけた候補の数、時刻、算出した経路設計者、再設計の版のときの前の経路版番号（`previousRouteVersionNo`。初回の算出は null。US-08 AC4。Bolt 85）（`routing.domain.events`。`RoutingCase.candidatesNotFound` が作り、候補の算出を保存した後に発行する。すべて貨物種別だけで除外された案件は発行しない（手動の窓口。Bolt 39i）。再算出のたびに発行されるが、有人案件の重複の判定が二重の起票を防ぐ） | 追跡: `RouteCandidatesNotFoundEventHandler` が有人案件を起票する（理由が候補なしなら種類 見積り相談・優先度 通常、航海なしなら 外部停止・優先度 高。再設計の版のときは優先度を高にし、内容に「再設計」・前の経路版・影響する追跡番号（`findByRoutingCaseNumber` で読む。なければ「影響する追跡記録はまだない」）を入れる。旧版・予約・見積り・追跡の予定は変えない（US-08 AC4。Bolt 85）。担当部門 経路設計部。台帳 D-161・D-163。起票元キー `ROUTE_CANDIDATES_NOT_FOUND:<経路設計案件 ID>:<理由>:<算出の時刻>` で冪等）。経路設計は追跡に依存しない（ADR-014） |
 | DE-15 | 参照許可を取り消した | アクセス・監査 | 参照許可 ID、予約 ID、荷受人 | 追跡: 照会の開示判断に反映（次の request から） | — |
 | DE-23 | password の再設定を依頼した（`PasswordResetRequested`） | アクセス・監査 | 依頼の ID、利用者の ID、依頼の時刻だけ（`identity.domain.events`。トークンも URL も載せない。発行記録に秘密を残さないため。Bolt 33） | アクセス・監査: 同じコンテキストのハンドラー `PasswordResetMailEventHandler` がトークンを発行し、通知の公開 API で送る（コミットの後、別のトランザクション。依頼の ID で冪等。IA-INV-12）。監査記録は依頼のサービスが同期に書くので、このイベントからは書かない | — |
 | DE-25 | 利用者を登録した（`UserRegistered`） | アクセス・監査 | 登録の ID、利用者の ID、登録の時刻だけ（`identity.domain.events`。メールアドレス・操作者・役割は載せない。発行記録に個人情報を残さないため。登録のトランザクションで出し、拒否と重複のロールバックでは残らない。Bolt 38b2c） | アクセス・監査: 同じコンテキストのハンドラー `UserInvitationMailEventHandler` が招待のトークンを発行し、通知の公開 API で招待のメールを送る（コミットの後、別のトランザクション。登録の ID で冪等。IA-INV-12）。監査記録 `USER_REGISTERED` は登録のサービスが同期に書くので、このイベントからは書かない。登録から 24 時間を過ぎて配られた DE-25 と、登録の後に本人の再設定の発行がある DE-25 では発行しない（Bolt 38b4） | — |
