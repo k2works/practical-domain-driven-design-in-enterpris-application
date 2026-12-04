@@ -155,6 +155,10 @@
                 #{arrivalAt})
     </insert>
 
+    <delete id="deleteAssignedRouteLegs">
+        DELETE FROM quotation.assigned_route_leg WHERE quotation_id = #{quotationId}
+    </delete>
+
     <select id="countAssignedRouteLegs" resultType="_int">
         SELECT COUNT(*) FROM quotation.assigned_route_leg WHERE quotation_id = #{quotationId}
     </select>

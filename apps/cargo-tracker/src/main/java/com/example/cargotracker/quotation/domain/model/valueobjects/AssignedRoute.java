@@ -4,6 +4,7 @@ import com.example.cargotracker.shared.annotation.ddd.ValueObject;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * 割り当てた経路。経路設計が確定して見積りに割り当てた経路版の写し（R-INV-11、ADR-014。Bolt 20）。
@@ -43,6 +44,17 @@ public record AssignedRoute(
     public AssignedRoute(
             String routingCaseNumber, int routeVersionNo, UtcInstant confirmedAt, List<AssignedRouteLeg> legs) {
         this(routingCaseNumber, routeVersionNo, confirmedAt, legs, null);
+    }
+
+    /**
+     * 出発済みの判定に使う最初の区間（US-08 AC1。Bolt 84-1）。再設計の版（経路版番号が 2 以上）は先頭に実行済みの区間（確定時刻より前に
+     * 出発した区間）を含むので、それを飛ばした最初の未実行の区間を返す。経路版 1 は最初の区間。すべて実行済みなら空。
+     */
+    public Optional<AssignedRouteLeg> firstUnexecutedLeg() {
+        if (routeVersionNo == 1) {
+            return Optional.of(legs.getFirst());
+        }
+        return legs.stream().filter(leg -> !leg.isDepartedAt(confirmedAt)).findFirst();
     }
 
     /** 再設計要の印があるか。 */

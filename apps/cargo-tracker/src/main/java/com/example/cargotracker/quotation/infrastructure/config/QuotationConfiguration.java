@@ -6,6 +6,7 @@ import com.example.cargotracker.quotation.application.internal.commandservices.Q
 import com.example.cargotracker.quotation.application.internal.commandservices.QuotationResponseService;
 import com.example.cargotracker.quotation.application.internal.commandservices.RouteAssignmentService;
 import com.example.cargotracker.quotation.application.internal.commandservices.RouteRedesignService;
+import com.example.cargotracker.quotation.application.internal.commandservices.RouteReplacementService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestReviewService;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationApprovedByShipperEventHandler;
@@ -13,6 +14,7 @@ import com.example.cargotracker.quotation.application.internal.eventhandlers.Quo
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationPresentedEventHandler;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationPresentedForReapprovalEventHandler;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationRouteAssignedEventHandler;
+import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationRouteReplacedEventHandler;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.RouteDesignRequestedEventHandler;
 import com.example.cargotracker.quotation.application.internal.queryservices.BookableQuotationQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.QuotationQueryService;
@@ -192,6 +194,23 @@ public class QuotationConfiguration {
             ApplicationEventPublisher eventPublisher,
             Clock clock) {
         return new RouteAssignmentService(quotationRepository, transportRequestRepository, eventPublisher, clock);
+    }
+
+    /** 経路の差し替えの入力ポート（見積りの公開 API のアダプターが委ねる。経路設計が DE-34 を受けて使う。US-08 AC1。Bolt 84-1）。 */
+    @Bean
+    RouteReplacementService routeReplacementService(
+            QuotationRepository quotationRepository,
+            TransportRequestRepository transportRequestRepository,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
+        return new RouteReplacementService(quotationRepository, transportRequestRepository, eventPublisher, clock);
+    }
+
+    /** DE-35 を受けて輸送要求を荷主承認待ちへ戻す（別のトランザクション。US-08 AC1、ADR-018。Bolt 84-1）。 */
+    @Bean
+    QuotationRouteReplacedEventHandler quotationRouteReplacedEventHandler(
+            TransportRequestRepository repository, QuotationRepository quotationRepository) {
+        return new QuotationRouteReplacedEventHandler(repository, quotationRepository);
     }
 
     /** 再設計要の伝達の入力ポート（見積りの公開 API のアダプターが委ねる。経路設計が DE-06 を受けて使う。ADR-014。Bolt 37e）。 */

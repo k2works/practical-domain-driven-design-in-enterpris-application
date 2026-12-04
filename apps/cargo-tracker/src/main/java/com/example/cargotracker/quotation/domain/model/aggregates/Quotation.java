@@ -6,6 +6,7 @@ import com.example.cargotracker.quotation.domain.events.QuotationDeclined;
 import com.example.cargotracker.quotation.domain.events.QuotationPresented;
 import com.example.cargotracker.quotation.domain.events.QuotationPresentedForReapproval;
 import com.example.cargotracker.quotation.domain.events.QuotationRouteAssigned;
+import com.example.cargotracker.quotation.domain.events.QuotationRouteReplaced;
 import com.example.cargotracker.quotation.domain.events.RouteDesignRequested;
 import com.example.cargotracker.quotation.domain.model.valueobjects.AssignedRoute;
 import com.example.cargotracker.quotation.domain.model.valueobjects.PricingBasis;
@@ -18,6 +19,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationVio
 import com.example.cargotracker.quotation.domain.model.valueobjects.RouteAssignmentResult;
 import com.example.cargotracker.quotation.domain.model.valueobjects.RoutePolicy;
 import com.example.cargotracker.quotation.domain.model.valueobjects.RouteRedesignMarkResult;
+import com.example.cargotracker.quotation.domain.model.valueobjects.RouteReplacementResult;
 import com.example.cargotracker.quotation.domain.model.valueobjects.ShipperApproval;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
 import com.example.cargotracker.shared.annotation.ddd.AggregateRoot;
@@ -566,6 +568,55 @@ public final class Quotation {
     }
 
     /**
+     * 再設計で確定した新しい経路版に、割り当てた経路版を差し替える（US-08 AC1、荷主の再承認。Bolt 84-1）。割り当て済みの経路版が
+     * 差し替え前（{@code previousRouteVersionNo}）と一致するときだけ差し替え、再設計要の印を外す（新しい経路版の写しに置き換える）。
+     * 荷主の承認が済んでいた見積りは承認を取り消して荷主承認待ちに戻る（荷主が新しい経路で承認し直す）。同じ新しい経路版の再配信は何もしない。
+     *
+     * @param route 差し替える新しい経路（経路版の写し）
+     * @param previousRouteVersionNo 差し替え前の経路版番号（同じ案件の旧版）
+     * @param at 差し替え時刻
+     * @return 差し替えの結果
+     */
+    public RouteReplacementResult replaceRoute(AssignedRoute route, int previousRouteVersionNo, UtcInstant at) {
+        Objects.requireNonNull(route, "route");
+        Objects.requireNonNull(at, "at");
+        RouteReplacementResult result =
+                switch (status) {
+                    case AWAITING_SHIPPER_APPROVAL, APPROVED -> replacementOf(route, previousRouteVersionNo);
+                    case EXPIRED, REPLACED, VOIDED -> RouteReplacementResult.RETIRED;
+                    case DRAFT, PENDING_APPROVAL, PRESENTED, ROUTING_REQUESTED ->
+                        RouteReplacementResult.NOT_REPLACEABLE;
+                };
+        if (result != RouteReplacementResult.REPLACED) {
+            return result;
+        }
+        boolean approvalRevoked = status == QuotationStatus.APPROVED;
+        assignedRoute = route;
+        shipperApproval = null;
+        status = QuotationStatus.AWAITING_SHIPPER_APPROVAL;
+        domainEvents.add(new QuotationRouteReplaced(
+                id.value(),
+                quotationNo,
+                transportRequestId.value(),
+                transportRequestVersionNo,
+                route.routingCaseNumber(),
+                route.routeVersionNo(),
+                previousRouteVersionNo,
+                approvalRevoked,
+                at));
+        return result;
+    }
+
+    private RouteReplacementResult replacementOf(AssignedRoute route, int previousRouteVersionNo) {
+        if (assignedRoute.isSameVersionAs(route)) {
+            return RouteReplacementResult.ALREADY_REPLACED;
+        }
+        return assignedRoute.isVersion(route.routingCaseNumber(), previousRouteVersionNo)
+                ? RouteReplacementResult.REPLACED
+                : RouteReplacementResult.PREVIOUS_VERSION_MISMATCH;
+    }
+
+    /**
      * 割り当てた経路版が再設計要になったことを写す（US-07 AC5、Q-INV-10、B-INV-05。Bolt 37e）。
      * 印は経路版の事実の写しで、見積りの状態は変えない。失効・置換済みの見積りにも付ける（判定には効かない。置換済み・失効の記録が先に
      * 返る。記録をそろえる）。すでに付いていれば最初の時刻を残す（冪等）。
@@ -655,7 +706,11 @@ public final class Quotation {
      */
     public boolean isRouteDepartedAt(UtcInstant at) {
         Objects.requireNonNull(at, "at");
-        return assignedRoute != null && assignedRoute.legs().getFirst().isDepartedAt(at);
+        return assignedRoute != null
+                && assignedRoute
+                        .firstUnexecutedLeg()
+                        .map(leg -> leg.isDepartedAt(at))
+                        .orElse(true);
     }
 
     /** 割り当てた経路で荷主の承認と予約確定に使えない理由。再設計要の印を先に見て、次に出発済み（D-88。Bolt 37e4）。 */

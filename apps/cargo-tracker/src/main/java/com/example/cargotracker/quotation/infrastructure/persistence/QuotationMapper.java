@@ -41,6 +41,9 @@ public interface QuotationMapper {
 
     void insertAssignedRouteLeg(AssignedRouteLegRow row);
 
+    /** 見積りの割り当てた区間を消す（割り当てた経路版の差し替えで区間を入れ替えるときだけ。Bolt 84-1）。 */
+    void deleteAssignedRouteLegs(UUID quotationId);
+
     /** 見積りの割り当てた区間の数（区間は割当ての後に変えないため、まだないときだけ書く。Bolt 20）。 */
     int countAssignedRouteLegs(UUID quotationId);
 

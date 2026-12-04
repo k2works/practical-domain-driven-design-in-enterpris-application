@@ -1,0 +1,71 @@
+package com.example.cargotracker.routing.application.internal.eventhandlers;
+
+import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteReplacements;
+import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
+import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
+import com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseRepository;
+import com.example.cargotracker.routing.domain.model.entities.RouteCandidate;
+import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNumber;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Service;
+
+/**
+ * DE-34 再設計で新しい経路版を確定した を経路設計の中で受け、見積りの公開 API で依頼元の見積りに割り当てた経路版を差し替える
+ * （US-08 AC1。Bolt 84-1）。見積りは経路設計のイベントを購読しない（依存が循環する）。確定した候補の区間は案件から読み、写しを渡す。
+ * 経路設計の確定のコミットの後に、非同期で、新しいトランザクションの中で処理する。差し替えは冪等なので、再配信はそのまま呼ぶ。
+ * 見積りが業務の理由で差し替えなかった（置換済み・予約確定済みなど）ときは、警告のログを残して終える（経路設計の確定は戻さない。
+ * 結果整合の手がかりをログに残す。見積りと予約・追跡への割当ては別の Bolt）。
+ *
+ * <p>{@code @Service} は JIG がユースケースとして読むための印で、部品探索の対象にはしない（CargoTrackerApplication）。
+ * 組み立ては {@code RoutingConfiguration} が担う。
+ */
+@Service
+public class QuotationRouteReplacementEventHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(QuotationRouteReplacementEventHandler.class);
+
+    private final RoutingCaseRepository repository;
+    private final QuotationRouteReplacements routeReplacements;
+
+    public QuotationRouteReplacementEventHandler(
+            RoutingCaseRepository repository, QuotationRouteReplacements routeReplacements) {
+        this.repository = repository;
+        this.routeReplacements = routeReplacements;
+    }
+
+    @ApplicationModuleListener
+    public void on(RouteRedesignConfirmed event) {
+        RoutingCaseNumber number = RoutingCaseNumber.parse(event.caseNumber());
+        Optional<RouteCandidate> confirmed =
+                repository.findByNumber(number).flatMap(found -> confirmedCandidateOf(found, event.routeVersionNo()));
+        if (confirmed.isEmpty()) {
+            LOG.warn(
+                    "DE-34 の確定した候補が見つからないため見積りの経路版を差し替えなかった: 案件 {}、経路版 {}、見積り {}",
+                    event.caseNumber(),
+                    event.routeVersionNo(),
+                    event.quotationId());
+            return;
+        }
+        routeReplacements
+                .reassign(
+                        event.quotationId(),
+                        number,
+                        event.previousRouteVersionNo(),
+                        event.routeVersionNo(),
+                        event.approvedAt(),
+                        confirmed.get().legs())
+                .ifPresent(reason -> LOG.warn(
+                        "DE-34 の経路版を見積りに差し替えなかった: 案件 {}、経路版 {}、見積り {}、理由 {}",
+                        event.caseNumber(),
+                        event.routeVersionNo(),
+                        event.quotationId(),
+                        reason));
+    }
+
+    private static Optional<RouteCandidate> confirmedCandidateOf(RoutingCase routingCase, int routeVersionNo) {
+        return routingCase.confirmedCandidateOf(routeVersionNo);
+    }
+}

@@ -8,7 +8,7 @@ public enum RouteAssignmentResult {
     ASSIGNED,
     /** 同じ経路版をすでに割り当てている（DE-05 の再配信。何もしない）。 */
     ALREADY_ASSIGNED,
-    /** 別の経路版をすでに割り当てている（R0.1 は経路版 1 だけ。経路版の差し替えは再設計（US-08）で決める）。 */
+    /** 別の経路版をすでに割り当てている（初回の割当ては経路版 1 だけ。再設計で確定した新しい経路版への差し替えは別の操作 {@code replaceRoute}。US-08。Bolt 84-1）。 */
     ANOTHER_ROUTE_VERSION_ASSIGNED,
     /** 見積りが詳細設計依頼済みでない（作成中・承認待ち・提示済み）。 */
     NOT_ROUTING_REQUESTED,

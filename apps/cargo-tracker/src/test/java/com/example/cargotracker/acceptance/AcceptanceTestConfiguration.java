@@ -42,6 +42,7 @@ import com.example.cargotracker.quotation.application.internal.commandservices.Q
 import com.example.cargotracker.quotation.application.internal.commandservices.QuotationResponseService;
 import com.example.cargotracker.quotation.application.internal.commandservices.RouteAssignmentService;
 import com.example.cargotracker.quotation.application.internal.commandservices.RouteRedesignService;
+import com.example.cargotracker.quotation.application.internal.commandservices.RouteReplacementService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestReviewService;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationApprovedByShipperEventHandler;
@@ -49,6 +50,7 @@ import com.example.cargotracker.quotation.application.internal.eventhandlers.Quo
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationPresentedEventHandler;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationPresentedForReapprovalEventHandler;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationRouteAssignedEventHandler;
+import com.example.cargotracker.quotation.application.internal.eventhandlers.QuotationRouteReplacedEventHandler;
 import com.example.cargotracker.quotation.application.internal.eventhandlers.RouteDesignRequestedEventHandler;
 import com.example.cargotracker.quotation.application.internal.queryservices.BookableQuotationQueryService;
 import com.example.cargotracker.quotation.application.internal.queryservices.QuotationQueryService;
@@ -62,6 +64,7 @@ import com.example.cargotracker.quotation.domain.events.QuotationDeclined;
 import com.example.cargotracker.quotation.domain.events.QuotationPresented;
 import com.example.cargotracker.quotation.domain.events.QuotationPresentedForReapproval;
 import com.example.cargotracker.quotation.domain.events.QuotationRouteAssigned;
+import com.example.cargotracker.quotation.domain.events.QuotationRouteReplaced;
 import com.example.cargotracker.quotation.domain.events.RouteDesignRequested;
 import com.example.cargotracker.quotation.domain.events.TransportRequestSubmitted;
 import com.example.cargotracker.quotation.domain.model.rules.MvpAcceptancePolicy;
@@ -73,6 +76,7 @@ import com.example.cargotracker.quotation.interfaces.api.internal.BookingNotific
 import com.example.cargotracker.quotation.interfaces.api.internal.RouteAssignmentAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.RouteConditionQueryAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.RouteRedesignNotificationAdapter;
+import com.example.cargotracker.quotation.interfaces.api.internal.RouteReplacementAdapter;
 import com.example.cargotracker.routing.acceptance.InMemoryConnectionRuleRepository;
 import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseNumberIssuer;
 import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseRepository;
@@ -80,13 +84,16 @@ import com.example.cargotracker.routing.acceptance.InMemoryVoyageRepository;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteAssignmentEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteRedesignEventHandler;
+import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteReplacementEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.RoutingCaseOpeningEventHandler;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteAssignments;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteConditions;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteRedesigns;
+import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteReplacements;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
 import com.example.cargotracker.routing.domain.events.RouteConfirmed;
+import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignRequired;
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
 import com.example.cargotracker.routing.interfaces.api.internal.RouteVersionLegQueryAdapter;
@@ -487,6 +494,47 @@ public class AcceptanceTestConfiguration {
             return new RouteRedesignNotificationAdapter(new RouteRedesignService(quotationRepository));
         }
 
+        /** 経路の差し替え（見積りの公開 API。US-08 AC1。Bolt 84-1）。経路設計の DE-34 の listener が呼ぶ。 */
+        @Bean
+        RouteReplacementService routeReplacementService(
+                InMemoryQuotationRepository quotationRepository,
+                InMemoryTransportRequestRepository transportRequestRepository,
+                DeferredEventDelivery eventDelivery,
+                MutableClock clock) {
+            return new RouteReplacementService(quotationRepository, transportRequestRepository, eventDelivery, clock);
+        }
+
+        /** 経路設計は DE-34 を受けて見積りの公開 API（経路の差し替え）を呼ぶ（Bolt 84-1）。 */
+        @Bean
+        QuotationRouteReplacementEventHandler quotationRouteReplacementEventHandler(
+                InMemoryRoutingCaseRepository repository, RouteReplacementService routeReplacementService) {
+            return new QuotationRouteReplacementEventHandler(
+                    repository, new QuotationRouteReplacements(new RouteReplacementAdapter(routeReplacementService)));
+        }
+
+        /** DE-35 を受けて輸送要求を荷主承認待ちへ戻す（Bolt 84-1）。 */
+        @Bean
+        QuotationRouteReplacedEventHandler quotationRouteReplacedEventHandler(
+                InMemoryTransportRequestRepository repository, InMemoryQuotationRepository quotationRepository) {
+            return new QuotationRouteReplacedEventHandler(repository, quotationRepository);
+        }
+
+        /** 経路の差し替えのイベント（DE-34・DE-35）の購読を配信に登録する（Bolt 84-1）。 */
+        @Bean
+        ReplacementSubscriptions replacementSubscriptions(
+                DeferredEventDelivery delivery,
+                QuotationRouteReplacementEventHandler replacementHandler,
+                QuotationRouteReplacedEventHandler replacedHandler) {
+            delivery.subscribe(event -> {
+                if (event instanceof RouteRedesignConfirmed confirmed) {
+                    replacementHandler.on(confirmed);
+                } else if (event instanceof QuotationRouteReplaced replaced) {
+                    replacedHandler.on(replaced);
+                }
+            });
+            return new ReplacementSubscriptions();
+        }
+
         /** 予約確定に使える見積りの照会（見積りの公開 API。ADR-016。Bolt 37e の受入シナリオが直接呼ぶ）。 */
         @Bean
         BookableQuotationQuery bookableQuotationQuery(
@@ -812,4 +860,7 @@ public class AcceptanceTestConfiguration {
 
     /** 購読側を配信に登録したことを表す印（{@link Components#eventSubscriptions}）。 */
     static final class EventSubscriptions {}
+
+    /** 経路の差し替えの購読を登録したことを表す印（Bolt 84-1）。 */
+    static final class ReplacementSubscriptions {}
 }

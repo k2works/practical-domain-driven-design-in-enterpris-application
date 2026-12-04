@@ -3,6 +3,7 @@ package com.example.cargotracker.routing.acceptance;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
+import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.entities.RouteCandidate;
 import com.example.cargotracker.routing.domain.model.entities.RouteVersion;
@@ -62,9 +63,12 @@ public class RedesignConfirmationSteps {
         assertThat(version.redesign()).isPresent();
     }
 
-    @かつ("再設計の確定でイベントは発行されない")
-    public void イベントは発行されない() {
-        assertThat(eventDelivery.published()).hasSize(publishedBefore);
+    @かつ("再設計の確定で初回の確定のイベントは発行されず、再設計の確定のイベントが 1 回だけ発行される")
+    public void 再設計の確定のイベントだけが発行される() {
+        List<Object> added = eventDelivery
+                .published()
+                .subList(publishedBefore, eventDelivery.published().size());
+        assertThat(added).hasSize(1).allMatch(event -> event instanceof RouteRedesignConfirmed);
     }
 
     private RoutingCase currentCase() {

@@ -8,6 +8,7 @@ import com.example.cargotracker.routing.application.internal.outboundservices.ac
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseLookup;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
 import com.example.cargotracker.routing.domain.events.RouteConfirmed;
+import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignRequired;
 import com.example.cargotracker.routing.domain.model.aggregates.ConcurrentRoutingCaseUpdateException;
 import com.example.cargotracker.routing.domain.model.aggregates.ConnectionRuleRepository;
@@ -153,12 +154,30 @@ public class RoutingCaseCommandService {
         } catch (ConcurrentRoutingCaseUpdateException _) {
             return new RouteConfirmationOutcome.Conflict();
         }
-        // 再設計の版の確定（旧版を旧版にした確定）は、見積り・予約・追跡への割当てを決める Bolt 84-1 まで DE-05 を出さない
-        if (routingCase.supersededRouteVersion().isEmpty()) {
+        // 再設計の版の確定（旧版を旧版にした確定）は DE-05（初回の割当て）ではなく DE-34 で見積りの経路版の差し替えを伝える（Bolt 84-1）
+        Optional<RouteVersion> superseded = routingCase.supersededRouteVersion();
+        if (superseded.isEmpty()) {
             eventPublisher.publishEvent(confirmed);
+        } else {
+            eventPublisher.publishEvent(
+                    redesignConfirmed(confirmed, superseded.get().routeVersionNo()));
         }
         return new RouteConfirmationOutcome.Confirmed(
                 routingCase.number(), confirmed.routeVersionNo(), command.candidateNo());
+    }
+
+    private static RouteRedesignConfirmed redesignConfirmed(RouteConfirmed confirmed, int previousRouteVersionNo) {
+        return new RouteRedesignConfirmed(
+                confirmed.routingCaseId(),
+                confirmed.caseNumber(),
+                confirmed.routeVersionNo(),
+                previousRouteVersionNo,
+                confirmed.quotationId(),
+                confirmed.transportRequestId(),
+                confirmed.transportRequestVersionNo(),
+                confirmed.approvedBy(),
+                confirmed.approvedAt(),
+                confirmed.referencedInfoVersions());
     }
 
     /**

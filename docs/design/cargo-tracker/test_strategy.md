@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-03T13:00:52Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T04:06:48Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -525,7 +525,7 @@ Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し�
 | US-05 予約を変更・取消しする | Should | 7 | booking/ | ○ |
 | US-06 経路候補を比較する | Must | 4 + Golden | routing/ | ○ |
 | US-07 専門判断を伴う経路を確定する | Must | 5 | routing/ | ○ |
-| US-08 経路を再設計する | Should | 4 | routing/ | AC3（再設計を始める）は Bolt 83、AC2（実行済みの区間を変えず未実行区間で新候補）と AC1 の前半（確定して旧版にする）は Bolt 84。ほかは W13 の続き |
+| US-08 経路を再設計する | Should | 4 | routing/ | AC3（再設計を始める）は Bolt 83、AC2（実行済みの区間を変えず未実行区間で新候補）と AC1 の前半（確定して旧版にする）は Bolt 84、AC1 の見積り側（新しい経路版への差し替えと荷主の再承認）は Bolt 84-1（`quotation/route_replacement.feature`、`QuotationRouteReplacementTest`、`RouteReplacementAdapterTest`、PostgreSQL の差し替えの保存）。予約・追跡の差し替えと AC4 は W13 の続き |
 | US-09 荷主が輸送状態を照会する | Must | 3 | tracking/ | ○ |
 | US-10 荷受人が許可範囲を照会する | Could | 6 | tracking/ | ○ |
 | US-11 顧客照会を引き継ぐ | Must | 3 | tracking/ | — |

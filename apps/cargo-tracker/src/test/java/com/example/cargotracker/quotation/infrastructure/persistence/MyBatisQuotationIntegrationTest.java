@@ -631,6 +631,52 @@ class MyBatisQuotationIntegrationTest {
         return quotation;
     }
 
+    private static final AssignedRoute REPLACED_ROUTE = new AssignedRoute(
+            ROUTE.routingCaseNumber(),
+            2,
+            new UtcInstant(Instant.parse("2082-01-06T00:00:00Z")),
+            List.of(
+                    new AssignedRouteLeg(
+                            "V-501",
+                            new Location("JPTYO"),
+                            new Location("SGSIN"),
+                            new UtcInstant(Instant.parse("2082-01-05T09:00:00Z")),
+                            new UtcInstant(Instant.parse("2082-01-05T20:00:00Z"))),
+                    new AssignedRouteLeg(
+                            "V-503",
+                            new Location("SGSIN"),
+                            new Location("NLRTM"),
+                            new UtcInstant(Instant.parse("2099-10-22T12:00:00Z")),
+                            new UtcInstant(Instant.parse("2099-10-31T12:00:00Z")))));
+
+    @Test
+    void 承認済みの見積りの経路版を差し替えると新しい区間に入れ替わり承認の記録は消えて荷主承認待ちに戻る_Bolt84_1() {
+        Quotation assigned = awaitingApproval(transportRequest(60));
+        Quotation quotation = repository.findById(assigned.id()).orElseThrow();
+        quotation.approveByShipper(
+                new UserId(UUID.randomUUID()), new UtcInstant(Instant.parse("2082-01-05T05:00:00Z")));
+        repository.update(quotation);
+        Quotation loaded = repository.findById(quotation.id()).orElseThrow();
+
+        loaded.replaceRoute(REPLACED_ROUTE, 1, REPLACED_ROUTE.confirmedAt());
+        repository.update(loaded);
+
+        assertThat(repository.findById(quotation.id())).hasValueSatisfying(found -> {
+            assertThat(found.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+            assertThat(found.assignedRoute()).contains(REPLACED_ROUTE);
+            assertThat(found.shipperApproval()).isEmpty();
+        });
+        assertThat(jdbc.queryForList(
+                        "SELECT voyage_number FROM quotation.assigned_route_leg WHERE quotation_id = ? ORDER BY leg_no",
+                        String.class,
+                        quotation.id().value()))
+                .containsExactly("V-501", "V-503");
+        assertThat(repository.findIdsByAssignedRoute(ROUTE.routingCaseNumber(), 2))
+                .contains(quotation.id());
+        assertThat(repository.findIdsByAssignedRoute(ROUTE.routingCaseNumber(), 1))
+                .doesNotContain(quotation.id());
+    }
+
     @Test
     void 荷主承認待ちの見積りは割り当てた経路と区間とともに保存しIDでも読み出せる() {
         TransportRequestId transportRequestId = transportRequest(24);

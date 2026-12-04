@@ -3,15 +3,18 @@ package com.example.cargotracker.routing.infrastructure.config;
 import com.example.cargotracker.quotation.interfaces.api.RouteAssignment;
 import com.example.cargotracker.quotation.interfaces.api.RouteConditionQuery;
 import com.example.cargotracker.quotation.interfaces.api.RouteRedesignNotification;
+import com.example.cargotracker.quotation.interfaces.api.RouteReplacement;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
 import com.example.cargotracker.routing.application.internal.eventhandlers.ConfirmedRouteEvaluationEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteAssignmentEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteRedesignEventHandler;
+import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteReplacementEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.RoutingCaseOpeningEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.VoyageUpdateEventHandler;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteAssignments;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteConditions;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteRedesigns;
+import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteReplacements;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
 import com.example.cargotracker.routing.domain.model.aggregates.ConnectionRuleRepository;
@@ -64,6 +67,19 @@ public class RoutingConfiguration {
             QuotationRouteAssignments routeAssignments,
             QuotationRouteRedesigns routeRedesigns) {
         return new QuotationRouteAssignmentEventHandler(repository, routeAssignments, routeRedesigns);
+    }
+
+    /** 見積りの公開 API（経路の差し替え）を呼ぶ腐敗防止層（US-08 AC1。Bolt 84-1）。 */
+    @Bean
+    QuotationRouteReplacements quotationRouteReplacements(RouteReplacement routeReplacement) {
+        return new QuotationRouteReplacements(routeReplacement);
+    }
+
+    /** DE-34 を受けて見積りに割り当てた経路版を差し替える（別のトランザクションで動く。Bolt 84-1）。 */
+    @Bean
+    QuotationRouteReplacementEventHandler quotationRouteReplacementEventHandler(
+            RoutingCaseRepository repository, QuotationRouteReplacements routeReplacements) {
+        return new QuotationRouteReplacementEventHandler(repository, routeReplacements);
     }
 
     /** 見積りの公開 API（再設計要の伝達）を呼ぶ腐敗防止層（ADR-014。Bolt 37e2）。 */

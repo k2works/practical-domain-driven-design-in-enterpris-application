@@ -29,7 +29,7 @@ public sealed interface RouteAssignmentReceipt {
         /** 見積りが置換済み・失効（記録）。 */
         public static final String RETIRED = "RETIRED";
 
-        /** 別の経路版をすでに割り当てている（経路版の差し替えは再設計（US-08）で決める）。 */
+        /** 別の経路版をすでに割り当てている（再設計で確定した新しい経路版への差し替えは {@link RouteReplacement}。US-08。Bolt 84-1）。 */
         public static final String ANOTHER_ROUTE_VERSION_ASSIGNED = "ANOTHER_ROUTE_VERSION_ASSIGNED";
 
         /** 依頼が不正（区間がない・経路版番号が 1 未満・到着が出発より後でない区間など）。再配信しても変わらないため例外にしない。 */
