@@ -146,6 +146,7 @@ public final class Quotation {
     public static final int DECLINE_REASON_MAX_LENGTH = 500;
 
     private static final String RESPONDENT = "respondent";
+    private static final String ROUTE = "route";
 
     /** 相談内容の最大の文字数（US-24 AC3。W9 の Bolt 46-1）。 */
     public static final int CONSULTATION_MAX_LENGTH = 500;
@@ -537,7 +538,7 @@ public final class Quotation {
      * @return 割当ての結果
      */
     public RouteAssignmentResult assignRoute(AssignedRoute route, UtcInstant at) {
-        Objects.requireNonNull(route, "route");
+        Objects.requireNonNull(route, ROUTE);
         Objects.requireNonNull(at, "at");
         RouteAssignmentResult result =
                 switch (status) {
@@ -578,7 +579,7 @@ public final class Quotation {
      * @return 差し替えの結果
      */
     public RouteReplacementResult replaceRoute(AssignedRoute route, int previousRouteVersionNo, UtcInstant at) {
-        Objects.requireNonNull(route, "route");
+        Objects.requireNonNull(route, ROUTE);
         Objects.requireNonNull(at, "at");
         RouteReplacementResult result =
                 switch (status) {
@@ -617,7 +618,7 @@ public final class Quotation {
      * @return 差し替えの結果
      */
     public RouteReplacementResult replaceBookedRoute(AssignedRoute route, int previousRouteVersionNo) {
-        Objects.requireNonNull(route, "route");
+        Objects.requireNonNull(route, ROUTE);
         RouteReplacementResult result =
                 switch (status) {
                     case APPROVED -> replacementOf(route, previousRouteVersionNo);

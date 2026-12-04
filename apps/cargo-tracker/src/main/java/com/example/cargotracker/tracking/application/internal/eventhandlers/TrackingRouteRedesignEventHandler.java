@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.application.internal.eventhandlers;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
 import com.example.cargotracker.tracking.domain.model.aggregates.ScheduleReassignmentChange;
+import com.example.cargotracker.tracking.domain.model.aggregates.ScheduleReassignmentRefusal;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
 import com.example.cargotracker.tracking.domain.model.valueobjects.Schedule;
@@ -51,18 +52,18 @@ public class TrackingRouteRedesignEventHandler {
             return;
         }
         switch (found.get().reassignSchedule(event.caseNumber(), event.previousRouteVersionNo(), newSchedule.get())) {
-            case ScheduleReassignmentChange.Changed changed ->
-                repository.saveScheduleReassignment(changed.trackingRecord());
+            case ScheduleReassignmentChange.Changed(TrackingRecord changed) ->
+                repository.saveScheduleReassignment(changed);
             case ScheduleReassignmentChange.Unchanged _ -> {
                 // 同じ経路版の再配信。何もしない
             }
-            case ScheduleReassignmentChange.Refused refused ->
+            case ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal reason) ->
                 LOG.warn(
                         "DE-34 の経路版を追跡の予定に置き換えなかった: 案件 {}、経路版 {}、追跡番号 {}、理由 {}",
                         event.caseNumber(),
                         event.routeVersionNo(),
                         found.get().trackingNumber().value(),
-                        refused.reason());
+                        reason);
         }
     }
 

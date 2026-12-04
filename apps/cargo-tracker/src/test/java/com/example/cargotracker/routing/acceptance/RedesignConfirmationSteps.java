@@ -68,7 +68,7 @@ public class RedesignConfirmationSteps {
         List<Object> added = eventDelivery
                 .published()
                 .subList(publishedBefore, eventDelivery.published().size());
-        assertThat(added).hasSize(1).allMatch(event -> event instanceof RouteRedesignConfirmed);
+        assertThat(added).hasSize(1).allMatch(RouteRedesignConfirmed.class::isInstance);
     }
 
     private RoutingCase currentCase() {

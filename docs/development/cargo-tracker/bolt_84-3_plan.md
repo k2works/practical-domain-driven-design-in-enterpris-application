@@ -4,10 +4,11 @@ title: "Bolt 84-3 計画 - 追跡の予定を新しい経路版の未実行区�
 description: "W13 の Bolt 84-3（機能、SP 0）の計画。再設計で確定した新しい経路版を、追跡の予定に反映する。実行済みの区間と実績は残し、未実行の区間だけを新しい経路版の区間に置き換え、当初の到着予定を新しい経路版に更新する。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T06:37:45Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T07:00:39Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-04T05:50:25Z }
   - { by: human:kakimomokuri, at: 2026-12-04T06:37:45Z }
+  - { by: human:kakimomokuri, at: 2026-12-04T07:00:40Z }
 ---
 
 # Bolt 84-3 計画 - 追跡の予定を新しい経路版の未実行区間に置き換える（US-08 AC1 の追跡側）
@@ -76,7 +77,7 @@ verified:
 | 実装 | `TrackingRecord.reassignSchedule`（取消済み・完了・案件と差し替え前の経路版の不一致の拒否、同じ経路版は何もしない、実行済みの区間の一致の検査、予定・当初の到着予定・最新の到着見込み・次の予定の実績の予定時刻の導出し直し。最後の区間の航海か揚地が変わるときは航海の到着予定を持ち越さない）、`ScheduleReassignmentChange`・`ScheduleReassignmentRefusal`、追跡の listener `TrackingRouteRedesignEventHandler`（DE-34。`routing :: events` はすでに依存。新しいモジュール依存なし）、`findByRoutingCaseNumberForUpdate`・`saveScheduleReassignment`（1 回の UPDATE と区間の入れ直し。スキーマ変更なし） |
 | 判断 | 「実行済みの区間」は、新しい経路版の区間の全列を取り、採用済みの出発の実績がある区間まで今の予定と同じでなければ置き換えない（`EXECUTED_LEG_CHANGED`。経路設計が実行済みの区間を変えない前提）。人の確認を報告で求める。画面の変更は不要（S-12 は予定を追跡記録から読む） |
 | テスト | 受入シナリオ 2 本（`tracking/schedule_reassignment.feature`）、ドメイン 7 本、listener 3 本、PostgreSQL 3 本 |
-| ゲート | `spotlessApply check documentationTest uiTest` 成功（36 分）、`manual:build` 成功。SonarQube は 84-1〜84-3 の 3 本の後に実行する |
+| ゲート | `spotlessApply check documentationTest uiTest` 成功（36 分）、`manual:build` 成功。SonarQube（84-1〜84-3 の 3 本の後）: 初回は品質ゲート不合格（Bug 1・Code Smell 4。すべてこの 3 本のコード）。直して再スキャンし、品質ゲート PASS・指摘 0 件・カバレッジ 95.4% |
 | 学び | 予約のときに足した `allowedDependencies` の確認は、追跡では不要だった（すでに `routing :: events` に依存）。計画の段階で `package-info` を確認する決まりが効いた |
 | 残り | AC4（実現できる候補がないとき）と US-08 の完了は Bolt 85 |
 

@@ -1,6 +1,8 @@
 # Docs Update Log
 
 ## 2026-12-04
+* **Verification**: [bolt_84-3_plan](/development/cargo-tracker/bolt_84-3_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_84-3_plan](/development/cargo-tracker/bolt_84-3_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [09-追跡管理](/manual/09-追跡管理.md) を human:kakimomokuri が検証
 * **Verification**: [08-経路設計](/manual/08-経路設計.md) を human:kakimomokuri が検証
 * **Verification**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を human:kakimomokuri が検証

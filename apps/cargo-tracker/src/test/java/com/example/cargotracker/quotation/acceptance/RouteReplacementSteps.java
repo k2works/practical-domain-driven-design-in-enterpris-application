@@ -73,7 +73,7 @@ public class RouteReplacementSteps {
     @もし("経路の再設計の確定のイベントが遅れてもう一度届く")
     public void 再設計の確定のイベントが遅れて届く() {
         Object event = delivery.history().stream()
-                .filter(published -> published.getClass().getSimpleName().equals("RouteRedesignConfirmed"))
+                .filter(published -> published.getClass().getSimpleName().endsWith("RouteRedesignConfirmed"))
                 .findFirst()
                 .orElseThrow();
         delivery.redeliver(event);
