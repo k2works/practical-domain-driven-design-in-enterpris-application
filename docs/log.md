@@ -1,6 +1,12 @@
 # Docs Update Log
 
 ## 2026-12-04
+* **Verification**: [iteration_plan-W13](/development/cargo-tracker/iteration_plan-W13.md) を human:kakimomokuri が検証
+* **Verification**: [bolt_86_plan](/development/cargo-tracker/bolt_86_plan.md) を human:kakimomokuri が検証
+* **Update**: [iteration_plan-W13](/development/cargo-tracker/iteration_plan-W13.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_86_plan](/development/cargo-tracker/bolt_86_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [iteration_plan-W13](/development/cargo-tracker/iteration_plan-W13.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_86_plan](/development/cargo-tracker/bolt_86_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [08-経路設計](/manual/08-経路設計.md) を human:kakimomokuri が検証
 * **Verification**: [test_strategy](/design/cargo-tracker/test_strategy.md) を human:kakimomokuri が検証
 * **Verification**: [domain_model](/design/cargo-tracker/domain_model.md) を human:kakimomokuri が検証
