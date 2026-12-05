@@ -1,6 +1,9 @@
 # Docs Update Log
 
 ## 2026-12-05
+* **Verification**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [13-有人案件](/manual/13-有人案件.md) を更新（anthropic/claude-sonnet-5-5）
