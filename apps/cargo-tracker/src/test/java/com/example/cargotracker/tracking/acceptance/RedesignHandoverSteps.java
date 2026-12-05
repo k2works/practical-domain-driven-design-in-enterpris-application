@@ -44,6 +44,25 @@ public class RedesignHandoverSteps {
         assertThat(serviceCase.cause()).contains("再設計", "前の経路版 " + previousRouteVersionNo, trackingNumber);
     }
 
+    @もし("経路の再設計の追従を拒否されたイベントが遅れてもう一度届く")
+    public void 追従を拒否されたイベントが遅れて届く() {
+        Object event = delivery.history().stream()
+                .filter(published -> published.getClass().getSimpleName().endsWith("RouteReassignmentRefused"))
+                .findFirst()
+                .orElseThrow();
+        delivery.redeliver(event);
+    }
+
+    @ならば("再設計のずれの有人案件が {int} 件起票され、優先度は {string} で、内容に {string} と {string} と追跡番号がある")
+    public void 再設計のずれの有人案件(int count, String priority, String target, String routeVersion) {
+        assertThat(serviceCases.cases.values()).hasSize(count);
+        ServiceCase serviceCase = serviceCases.cases.values().iterator().next();
+        assertThat(serviceCase.priority()).isEqualTo(priorityOf(priority));
+        String trackingNumber =
+                trackingRecords.all().getFirst().trackingNumber().value();
+        assertThat(serviceCase.cause()).contains("再設計のずれ", target, routeVersion, trackingNumber);
+    }
+
     private static ServicePriority priorityOf(String label) {
         return switch (label) {
             case "高" -> ServicePriority.HIGH;

@@ -1,6 +1,8 @@
 package com.example.cargotracker.tracking.application.internal.eventhandlers;
 
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
+import com.example.cargotracker.shared.domain.UserId;
+import com.example.cargotracker.tracking.application.internal.commandservices.RouteReassignmentRefusalCases;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
 import com.example.cargotracker.tracking.domain.model.aggregates.ScheduleReassignmentChange;
 import com.example.cargotracker.tracking.domain.model.aggregates.ScheduleReassignmentRefusal;
@@ -35,10 +37,15 @@ public class TrackingRouteRedesignEventHandler {
 
     private final TrackingRecordRepository repository;
     private final RoutingScheduledLegs scheduledLegs;
+    private final RouteReassignmentRefusalCases refusalCases;
 
-    public TrackingRouteRedesignEventHandler(TrackingRecordRepository repository, RoutingScheduledLegs scheduledLegs) {
+    public TrackingRouteRedesignEventHandler(
+            TrackingRecordRepository repository,
+            RoutingScheduledLegs scheduledLegs,
+            RouteReassignmentRefusalCases refusalCases) {
         this.repository = repository;
         this.scheduledLegs = scheduledLegs;
+        this.refusalCases = refusalCases;
     }
 
     @ApplicationModuleListener
@@ -57,14 +64,33 @@ public class TrackingRouteRedesignEventHandler {
             case ScheduleReassignmentChange.Unchanged _ -> {
                 // 同じ経路版の再配信。何もしない
             }
-            case ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal reason) ->
+            case ScheduleReassignmentChange.Refused(ScheduleReassignmentRefusal reason) -> {
                 LOG.warn(
                         "DE-34 の経路版を追跡の予定に置き換えなかった: 案件 {}、経路版 {}、追跡番号 {}、理由 {}",
                         event.caseNumber(),
                         event.routeVersionNo(),
                         found.get().trackingNumber().value(),
                         reason);
+                if (reason.requiresAttention()) {
+                    openCase(event, found.get(), reason);
+                }
+            }
         }
+    }
+
+    /** ずれが残る拒否は、有人案件にして運用で気づけるようにする（W13 の H-3。Bolt 88）。 */
+    private void openCase(RouteRedesignConfirmed event, TrackingRecord record, ScheduleReassignmentRefusal reason) {
+        refusalCases.open(
+                event.routingCaseId().toString(),
+                event.caseNumber(),
+                event.routeVersionNo(),
+                event.previousRouteVersionNo(),
+                "追跡",
+                reason.name(),
+                record.shipperCompanyId(),
+                record.trackingNumber(),
+                new UserId(event.approvedBy()),
+                "。影響する追跡番号 " + record.trackingNumber().value());
     }
 
     /** 新しい経路版の区間を経路設計の公開 API から引いて予定にする。区間がない・予定の規則に合わないときは警告のログを残して空（再配信で直らない）。 */

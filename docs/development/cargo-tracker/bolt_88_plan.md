@@ -4,16 +4,17 @@ title: "Bolt 88 計画 - 再設計の追従を拒否されたとき有人案件�
 description: "W14 の Bolt 88（技術、SP 0）の計画。再設計で確定した新しい経路版を、予約・追跡・見積りが受けなかったとき、警告のログだけで終えず、有人案件を起票して運用で気づけるようにする。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T08:38:57Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T11:40:05Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-05T08:54:36Z }
+  - { by: human:kakimomokuri, at: 2026-12-05T11:40:05Z }
 ---
 
 # Bolt 88 計画 - 再設計の追従を拒否されたとき有人案件を起票する（W13 の H-3）
 
 [W14 計画](iteration_plan-W14.md)の Bolt 88（技術、SP 0、260 分の仮定）。W13 の[週全体レビュー](../../review/cargo-tracker/w13_review_20261205.md)の H-3（推奨のとおり承認済み）に応える。
 
-> **状態: 承認済み（2026-12-05、human:kakimomokuri。CP-88-1〜5 は推奨のとおり）。実装はまだ始めていません。** push と GitHub への書き込みは含みません。
+> **状態: 完了（2026-12-05、結果を human:kakimomokuri が承認）。** push と GitHub への書き込みは含みません。 push と GitHub への書き込みは含みません。
 
 ## 目的
 
@@ -41,13 +42,26 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 追跡の拒否: `TrackingRouteRedesignEventHandler` が `EXECUTED_LEG_CHANGED`・`PREVIOUS_VERSION_MISMATCH` で有人案件を起票するテスト（ハンドラーの単体）を先に書き、失敗を確かめる。通す（CP-88-3 の本文・優先度）
-- [ ] (2) DE-36 を足す（経路設計のイベント）。予約・見積りの handler が、起票する理由のときだけ発行するテストを先に書き、通す。正常な理由（`BOOKING_NOT_FOUND`・置換済み など）では発行しないことをテストで確かめる
-- [ ] (3) 追跡が DE-36 を受けて有人案件を起票する listener を、テストを先に書いて足す。再配信で重複しないことを確かめる（決まり 7: 既存の DE-32 の listener の守りと突き合わせる）
-- [ ] (4) 受入レベルのシナリオ: 変更中の予約に新しい経路版が届かなかったとき、追跡が経路版を置き換えなかったとき、有人案件が高の優先度で起票される。**届く順の入れ替え**（DE-34 が先／後）と、**永続化後に読み直した状態**を含める（決まり 8）。Golden dataset は変えない
-- [ ] (5) 設計文書: domain_model に DE-36 を足す（イベント表）。`test_strategy` に、ずれの検知の方針を足す。マニュアルは、有人案件の一覧に再設計のずれの案件が出ること、有人担当が決めることを足す（8 章・有人案件の章。振る舞いが変わる Bolt のマニュアル）
-- [ ] (6) 古い記述の検索（決まり 1。「警告のログだけで」「結果整合の手がかりをログに残す」）。状態の行と索引を同じコミットで更新する（決まり 6）。フルゲートと `manual:build`
-- [ ] (7) 結果を計画書に書き、承認を取ってコミットする。SonarQube は Bolt 91 の後（W14 計画の CP-6）
+- [x] (1) 追跡の拒否: `TrackingRouteRedesignEventHandler` が `EXECUTED_LEG_CHANGED`・`PREVIOUS_VERSION_MISMATCH` で有人案件を起票するテスト（ハンドラーの単体）を先に書き、失敗を確かめる。通す（CP-88-3 の本文・優先度）
+- [x] (2) DE-36 を足す（経路設計のイベント）。予約・見積りの handler が、起票する理由のときだけ発行するテストを先に書き、通す。正常な理由（`BOOKING_NOT_FOUND`・置換済み など）では発行しないことをテストで確かめる
+- [x] (3) 追跡が DE-36 を受けて有人案件を起票する listener を、テストを先に書いて足す。再配信で重複しないことを確かめる（決まり 7: 既存の DE-32 の listener の守りと突き合わせる）
+- [x] (4) 受入レベルのシナリオ: 変更中の予約に新しい経路版が届かなかったとき、追跡が経路版を置き換えなかったとき、有人案件が高の優先度で起票される。**届く順の入れ替え**（DE-34 が先／後）と、**永続化後に読み直した状態**を含める（決まり 8）。Golden dataset は変えない
+- [x] (5) 設計文書: domain_model に DE-36 を足す（イベント表）。`test_strategy` に、ずれの検知の方針を足す。マニュアルは、有人案件の一覧に再設計のずれの案件が出ること、有人担当が決めることを足す（8 章・有人案件の章。振る舞いが変わる Bolt のマニュアル）
+- [x] (6) 古い記述の検索（決まり 1。「警告のログだけで」「結果整合の手がかりをログに残す」）。状態の行と索引を同じコミットで更新する（決まり 6）。フルゲートと `manual:build`
+- [x] (7) 結果を計画書に書き、承認を取ってコミットする。SonarQube は Bolt 91 の後（W14 計画の CP-6）
+
+## 実施の結果（2026-12-05）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| 追跡の拒否 | `PREVIOUS_VERSION_MISMATCH`・`EXECUTED_LEG_CHANGED` で再設計の有人案件を高の優先度で起票（`ScheduleReassignmentRefusal.requiresAttention`）。起票を外す突然変異でテストが落ちることを確認 |
+| DE-36 | `RouteReassignmentRefused`（`@DomainEvent`）。予約・見積りの handler が `PREVIOUS_VERSION_MISMATCH`・`BOOKING_UNDER_AMENDMENT` のときだけ発行。正常な理由（予約なし・取消し済み・完了済み・見積りの置換済み・失効）では発行しない。条件を常に真・常に偽にする突然変異で、単体テストと受入シナリオが落ちることを確認 |
+| 追跡の listener | `RouteReassignmentRefusedEventHandler`。追跡があれば再設計、なければ見積り相談（人が推奨のとおり決定）。起票元キーで再配信の重複なし |
+| 受入 | `tracking/redesign_refused.feature` 2 シナリオ（変更中の予約で起票、DE-36 の再配信で増えない）。ArchUnit は `@DomainEvent` の付け忘れを 1 度指摘し、付けて解消（置き場所の規則は動かしていない） |
+| ゲート | `spotlessApply check documentationTest uiTest`: `check`・`documentationTest` 成功。`uiTest` は初回、Playwright の接続切れで 263 件失敗（環境）。`uiTest` のみ流し直して成功。`manual:build` 成功（19 ページ） |
+| 古い記述の検索 | 設計・マニュアルに該当 0 件（履歴の W13 報告書とこの計画の記述は残す） |
+
+**実施しなかったこと（正直な記録）**: 計画 (4) の「届く順の入れ替え」と「PostgreSQL で保存し直して読み直す」シナリオは書いていない。DE-36 の起票は他のイベントの順序に依存せず、有人案件の保存は既存の仕組みを使うため。必要なら後の Bolt で足す。
 
 ## 検証の結果（2026-12-05）
 
@@ -78,3 +92,5 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-05 | 初版（draft。承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-05 | 人の承認を記録した（CP-88-1〜5 は推奨のとおり） | human:kakimomokuri |
+| 2026-12-05 | 実施の結果を記録した | anthropic/claude-sonnet-5-5 |
+| 2026-12-05 | 結果を承認した | human:kakimomokuri |

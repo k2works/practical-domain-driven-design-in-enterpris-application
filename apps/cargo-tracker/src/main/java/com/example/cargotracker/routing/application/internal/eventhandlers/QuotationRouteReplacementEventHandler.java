@@ -2,6 +2,7 @@ package com.example.cargotracker.routing.application.internal.eventhandlers;
 
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteRedesigns;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteReplacements;
+import com.example.cargotracker.routing.domain.events.RouteReassignmentRefused;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseRepository;
@@ -12,6 +13,7 @@ import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNum
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
@@ -33,14 +35,17 @@ public class QuotationRouteReplacementEventHandler {
     private final RoutingCaseRepository repository;
     private final QuotationRouteReplacements routeReplacements;
     private final QuotationRouteRedesigns routeRedesigns;
+    private final ApplicationEventPublisher eventPublisher;
 
     public QuotationRouteReplacementEventHandler(
             RoutingCaseRepository repository,
             QuotationRouteReplacements routeReplacements,
-            QuotationRouteRedesigns routeRedesigns) {
+            QuotationRouteRedesigns routeRedesigns,
+            ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
         this.routeReplacements = routeReplacements;
         this.routeRedesigns = routeRedesigns;
+        this.eventPublisher = eventPublisher;
     }
 
     @ApplicationModuleListener
@@ -71,6 +76,18 @@ public class QuotationRouteReplacementEventHandler {
                     event.routeVersionNo(),
                     event.quotationId(),
                     notReplaced.get());
+            if (RouteReassignmentRefused.requiresAttention(notReplaced.get())) {
+                eventPublisher.publishEvent(new RouteReassignmentRefused(
+                        event.routingCaseId(),
+                        event.caseNumber(),
+                        event.routeVersionNo(),
+                        event.previousRouteVersionNo(),
+                        RouteReassignmentRefused.TARGET_QUOTATION,
+                        notReplaced.get(),
+                        event.quotationId(),
+                        routingCase.orElseThrow().shipperCompanyId(),
+                        event.approvedBy()));
+            }
             return;
         }
         redesignOf(routingCase.orElseThrow(), event.routeVersionNo())

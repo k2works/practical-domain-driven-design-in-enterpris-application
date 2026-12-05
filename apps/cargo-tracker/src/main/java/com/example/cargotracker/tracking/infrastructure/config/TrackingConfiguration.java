@@ -6,6 +6,7 @@ import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
 import com.example.cargotracker.tracking.application.internal.commandservices.AmendmentCaseOpener;
 import com.example.cargotracker.tracking.application.internal.commandservices.InquiryRecordingService;
 import com.example.cargotracker.tracking.application.internal.commandservices.RejectedMilestoneCaseOpener;
+import com.example.cargotracker.tracking.application.internal.commandservices.RouteReassignmentRefusalCases;
 import com.example.cargotracker.tracking.application.internal.commandservices.ServiceCaseActionService;
 import com.example.cargotracker.tracking.application.internal.commandservices.ServiceCaseAuthorization;
 import com.example.cargotracker.tracking.application.internal.commandservices.ServiceCaseCommandService;
@@ -19,6 +20,7 @@ import com.example.cargotracker.tracking.application.internal.eventhandlers.Book
 import com.example.cargotracker.tracking.application.internal.eventhandlers.ExternalMilestoneEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.QuotationConsultationRequestedEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.RouteCandidatesNotFoundEventHandler;
+import com.example.cargotracker.tracking.application.internal.eventhandlers.RouteReassignmentRefusedEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingRouteRedesignEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingStartEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.VoyageArrivalEventHandler;
@@ -77,8 +79,23 @@ public class TrackingConfiguration {
     /** DE-34 を受けて追跡の予定を新しい経路版に置き換える（別のトランザクションで動く。US-08 AC1。Bolt 84-3）。 */
     @Bean
     TrackingRouteRedesignEventHandler trackingRouteRedesignEventHandler(
-            TrackingRecordRepository repository, RoutingScheduledLegs scheduledLegs) {
-        return new TrackingRouteRedesignEventHandler(repository, scheduledLegs);
+            TrackingRecordRepository repository,
+            RoutingScheduledLegs scheduledLegs,
+            RouteReassignmentRefusalCases refusalCases) {
+        return new TrackingRouteRedesignEventHandler(repository, scheduledLegs, refusalCases);
+    }
+
+    /** DE-36 を受けて、再設計のずれの有人案件を起票する（別のトランザクションで動く。W13 の H-3。Bolt 88）。 */
+    @Bean
+    RouteReassignmentRefusedEventHandler routeReassignmentRefusedEventHandler(
+            RouteReassignmentRefusalCases refusalCases, TrackingRecordRepository trackingRecords) {
+        return new RouteReassignmentRefusedEventHandler(refusalCases, trackingRecords);
+    }
+
+    /** 再設計のずれの有人案件の起票（追跡の拒否と DE-36 の両方が使う。W13 の H-3。Bolt 88）。 */
+    @Bean
+    RouteReassignmentRefusalCases routeReassignmentRefusalCases(SystemServiceCaseOpener systemServiceCaseOpener) {
+        return new RouteReassignmentRefusalCases(systemServiceCaseOpener);
     }
 
     /** DE-22 を受けて予約サガを完了にする（追跡記録の保存とは別のトランザクションで動く。ADR-014）。 */

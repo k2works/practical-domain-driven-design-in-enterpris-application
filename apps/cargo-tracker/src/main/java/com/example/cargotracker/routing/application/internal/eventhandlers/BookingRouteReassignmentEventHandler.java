@@ -1,9 +1,13 @@
 package com.example.cargotracker.routing.application.internal.eventhandlers;
 
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.BookingRouteReassignments;
+import com.example.cargotracker.routing.domain.events.RouteReassignmentRefused;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
+import com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseRepository;
+import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNumber;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
@@ -26,9 +30,16 @@ public class BookingRouteReassignmentEventHandler {
     private static final String BOOKING_NOT_FOUND = "BOOKING_NOT_FOUND";
 
     private final BookingRouteReassignments reassignments;
+    private final RoutingCaseRepository repository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public BookingRouteReassignmentEventHandler(BookingRouteReassignments reassignments) {
+    public BookingRouteReassignmentEventHandler(
+            BookingRouteReassignments reassignments,
+            RoutingCaseRepository repository,
+            ApplicationEventPublisher eventPublisher) {
         this.reassignments = reassignments;
+        this.repository = repository;
+        this.eventPublisher = eventPublisher;
     }
 
     @ApplicationModuleListener
@@ -42,11 +53,33 @@ public class BookingRouteReassignmentEventHandler {
                         event.approvedBy(),
                         event.approvedAt())
                 .filter(reason -> !BOOKING_NOT_FOUND.equals(reason))
-                .ifPresent(reason -> LOG.warn(
-                        "DE-34 の経路版を予約に割り当てなかった: 案件 {}、経路版 {}、見積り {}、理由 {}",
+                .ifPresent(reason -> {
+                    LOG.warn(
+                            "DE-34 の経路版を予約に割り当てなかった: 案件 {}、経路版 {}、見積り {}、理由 {}",
+                            event.caseNumber(),
+                            event.routeVersionNo(),
+                            event.quotationId(),
+                            reason);
+                    if (RouteReassignmentRefused.requiresAttention(reason)) {
+                        publishRefused(event, reason);
+                    }
+                });
+    }
+
+    /** ずれが残る拒否は DE-36 で追跡へ伝え、有人案件にする（W13 の H-3。Bolt 88）。荷主企業は案件から読む。 */
+    private void publishRefused(RouteRedesignConfirmed event, String reason) {
+        RoutingCaseNumber number = RoutingCaseNumber.parse(event.caseNumber());
+        repository
+                .findByNumber(number)
+                .ifPresent(routingCase -> eventPublisher.publishEvent(new RouteReassignmentRefused(
+                        event.routingCaseId(),
                         event.caseNumber(),
                         event.routeVersionNo(),
+                        event.previousRouteVersionNo(),
+                        RouteReassignmentRefused.TARGET_BOOKING,
+                        reason,
                         event.quotationId(),
-                        reason));
+                        routingCase.shipperCompanyId(),
+                        event.approvedBy())));
     }
 }

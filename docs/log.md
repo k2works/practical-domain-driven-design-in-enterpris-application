@@ -3,6 +3,12 @@
 ## 2026-12-05
 * **Verification**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [13-有人案件](/manual/13-有人案件.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [iteration_plan-W14](/development/cargo-tracker/iteration_plan-W14.md) を human:kakimomokuri が検証
 * **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [iteration_plan-W14](/development/cargo-tracker/iteration_plan-W14.md) を更新（anthropic/claude-sonnet-5-5）

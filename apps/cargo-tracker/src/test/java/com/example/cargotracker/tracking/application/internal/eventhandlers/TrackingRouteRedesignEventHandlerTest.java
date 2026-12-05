@@ -13,8 +13,24 @@ import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLeg;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordRepository;
+import com.example.cargotracker.tracking.application.internal.commandservices.RouteReassignmentRefusalCases;
+import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
+import com.example.cargotracker.tracking.domain.model.aggregates.CountingServiceCaseNumberIssuer;
+import com.example.cargotracker.tracking.domain.model.aggregates.InMemoryServiceCaseRepository;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
+import com.example.cargotracker.tracking.domain.model.valueobjects.BusinessCalendar;
+import com.example.cargotracker.tracking.domain.model.valueobjects.BusinessDay;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ServiceCaseKind;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ServicePriority;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -36,8 +52,30 @@ class TrackingRouteRedesignEventHandlerTest {
                     new Location("USLAX"),
                     at("2026-11-05T00:00:00Z"),
                     at("2026-11-20T00:00:00Z")));
+    private final InMemoryServiceCaseRepository serviceCases = new InMemoryServiceCaseRepository();
     private final TrackingRouteRedesignEventHandler handler = new TrackingRouteRedesignEventHandler(
-            repository, new RoutingScheduledLegs((caseNumber, routeVersionNo) -> routeLegs));
+            repository,
+            new RoutingScheduledLegs((caseNumber, routeVersionNo) -> routeLegs),
+            new RouteReassignmentRefusalCases(new SystemServiceCaseOpener(
+                    serviceCases,
+                    new CountingServiceCaseNumberIssuer(),
+                    (from, to) -> calendar(),
+                    Clock.fixed(Instant.parse("2026-11-02T01:00:00Z"), ZoneOffset.UTC))));
+
+    private static BusinessCalendar calendar() {
+        ZoneId jst = ZoneId.of("Asia/Tokyo");
+        List<BusinessDay> days = new ArrayList<>();
+        for (LocalDate date = LocalDate.of(2026, 11, 1);
+                !date.isAfter(LocalDate.of(2027, 1, 31));
+                date = date.plusDays(1)) {
+            boolean weekend = date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY;
+            days.add(
+                    weekend
+                            ? BusinessDay.closed(date, jst, null)
+                            : BusinessDay.open(date, LocalTime.of(9, 0), LocalTime.of(18, 0), jst, null));
+        }
+        return BusinessCalendar.of(days);
+    }
 
     @Test
     void 追跡のある案件の再設計で予定を置き換える() {
@@ -84,6 +122,39 @@ class TrackingRouteRedesignEventHandlerTest {
 
         assertThat(only().schedule().routeVersionNo()).isEqualTo(2);
         assertThat(only().aggregateVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void 差し替え前の経路版が一致しないときは再設計の有人案件を高の優先度で起票する() {
+        repository.save(started());
+
+        handler.on(event(5, 6));
+
+        assertThat(serviceCases.cases.values()).singleElement().satisfies(serviceCase -> {
+            assertThat(serviceCase.kind()).isEqualTo(ServiceCaseKind.REDESIGN);
+            assertThat(serviceCase.priority()).isEqualTo(ServicePriority.HIGH);
+            assertThat(serviceCase.cause()).contains("RC-2026-0001", "経路版 6", "追跡", "前の経路版 5", TRACKING_NUMBER.value());
+        });
+    }
+
+    @Test
+    void 再配信でも同じ有人案件を重ねて起票しない() {
+        repository.save(started());
+
+        handler.on(event(5, 6));
+        handler.on(event(5, 6));
+
+        assertThat(serviceCases.cases.values()).hasSize(1);
+    }
+
+    @Test
+    void 経路版を置き換えた再配信と追跡のない案件では有人案件を起票しない() {
+        handler.on(event(1, 2));
+        repository.save(started());
+        handler.on(event(1, 2));
+        handler.on(event(1, 2));
+
+        assertThat(serviceCases.cases.values()).isEmpty();
     }
 
     private TrackingRecord only() {

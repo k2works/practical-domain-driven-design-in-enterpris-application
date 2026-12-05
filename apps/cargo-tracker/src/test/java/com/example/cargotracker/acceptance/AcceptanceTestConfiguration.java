@@ -98,6 +98,7 @@ import com.example.cargotracker.routing.application.internal.queryservices.Routi
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
 import com.example.cargotracker.routing.domain.events.RouteCandidatesNotFound;
 import com.example.cargotracker.routing.domain.events.RouteConfirmed;
+import com.example.cargotracker.routing.domain.events.RouteReassignmentRefused;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignRequired;
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
@@ -110,6 +111,7 @@ import com.example.cargotracker.tracking.acceptance.ExternalMilestoneArrival;
 import com.example.cargotracker.tracking.acceptance.InMemoryRejectedMilestoneRepository;
 import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordRepository;
 import com.example.cargotracker.tracking.application.internal.commandservices.AmendmentCaseOpener;
+import com.example.cargotracker.tracking.application.internal.commandservices.RouteReassignmentRefusalCases;
 import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingCancellationService;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
@@ -117,6 +119,7 @@ import com.example.cargotracker.tracking.application.internal.eventhandlers.Book
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTransportPhaseNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.ExternalMilestoneEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.RouteCandidatesNotFoundEventHandler;
+import com.example.cargotracker.tracking.application.internal.eventhandlers.RouteReassignmentRefusedEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingRouteRedesignEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingStartEventHandler;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
@@ -452,12 +455,34 @@ public class AcceptanceTestConfiguration {
                     trackingRecordRepository);
         }
 
+        /** 追跡は DE-36 を受けて、再設計のずれの有人案件を起票する（Bolt 88）。 */
+        @Bean
+        RouteReassignmentRefusedEventHandler routeReassignmentRefusedEventHandler(
+                RouteReassignmentRefusalCases refusalCases, InMemoryTrackingRecordRepository trackingRecordRepository) {
+            return new RouteReassignmentRefusedEventHandler(refusalCases, trackingRecordRepository);
+        }
+
+        /** 再設計のずれの有人案件の起票（Bolt 88）。営業カレンダーは未登録（既定のカレンダー）。 */
+        @Bean
+        RouteReassignmentRefusalCases routeReassignmentRefusalCases(
+                InMemoryServiceCaseRepository serviceCaseRepository, MutableClock clock) {
+            BusinessCalendarRepository unregistered = (from, to) -> {
+                throw new BusinessCalendarNotRegisteredException(from);
+            };
+            return new RouteReassignmentRefusalCases(new SystemServiceCaseOpener(
+                    serviceCaseRepository, new CountingServiceCaseNumberIssuer(), unregistered, clock));
+        }
+
         /** 追跡は DE-34 を受け、経路設計の公開 API から新しい経路版の区間を引いて予定を置き換える（Bolt 84-3）。 */
         @Bean
         TrackingRouteRedesignEventHandler trackingRouteRedesignEventHandler(
-                InMemoryTrackingRecordRepository repository, RoutingCaseQueryService routingCaseQueryService) {
+                InMemoryTrackingRecordRepository repository,
+                RoutingCaseQueryService routingCaseQueryService,
+                RouteReassignmentRefusalCases refusalCases) {
             return new TrackingRouteRedesignEventHandler(
-                    repository, new RoutingScheduledLegs(new RouteVersionLegQueryAdapter(routingCaseQueryService)));
+                    repository,
+                    new RoutingScheduledLegs(new RouteVersionLegQueryAdapter(routingCaseQueryService)),
+                    refusalCases);
         }
 
         /** 荷主の追跡の照会（US-09。Bolt 27）。 */
@@ -539,11 +564,13 @@ public class AcceptanceTestConfiguration {
         QuotationRouteReplacementEventHandler quotationRouteReplacementEventHandler(
                 InMemoryRoutingCaseRepository repository,
                 RouteReplacementService routeReplacementService,
-                RouteRedesignNotification routeRedesignNotification) {
+                RouteRedesignNotification routeRedesignNotification,
+                DeferredEventDelivery eventDelivery) {
             return new QuotationRouteReplacementEventHandler(
                     repository,
                     new QuotationRouteReplacements(new RouteReplacementAdapter(routeReplacementService)),
-                    new QuotationRouteRedesigns(routeRedesignNotification));
+                    new QuotationRouteRedesigns(routeRedesignNotification),
+                    eventDelivery);
         }
 
         /** DE-35 を受けて輸送要求を荷主承認待ちへ戻す（Bolt 84-1）。 */
@@ -556,9 +583,14 @@ public class AcceptanceTestConfiguration {
         /** 経路設計は DE-34 を受けて予約の公開 API（経路の割当て直し）を呼ぶ（Bolt 84-2）。 */
         @Bean
         BookingRouteReassignmentEventHandler bookingRouteReassignmentEventHandler(
-                InMemoryBookingRepository bookingRepository) {
-            return new BookingRouteReassignmentEventHandler(new BookingRouteReassignments(
-                    new RouteReassignmentAdapter(new RouteReassignmentCommandService(bookingRepository))));
+                InMemoryBookingRepository bookingRepository,
+                InMemoryRoutingCaseRepository routingCaseRepository,
+                DeferredEventDelivery eventDelivery) {
+            return new BookingRouteReassignmentEventHandler(
+                    new BookingRouteReassignments(
+                            new RouteReassignmentAdapter(new RouteReassignmentCommandService(bookingRepository))),
+                    routingCaseRepository,
+                    eventDelivery);
         }
 
         /** 経路の差し替えのイベント（DE-34・DE-35）の購読を配信に登録する（Bolt 84-1）。 */
@@ -569,7 +601,8 @@ public class AcceptanceTestConfiguration {
                 BookingRouteReassignmentEventHandler reassignmentHandler,
                 TrackingRouteRedesignEventHandler trackingHandler,
                 RouteCandidatesNotFoundEventHandler notFoundHandler,
-                QuotationRouteReplacedEventHandler replacedHandler) {
+                QuotationRouteReplacedEventHandler replacedHandler,
+                RouteReassignmentRefusedEventHandler refusedHandler) {
             delivery.subscribe(event -> {
                 if (event instanceof RouteRedesignConfirmed confirmed) {
                     replacementHandler.on(confirmed);
@@ -579,6 +612,8 @@ public class AcceptanceTestConfiguration {
                     notFoundHandler.on(notFound);
                 } else if (event instanceof QuotationRouteReplaced replaced) {
                     replacedHandler.on(replaced);
+                } else if (event instanceof RouteReassignmentRefused refused) {
+                    refusedHandler.on(refused);
                 }
             });
             return new ReplacementSubscriptions();

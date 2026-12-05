@@ -9,6 +9,7 @@ import com.example.cargotracker.quotation.interfaces.api.RouteReplacementRequest
 import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseRepository;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteRedesigns;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteReplacements;
+import com.example.cargotracker.routing.domain.events.RouteReassignmentRefused;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseFixture;
@@ -22,6 +23,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * DE-34 を受けて見積りの経路版を差し替える listener（US-08 AC1。Bolt 84-1）。週全体のレビューの指摘: DE-06（再設計要）が DE-34 より先に
@@ -44,6 +47,7 @@ class QuotationRouteReplacementEventHandlerTest {
     private final List<RouteReplacementRequest> replacements = new ArrayList<>();
     private RouteReplacementReceipt replacementReceipt = new RouteReplacementReceipt.Replaced();
     private final List<RouteRedesignNotificationRequest> redesignRequests = new ArrayList<>();
+    private final List<Object> published = new ArrayList<>();
     private final QuotationRouteReplacementEventHandler handler = new QuotationRouteReplacementEventHandler(
             repository,
             new QuotationRouteReplacements(request -> {
@@ -53,7 +57,8 @@ class QuotationRouteReplacementEventHandlerTest {
             new QuotationRouteRedesigns(request -> {
                 redesignRequests.add(request);
                 return new RouteRedesignNotificationReceipt.Marked(1);
-            }));
+            }),
+            published::add);
 
     private static RouteRedesignConfirmed event(RoutingCase routingCase) {
         return new RouteRedesignConfirmed(
@@ -90,6 +95,41 @@ class QuotationRouteReplacementEventHandlerTest {
         assertThat(replacements).hasSize(1);
         assertThat(redesignRequests)
                 .containsExactly(new RouteRedesignNotificationRequest("RC-2026-0001", 1, REDESIGN.requiredAt()));
+    }
+
+    @Test
+    void 差し替え前の経路版が一致しないときは対象を見積りとして_再設計の追従を拒否された_を伝える() {
+        RoutingCase routingCase = RoutingCaseFixture.confirmed().routingCase();
+        repository.save(routingCase);
+        replacementReceipt = new RouteReplacementReceipt.NotReplaced("PREVIOUS_VERSION_MISMATCH");
+        RouteRedesignConfirmed event = event(routingCase);
+
+        handler.on(event);
+
+        assertThat(published)
+                .singleElement()
+                .isEqualTo(new RouteReassignmentRefused(
+                        event.routingCaseId(),
+                        event.caseNumber(),
+                        1,
+                        0,
+                        "見積り",
+                        "PREVIOUS_VERSION_MISMATCH",
+                        event.quotationId(),
+                        routingCase.shipperCompanyId(),
+                        event.approvedBy()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"QUOTATION_NOT_FOUND", "NOT_REPLACEABLE", "RETIRED"})
+    void 正常な理由は伝えない(String reason) {
+        RoutingCase routingCase = RoutingCaseFixture.confirmed().routingCase();
+        repository.save(routingCase);
+        replacementReceipt = new RouteReplacementReceipt.NotReplaced(reason);
+
+        handler.on(event(routingCase));
+
+        assertThat(published).isEmpty();
     }
 
     @Test

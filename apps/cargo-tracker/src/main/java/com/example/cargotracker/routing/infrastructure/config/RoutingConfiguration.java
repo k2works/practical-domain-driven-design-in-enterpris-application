@@ -83,8 +83,9 @@ public class RoutingConfiguration {
     QuotationRouteReplacementEventHandler quotationRouteReplacementEventHandler(
             RoutingCaseRepository repository,
             QuotationRouteReplacements routeReplacements,
-            QuotationRouteRedesigns routeRedesigns) {
-        return new QuotationRouteReplacementEventHandler(repository, routeReplacements, routeRedesigns);
+            QuotationRouteRedesigns routeRedesigns,
+            ApplicationEventPublisher eventPublisher) {
+        return new QuotationRouteReplacementEventHandler(repository, routeReplacements, routeRedesigns, eventPublisher);
     }
 
     /** 予約の公開 API（経路の割当て直し）を呼ぶ腐敗防止層（US-08 AC1。Bolt 84-2）。 */
@@ -95,8 +96,11 @@ public class RoutingConfiguration {
 
     /** DE-34 を受けて予約に新しい経路版を割り当てる（別のトランザクションで動く。Bolt 84-2）。 */
     @Bean
-    BookingRouteReassignmentEventHandler bookingRouteReassignmentEventHandler(BookingRouteReassignments reassignments) {
-        return new BookingRouteReassignmentEventHandler(reassignments);
+    BookingRouteReassignmentEventHandler bookingRouteReassignmentEventHandler(
+            BookingRouteReassignments reassignments,
+            RoutingCaseRepository repository,
+            ApplicationEventPublisher eventPublisher) {
+        return new BookingRouteReassignmentEventHandler(reassignments, repository, eventPublisher);
     }
 
     /** 見積りの公開 API（再設計要の伝達）を呼ぶ腐敗防止層（ADR-014。Bolt 37e2）。 */
