@@ -678,6 +678,30 @@ class MyBatisQuotationIntegrationTest {
     }
 
     @Test
+    void 予約確定済みの見積りの経路版を差し替えても承認は残り区間は新しい経路版の区間に入れ替わる_週全体レビュー() {
+        Quotation assigned = awaitingApproval(transportRequest(61));
+        Quotation quotation = repository.findById(assigned.id()).orElseThrow();
+        quotation.approveByShipper(
+                new UserId(UUID.randomUUID()), new UtcInstant(Instant.parse("2082-01-05T05:00:00Z")));
+        repository.update(quotation);
+        Quotation loaded = repository.findById(quotation.id()).orElseThrow();
+
+        loaded.replaceBookedRoute(REPLACED_ROUTE, 1);
+        repository.update(loaded);
+
+        assertThat(repository.findById(quotation.id())).hasValueSatisfying(found -> {
+            assertThat(found.status()).isEqualTo(QuotationStatus.APPROVED);
+            assertThat(found.assignedRoute()).contains(REPLACED_ROUTE);
+            assertThat(found.shipperApproval()).isPresent();
+        });
+        assertThat(jdbc.queryForList(
+                        "SELECT voyage_number FROM quotation.assigned_route_leg WHERE quotation_id = ? ORDER BY leg_no",
+                        String.class,
+                        quotation.id().value()))
+                .containsExactly("V-501", "V-503");
+    }
+
+    @Test
     void 荷主承認待ちの見積りは割り当てた経路と区間とともに保存しIDでも読み出せる() {
         TransportRequestId transportRequestId = transportRequest(24);
         Quotation quotation = awaitingApproval(transportRequestId);

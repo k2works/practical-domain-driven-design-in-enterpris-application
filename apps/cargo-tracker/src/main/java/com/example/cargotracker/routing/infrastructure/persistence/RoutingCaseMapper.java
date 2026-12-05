@@ -38,9 +38,10 @@ public interface RoutingCaseMapper {
     /** 作成中・候補提示済みの経路版だけを書き直す（確定した経路版は書き直さない。R-INV-06）。書き直した件数を返す。 */
     int updateRouteVersion(RouteVersionRow row);
 
-    /** 確定の経路版だけを再設計要にし、再設計要の記録を書く（候補・確定の記録は書き直さない。Bolt 37d）。書き直した件数を返す。 */
+    /** 再設計要の経路版だけを旧版にする（再設計で新しい経路版を確定したとき。Bolt 84）。書き直した件数を返す。 */
     int updateRouteVersionToSuperseded(RouteVersionRow row);
 
+    /** 確定の経路版だけを再設計要にし、再設計要の記録を書く（候補・確定の記録は書き直さない。Bolt 37d）。書き直した件数を返す。 */
     int updateRouteVersionToRedesignRequired(RouteVersionRow row);
 
     /** 経路版の候補・区間・除外理由を消す（再算出で入れ直すため）。 */

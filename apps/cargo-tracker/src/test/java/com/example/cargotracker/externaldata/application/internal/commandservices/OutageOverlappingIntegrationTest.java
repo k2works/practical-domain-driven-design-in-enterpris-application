@@ -120,7 +120,7 @@ class OutageOverlappingIntegrationTest {
                                 outageId, ManualEntryTargetType.VOYAGE, "V-1", "JPTYO を出港", "電話")),
                 () -> outages.end(STEWARD, new EndOutageCommand(outageId, ago(1))));
 
-        assertThat(results).allSatisfy(result -> assertThat(result).isInstanceOf(OutageOutcome.Done.class));
+        assertThat(results).hasSize(2).allSatisfy(result -> assertThat(result).isInstanceOf(OutageOutcome.Done.class));
         assertThat(entryCount(outageId)).isEqualTo(1);
     }
 
@@ -164,7 +164,9 @@ class OutageOverlappingIntegrationTest {
                 () -> reconciliations.start(STEWARD, new StartReconciliationCommand(outageId, 0)),
                 () -> reconciliations.resolve(STEWARD, new ResolveDiscrepancyCommand(outageId, 1, "手動情報を確認した")));
 
-        assertThat(results).allSatisfy(result -> assertThat(result).isInstanceOf(ReconciliationOutcome.Done.class));
+        assertThat(results)
+                .hasSize(2)
+                .allSatisfy(result -> assertThat(result).isInstanceOf(ReconciliationOutcome.Done.class));
         assertThat(resolvedCount(outageId)).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                         "SELECT COUNT(*) FROM external_data.recovery_reconciliation WHERE outage_id = ?",
@@ -182,7 +184,9 @@ class OutageOverlappingIntegrationTest {
                 () -> reconciliations.resolve(STEWARD, new ResolveDiscrepancyCommand(outageId, 1, "手動情報を確認した")),
                 () -> reconciliations.complete(STEWARD, new CompleteReconciliationCommand(outageId)));
 
-        assertThat(results).allSatisfy(result -> assertThat(result).isInstanceOf(ReconciliationOutcome.Done.class));
+        assertThat(results)
+                .hasSize(2)
+                .allSatisfy(result -> assertThat(result).isInstanceOf(ReconciliationOutcome.Done.class));
     }
 
     @Test

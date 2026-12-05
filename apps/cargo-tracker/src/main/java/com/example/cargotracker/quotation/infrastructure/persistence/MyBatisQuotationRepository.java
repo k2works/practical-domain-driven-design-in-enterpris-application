@@ -1,6 +1,5 @@
 package com.example.cargotracker.quotation.infrastructure.persistence;
 
-import com.example.cargotracker.quotation.domain.events.QuotationRouteReplaced;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentQuotationUpdateException;
 import com.example.cargotracker.quotation.domain.model.aggregates.DuplicateQuotationException;
 import com.example.cargotracker.quotation.domain.model.aggregates.Quotation;
@@ -97,18 +96,14 @@ public class MyBatisQuotationRepository implements QuotationRepository {
             throw new ConcurrentQuotationUpdateException(quotation.id(), quotation.aggregateVersion());
         }
         quotation.assignedRoute().ifPresent(route -> {
-            if (routeReplaced(quotation)) {
-                // 再設計の確定で割り当てた経路版を差し替えたときだけ、区間を新しい経路版の区間に入れ替える（Bolt 84-1）
+            if (quotation.assignedRouteLegsReplaced()) {
+                // 再設計の確定で割り当てた経路版を差し替えたときだけ、区間を新しい経路版の区間に入れ替える（Bolt 84-1。予約確定済みの差し替えも含む）
                 mapper.deleteAssignedRouteLegs(quotation.id().value());
                 insertLegs(quotation, route);
             } else if (mapper.countAssignedRouteLegs(quotation.id().value()) == 0) {
                 insertLegs(quotation, route);
             }
         });
-    }
-
-    private static boolean routeReplaced(Quotation quotation) {
-        return quotation.domainEvents().stream().anyMatch(QuotationRouteReplaced.class::isInstance);
     }
 
     private void insertLegs(Quotation quotation, AssignedRoute route) {

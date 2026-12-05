@@ -81,8 +81,10 @@ public class RoutingConfiguration {
     /** DE-34 を受けて見積りに割り当てた経路版を差し替える（別のトランザクションで動く。Bolt 84-1）。 */
     @Bean
     QuotationRouteReplacementEventHandler quotationRouteReplacementEventHandler(
-            RoutingCaseRepository repository, QuotationRouteReplacements routeReplacements) {
-        return new QuotationRouteReplacementEventHandler(repository, routeReplacements);
+            RoutingCaseRepository repository,
+            QuotationRouteReplacements routeReplacements,
+            QuotationRouteRedesigns routeRedesigns) {
+        return new QuotationRouteReplacementEventHandler(repository, routeReplacements, routeRedesigns);
     }
 
     /** 予約の公開 API（経路の割当て直し）を呼ぶ腐敗防止層（US-08 AC1。Bolt 84-2）。 */

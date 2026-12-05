@@ -537,9 +537,13 @@ public class AcceptanceTestConfiguration {
         /** 経路設計は DE-34 を受けて見積りの公開 API（経路の差し替え）を呼ぶ（Bolt 84-1）。 */
         @Bean
         QuotationRouteReplacementEventHandler quotationRouteReplacementEventHandler(
-                InMemoryRoutingCaseRepository repository, RouteReplacementService routeReplacementService) {
+                InMemoryRoutingCaseRepository repository,
+                RouteReplacementService routeReplacementService,
+                RouteRedesignNotification routeRedesignNotification) {
             return new QuotationRouteReplacementEventHandler(
-                    repository, new QuotationRouteReplacements(new RouteReplacementAdapter(routeReplacementService)));
+                    repository,
+                    new QuotationRouteReplacements(new RouteReplacementAdapter(routeReplacementService)),
+                    new QuotationRouteRedesigns(routeRedesignNotification));
         }
 
         /** DE-35 を受けて輸送要求を荷主承認待ちへ戻す（Bolt 84-1）。 */

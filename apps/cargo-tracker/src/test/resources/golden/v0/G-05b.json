@@ -5,7 +5,7 @@
   "status": "仮の値。業務責任者の承認待ち（TST-02）",
   "rationale": [
     "US-08 AC1・AC2・AC4（再設計は未実行区間だけで新候補を算出する。ここは出発前の区間の候補算出を縛る。実行済みの区間を残す側は redesign_candidates.feature）",
-    "港 SGSIN の閉鎖で、SGSIN の積み・揚げの航海が入力から外れる。残る航海は V-201（JPTYO から SGSIN）だけで、NLRTM へ着く経路がないので候補は 0 件（US-08 AC4。有人案件へ引き継ぐ）"
+    "港 SGSIN の閉鎖で、SGSIN から積む航海（NLRTM へ向かう航海）が入力から外れる。残る航海は V-201（JPTYO から SGSIN へ揚げる）だけで、NLRTM へ着く経路がないので候補は 0 件（US-08 AC4。有人案件へ引き継ぐ）"
   ],
   "regulatoryReferences": [],
   "approvers": [],

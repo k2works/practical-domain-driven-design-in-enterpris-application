@@ -105,12 +105,13 @@ public class BookingConfiguration {
         return new BookingSagaCommandService(sagaRepository);
     }
 
-    /** 集荷・引渡しの通知で予約の状態と輸送段階を進める入力ポート。予約の公開 API のインバウンドアダプターが委ねる（ADR-014。Bolt 39g2）。 */
+    /** 再設計で確定した新しい経路版を予約へ新しい予約版で割り当てる入力ポート。予約の公開 API のインバウンドアダプターが委ねる（Bolt 84-2）。 */
     @Bean
     RouteReassignmentCommandService routeReassignmentCommandService(BookingRepository repository) {
         return new RouteReassignmentCommandService(repository);
     }
 
+    /** 集荷・引渡しの通知で予約の状態と輸送段階を進める入力ポート。予約の公開 API のインバウンドアダプターが委ねる（ADR-014。Bolt 39g2）。 */
     @Bean
     TransportPhaseCommandService transportPhaseCommandService(
             BookingRepository repository, TrackingAmendmentEscalations trackingAmendmentEscalations, Clock clock) {

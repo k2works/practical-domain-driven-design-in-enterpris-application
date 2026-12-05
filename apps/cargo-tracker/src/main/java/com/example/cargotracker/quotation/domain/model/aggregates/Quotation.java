@@ -56,6 +56,7 @@ public final class Quotation {
     private final int transportRequestVersionNo;
     private final long aggregateVersion;
     private final List<Object> domainEvents = new ArrayList<>();
+    private boolean assignedRouteLegsReplaced;
 
     /** 通知の宛先（荷主企業と業務番号）。保存しない。提示・経路の割当てのイベントに載せる（荷主への通知。W9 の Bolt 43-1）。渡さなければイベントは持たない。 */
     private CompanyId notifyCompany;
@@ -595,6 +596,7 @@ public final class Quotation {
         assignedRoute = route;
         shipperApproval = null;
         status = QuotationStatus.AWAITING_SHIPPER_APPROVAL;
+        assignedRouteLegsReplaced = true;
         domainEvents.add(new QuotationRouteReplaced(
                 id.value(),
                 quotationNo,
@@ -628,6 +630,7 @@ public final class Quotation {
                 };
         if (result == RouteReplacementResult.REPLACED) {
             assignedRoute = route;
+            assignedRouteLegsReplaced = true;
         }
         return result;
     }
@@ -973,6 +976,14 @@ public final class Quotation {
     /** 楽観ロックの版（読み込んだときの集約の版）。リポジトリが更新のときに照合する。 */
     public long aggregateVersion() {
         return aggregateVersion;
+    }
+
+    /**
+     * 割り当てた経路版を差し替えて、区間を新しい経路版の区間に入れ替える必要があるか（再設計の確定。Bolt 84-1・84-2）。リポジトリが更新のときに
+     * 見る。荷主承認待ちへ戻す差し替えも、承認を残す予約確定済みの差し替えも立つ（イベントの有無では決めない。週全体のレビューの指摘）。
+     */
+    public boolean assignedRouteLegsReplaced() {
+        return assignedRouteLegsReplaced;
     }
 
     public List<Object> domainEvents() {
