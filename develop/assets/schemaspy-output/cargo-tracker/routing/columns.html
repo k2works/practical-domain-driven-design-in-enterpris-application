@@ -979,6 +979,34 @@
         "comments": "<p>再設計要の理由の区分（DEADLINE_EXCEEDED・CONNECTION_TOO_SHORT・NOT_CONNECTABLE・VOYAGE_UNAVAILABLE を空白で区切る）</p>"
     },
     {
+        "tableName": "route_version",
+        "tableFileName": "route_version",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>previous_route_version_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>前の経路版番号（再設計で作った版だけ。US-08）</p>"
+    },
+    {
+        "tableName": "route_version",
+        "tableFileName": "route_version",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "redesign_cause",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>再設計条件（理由の区分を空白で区切る;旧情報版を空白で区切る。再設計で作った版だけ。US-08）</p>"
+    },
+    {
         "tableName": "routing_case",
         "tableFileName": "routing_case",
         "tableType": "Table",

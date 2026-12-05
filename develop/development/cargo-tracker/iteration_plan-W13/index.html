@@ -12956,6 +12956,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../iteration_report-W13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_plan-W12/" class="md-nav__link">
         
   
@@ -15784,7 +15819,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15819,7 +15854,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15854,7 +15889,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -16099,7 +16134,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -17424,6 +17459,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w13_review_20261205/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 週全体レビュー（2026-12-05）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -18534,6 +18604,41 @@
     
   
     ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/027-staging-production-judgment-in-one-place/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-027 ステージング・本番かの判定は 1 か所にまとめる
   
 
     
@@ -21128,7 +21233,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">状態</td>
-<td style="text-align: left;"><strong>承認済み（2026-12-03、human:kakimomokuri。CP-1〜CP-5・CP-7 は推奨のまま。CP-6 は 1 点ずつ選んだ）。</strong> push と GitHub への書き込みは含みません</td>
+<td style="text-align: left;"><strong>実施済み（2026-12-05。完了報告書は承認済み）。計画は承認済み（2026-12-03、human:kakimomokuri。CP-1〜CP-5・CP-7 は推奨のまま。CP-6 は 1 点ずつ選んだ）。</strong> push と GitHub への書き込みは含みません</td>
 </tr>
 <tr>
 <td style="text-align: left;">ゴール</td>
@@ -21148,7 +21253,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">Bolt の本数</td>
-<td style="text-align: left;">6 本（82〜87）</td>
+<td style="text-align: left;">9 本（82〜87 と 84-1・84-2・84-3。84-1 は Bolt 84 の計画で分け、84-2・84-3 は 84-1 の開始準備で分けた）</td>
 </tr>
 <tr>
 <td style="text-align: left;">見積りの合計</td>
@@ -21325,7 +21430,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">84</td>
-<td style="text-align: left;">US-08 AC2 と AC1: 未実行区間だけで新候補を算出し（実行済みの区間と実績は変えない）、承認して新旧関係と変更根拠を持つ新しい経路版を確定し、見積りへ割り当てる</td>
+<td style="text-align: left;">US-08 AC2 と AC1: 未実行区間だけで新候補を算出し（実行済みの区間は変えない）、変更根拠つきで確定して旧版を旧版にする（見積り・予約・追跡への割当ては 84-1。2026-12-03 の承認で分けた）</td>
 <td style="text-align: left;">機能</td>
 <td style="text-align: right;">300</td>
 <td style="text-align: right;">0</td>
@@ -21334,8 +21439,38 @@
 <td style="text-align: left;"><strong>認可・外部連携</strong>・計画</td>
 </tr>
 <tr>
+<td style="text-align: left;">84-1</td>
+<td style="text-align: left;">US-08 AC1 の見積り側: 新しい経路版を見積りへ割り当て直す（承認済みの見積りは荷主の再承認を要する。新しいイベントと公開 API。2026-12-03 の人の回答で範囲を決めた。<a href="../bolt_84-1_plan/">計画</a>）</td>
+<td style="text-align: left;">機能</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">360</td>
+<td style="text-align: left;">84</td>
+<td style="text-align: left;"><strong>認可・外部連携</strong>・計画</td>
+</tr>
+<tr>
+<td style="text-align: left;">84-2</td>
+<td style="text-align: left;">US-08 AC1 の予約側: 確定済みの予約へ新しい経路版を新しい予約版で割り当てる（B-INV-08）。<a href="../bolt_84-2_plan/">計画</a>（承認済み 2026-12-04。実装済み・ゲート成功、報告は承認済み）</td>
+<td style="text-align: left;">機能</td>
+<td style="text-align: right;">300 分（仮定）</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: left;">84-1</td>
+<td style="text-align: left;"><strong>認可・外部連携</strong>・計画</td>
+</tr>
+<tr>
+<td style="text-align: left;">84-3</td>
+<td style="text-align: left;">US-08 AC1 の追跡側: 追跡の予定を未実行区間だけ置き換える（実行済みの区間と実績は残す。T-INV-10）。<a href="../bolt_84-3_plan/">計画</a>（承認済み 2026-12-04。実装済み・ゲート成功、報告は承認済み）</td>
+<td style="text-align: left;">機能</td>
+<td style="text-align: right;">300 分（仮定）</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: left;">84-2</td>
+<td style="text-align: left;"><strong>認可・外部連携</strong>・計画</td>
+</tr>
+<tr>
 <td style="text-align: left;">85</td>
-<td style="text-align: left;">US-08 AC4: 実行可能な新候補がないとき、旧版と影響範囲を保持して有人の例外対応へ引き継ぐ。US-08 を締める（受入条件の照合の表、Golden dataset の G-05、マニュアル）</td>
+<td style="text-align: left;">US-08 AC4: 実行可能な新候補がないとき、旧版と影響範囲を保持して有人の例外対応へ引き継ぐ。US-08 を締める（受入条件の照合の表、Golden dataset の G-05、マニュアル）。<a href="../bolt_85_plan/">計画</a>（完了 2026-12-04）</td>
 <td style="text-align: left;">機能</td>
 <td style="text-align: right;">240</td>
 <td style="text-align: right;"><strong>8</strong>（US-08）</td>
@@ -21458,10 +21593,10 @@
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (1) Bolt 82: H-1・H-2・H-8 の直し（CP-6 の決定の後。テストを先に書いて失敗を確かめる）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (2) Bolt 83: 再設計を始める（S-08 の入口、スキーマ）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (3) Bolt 84: 未実行区間の新候補の算出と、新しい経路版の確定・割当て。SonarQube を 1 回流す</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (3) Bolt 84: 未実行区間の新候補の算出と、新しい経路版の確定・割当て。SonarQube を 1 回流す</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (4) Bolt 85: 候補なしの有人の引き継ぎ。US-08 を締める</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (5) Bolt 86: 並行テストと移行の版の採番</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (6) Bolt 87: W13 の締め</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (5) Bolt 86: 並行テストと移行の版の採番。<a href="../bolt_86_plan/">計画</a>（完了 2026-12-05）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (6) Bolt 87: W13 の締め。<a href="../bolt_87_plan/">計画</a>（承認済み 2026-12-05）</li>
 </ul>
 <p>各 Bolt の計画は <code>opening-iteration</code> の手順で別に作り、承認を受けてから実行します。マニュアルは、画面が変わる Bolt（83〜85）の完了条件に入れます（8 章、用語集、付録 B）。</p>
 <h2 id="_4">リスク<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>

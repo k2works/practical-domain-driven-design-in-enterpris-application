@@ -115,7 +115,7 @@
          </index>
          <checkConstraint constraint="((target_type)::text = ANY ((ARRAY['VOYAGE'::character varying, 'MILESTONE'::character varying])::text[]))" name="ck_manual_entry_target_type"/>
       </table>
-      <table name="outage" remarks="停止期間" schema="external_data" type="TABLE">
+      <table name="outage" remarks="停止期間 [no-delete]" schema="external_data" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="停止期間 ID" size="2147483647" type="uuid" typeCode="1111">
             <child column="outage_id" foreignKey="fk_manual_entry_outage" implied="false" onDeleteCascade="false" schema="external_data" table="manual_entry"/>
             <child column="outage_id" foreignKey="fk_recovery_reconciliation_outage" implied="false" onDeleteCascade="false" schema="external_data" table="recovery_reconciliation"/>

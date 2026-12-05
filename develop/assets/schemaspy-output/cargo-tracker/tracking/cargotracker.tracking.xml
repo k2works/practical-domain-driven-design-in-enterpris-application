@@ -14,7 +14,7 @@
          </index>
          <checkConstraint constraint="(((business_day = true) AND (open_time IS NOT NULL) AND (close_time IS NOT NULL) AND (open_time &lt; close_time)) OR ((business_day = false) AND (open_time IS NULL) AND (close_time IS NULL)))" name="ck_business_calendar_hours"/>
       </table>
-      <table name="correction" remarks="訂正" schema="tracking" type="TABLE">
+      <table name="correction" remarks="訂正 [no-delete]" schema="tracking" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="訂正の ID" size="2147483647" type="uuid" typeCode="1111"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="tracking_number" nullable="false" remarks="追跡番号" size="20" type="varchar" typeCode="12">
             <parent column="tracking_number" foreignKey="fk_correction_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="milestone"/>
@@ -53,7 +53,7 @@
          <checkConstraint constraint="(correction_no &gt;= 1)" name="ck_correction_no"/>
          <checkConstraint constraint="((status)::text = ANY ((ARRAY['PENDING_APPROVAL'::character varying, 'APPLIED'::character varying, 'REJECTED'::character varying])::text[]))" name="ck_correction_status"/>
       </table>
-      <table name="draft_revision" remarks="下書きの修正" schema="tracking" type="TABLE">
+      <table name="draft_revision" remarks="下書きの修正 [append-only]" schema="tracking" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="下書きの修正の ID" size="2147483647" type="uuid" typeCode="1111"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="tracking_number" nullable="false" remarks="追跡番号" size="20" type="varchar" typeCode="12">
             <parent column="tracking_number" foreignKey="fk_draft_revision_milestone" implied="false" onDeleteCascade="false" schema="tracking" table="milestone"/>

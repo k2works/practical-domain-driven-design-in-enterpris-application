@@ -13364,6 +13364,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/iteration_report-W13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_plan-W12/" class="md-nav__link">
         
   
@@ -15994,7 +16029,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -16029,7 +16064,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -16064,7 +16099,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -16309,7 +16344,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -17634,6 +17669,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w13_review_20261205/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 週全体レビュー（2026-12-05）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -18744,6 +18814,41 @@
     
   
     ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/027-staging-production-judgment-in-one-place/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-027 ステージング・本番かの判定は 1 か所にまとめる
   
 
     
@@ -21697,7 +21802,7 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 </tr>
 <tr>
 <td style="text-align: left;">G-05 欠航・港湾閉鎖による再設計</td>
-<td style="text-align: left;">v0 に入れない（US-08、W13）</td>
+<td style="text-align: left;">G-05（欠航。直行が外れ、積替えの適合 1 件と接続不足 1 件が残る）と G-05b（港湾閉鎖。積替え港を通る航海が外れ、候補 0 件で有人の例外対応へ引き継ぐ）を仮の値で足した（Bolt 85。US-08 AC4）。実行済みの区間を残す側は <code>redesign_candidates.feature</code>、有人案件への引き継ぎは <code>redesign_no_candidate.feature</code>。業務責任者の承認待ち（TST-02）</td>
 </tr>
 <tr>
 <td style="text-align: left;">G-06 外部データの古さ</td>
@@ -22287,12 +22392,18 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 <td style="text-align: left;">追跡の DE-13 の受け手</td>
 <td style="text-align: left;">Bolt 39g（US-12 AC1・AC2・AC4・AC5 の取り込みの分、US-14 AC1。<a href="../../../development/cargo-tracker/bolt_39g_plan/">Bolt 39g 計画</a>）。受け取りは <code>TrackingRecordExternalMilestoneTest</code>（下書き・3 列・同じ出典・完了後・未来の発生時刻。T-INV-08）、<code>MilestoneTest</code>（外部の識別の不変条件。パラメーター）、判定の順は <code>ExternalMilestoneEventHandlerTest</code>（取消済み・知らない追跡番号は拒否の記録と WARN、内容の欠けた DE-13 は ERROR で捨てる、DB の失敗は例外で再配信に任せる、ロックして読むことは呼び出しの記録。T-236）。保存は <code>MyBatisTrackingRecordRepositoryIntegrationTest</code>、行のロックは <code>MyBatisTrackingRecordLockIntegrationTest</code>、CHECK と追記専用は <code>SchemaCommentIntegrationTest</code>・<code>AppendOnlyGrantIntegrationTest</code>。配信は <code>ExternalMilestoneDeliveryIntegrationTest</code>（PostgreSQL。T-184。受け手で絞って発行記録の完了まで待つ。再配信 3 組（下書きの後に取消済み・完了、拒否の記録の後に追跡記録ができる）、同時は H2 と PostgreSQL、1 つのファイルの 200 行が同じ追跡番号に集中する組）。受入シナリオは <code>register_milestone.feature</code>（<code>@US-12-AC4</code>・<code>@US-12-AC5</code>）と <code>adopted_milestone_reflected_ui.feature</code>（<code>@US-14-AC1 @T-INV-08</code>）。候補の判定は 39gb、確認中は 39gc</td>
 </tr>
+<tr>
+<td style="text-align: left;">起動時の守りの環境の判定</td>
+<td style="text-align: left;">Bolt 82（W12 の H-1。<a href="../../../adr/cargo-tracker/027-staging-production-judgment-in-one-place/">ADR-027</a>）。判定は <code>DeploymentEnvironmentTest</code>（プロファイル <code>staging</code>・<code>prod</code>・<code>production</code>、環境の名前 <code>staging</code>・<code>production</code>、<code>dev</code> との併用、名前なし）。4 つの守りは、それぞれのテストで <code>production</code> のプロファイルと環境の名前だけの場合を確かめる。層の規則は <code>LayerArchitectureTest</code>（<code>platform.environment</code> は infrastructure の層からだけ）。名前を足すときは、テストの一覧と Terraform の既定値を同時に直す</td>
+</tr>
 </tbody>
 </table>
 <p>統合テストは Testcontainers の PostgreSQL を使い、H2 で書かない（ADR-007）。H2 で確かめるのはスモークテストだけとする。</p>
 <p>identity の統合テストは、時計を差し替えるなら合成注釈 <code>@IdentityIntegrationTest</code>（<code>@SpringBootTest</code>・<code>@AutoConfigureMockMvc</code>・PostgreSQL と共通の時計 <code>IdentityTestClock</code> の <code>@Import</code>）を付け、spy（<code>@MockitoSpyBean</code>）を使うクラスは同じ spy のフィールドの組を持つ共通の基底のクラス <code>IdentitySpyIntegrationTestBase</code> を継ぐ。Spring のコンテキストは <code>@Import</code> の組と bean の差し替えの組（spy はフィールド名と置き場所を含む）で区別されるので、組をそろえてコンテキストを共有する（Bolt 32d）。同じ組のクラスはコンテキストと PostgreSQL のコンテナ（DB）も共有するので、共有の表の件数は利用者で絞るかテストの前後の差で確かめる（T-113）。JUnit の並列実行を入れるときは、この共有を見直す。基底の spy の組を増やすのは、spy を使うクラスが要るときだけにする（増やすと spy を使う全クラスの組が変わる）。identity のテストのクラスのフィールドの <code>@MockitoSpyBean</code> が基底の外にないことは、ArchUnit の見張り（AT-10。Bolt 34c のステップ 3 で足した。spy の約束だけを見て、<code>@MockitoBean</code>・<code>@TestPropertySource</code> などコンテキストを分けるほかの要因は見ない）で確かめる。同時の操作のテスト（<code>OverlappingTransactions</code>）は、後の操作が先の行ロックを待っていることを PostgreSQL の <code>pg_blocking_pids</code> で確かめてから先をコミットする（「一定時間の間に終わらない」だけでは待ちの証拠にならない。Bolt 32d）。</p>
 <p>モジュールのイベントの非同期のハンドラー（<code>@ApplicationModuleListener</code>）を確かめるテストは、時計を進める前と DB を読む前に、発行記録（<code>platform.event_publication</code>）の完了を待つ（ハンドラーは別のスレッドで動くので、待たずに読むと前のハンドラーの書き込みと競う。Bolt 33 の開発レビュー）。</p>
 <p>メールを受ける Mailpit は、PostgreSQL の <code>TestcontainersConfiguration</code> とは別の <code>MailpitConfiguration</code> に分け、メールを確かめるテスト・identity の統合テスト・画面の層のテストだけで <code>@Import</code> して起動する（ほかのテストのコンテキストでコンテナを起動しない。Bolt 33 の開発レビュー）。</p>
+<p>操作が重なる場合の PostgreSQL のテスト（Bolt 86。W12 の C-1）は、補助 <code>OverlappingTransactions</code> で先の操作のコミットを止め、後の操作が先の行ロックを待つこと（<code>pg_blocking_pids</code>）を確かめてから先をコミットし、後の操作が先の結果を見て正しい拒否または記録で終わることを確かめる。外部データの停止と復旧照合は <code>OutageOverlappingIntegrationTest</code> が、復旧と手動情報の登録、停止の開始の重なり（一意の印）、差異の対応と作り直し、差異の対応と完了を確かめる。停止の行の <code>FOR UPDATE</code> を外すと失敗することを突然変異で確かめた。新しく行ロックで直列にする操作を足すときは、同じ補助で重なりのテストを足す。</p>
+<p>移行の版の採番（Bolt 86。W12 の C-6）: 新しい移行を足す前に、<code>ls</code> で <code>common</code>・実行する DB（<code>h2</code>／<code>postgresql</code>）・<code>dev-data</code> の版を確かめる。同じ版は Flyway の検証で全部を落とす（Bolt 81 で、手で付けた切りのよい時刻が同じ日の Bolt 同士で衝突した）。<code>FlywayMigrationVersionTest</code> が、同時に読む場所の組ごとに版の重複を検出して CI で止める。<code>h2</code> と <code>postgresql</code> の同じ版は同時に読まないので許す。採番の規則（時刻の付け方）は ADR にしない。</p>
 <h2 id="web">Web テストと開示制御<a class="headerlink" href="#web" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -22705,7 +22816,7 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 <td style="text-align: left;">Should</td>
 <td style="text-align: center;">4</td>
 <td style="text-align: left;">routing/</td>
-<td style="text-align: center;">—</td>
+<td style="text-align: center;">AC3（再設計を始める）は Bolt 83、AC2（実行済みの区間を変えず未実行区間で新候補）と AC1 の前半（確定して旧版にする）は Bolt 84、AC1 の見積り側（新しい経路版への差し替えと荷主の再承認）は Bolt 84-1（<code>quotation/route_replacement.feature</code>、<code>QuotationRouteReplacementTest</code>、<code>RouteReplacementAdapterTest</code>、PostgreSQL の差し替えの保存）。AC1 の予約側（新しい予約版）は Bolt 84-2（<code>booking/route_reassignment.feature</code>、<code>BookingRouteReassignmentTest</code>、<code>RouteReassignmentAdapterTest</code>、PostgreSQL の <code>RouteReassignmentPersistenceIntegrationTest</code>）。AC1 の追跡側（予定の置き換え）は Bolt 84-3（<code>tracking/schedule_reassignment.feature</code>、<code>TrackingRecordScheduleReassignmentTest</code>、<code>TrackingRouteRedesignEventHandlerTest</code>、PostgreSQL の <code>MyBatisTrackingScheduleReassignmentIntegrationTest</code>）。AC4 は W13 の続き</td>
 </tr>
 <tr>
 <td style="text-align: left;">US-09 荷主が輸送状態を照会する</td>

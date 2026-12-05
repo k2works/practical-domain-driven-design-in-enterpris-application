@@ -171,11 +171,11 @@
 <polygon fill="#ffffff" stroke="transparent" points="13.9059,-245.7 13.9059,-264.7 152.9059,-264.7 152.9059,-245.7 13.9059,-245.7"/>
 <polygon fill="none" stroke="#000000" points="13.9059,-245.7 13.9059,-264.7 152.9059,-264.7 152.9059,-245.7 13.9059,-245.7"/>
 <polygon fill="#ffffff" stroke="transparent" points="14.9059,-246.7 14.9059,-263.7 63.9059,-263.7 63.9059,-246.7 14.9059,-246.7"/>
-<text text-anchor="start" x="16.9059" y="-251.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 4</text>
+<text text-anchor="start" x="16.9059" y="-251.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 6</text>
 <polygon fill="#ffffff" stroke="transparent" points="63.9059,-246.7 63.9059,-263.7 103.9059,-263.7 103.9059,-246.7 63.9059,-246.7"/>
 <text text-anchor="start" x="80.849" y="-251.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
 <polygon fill="#ffffff" stroke="transparent" points="103.9059,-246.7 103.9059,-263.7 151.9059,-263.7 151.9059,-246.7 103.9059,-246.7"/>
-<text text-anchor="start" x="134.3112" y="-251.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">2 &gt;</text>
+<text text-anchor="start" x="134.3112" y="-251.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">4 &gt;</text>
 <polygon fill="#000000" stroke="#000000" points="63.9059,-246.7 63.9059,-263.7 63.9059,-263.7 63.9059,-246.7 63.9059,-246.7"/>
 <polygon fill="#000000" stroke="#000000" points="103.9059,-246.7 103.9059,-263.7 103.9059,-263.7 103.9059,-246.7 103.9059,-246.7"/>
 </a>

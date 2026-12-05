@@ -147,11 +147,14 @@
       <table name="route_version" remarks="経路版" schema="routing" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="routing_case_id" nullable="false" remarks="経路設計案件 ID" size="2147483647" type="uuid" typeCode="1111">
             <child column="routing_case_id" foreignKey="fk_route_candidate_version" implied="false" onDeleteCascade="false" schema="routing" table="route_candidate"/>
+            <child column="routing_case_id" foreignKey="fk_route_version_previous" implied="false" onDeleteCascade="false" schema="routing" table="route_version"/>
             <parent column="id" foreignKey="fk_route_version_case" implied="false" onDeleteCascade="false" schema="routing" table="routing_case"/>
+            <parent column="routing_case_id" foreignKey="fk_route_version_previous" implied="false" onDeleteCascade="false" schema="routing" table="route_version"/>
             <parent column="routing_case_id" foreignKey="fk_route_version_selected_candidate" implied="false" onDeleteCascade="false" schema="routing" table="route_candidate"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="route_version_no" nullable="false" remarks="経路版番号" size="10" type="int4" typeCode="4">
             <child column="route_version_no" foreignKey="fk_route_candidate_version" implied="false" onDeleteCascade="false" schema="routing" table="route_candidate"/>
+            <child column="previous_route_version_no" foreignKey="fk_route_version_previous" implied="false" onDeleteCascade="false" schema="routing" table="route_version"/>
             <parent column="route_version_no" foreignKey="fk_route_version_selected_candidate" implied="false" onDeleteCascade="false" schema="routing" table="route_candidate"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="status" nullable="false" remarks="状態" size="30" type="varchar" typeCode="12"/>
@@ -166,6 +169,10 @@
          <column autoUpdated="false" defaultValue="null" digits="6" id="9" name="approved_at" nullable="true" remarks="承認 commit 時刻（確定の記録。確定の再検証の時刻）" size="35" type="timestamptz" typeCode="93"/>
          <column autoUpdated="false" defaultValue="null" digits="6" id="10" name="redesign_required_at" nullable="true" remarks="再設計要にした時刻（再設計要の記録。再設計要と旧版だけ）" size="35" type="timestamptz" typeCode="93"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="redesign_reasons" nullable="true" remarks="再設計要の理由の区分（DEADLINE_EXCEEDED・CONNECTION_TOO_SHORT・NOT_CONNECTABLE・VOYAGE_UNAVAILABLE を空白で区切る）" size="200" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="12" name="previous_route_version_no" nullable="true" remarks="前の経路版番号（再設計で作った版だけ。US-08）" size="10" type="int4" typeCode="4">
+            <parent column="route_version_no" foreignKey="fk_route_version_previous" implied="false" onDeleteCascade="false" schema="routing" table="route_version"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="13" name="redesign_cause" nullable="true" remarks="再設計条件（理由の区分を空白で区切る;旧情報版を空白で区切る。再設計で作った版だけ。US-08）" size="4000" type="varchar" typeCode="12"/>
          <primaryKey column="routing_case_id" sequenceNumberInPK="1"/>
          <primaryKey column="route_version_no" sequenceNumberInPK="2"/>
          <index name="pk_route_version" unique="true">
@@ -179,6 +186,7 @@
          <checkConstraint constraint="(((status)::text = 'DRAFT'::text) OR (candidates_evaluated_at IS NOT NULL))" name="ck_route_version_evaluated"/>
          <checkConstraint constraint="(candidates_found &gt;= 0)" name="ck_route_version_found"/>
          <checkConstraint constraint="(route_version_no &gt;= 1)" name="ck_route_version_no"/>
+         <checkConstraint constraint="(((previous_route_version_no IS NULL) AND (redesign_cause IS NULL)) OR ((previous_route_version_no IS NOT NULL) AND (redesign_cause IS NOT NULL) AND (previous_route_version_no &gt;= 1) AND (previous_route_version_no &lt; route_version_no)))" name="ck_route_version_origin"/>
          <checkConstraint constraint="(((redesign_required_at IS NULL) AND (redesign_reasons IS NULL) AND ((status)::text &lt;&gt; 'REDESIGN_REQUIRED'::text)) OR ((redesign_required_at IS NOT NULL) AND (redesign_reasons IS NOT NULL) AND ((status)::text = ANY ((ARRAY['REDESIGN_REQUIRED'::character varying, 'SUPERSEDED'::character varying])::text[]))))" name="ck_route_version_redesign"/>
          <checkConstraint constraint="(((status)::text &lt;&gt; 'REDESIGN_REQUIRED'::text) OR (selected_candidate_no IS NOT NULL))" name="ck_route_version_redesign_confirmed"/>
          <checkConstraint constraint="((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'CANDIDATES_PRESENTED'::character varying, 'EXPERT_REVIEW'::character varying, 'CONFIRMED'::character varying, 'REDESIGN_REQUIRED'::character varying, 'SUPERSEDED'::character varying])::text[]))" name="ck_route_version_status"/>

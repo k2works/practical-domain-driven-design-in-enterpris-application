@@ -135,6 +135,11 @@
                                                 <td class="constraint detail">fk_route_candidate_version</td>
                                                 <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
                                             </tr>
+                                            <tr>
+                                                <td title="route_version.[routing_case_id, previous_route_version_no] references route_version.[routing_case_id, route_version_no] via fk_route_version_previous"><a href='route_version.html'>route_version</a><span class='relatedKey'>.routing_case_id</span></td>
+                                                <td class="constraint detail">fk_route_version_previous</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
                                         </table>
                                     </td>
                                     <td>
@@ -142,6 +147,11 @@
                                             <tr>
                                                 <td title="route_version.routing_case_id references routing_case.id via fk_route_version_case"><a href='routing_case.html'>routing_case</a><span class='relatedKey'>.id</span></td>
                                                 <td class="constraint detail">fk_route_version_case</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td title="route_version.[routing_case_id, previous_route_version_no] references route_version.[routing_case_id, route_version_no] via fk_route_version_previous"><a href='route_version.html'>route_version</a><span class='relatedKey'>.routing_case_id</span></td>
+                                                <td class="constraint detail">fk_route_version_previous</td>
                                                 <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
                                             </tr>
                                             <tr>
@@ -165,6 +175,11 @@
                                             <tr>
                                                 <td title="route_candidate.[routing_case_id, route_version_no] references route_version.[routing_case_id, route_version_no] via fk_route_candidate_version"><a href='route_candidate.html'>route_candidate</a><span class='relatedKey'>.route_version_no</span></td>
                                                 <td class="constraint detail">fk_route_candidate_version</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td title="route_version.[routing_case_id, previous_route_version_no] references route_version.[routing_case_id, route_version_no] via fk_route_version_previous"><a href='route_version.html'>route_version</a><span class='relatedKey'>.previous_route_version_no</span></td>
+                                                <td class="constraint detail">fk_route_version_previous</td>
                                                 <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
                                             </tr>
                                         </table>
@@ -355,6 +370,45 @@
                                     </td>
                                     <td><p>再設計要の理由の区分（DEADLINE_EXCEEDED・CONNECTION_TOO_SHORT・NOT_CONNECTABLE・VOYAGE_UNAVAILABLE を空白で区切る）</p></td>
                                 </tr>
+                                <tr>
+                                    <td class='foreignKey' title='Foreign Key'><i class='icon ion-key iconkey' style='padding-left: 5px;'></i><span id="previous_route_version_no">previous_route_version_no</span></td>
+                                    <td>int4</td>
+                                    <td>10</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                            <tr>
+                                                <td title="route_version.[routing_case_id, previous_route_version_no] references route_version.[routing_case_id, route_version_no] via fk_route_version_previous"><a href='route_version.html'>route_version</a><span class='relatedKey'>.route_version_no</span></td>
+                                                <td class="constraint detail">fk_route_version_previous</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td><p>前の経路版番号（再設計で作った版だけ。US-08）</p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="redesign_cause">redesign_cause</span></td>
+                                    <td>varchar</td>
+                                    <td>4000</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>再設計条件（理由の区分を空白で区切る;旧情報版を空白で区切る。再設計で作った版だけ。US-08）</p></td>
+                                </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -434,24 +488,28 @@
                                     <td>(((status)::text &lt;&gt; &#39;REDESIGN_REQUIRED&#39;::text) OR (selected_candidate_no IS NOT NULL))</td>
                                 </tr>
                                 <tr>
-                                    <td>ck_route_version_confirmed</td>
-                                    <td>((((selected_candidate_no IS NULL) AND (rationale IS NULL) AND (approved_by IS NULL) AND (approved_at IS NULL)) OR ((selected_candidate_no IS NOT NULL) AND (rationale IS NOT NULL) AND (approved_by IS NOT NULL) AND (approved_at IS NOT NULL))) AND (((status)::text &lt;&gt; &#39;CONFIRMED&#39;::text) OR (selected_candidate_no IS NOT NULL)) AND (((status)::text &lt;&gt; ALL ((ARRAY[&#39;DRAFT&#39;::character varying, &#39;CANDIDATES_PRESENTED&#39;::character varying, &#39;EXPERT_REVIEW&#39;::character varying])::text[])) OR (selected_candidate_no IS NULL)))</td>
-                                </tr>
-                                <tr>
-                                    <td>ck_route_version_redesign</td>
-                                    <td>(((redesign_required_at IS NULL) AND (redesign_reasons IS NULL) AND ((status)::text &lt;&gt; &#39;REDESIGN_REQUIRED&#39;::text)) OR ((redesign_required_at IS NOT NULL) AND (redesign_reasons IS NOT NULL) AND ((status)::text &#61; ANY ((ARRAY[&#39;REDESIGN_REQUIRED&#39;::character varying, &#39;SUPERSEDED&#39;::character varying])::text[]))))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_route_version_evaluated</td>
                                     <td>(((status)::text &#61; &#39;DRAFT&#39;::text) OR (candidates_evaluated_at IS NOT NULL))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_route_version_origin</td>
+                                    <td>(((previous_route_version_no IS NULL) AND (redesign_cause IS NULL)) OR ((previous_route_version_no IS NOT NULL) AND (redesign_cause IS NOT NULL) AND (previous_route_version_no &gt;&#61; 1) AND (previous_route_version_no &lt; route_version_no)))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_route_version_no</td>
                                     <td>(route_version_no &gt;&#61; 1)</td>
                                 </tr>
                                 <tr>
+                                    <td>ck_route_version_redesign</td>
+                                    <td>(((redesign_required_at IS NULL) AND (redesign_reasons IS NULL) AND ((status)::text &lt;&gt; &#39;REDESIGN_REQUIRED&#39;::text)) OR ((redesign_required_at IS NOT NULL) AND (redesign_reasons IS NOT NULL) AND ((status)::text &#61; ANY ((ARRAY[&#39;REDESIGN_REQUIRED&#39;::character varying, &#39;SUPERSEDED&#39;::character varying])::text[]))))</td>
+                                </tr>
+                                <tr>
                                     <td>ck_route_version_status</td>
                                     <td>((status)::text &#61; ANY ((ARRAY[&#39;DRAFT&#39;::character varying, &#39;CANDIDATES_PRESENTED&#39;::character varying, &#39;EXPERT_REVIEW&#39;::character varying, &#39;CONFIRMED&#39;::character varying, &#39;REDESIGN_REQUIRED&#39;::character varying, &#39;SUPERSEDED&#39;::character varying])::text[]))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_route_version_confirmed</td>
+                                    <td>((((selected_candidate_no IS NULL) AND (rationale IS NULL) AND (approved_by IS NULL) AND (approved_at IS NULL)) OR ((selected_candidate_no IS NOT NULL) AND (rationale IS NOT NULL) AND (approved_by IS NOT NULL) AND (approved_at IS NOT NULL))) AND (((status)::text &lt;&gt; &#39;CONFIRMED&#39;::text) OR (selected_candidate_no IS NOT NULL)) AND (((status)::text &lt;&gt; ALL ((ARRAY[&#39;DRAFT&#39;::character varying, &#39;CANDIDATES_PRESENTED&#39;::character varying, &#39;EXPERT_REVIEW&#39;::character varying])::text[])) OR (selected_candidate_no IS NULL)))</td>
                                 </tr>
                                 </tbody>
                             </table>

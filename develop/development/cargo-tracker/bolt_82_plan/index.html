@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="W12 の Bolt 82（技術、SP 0）の計画。W12 週全体レビューの H-1（本番の既定のプロファイルで起動時の守りが効かない）、H-2（新しい表の削除禁止の印がない）、H-8（検査ロールの KMS 権限と GetObjectTagging の範囲）を直す。判定の方式、スキーマ、Terraform の、承認が要る判断を含む。">
+        <meta name="description" content="W13 の最初の Bolt 82（技術、SP 0、180 分）の計画。W12 週全体レビューの H-1（本番の既定のプロファイルで起動時の守りが効かない）、H-2（新しい表の削除禁止の印がない）、H-8（検査ロールの KMS 権限と GetObjectTagging の範囲）を直す。判定の方式、スキーマ、Terraform の、承認が要る判断を含む。">
       
       
         <meta name="author" content="k2works">
@@ -12943,6 +12943,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../iteration_report-W13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_plan-W12/" class="md-nav__link">
         
   
@@ -15573,7 +15608,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15608,7 +15643,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15643,7 +15678,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15888,7 +15923,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -17213,6 +17248,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/w13_review_20261205/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 週全体レビュー（2026-12-05）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -18323,6 +18393,41 @@
     
   
     ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/027-staging-production-judgment-in-one-place/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-027 ステージング・本番かの判定は 1 か所にまとめる
   
 
     
@@ -20903,7 +21008,7 @@
 
 <h1 id="bolt-82-">Bolt 82 計画 - 起動時の守りの環境判定と、新しい表の削除禁止、検査ロールの権限<a class="headerlink" href="#bolt-82-" title="Permanent link">&para;</a></h1>
 <p><a href="../iteration_plan-W12/">W12 計画</a>に、週全体レビュー（<a href="../../../review/cargo-tracker/w12_review_20261202/">w12_review_20261202</a>）の結果として足す技術 Bolt（SP 0）。Bolt 80 の週全体レビューで見つかった、安全とスキーマと権限の 3 件（H-1・H-2・H-8）を W12 の中で直す。2026-12-02 に、人が「Bolt 82 を立てる」を選んだ（AskUserQuestion）。ほかの指摘（H-3〜H-7、H-9〜H-11）は W13 の計画の入力として完了報告書に持ち越す。</p>
-<p><strong>状態</strong>: <strong>W12 では実施しません（2026-12-03）。</strong> 人が「Bolt 82 を除いて W12 を締め、H-1・H-2・H-8 は W13 の最初の Bolt に持ち越す」を選びました。この計画は draft のまま、W13 の最初の Bolt の下書きとして残します。<a href="../iteration_plan-W13/">W13 計画</a>の CP-6 で、CP-82-1（共通の判定）・CP-82-2（3 表の印）・CP-82-3（鍵と範囲を絞る）は、推奨のとおり決まりました（2026-12-03、human:kakimomokuri）。CP-82-4・CP-82-5 は、この Bolt の計画の承認で取ります。W13 の開始準備で、番号・見積り（W13 計画では 180 分）を引き直します（人は 2026-12-02 の承認の質問に「修正が必要」と答えましたが、直す点は示されていません。W13 の計画で聞きます）。</p>
+<p><strong>状態</strong>: <strong>承認済み（2026-12-03、human:kakimomokuri。CP-82-4・CP-82-5 は推奨のまま）。実装は終わり、報告は承認済みです（2026-12-03、human:kakimomokuri。推奨のまま）。push と GitHub への書き込みは含みません。</strong> W13 の最初の Bolt です（W12 では実施せず、2026-12-03 に人が持ち越しを選びました）。CP-82-1（共通の判定）・CP-82-2（3 表の印）・CP-82-3（鍵と範囲を絞る）は、<a href="../iteration_plan-W13/">W13 計画</a>の CP-6 で推奨のとおり決まりました（2026-12-03、human:kakimomokuri）。この計画の承認で、CP-82-4（ADR-027 を足す）と CP-82-5（push なし）も推奨のとおり決まりました。 検証は、<code>validating-iteration-plan</code> は事実の確認で代え（技術 Bolt のため）、<code>validating-design</code> は実施しました（下の「検証の結果」）。実装は 2026-12-03 に、/goal の W13 の指示で始めました。</p>
 <h2 id="2026-12-02">調べて分かったこと（2026-12-02。ファイルを読んで確かめた）<a class="headerlink" href="#2026-12-02" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -20956,6 +21061,37 @@
 </tr>
 </tbody>
 </table>
+<h2 id="2026-12-03">検証の結果（2026-12-03）<a class="headerlink" href="#2026-12-03" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">検証</th>
+<th style="text-align: left;">結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">事実の再確認（<code>validating-iteration-plan</code> の代わり）</td>
+<td style="text-align: left;">F-2 は、コードで 4 か所（<code>RequiredDocumentStorageGuard</code>・<code>NotificationMailGuard</code>・<code>DevLoginGuard</code>・<code>IdentityConfiguration.publicBaseUrl</code>）が <code>staging \| prod</code> だけを見ていることを再確認した。F-7 は、<code>modules/application/main.tf</code> の <code>s3:GetObjectTagging</code>（243 行）と <code>modules/malware_protection_role/main.tf</code> の <code>kms:</code>（88 行）を再確認した。R-2 は、W12 の表に DELETE を使うのは <code>recovery_reconciliation</code>（印を付けない表）だけであることを確かめた。F-8 は、版は <code>V20261202120000</code> が最後で、新しい版（<code>V20261202130000</code>）は空いていることを確かめた</td>
+</tr>
+<tr>
+<td style="text-align: left;">軸 A（開発戦略）</td>
+<td style="text-align: left;">W13 は終盤・アウトサイドイン。技術 Bolt は局面を変えない。ただし判定の部品は小さな単体のテストから始めるので、アウトサイドインの例外になる。理由は、画面の入口がなく、起動時の検査が入口のため（起動の統合テストを (2) に置いて外側から確かめる）</td>
+</tr>
+<tr>
+<td style="text-align: left;">軸 B（設計トピック）</td>
+<td style="text-align: left;">ADR は <code>docs/adr/cargo-tracker/</code>（最後は 026）。ADR-027 は空いている。<code>data_model.md</code> に印を足す。<code>test_strategy.md</code> に環境の判定の行を足す</td>
+</tr>
+<tr>
+<td style="text-align: left;">軸 C（過去計画の連続性）</td>
+<td style="text-align: left;">印の書式は Bolt 77〜79 の移行と <code>SchemaCommentIntegrationTest</code>（日本語名 + 印）に合わせる。層の規則は ADR-017（外部の技術のポートは <code>domain.model.aggregates</code>）。判定は技術の関心事で <code>platform</code> に置く。<code>platform</code> には今 <code>mybatis</code> と <code>web</code> だけがあり、新しい下位パッケージ（<code>environment</code>）を足すので、<code>ArchitectureTest</code> の規則（他のコンテキストへの依存の禁止）を (3) で確かめる</td>
+</tr>
+<tr>
+<td style="text-align: left;">W12 の決まり 4〜6</td>
+<td style="text-align: left;">決まり 4（守りが見る環境の名前を、Terraform の既定値とテストで突き合わせる）は、完了条件に入れた。決まり 5（Sonar は 3 本ごと）は、W13 の最初の Bolt なので対象外（Bolt 84 の後）。決まり 6（状態の行と索引を同じコミットで更新）は、完了条件に入れた</td>
+</tr>
+</tbody>
+</table>
 <h2 id="_1">確認ポイント（承認が要る判断）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -20968,31 +21104,31 @@
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">CP-82-1</td>
+<td style="text-align: left;">CP-82-1（決定済み）</td>
 <td style="text-align: left;">【認可・外部連携】ステージング・本番かどうかの判定</td>
 <td style="text-align: left;"><strong>共通の判定を 1 か所に作り、4 つの守りがそれを使う。</strong> ステージング・本番とみなす条件は、プロファイルが <code>staging</code>・<code>prod</code>・<code>production</code> のいずれか、<strong>または</strong> <code>cargotracker.deployment.environment</code> が <code>staging</code>・<code>production</code>（どちらかが当たれば S3 を求める。安全側に倒す）。置き場所は <code>platform</code>（アーキテクチャの規則を確かめる）。Terraform の既定値は変えない。判断は ADR-027 に残す</td>
 <td style="text-align: left;">(b) 判定を環境の名前だけにする: プロファイル名だけで起動した場合に守りが外れる。(c) ローカルを許す側を <code>dev</code>・<code>test</code> に名指しし、それ以外は S3 を求める: Heroku のデモ（<code>dev</code>）は通るが、プロファイルなしの起動（テスト、一部の <code>bootRun</code>）で S3 を求めて起動が止まる。(d) Terraform の既定を <code>prod</code> に変える: アプリ側の判定が弱いまま残る</td>
 </tr>
 <tr>
-<td style="text-align: left;">CP-82-2</td>
+<td style="text-align: left;">CP-82-2（決定済み）</td>
 <td style="text-align: left;">【スキーマ】削除禁止の印</td>
-<td style="text-align: left;">新しい移行 <code>V20261202130000__mark_w12_tables_no_delete.sql</code>（共通）で <code>COMMENT ON TABLE</code> を足す: <code>tracking.draft_revision</code> は <code>[append-only]</code>、<code>tracking.correction</code> と <code>external_data.outage</code> は <code>[no-delete]</code>。既存の移行は変えない。<code>AppendOnlyGrantIntegrationTest</code> の一覧に足し、<code>SchemaCommentIntegrationTest</code> の書式（日本語名 + 印）に合わせる。本番・ステージングにはまだ適用していない（<code>afterMigrate</code> が次の配備で権限を外す）</td>
+<td style="text-align: left;">新しい移行 <code>mark_w12_tables_no_delete</code>（共通。版は、実装の日に最後の版より大きく、<code>common</code>・<code>postgresql</code>・<code>h2</code> で重ならない番号にする。今は <code>V20261202130000</code> が空いている）で <code>COMMENT ON TABLE</code> を足す: <code>tracking.draft_revision</code> は <code>[append-only]</code>、<code>tracking.correction</code> と <code>external_data.outage</code> は <code>[no-delete]</code>。既存の移行は変えない。<code>AppendOnlyGrantIntegrationTest</code> の一覧に足し、<code>SchemaCommentIntegrationTest</code> の書式（日本語名 + 印）に合わせる。本番・ステージングにはまだ適用していない（<code>afterMigrate</code> が次の配備で権限を外す）</td>
 <td style="text-align: left;">訂正も <code>[append-only]</code>: 訂正は状態を UPDATE する（承認・却下）ので不可。印を付けない: T-INV-01 が DB の権限で守られない</td>
 </tr>
 <tr>
-<td style="text-align: left;">CP-82-3</td>
+<td style="text-align: left;">CP-82-3（決定済み）</td>
 <td style="text-align: left;">【外部連携】Terraform の権限</td>
 <td style="text-align: left;"><code>malware_protection_role</code> の KMS を <code>data.aws_kms_alias</code>（<code>alias/aws/s3</code>）の鍵の ARN に絞る。<code>application</code> の <code>s3:GetObjectTagging</code> は、必要書類のバケットだけに付ける（別の文に分ける）。<code>fmt</code>・<code>validate</code> だけ。<code>apply</code> はしない。鍵のポリシーが検査のロールを許すかは、実環境で人が確かめる項目に足す（AWS 管理の鍵の既定のポリシーは同じアカウントの IAM の許可で足りる、と公式の資料で確かめてから書く）</td>
 <td style="text-align: left;">鍵をカスタマー管理にする: 鍵の管理が増え、Bolt の範囲を超える</td>
 </tr>
 <tr>
-<td style="text-align: left;">CP-82-4</td>
+<td style="text-align: left;">CP-82-4（決定済み）</td>
 <td style="text-align: left;">【進め方】ADR</td>
 <td style="text-align: left;"><strong>ADR-027（環境の判定を 1 か所にまとめる）を足す。</strong> 短く、CP-82-1 の決定と、ほかの案を退けた理由を書く。<code>creating-adr</code> に従う</td>
 <td style="text-align: left;">ADR を足さず計画の結果だけに書く: 認可と外部連携の判断が残らない</td>
 </tr>
 <tr>
-<td style="text-align: left;">CP-82-5</td>
+<td style="text-align: left;">CP-82-5（決定済み）</td>
 <td style="text-align: left;">【外部の操作】push</td>
 <td style="text-align: left;">この承認に push と GitHub への書き込みを含めない。push は、人が明示的に指示したときだけ。<code>apps/cargo-tracker/**</code> を含むので、push するとデモ環境に配備される（<code>deploy-demo</code>）</td>
 <td style="text-align: left;">—</td>
@@ -21001,14 +21137,14 @@
 </table>
 <h2 id="_2">計画（承認の後に実行）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (1) 判定の単体テストを先に書いて失敗を確かめる。プロファイル <code>staging</code>・<code>prod</code>・<code>production</code>、環境の名前 <code>staging</code>・<code>production</code> のどちらかでステージング・本番とみなし、<code>dev</code>・<code>test</code>・<code>demo</code>・プロファイルなし・環境の名前なしはみなさない。<code>dev</code> と <code>production</code> を併用したときはステージング・本番とみなす（安全側）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (2) 4 つの守りのテストを先に書いて失敗を確かめる: <code>production</code> のプロファイルと、環境の名前だけが <code>production</code> の場合に、書類の保存は S3 を求める・メールは SMTP を求める・公開の URL は https を求める・dev の設定の混入は起動を止める</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (3) 共通の判定（<code>platform</code>）を作り、4 つの守りがそれを使うようにして、(1)(2) を通す。<code>ArchitectureTest</code> と <code>LivingGlossaryConsistencyTest</code> を確かめる</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (4) <code>AppendOnlyGrantIntegrationTest</code> の一覧に W12 の表を足して失敗を確かめ、移行 <code>V20261202130000</code>（印）を足して通す。足す前に版の重なりを <code>ls</code> で確かめる</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (5) Terraform（KMS の範囲、<code>GetObjectTagging</code> の範囲）。<code>terraform fmt</code>・<code>validate</code>（ステージング・本番）。<code>apply</code> はしない</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (6) ADR-027、<code>data_model.md</code>（印）、<code>test_strategy.md</code>、運用要件に環境の判定の注意（あれば）。Bolt 80 の週全体レビューの記録に「Bolt 82 で直した」を足す。全部の品質ゲートを流して、この計画に結果を書く</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (1) 判定の単体テストを先に書いて失敗を確かめる。プロファイル <code>staging</code>・<code>prod</code>・<code>production</code>、環境の名前 <code>staging</code>・<code>production</code> のどちらかでステージング・本番とみなし、<code>dev</code>・<code>test</code>・<code>demo</code>・プロファイルなし・環境の名前なしはみなさない。<code>dev</code> と <code>production</code> を併用したときはステージング・本番とみなす（安全側）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (2) 4 つの守りのテストを先に書いて失敗を確かめる: <code>production</code> のプロファイルと、環境の名前だけが <code>production</code> の場合に、書類の保存は S3 を求める・メールは SMTP を求める・公開の URL は https を求める・dev の設定の混入は起動を止める</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (3) 共通の判定（<code>platform</code>）を作り、4 つの守りがそれを使うようにして、(1)(2) を通す。<code>ArchitectureTest</code> と <code>LivingGlossaryConsistencyTest</code> を確かめる</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (4) <code>AppendOnlyGrantIntegrationTest</code> の一覧に W12 の表を足して失敗を確かめ、移行（印）を足して通す。足す前に版の重なりを <code>ls</code> で確かめる。<code>SchemaCommentIntegrationTest</code> も通す</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) Terraform（KMS の範囲、<code>GetObjectTagging</code> の範囲）。<code>terraform fmt</code>・<code>validate</code>（ステージング・本番）。<code>apply</code> はしない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (6) ADR-027、<code>data_model.md</code>（印）、<code>test_strategy.md</code>、運用要件に環境の判定の注意（あれば）。Bolt 80 の週全体レビューの記録に「Bolt 82 で直した」を足す。この計画の「状態」の行と索引を同じコミットで更新する（決まり 6）。全部の品質ゲートを流して、この計画に結果を書く</li>
 </ul>
-<p>見積りは 150 分です。マニュアルは直さない（画面と操作が変わらないため）。</p>
+<p>見積りは <strong>180 分</strong>（<a href="../iteration_plan-W13/">W13 計画</a>に合わせた。内訳: (1)(2) 40、(3) 40、(4) 30、(5) 25、(6) 25、全部の品質ゲートの待ちと見直し 20。実測がなく仮定）。マニュアルは直さない（画面と操作が変わらないため）。</p>
 <h2 id="_3">リスク<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -21038,12 +21174,57 @@
 </table>
 <h2 id="dod">完了条件（DoD）<a class="headerlink" href="#dod" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>production</code> のプロファイルでも、環境の名前だけが <code>production</code> でも、書類の保存は S3 を求める（テストで確かめた）。メール・公開の URL・dev の設定の混入の守りも同じ</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>tracking.correction</code>・<code>tracking.draft_revision</code>・<code>external_data.outage</code> の印が付き、アプリの利用者が DELETE できないことを PostgreSQL のテストで確かめた</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Terraform が <code>validate</code> を通る。<code>apply</code> はしていない</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> ADR-027 がある</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>check</code>・<code>documentationTest</code>・<code>uiTest</code> が成功する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>production</code> のプロファイルでも、環境の名前だけが <code>production</code> でも、書類の保存は S3 を求める（テストで確かめた）。メール・公開の URL・dev の設定の混入の守りも同じ</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>tracking.correction</code>・<code>tracking.draft_revision</code>・<code>external_data.outage</code> の印が付き、アプリの利用者が DELETE できないことを PostgreSQL のテストで確かめた</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Terraform が <code>validate</code> を通る。<code>apply</code> はしていない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> ADR-027 がある</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 守りが見る環境の名前（<code>staging</code>・<code>prod</code>・<code>production</code>・<code>production</code> の環境の名前）を、Terraform の既定値（<code>spring_profile</code>・<code>deployment_environment</code>）とテストで突き合わせた（決まり 4）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 計画の「状態」の行と索引を、同じコミットで更新した（決まり 6）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>check</code>・<code>documentationTest</code>・<code>uiTest</code> が成功する（<code>./gradlew spotlessApply check documentationTest uiTest --continue --offline</code>、<code>npx gulp manual:build</code>）</li>
 </ul>
+<h2 id="2026-12-03_1">結果（2026-12-03）<a class="headerlink" href="#2026-12-03_1" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">H-1</td>
+<td style="text-align: left;"><code>platform.environment.DeploymentEnvironment</code> に判定を 1 か所にまとめた。プロファイル <code>staging</code>・<code>prod</code>・<code>production</code>、または環境の名前 <code>staging</code>・<code>production</code> で、ステージング・本番とみなす。4 つの守り（書類の保存・メール・dev だけの設定・公開の URL）が使う。それぞれのテストで、<code>production</code> のプロファイルと、環境の名前だけが <code>production</code> の場合を確かめた。赤を先に確かめた（判定 3 件、守り 5 件の失敗）</td>
+</tr>
+<tr>
+<td style="text-align: left;">層の規則</td>
+<td style="text-align: left;">判定を <code>infrastructure</code> から使うと「platform は参照されない」に反した。人に諮り（2026-12-03）、<code>platform.environment</code> を <code>infrastructure</code> の層からだけ参照できる例外を足した（<code>LayerArchitectureTest</code>）。判定は Spring の型に依存させず、素の値を受ける形にして、<code>platform</code> の規則は変えなかった</td>
+</tr>
+<tr>
+<td style="text-align: left;">H-2</td>
+<td style="text-align: left;">移行 <code>V20261203100000__mark_w12_tables_protected.sql</code>。<code>draft_revision</code> は <code>[append-only]</code>、<code>correction</code> と <code>outage</code> は <code>[no-delete]</code>。移行を外して <code>AppendOnlyGrantIntegrationTest</code> の失敗を確かめ、戻して通した。W12 の表で DELETE を使うのは <code>recovery_reconciliation</code> だけで、印は付けていない</td>
+</tr>
+<tr>
+<td style="text-align: left;">H-8</td>
+<td style="text-align: left;"><code>malware_protection_role</code> の KMS を <code>alias/aws/s3</code> の鍵の ARN に絞った。アプリの <code>GetObjectTagging</code> は必要書類のバケットだけにした。<code>terraform fmt</code>・<code>validate</code>（ステージング・本番）は通り、<code>apply</code> はしていない</td>
+</tr>
+<tr>
+<td style="text-align: left;">ADR</td>
+<td style="text-align: left;">ADR-027（status draft。承認は報告で取る）。<code>data_model.md</code>・<code>test_strategy.md</code>・W12 のレビュー記録を更新した</td>
+</tr>
+<tr>
+<td style="text-align: left;">品質ゲート</td>
+<td style="text-align: left;"><code>./gradlew spotlessApply check documentationTest uiTest --continue --offline</code> が成功（41 分 38 秒）。<code>npx gulp manual:build</code> も成功。<code>okf_check</code> は ERROR 0 / WARN 11</td>
+</tr>
+<tr>
+<td style="text-align: left;">決まり 4・6</td>
+<td style="text-align: left;">決まり 4: 守りが見る名前を、Terraform の既定値（<code>production</code>・<code>staging</code>）と <code>DeploymentEnvironmentTest</code> の一覧で突き合わせた。決まり 6: この計画の状態の行と索引を同じコミットで更新した</td>
+</tr>
+<tr>
+<td style="text-align: left;">残り</td>
+<td style="text-align: left;">人が確かめる項目に追加: AWS 管理の鍵 <code>aws/s3</code> のポリシーが検査のロールの復号を許すか（公式の資料でまだ確かめていない。GuardDuty の実環境の確認と一緒に行う）。本番の <code>apply</code> の前に、H-1 は直った</td>
+</tr>
+</tbody>
+</table>
 <h2 id="_4">更新履歴<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -21062,6 +21243,26 @@
 <tr>
 <td style="text-align: left;">2026-12-03</td>
 <td style="text-align: left;">W12 では実施せず、W13 の最初の Bolt の下書きとして残すと記録した</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-03</td>
+<td style="text-align: left;">人の指示で計画を作った。W13 の CP-6 の決定を反映し、検証の結果・見積り 180 分・決まり 4・6 を足した。承認は CP-82-4・CP-82-5</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-03</td>
+<td style="text-align: left;">人の承認（CP-82-4・CP-82-5 は推奨のまま）を記録した</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-03</td>
+<td style="text-align: left;">実装を終え、結果を書いた（報告は人の承認待ち）。層の規則の例外を人に諮った</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-03</td>
+<td style="text-align: left;">人の承認（報告と ADR-027。推奨のまま）を記録した</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>

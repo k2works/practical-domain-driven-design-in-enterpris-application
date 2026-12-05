@@ -12949,6 +12949,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/iteration_report-W13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/iteration_plan-W12/" class="md-nav__link">
         
   
@@ -15854,7 +15889,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15889,7 +15924,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15924,7 +15959,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -16169,7 +16204,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -17494,6 +17529,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../review/cargo-tracker/w13_review_20261205/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 週全体レビュー（2026-12-05）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -18604,6 +18674,41 @@
     
   
     ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/cargo-tracker/027-staging-production-judgment-in-one-place/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-027 ステージング・本番かの判定は 1 か所にまとめる
   
 
     
@@ -21364,6 +21469,7 @@
 <li>見直しが必要になった見積りの承認の画面をメールのリンクなどから開いたとき、または画面を開いた後に見直しが必要になったときは、承認できず見積依頼の詳細に戻り、「TR-… 見積 N は割り当てた経路の見直しが必要になったため承認できません。担当営業にご相談ください」と示されます。担当営業にご相談ください</li>
 <li>承認した後に見直しが必要になったときは、状態は「予約待ち（A 社の対応待ち）」のまま、状態の下に「割り当てた経路の見直しが必要になりました。本予約の扱いは担当営業からご連絡します。」と示されます。承認が取り消されたのではありません。担当営業からの連絡を待ってください</li>
 <li>割り当てた経路の見直しが必要になったときや、最初の航海が出発したときは、担当営業から新しい見積依頼を出すよう頼まれることがあります。新しい見積依頼は「見積依頼を作成する」から作り直して提出します（<a href="../03-%E8%A6%8B%E7%A9%8D%E4%BE%9D%E9%A0%BC/">3 章</a>）。前の見積依頼はそのまま残ります</li>
+<li>再設計で経路が差し替わったときは、承認が済んでいた見積りも「見積りと経路の承認待ち（お客様の対応待ち）」に戻り、承認の記録は消えます。新しい経路を確かめて、もう一度承認してください。新しい経路の先頭に出発済みの航海が含まれていても、その次の、まだ出発していない最初の航海の出発予定で、承認できるかが決まります</li>
 <li>割り当てた経路の最初の航海の出発予定を過ぎると、見積りと経路は承認できません。承認の時刻が出発予定と同じときも、出発したものとして扱います。承認の前に最初の航海が出発したときは、見積依頼の詳細の状態は「見積りと経路の承認待ち（お客様の対応待ち）」のまま、「見積りと経路を確かめて承認へ」が出ず、状態の下に「割り当てた経路の最初の航海がすでに出発したため、この見積りと経路は承認できません。担当営業にご相談ください。」と示されます。もう一度承認をお願いする見積り（<a href="#43-再見積りした見積りをもう一度承認する">4.3</a>）も同じで、「料金と有効期限を出し直した見積りが届きました。もう一度承認してください。」の案内の代わりにこの案内が示されます。業務番号を添えて担当営業にご相談ください</li>
 </ul>
 <p><img alt="見積依頼の詳細（割り当てた経路の最初の航海がすでに出発したとき）" src="../assets/04-quotation-route-departed.png" /></p>

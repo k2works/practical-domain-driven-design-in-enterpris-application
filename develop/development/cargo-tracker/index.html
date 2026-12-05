@@ -13130,6 +13130,41 @@
   
   
     <li class="md-nav__item">
+      <a href="iteration_report-W13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="iteration_plan-W12/" class="md-nav__link">
         
   
@@ -15760,7 +15795,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15795,7 +15830,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -15830,7 +15865,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -16075,7 +16110,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -17400,6 +17435,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../review/cargo-tracker/w13_review_20261205/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    W13 週全体レビュー（2026-12-05）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../review/cargo-tracker/w11_review_20261130/" class="md-nav__link">
         
   
@@ -18510,6 +18580,41 @@
     
   
     ADR-026 反映した訂正は効く値として重ねる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/cargo-tracker/027-staging-production-judgment-in-one-place/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-027 ステージング・本番かの判定は 1 か所にまとめる
   
 
     
@@ -22398,7 +22503,7 @@
 <td style="text-align: left;"><a href="bolt_51_plan/">Terraform（AWS の構成。コードと検証まで）</a>（<a href="iteration_plan-W10/">W10 計画</a>）</td>
 <td style="text-align: left;"><a href="bolt_51_report/">終了報告</a></td>
 <td style="text-align: left;">W10</td>
-<td style="text-align: left;">完了（コードは承認済み。終了報告は承認待ち。apply は未実施）</td>
+<td style="text-align: left;">完了（コードは承認済み。終了報告は承認済み。apply は未実施）</td>
 </tr>
 <tr>
 <td style="text-align: left;">52</td>
@@ -22648,9 +22753,16 @@
 <tr>
 <td style="text-align: left;">82</td>
 <td style="text-align: left;"><a href="bolt_82_plan/">起動時の守りの環境判定と、新しい表の削除禁止、検査ロールの権限（W12 週全体レビューの H-1・H-2・H-8）</a></td>
-<td style="text-align: left;">計画（draft）</td>
-<td style="text-align: left;">W13 へ持ち越し</td>
-<td style="text-align: left;">W12 では実施しない（2026-12-03、人の指示）。W13 の最初の Bolt の下書き。承認は W13 の計画で取り直す</td>
+<td style="text-align: left;">実装は終わり、報告は承認済み（2026-12-03）</td>
+<td style="text-align: left;">W13 の最初の Bolt</td>
+<td style="text-align: left;">H-1・H-2・H-8 を直した。ゲートは成功。層の規則の例外（platform.environment）は人が承認。push は未実施</td>
+</tr>
+<tr>
+<td style="text-align: left;">83</td>
+<td style="text-align: left;"><a href="bolt_83_plan/">再設計要の経路について再設計を始める（US-08 AC3）</a></td>
+<td style="text-align: left;">計画は承認済み（2026-12-03）</td>
+<td style="text-align: left;">W13</td>
+<td style="text-align: left;">検証済み。CP-83-1〜5（route_version の新旧関係の列・認可・S-08 の入口・push なし）を推奨のまま承認。実装は人の指示（/goal）で始める</td>
 </tr>
 <tr>
 <td style="text-align: left;">40-16</td>
@@ -23101,8 +23213,8 @@
 </tr>
 <tr>
 <td style="text-align: left;">W13</td>
-<td style="text-align: left;"><a href="iteration_plan-W13/">W13 計画</a>（6 本。Bolt の番号は 82〜87。US-08 の 8 SP と、W12 から持ち越した安全の直し。稼働 5 日の 43%）</td>
-<td style="text-align: left;">計画は承認済み（2026-12-03）</td>
+<td style="text-align: left;"><a href="iteration_plan-W13/">W13 計画</a>（7 本。Bolt の番号は 82〜87 と 84-1。US-08 の 8 SP と、W12 から持ち越した安全の直し。稼働 5 日の 43%）</td>
+<td style="text-align: left;">実施済み（2026-12-05。完了報告書は承認済み）</td>
 </tr>
 </tbody>
 </table>
@@ -23150,6 +23262,11 @@
 <td style="text-align: left;">W12</td>
 <td style="text-align: left;"><a href="iteration_report-W12/">W12 完了報告書</a>（完了。10 / 10 SP。<a href="../../review/cargo-tracker/w12_review_20261202/">W12 週全体レビュー</a>。H-1・H-2・H-8 は W13 の最初の Bolt へ）</td>
 <td style="text-align: left;">作成済み・承認済み（2026-12-03）</td>
+</tr>
+<tr>
+<td style="text-align: left;">W13</td>
+<td style="text-align: left;"><a href="iteration_report-W13/">W13 完了報告書</a>（承認済み 2026-12-05。8 / 8 SP。<a href="../../review/cargo-tracker/w13_review_20261205/">W13 週全体レビュー</a>）</td>
+<td style="text-align: left;">stable</td>
 </tr>
 </tbody>
 </table>
@@ -23352,6 +23469,14 @@
 <li><a href="bolt_81_plan/">Bolt 81 計画 - 承認待ちの申請を予約ごとに 1 件に DB で縛る</a> - W12 の Bolt 81（技術、SP 0。W11 週全体レビューの M-15）の計画。PostgreSQL の部分一意索引、既存データの重複の確認、振る舞いを変えない判断を含む。</li>
 <li><a href="bolt_80_plan/">Bolt 80 計画 - W12 の締め</a> - W12 の Bolt 80（技術、SP 0）の計画。週全体のレビュー、品質ゲート、SonarQube、デモ動画 4 本、完了条件の照合、完了報告書（ふりかえりを含む）、判定・動画・直しの扱い・push の範囲の、承認が要る判断を含む。</li>
 <li><a href="bolt_82_plan/">Bolt 82 計画 - 起動時の守りの環境判定と、新しい表の削除禁止、検査ロールの権限</a> - W13 の最初の Bolt の下書き（W12 では実施しない。2026-12-03、人の指示）。W12 週全体レビューの H-1・H-2・H-8 を直す。環境の判定の方式、スキーマ、Terraform の権限、ADR の、承認が要る判断を含む。</li>
+<li><a href="bolt_83_plan/">Bolt 83 計画 - 再設計要の経路について再設計を始める（US-08 AC3）</a> - W13 の 2 本目。US-08 AC3。route_version に新旧関係と再設計条件の列を足し、S-08 の入口を作る。完了（2026-12-03。報告は承認済み）。</li>
+<li><a href="bolt_84_plan/">Bolt 84 計画 - 未実行区間だけで新候補を算出し、新しい経路版を確定する（US-08 AC2・AC1 の経路設計側）</a> - W13 の 3 本目。実行済みの区間を変えず未実行区間だけで新候補を算出し、変更根拠つきで確定して旧版を旧版にする。見積り・予約・追跡への割当ては Bolt 84-1。実装を終えた（2026-12-03。報告は承認済み）。</li>
+<li><a href="bolt_84-1_plan/">Bolt 84-1 計画 - 新しい経路版を見積りへ割り当て直す（US-08 AC1 の見積り側）</a> - W13 の 4 本目。承認済みの見積りは荷主の再承認を要する。予約は 84-2、追跡は 84-3。計画は承認済み（2026-12-03）。</li>
+<li><a href="bolt_84-2_plan/">Bolt 84-2 計画 - 確定済みの予約へ新しい経路版を新しい予約版で割り当てる（US-08 AC1 の予約側）</a> - W13 の 5 本目。予約確定済みの見積りは経路を差し替え、荷主の承認は残す。計画は承認済み（2026-12-04）。実装済み・報告は承認済み</li>
+<li><a href="bolt_84-3_plan/">Bolt 84-3 計画 - 追跡の予定を新しい経路版の未実行区間に置き換える（US-08 AC1 の追跡側）</a> - W13 の 6 本目。実行済みの区間と実績は残し、当初の到着予定は新しい経路版に更新する。計画は承認済み（2026-12-04）。実装済み・報告は承認済み</li>
+<li><a href="bolt_85_plan/">Bolt 85 計画 - 実行可能な新候補がないとき旧版と影響範囲を保持して有人へ引き継ぐ（US-08 AC4 と US-08 の完了）</a> - W13 の 7 本目。再設計であること・前の経路版・影響する追跡番号を有人案件に載せ、優先度を高にする。Golden G-05 と US-08 の照合表を足す。完了（2026-12-04）。US-08 の 8 SP を数えた</li>
+<li><a href="bolt_86_plan/">Bolt 86 計画 - PostgreSQL の並行テストと移行の版の重複検査（W12 の C-1・C-6）</a> - W13 の 8 本目。停止の復旧と手動情報の登録などの重なりを実 PostgreSQL で固定し、Flyway の版の重複を CI で止める。完了（2026-12-05）</li>
+<li><a href="bolt_87_plan/">Bolt 87 計画 - W13 の締め</a> - W13 の 9 本目。週全体のレビュー、品質ゲートと SonarQube、マニュアルの確認、週の完了報告書。計画は承認済み（2026-12-05）</li>
 </ul>
 
 
