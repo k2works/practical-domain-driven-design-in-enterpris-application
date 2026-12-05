@@ -1795,3 +1795,4 @@ xychart-beta
 | 2026-12-03 | W12 を完了として締める作業を終えた（Bolt 80。[W12 完了報告書](iteration_report-W12.md)は 2026-12-03 に承認）。実績 10 SP（US-13、US-15）、累計 107 / 126 SP。週全体レビューの H-1・H-2・H-8 は人の指示で W13 の最初の Bolt に持ち越す（Bolt 82 は W12 では実施しない） | anthropic/claude-sonnet-5-5 |
 | 2026-12-03 | [W13 計画](iteration_plan-W13.md)を作り、承認を受けた（human:kakimomokuri。CP-6 は推奨のとおり）。US-08 の 8 SP に、W12 から持ち越した H-1・H-2・H-8（Bolt 82）、並行テストと版の採番（Bolt 86）、締め（Bolt 87）を足した。Bolt 82 の直す点（CP-6）と範囲（CP-1・CP-2）は、承認で決めた | anthropic/claude-sonnet-5-5 |
 | 2026-12-05 | [W13 完了報告書](iteration_report-W13.md)を作った（承認待ち）。実績 8 SP、累計 115 / 126 SP。[週全体レビュー](../../review/cargo-tracker/w13_review_20261205.md)の直し 6 件と、人に諮る 11 件 | anthropic/claude-sonnet-5-5 |
+| 2026-12-05 | W13 を完了として締めた（human:kakimomokuri）。GuardDuty・Bolt 81 の SQL・OP-05・D-177〜D-186 は、未確認のまま W14 に持ち越す | anthropic/claude-sonnet-5-5 |
