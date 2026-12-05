@@ -4,7 +4,7 @@ title: "W13 計画 - 経路の再設計と、W12 の週全体レビューの安�
 description: "cargo-tracker の W13（2027-01-04〜01-08）の Bolt 計画。US-08（経路の再設計、8 SP）に、W12 から持ち越した起動時の守り・削除禁止の印・検査ロールの権限の直し（Bolt 82）と、並行テスト・移行の版の採番の技術 Bolt を加えた 6 本を、分の見積りで稼働と比べる。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T00:38:54Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T01:29:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-03T02:18:07Z }
   - { by: human:kakimomokuri, at: 2026-12-03T11:15:29Z }
@@ -17,6 +17,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-12-04T23:44:58Z }
   - { by: human:kakimomokuri, at: 2026-12-05T00:02:27Z }
   - { by: human:kakimomokuri, at: 2026-12-05T00:38:54Z }
+  - { by: human:kakimomokuri, at: 2026-12-05T01:31:07Z }
 ---
 
 # W13 計画 - 経路の再設計と、W12 の週全体レビューの安全の直し
@@ -26,7 +27,7 @@ verified:
 | 項目 | 内容 |
 | :--- | :--- |
 | 週 | W13（Release 1.1 の 3 週目）。計画期間は 2027-01-04〜01-08（稼働 5 日） |
-| 状態 | **承認済み（2026-12-03、human:kakimomokuri。CP-1〜CP-5・CP-7 は推奨のまま。CP-6 は 1 点ずつ選んだ）。** push と GitHub への書き込みは含みません |
+| 状態 | **実施済み（2026-12-05。完了報告書は承認待ち）。計画は承認済み（2026-12-03、human:kakimomokuri。CP-1〜CP-5・CP-7 は推奨のまま。CP-6 は 1 点ずつ選んだ）。** push と GitHub への書き込みは含みません |
 | ゴール | 経路設計者が、再設計要になった確定経路の未実行区間を、新しい経路版として再設計できる（US-08）。あわせて、W12 の週全体レビューで見つけた、本番の前に直す安全の漏れ（H-1・H-2・H-8）を直す |
 | ストーリー | US-08（8 SP）。合計 **8 SP**（release_plan の W13 の行と一致） |
 | そのほか | 技術 Bolt: 82（H-1・H-2・H-8）、86（並行テストと移行の版の採番。W12 の C-1・C-6）、87（締め） |

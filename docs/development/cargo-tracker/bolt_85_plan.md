@@ -4,7 +4,7 @@ title: "Bolt 85 計画 - 実行可能な新候補がないとき旧版と影響�
 description: "W13 の Bolt 85（機能、SP 8）の計画。再設計で適合する候補がないとき、旧版・予約・見積り・追跡を変えず、再設計であること・旧版・影響範囲を持つ有人案件を高の優先度で起票する。US-08 の受入条件の照合表、Golden dataset の G-05、マニュアルで US-08 を締める。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T10:28:47Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T01:29:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-04T09:42:46Z }
   - { by: human:kakimomokuri, at: 2026-12-04T10:28:47Z }
@@ -93,7 +93,7 @@ verified:
 | 受入条件 | 確かめるテスト | 作った Bolt |
 | :--- | :--- | :--- |
 | AC1 新候補を承認すると新旧関係と変更根拠つきの新経路版が予約へ割り当てられる | `@US-08-AC1`（`redesign_candidates.feature`・`quotation/route_replacement.feature`・`booking/route_reassignment.feature`・`tracking/schedule_reassignment.feature`）、`ui/route_redesign_required_ui.feature` | 83、84、84-1、84-2、84-3 |
-| AC2 実行済み区間は変えず未実行区間だけが対象になる | `@US-08-AC2`（`redesign_candidates.feature` 2 本）、`RoutingCaseRedesignCandidatesTest`、Golden G-05 | 84、85 |
+| AC2 実行済み区間は変えず未実行区間だけが対象になる | `@US-08-AC2`（`redesign_candidates.feature` 2 本）、`RoutingCaseRedesignCandidatesTest`（Golden G-05 は初回の算出の結果を固定するもので、再設計の版は通らない） | 84、85 |
 | AC3 再設計要で再設計を開始すると予約を維持したまま旧情報版と不適合理由が引き継がれる | `@US-08-AC3`（`start_redesign.feature` 4 本） | 83 |
 | AC4 実行可能な新候補がないと旧版と影響範囲が保持され手動の例外対応へ引き継がれる | `@US-08-AC4`（`redesign_no_candidate.feature` 2 本）、`RouteCandidatesNotFoundEventHandlerTest`、`RoutingCaseRedesignCandidatesTest`、Golden G-05b | 85 |
 

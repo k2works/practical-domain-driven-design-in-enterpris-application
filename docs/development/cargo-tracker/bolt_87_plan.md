@@ -4,16 +4,17 @@ title: "Bolt 87 計画 - W13 の締め（週全体のレビュー・品質ゲー
 description: "W13 の Bolt 87（技術、SP 0）の計画。closing-iteration の標準の手順をすべて行う。Bolt 82〜86（84-1〜84-3 を含む）をまたぐ週全体の開発レビュー、develop の最新での品質ゲートと SonarQube の流し直し、マニュアルの確認、別ファイルの週の完了報告書、ふりかえり、同期まで。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T00:02:27Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T01:29:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-05T00:02:27Z }
+  - { by: human:kakimomokuri, at: 2026-12-05T01:31:07Z }
 ---
 
 # Bolt 87 計画 - W13 の締め
 
 [W13 計画](iteration_plan-W13.md)の Bolt 87（技術、SP 0、220 分の仮定）。W13 の US-08（8 SP）は Bolt 83〜85 で数え終わった。この Bolt で週を締める。「週の締めは標準の手順をすべて行う」（W6 で 3 回聞き直された前例）に従い、release_plan の中の結果・ふりかえりだけで済ませない。
 
-**状態**: **承認済み（2026-12-05、human:kakimomokuri。CP-87-1〜6 は推奨のまま）。実行はまだ始めていません。** 前提は Bolt 86 のコミット（全ゲート実行中。結果が出るまで締められない）。
+**状態**: **承認済み（2026-12-05、human:kakimomokuri。CP-87-1〜6 は推奨のまま）。実行した。結果は [W13 完了報告書](iteration_report-W13.md)（承認待ち）。** 前提は Bolt 86 のコミット（全ゲート実行中。結果が出るまで締められない）。
 
 ## 週の Bolt（締める対象）
 
