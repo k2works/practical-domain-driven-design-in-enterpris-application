@@ -4,7 +4,7 @@ title: "W13 計画 - 経路の再設計と、W12 の週全体レビューの安�
 description: "cargo-tracker の W13（2027-01-04〜01-08）の Bolt 計画。US-08（経路の再設計、8 SP）に、W12 から持ち越した起動時の守り・削除禁止の印・検査ロールの権限の直し（Bolt 82）と、並行テスト・移行の版の採番の技術 Bolt を加えた 6 本を、分の見積りで稼働と比べる。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T00:02:27Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T00:38:54Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-03T02:18:07Z }
   - { by: human:kakimomokuri, at: 2026-12-03T11:15:29Z }
@@ -16,6 +16,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-12-04T10:28:47Z }
   - { by: human:kakimomokuri, at: 2026-12-04T23:44:58Z }
   - { by: human:kakimomokuri, at: 2026-12-05T00:02:27Z }
+  - { by: human:kakimomokuri, at: 2026-12-05T00:38:54Z }
 ---
 
 # W13 計画 - 経路の再設計と、W12 の週全体レビューの安全の直し
@@ -118,7 +119,7 @@ verified:
 - [ ] (2) Bolt 83: 再設計を始める（S-08 の入口、スキーマ）
 - [x] (3) Bolt 84: 未実行区間の新候補の算出と、新しい経路版の確定・割当て。SonarQube を 1 回流す
 - [ ] (4) Bolt 85: 候補なしの有人の引き継ぎ。US-08 を締める
-- [ ] (5) Bolt 86: 並行テストと移行の版の採番。[計画](bolt_86_plan.md)（承認済み 2026-12-04）
+- [ ] (5) Bolt 86: 並行テストと移行の版の採番。[計画](bolt_86_plan.md)（完了 2026-12-05）
 - [ ] (6) Bolt 87: W13 の締め。[計画](bolt_87_plan.md)（承認済み 2026-12-05）
 
 各 Bolt の計画は `opening-iteration` の手順で別に作り、承認を受けてから実行します。マニュアルは、画面が変わる Bolt（83〜85）の完了条件に入れます（8 章、用語集、付録 B）。

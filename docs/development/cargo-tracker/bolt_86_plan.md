@@ -4,16 +4,17 @@ title: "Bolt 86 計画 - PostgreSQL の並行テストと移行の版の重複�
 description: "W13 の Bolt 86（技術、SP 0）の計画。停止の復旧と手動情報の登録、差異の対応と作り直し、同じ情報源の停止の開始が重なる場合を実 PostgreSQL で固定する並行テストを足し、Flyway の版の重複を CI で止める検査を足す。本体のコードは変えない。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T23:44:58Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T00:38:54Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-04T23:44:58Z }
+  - { by: human:kakimomokuri, at: 2026-12-05T00:38:54Z }
 ---
 
 # Bolt 86 計画 - PostgreSQL の並行テストと移行の版の重複検査（W12 の C-1・C-6）
 
 [W13 計画](iteration_plan-W13.md)の Bolt 86（技術、SP 0、210 分の仮定）。W12 の[レビュー](../../review/cargo-tracker/w12_review_20261202.md)の C-1・C-6 に応える。本体のコードとスキーマは変えない。テストの追加と、版の重複を CI で止める検査だけ。
 
-**状態**: **承認済み（2026-12-04、human:kakimomokuri。CP-86-1〜4 は推奨のまま）。実装はまだ始めていません。**
+**状態**: **完了（2026-12-05。計画と結果を人が承認した）。**
 
 ## 調べて分かったこと（2026-12-04。ファイルを読んで確かめた）
 
@@ -63,6 +64,18 @@ verified:
 - [ ] 版の重複を検出するテストが通り、重複するファイルを置くと失敗する
 - [ ] 古い記述を検索して直した。`test_strategy` を更新した。状態の行と索引を同じコミットで更新した
 - [ ] `check`・`documentationTest`・`uiTest` が成功する。`manual:build` が成功する
+
+## 結果（2026-12-05。承認済み、human:kakimomokuri）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| C-6 版の重複検査 | `FlywayMigrationVersionTest`（3 件）。読み込む場所の組（common＋h2／postgresql＋dev-data）ごとに版の重複を検出する。重複する版のファイルを一時的に置くと postgresql の組が失敗し（赤）、消すと通る。h2 と postgresql の同じ版 3 件は許す |
+| C-1 並行テスト | `OutageOverlappingIntegrationTest` 7 件（PostgreSQL）。復旧と登録（両方向）、停止の開始どうし、差異の対応と作り直し（両方向）、差異の対応と完了、完了と差異の対応。`OverlappingTransactions` で後の操作が先のロックを待つことを確かめてから先をコミットする |
+| 赤の確認 | 並行テストは、`OutageMapper.selectByIdForUpdate` の `FOR UPDATE` を外す突然変異で 6 件が失敗した（停止の開始どうしは一意の印で守るので対象外）。戻した。テストを先に書いた後に通ることを確かめた（本体は変えていないので、最初から通る） |
+| 品質ゲート | `check` 7419 件・失敗 0、`uiTest` 560 件・失敗 0、`documentationTest` 13 件・失敗 0。`manual:build` 成功 |
+| 文書 | `test_strategy` に重なりのテストの方針と版の採番の決まりを足した。マニュアルは振る舞いが変わらないので更新なし |
+| 本体の変更 | なし（スキーマ・コードとも）。ADR なし（CP-86-2） |
+| 見積り | 210 分の仮定に対し実績は未計測。SonarQube は W13 の締め（Bolt 87）で流す |
 
 ## 更新履歴
 

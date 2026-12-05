@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-04T10:26:37Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T00:38:54Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -15,6 +15,7 @@ verified:
   - { by: human:kakimomokuri, at: 2026-12-04T05:48:05Z }
   - { by: human:kakimomokuri, at: 2026-12-04T06:37:46Z }
   - { by: human:kakimomokuri, at: 2026-12-04T10:28:48Z }
+  - { by: human:kakimomokuri, at: 2026-12-05T00:38:55Z }
 ---
 
 # cargo-tracker テスト戦略
@@ -375,6 +376,10 @@ identity の統合テストは、時計を差し替えるなら合成注釈 `@Id
 モジュールのイベントの非同期のハンドラー（`@ApplicationModuleListener`）を確かめるテストは、時計を進める前と DB を読む前に、発行記録（`platform.event_publication`）の完了を待つ（ハンドラーは別のスレッドで動くので、待たずに読むと前のハンドラーの書き込みと競う。Bolt 33 の開発レビュー）。
 
 メールを受ける Mailpit は、PostgreSQL の `TestcontainersConfiguration` とは別の `MailpitConfiguration` に分け、メールを確かめるテスト・identity の統合テスト・画面の層のテストだけで `@Import` して起動する（ほかのテストのコンテキストでコンテナを起動しない。Bolt 33 の開発レビュー）。
+
+操作が重なる場合の PostgreSQL のテスト（Bolt 86。W12 の C-1）は、補助 `OverlappingTransactions` で先の操作のコミットを止め、後の操作が先の行ロックを待つこと（`pg_blocking_pids`）を確かめてから先をコミットし、後の操作が先の結果を見て正しい拒否または記録で終わることを確かめる。外部データの停止と復旧照合は `OutageOverlappingIntegrationTest` が、復旧と手動情報の登録、停止の開始の重なり（一意の印）、差異の対応と作り直し、差異の対応と完了を確かめる。停止の行の `FOR UPDATE` を外すと失敗することを突然変異で確かめた。新しく行ロックで直列にする操作を足すときは、同じ補助で重なりのテストを足す。
+
+移行の版の採番（Bolt 86。W12 の C-6）: 新しい移行を足す前に、`ls` で `common`・実行する DB（`h2`／`postgresql`）・`dev-data` の版を確かめる。同じ版は Flyway の検証で全部を落とす（Bolt 81 で、手で付けた切りのよい時刻が同じ日の Bolt 同士で衝突した）。`FlywayMigrationVersionTest` が、同時に読む場所の組ごとに版の重複を検出して CI で止める。`h2` と `postgresql` の同じ版は同時に読まないので許す。採番の規則（時刻の付け方）は ADR にしない。
 
 ## Web テストと開示制御
 
