@@ -44,7 +44,7 @@ verified:
 | `uiTest` | **280 シナリオ、失敗 0**（W12 の締めは 279）。レポートの XML は実行したシナリオと同数の skipped を持つので、実行したシナリオを数えた |
 | `documentationTest`・`spotlessCheck`・`checkstyle`・`spotbugs`・`manual:build` | 成功（`documentationTest` 13 件、失敗 0） |
 | SonarQube | **PASS**（新しいコードのカバレッジ 95.4%、重複 0.07%、新規違反 0）。途中で 2 回 FAILED（後述） |
-| CI | **未確認（push 前）** |
+| CI（push。`c00424c91c`） | `check`・`ui (1/2)`・`ui (2/2)`・`deploy-demo` は成功、`performance` は skipped。Terraform の `validate` と Deploy MkDocs も成功（2026-12-05） |
 
 品質の値の取り方:
 
