@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T01:29:16Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T07:21:27Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1271,7 +1271,7 @@ D-144 の注（Bolt 39h2 の開始準備）: 判断の画面に差異を出し�
 | W11 | 11 | 8 | 73% | 一部完了（2026-11-28〜11-30。US-05（8 SP）は受入条件 7 件がそろった。US-17（3 SP）は照会の画面までで、締めていない。68-1・68-2 は週が未定。[完了報告書](iteration_report-W11.md)。承認済み 2026-12-01。デモ環境の配備の失敗は Heroku の利用超過（2026-12-01 の人の説明）。同じ日の `ef070118e0` の push で配備が成功した） |
 | W12 | 10 | 10 | 100% | 完了（2026-12-01〜12-03。Bolt 73〜79、60、81、80 の 11 本（74-1 を途中で足した）。US-13（5 SP）と US-15（5 SP。AC2 は外部 API と接続する段階へ送った）を完了した。[W12 完了報告書](iteration_report-W12.md)は承認済み 2026-12-03。計画は [W12 計画](iteration_plan-W12.md)。週全体レビューで見つけた H-1（本番の既定のプロファイルで起動時の守りが効かない）・H-2・H-8 は、人の指示で W13 の最初の Bolt に持ち越す。Bolt 60 の実環境（GuardDuty）は未確認） |
 | W13 | 8 | 8 | 100% | 完了（2026-12-03〜12-05。Bolt 82〜87 と 84-1〜84-3 の 9 本。US-08 の 8 SP を完了。週全体レビューで連携の取りこぼし 2 件を直し、業務の判断 11 件は人に諮る。[W13 完了報告書](iteration_report-W13.md)は 2026-12-05 に承認）（計画は承認済み 2026-12-03。[W13 計画](iteration_plan-W13.md)。Bolt 82〜87 と 84-1 の 7 本。最初の Bolt に W12 の H-1・H-2・H-8 の直しを置く。[W12 完了報告書](iteration_report-W12.md)） |
-| W14 | 8 | - | - | 未着手 |
+| W14 | 8 | - | - | 計画は承認済み（2026-12-05。[W14 計画](iteration_plan-W14.md)。Bolt 88〜94 の 7 本。稼働 4 日の 69%。[W13 完了報告書](iteration_report-W13.md)） |
 
 ### バーンダウンチャート
 
@@ -1796,3 +1796,4 @@ xychart-beta
 | 2026-12-03 | [W13 計画](iteration_plan-W13.md)を作り、承認を受けた（human:kakimomokuri。CP-6 は推奨のとおり）。US-08 の 8 SP に、W12 から持ち越した H-1・H-2・H-8（Bolt 82）、並行テストと版の採番（Bolt 86）、締め（Bolt 87）を足した。Bolt 82 の直す点（CP-6）と範囲（CP-1・CP-2）は、承認で決めた | anthropic/claude-sonnet-5-5 |
 | 2026-12-05 | [W13 完了報告書](iteration_report-W13.md)を作った（承認待ち）。実績 8 SP、累計 115 / 126 SP。[週全体レビュー](../../review/cargo-tracker/w13_review_20261205.md)の直し 6 件と、人に諮る 11 件 | anthropic/claude-sonnet-5-5 |
 | 2026-12-05 | W13 を完了として締めた（human:kakimomokuri）。GuardDuty・Bolt 81 の SQL・OP-05・D-177〜D-186 は、未確認のまま W14 に持ち越す | anthropic/claude-sonnet-5-5 |
+| 2026-12-05 | [W14 計画](iteration_plan-W14.md)を作り、承認を受けた（human:kakimomokuri。CP-1〜CP-7 は推奨のとおり）。US-19 の 5 SP と US-10 の 3 SP に、W13 のレビューの H-3（ずれの検知）・H-9（古い案内）の直しを足した。H-4・H-6 などは W14 に入れない（CP-2） | anthropic/claude-sonnet-5-5 |
