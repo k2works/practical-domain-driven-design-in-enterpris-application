@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLeg;
+import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordRepository;
 import com.example.cargotracker.tracking.application.internal.commandservices.RouteReassignmentRefusalCases;
@@ -32,6 +33,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +57,17 @@ class TrackingRouteRedesignEventHandlerTest {
     private final InMemoryServiceCaseRepository serviceCases = new InMemoryServiceCaseRepository();
     private final TrackingRouteRedesignEventHandler handler = new TrackingRouteRedesignEventHandler(
             repository,
-            new RoutingScheduledLegs((caseNumber, routeVersionNo) -> routeLegs),
+            new RoutingScheduledLegs(new RouteVersionLegQuery() {
+                @Override
+                public List<RouteVersionLeg> confirmedLegsOf(String caseNumber, int routeVersionNo) {
+                    return routeLegs;
+                }
+
+                @Override
+                public OptionalInt currentConfirmedVersionNo(String caseNumber) {
+                    return OptionalInt.empty();
+                }
+            }),
             new RouteReassignmentRefusalCases(new SystemServiceCaseOpener(
                     serviceCases,
                     new CountingServiceCaseNumberIssuer(),

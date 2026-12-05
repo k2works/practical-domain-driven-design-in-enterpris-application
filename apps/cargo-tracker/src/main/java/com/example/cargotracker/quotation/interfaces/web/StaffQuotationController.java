@@ -456,7 +456,8 @@ public class StaffQuotationController {
         }
         // 割り当てた経路が再設計要の見積りの期限内の再見積り（US-07 AC5。Bolt 37e3）
         if (reason == QuotationRejection.ROUTE_REDESIGN_REQUIRED) {
-            return subject + " は割り当てた経路が再設計要のため、有効期限まで再見積りできません。荷主に新しい見積依頼を出すよう案内してください。";
+            return subject
+                    + " は割り当てた経路が再設計要のため、有効期限まで再見積りできません。経路設計者に再設計を依頼してください。新しい経路版が確定すると見積りの経路が差し替わるので、新しい見積依頼は不要です。";
         }
         // NOT_APPROVED は予約確定の照会の理由で、この画面の操作では返らない（Bolt 23）
         return subject + " は荷主の承認の段階にあるため、この操作はできません";

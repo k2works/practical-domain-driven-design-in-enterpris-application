@@ -969,16 +969,17 @@ class StaffQuotationControllerTest {
     }
 
     @Test
-    void 期限内の印のある見積りの再見積りは再設計要と新しい見積依頼の案内を示し経路設計者を指さない() throws Exception {
-        // 行 10。Bolt 38h の状態の組み合わせの行 1（次の行動の句だけを置き換える。文の全体の一致で経路設計者を指さないことも確かめる）
+    void 期限内の印のある見積りの再見積りは再設計要と経路設計者への再設計の依頼の案内を示す() throws Exception {
+        // 行 10。Bolt 38h の状態の組み合わせの行 1（次の行動の句だけを置き換える。Bolt 89 で経路設計者への依頼に変えた。W13 の H-9）
         transportRequestExists();
         given(commandService.requote(any(), any()))
                 .willReturn(new RequotationOutcome.Rejected(QuotationRejection.ROUTE_REDESIGN_REQUIRED));
 
         mockMvc.perform(requoteForm())
-                .andExpect(flash().attribute(
-                                "problem",
-                                "TR-2026-0001 見積 1 は割り当てた経路が再設計要のため、有効期限まで再見積りできません。荷主に新しい見積依頼を出すよう案内してください。"));
+                .andExpect(
+                        flash().attribute(
+                                        "problem",
+                                        "TR-2026-0001 見積 1 は割り当てた経路が再設計要のため、有効期限まで再見積りできません。経路設計者に再設計を依頼してください。新しい経路版が確定すると見積りの経路が差し替わるので、新しい見積依頼は不要です。"));
     }
 
     @Test

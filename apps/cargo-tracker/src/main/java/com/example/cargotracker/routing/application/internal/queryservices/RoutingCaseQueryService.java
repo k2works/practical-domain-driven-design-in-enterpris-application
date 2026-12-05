@@ -14,6 +14,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.springframework.stereotype.Service;
 
 /**
@@ -81,6 +82,14 @@ public class RoutingCaseQueryService {
      *
      * @return 区間の列。案件・経路版がない、または確定していない経路版なら空
      */
+    public OptionalInt currentConfirmedVersionNo(RoutingCaseNumber number) {
+        return repository
+                .findByNumber(number)
+                .flatMap(RoutingCase::confirmedRouteVersion)
+                .map(version -> OptionalInt.of(version.routeVersionNo()))
+                .orElseGet(OptionalInt::empty);
+    }
+
     public List<Leg> confirmedLegs(RoutingCaseNumber number, int routeVersionNo) {
         return repository
                 .findByNumber(number)

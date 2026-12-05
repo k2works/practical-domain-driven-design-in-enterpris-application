@@ -3,6 +3,18 @@
 ## 2026-12-05
 * **Verification**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [08-経路設計](/manual/08-経路設計.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [06-受付一覧と審査と見積り](/manual/06-受付一覧と審査と見積り.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [04-見積りへの回答と承認](/manual/04-見積りへの回答と承認.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_89_plan](/development/cargo-tracker/bolt_89_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_88_plan](/development/cargo-tracker/bolt_88_plan.md) を更新（anthropic/claude-sonnet-5-5）

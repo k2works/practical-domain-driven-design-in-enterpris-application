@@ -208,7 +208,9 @@ public class BookingController {
                     case REPLACED -> subject + " は新しい見積りに置き換えられたため本予約を確定できません。最新の見積りを確かめてください。";
                     case VOIDED -> subject + " は荷主が輸送条件を変更したか見積依頼を取り下げたため本予約を確定できません。見積依頼の状態を確かめてください。";
                     case NOT_APPROVED -> subject + " は荷主の承認がまだのため本予約を確定できません。";
-                    case ROUTE_REDESIGN_REQUIRED -> subject + " は割り当てた経路が再設計要のため本予約を確定できません。荷主に新しい見積依頼を出すよう案内してください。";
+                    case ROUTE_REDESIGN_REQUIRED ->
+                        subject
+                                + " は割り当てた経路が再設計要のため本予約を確定できません。経路設計者に再設計を依頼してください。新しい経路版が確定すると見積りの経路が差し替わるので、新しい見積依頼は不要です。";
                     case ROUTE_ALREADY_DEPARTED ->
                         subject + " は割り当てた経路の最初の区間が出発済みのため本予約を確定できません。荷主に新しい見積依頼を出すよう案内してください。";
                     case NOT_FOUND -> throw notFound();

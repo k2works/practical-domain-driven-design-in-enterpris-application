@@ -62,14 +62,20 @@ public class TrackingStartEventHandler {
         }
         TrackingStart start;
         try {
-            List<ScheduledLeg> legs = scheduledLegs.confirmedLegsOf(event.routingCaseNumber(), event.routeVersionNo());
+            // DE-07 の後に再設計で新しい経路版が確定していたら（DE-34 が先に処理され、追跡記録がなくて読み飛ばされた順）、新しい版で始める
+            int routeVersionNo = Math.max(
+                    event.routeVersionNo(),
+                    scheduledLegs
+                            .currentConfirmedVersionNo(event.routingCaseNumber())
+                            .orElse(event.routeVersionNo()));
+            List<ScheduledLeg> legs = scheduledLegs.confirmedLegsOf(event.routingCaseNumber(), routeVersionNo);
             if (legs.isEmpty()) {
                 LOG.warn(
                         "確定した経路版の区間がないため追跡を開始しなかった: 予約 {}、追跡番号 {}、案件 {}、経路版 {}",
                         event.bookingId(),
                         event.trackingNumber(),
                         event.routingCaseNumber(),
-                        event.routeVersionNo());
+                        routeVersionNo);
                 return;
             }
             start = TrackingRecord.start(
@@ -77,7 +83,7 @@ public class TrackingStartEventHandler {
                     event.bookingId(),
                     event.shipperCompanyId(),
                     event.consigneeCompanyId(),
-                    new Schedule(event.routingCaseNumber(), event.routeVersionNo(), legs),
+                    new Schedule(event.routingCaseNumber(), routeVersionNo, legs),
                     new UtcInstant(clock.instant()));
         } catch (IllegalArgumentException invalid) {
             // 区間の写し・予定・追跡番号の検査（T-INV-12）。再配信しても直らないので、例外にせず警告のログで終える（T-62。Bolt 25 レビュー P-1）

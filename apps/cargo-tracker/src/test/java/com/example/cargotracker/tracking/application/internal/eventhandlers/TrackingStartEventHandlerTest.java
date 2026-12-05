@@ -8,6 +8,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLeg;
+import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -22,6 +23,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,12 +47,21 @@ class TrackingStartEventHandlerTest {
             leg("V100", "JPTYO", "KRPUS", "2026-11-01T00:00:00Z", "2026-11-03T00:00:00Z"),
             leg("V200", "KRPUS", "USLAX", "2026-11-04T00:00:00Z", "2026-11-15T00:00:00Z"));
     private final List<String> queried = new ArrayList<>();
+    private OptionalInt currentConfirmedVersionNo = OptionalInt.empty();
 
     private final TrackingStartEventHandler handler = new TrackingStartEventHandler(
             repository,
-            new RoutingScheduledLegs((caseNumber, versionNo) -> {
-                queried.add(caseNumber + "#" + versionNo);
-                return legs;
+            new RoutingScheduledLegs(new RouteVersionLegQuery() {
+                @Override
+                public List<RouteVersionLeg> confirmedLegsOf(String caseNumber, int versionNo) {
+                    queried.add(caseNumber + "#" + versionNo);
+                    return legs;
+                }
+
+                @Override
+                public OptionalInt currentConfirmedVersionNo(String caseNumber) {
+                    return currentConfirmedVersionNo;
+                }
             }),
             published::add,
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -91,6 +102,29 @@ class TrackingStartEventHandlerTest {
         assertThat(published)
                 .containsExactly(new TrackingStarted("CTABCDEFGH2345", event.bookingId(), new UtcInstant(NOW), 0));
         assertThat(logs.list).isEmpty();
+    }
+
+    /** W13-C-1（Bolt 89）。DE-34 が DE-07 より先に処理された順（追跡記録がなく DE-34 は読み飛ばされた）でも、予約が指す新しい経路版で始める。 */
+    @Test
+    void DE07の経路版より新しい確定した経路版があれば新しい版の区間で追跡を始める() {
+        currentConfirmedVersionNo = OptionalInt.of(2);
+        BookingConfirmed event = event(SHIPPER, CONSIGNEE);
+
+        handler.on(event);
+
+        assertThat(queried).containsExactly("RC-2026-0001#2");
+        TrackingRecord trackingRecord =
+                repository.findByBookingId(event.bookingId()).orElseThrow();
+        assertThat(trackingRecord.schedule().routeVersionNo()).isEqualTo(2);
+    }
+
+    @Test
+    void 現在の確定した経路版がDE07の版以下ならDE07の版で始める() {
+        currentConfirmedVersionNo = OptionalInt.of(1);
+
+        handler.on(event(SHIPPER, CONSIGNEE));
+
+        assertThat(queried).containsExactly("RC-2026-0001#1");
     }
 
     @Test

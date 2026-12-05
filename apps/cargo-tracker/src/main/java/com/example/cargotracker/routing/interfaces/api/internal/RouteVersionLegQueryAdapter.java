@@ -5,6 +5,7 @@ import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNum
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLeg;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
 import java.util.List;
+import java.util.OptionalInt;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +19,15 @@ public class RouteVersionLegQueryAdapter implements RouteVersionLegQuery {
 
     public RouteVersionLegQueryAdapter(RoutingCaseQueryService queryService) {
         this.queryService = queryService;
+    }
+
+    @Override
+    public OptionalInt currentConfirmedVersionNo(String routingCaseNumber) {
+        try {
+            return queryService.currentConfirmedVersionNo(RoutingCaseNumber.parse(routingCaseNumber));
+        } catch (IllegalArgumentException _) {
+            return OptionalInt.empty();
+        }
     }
 
     @Override

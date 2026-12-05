@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.application.internal.outboundservices.
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
 import com.example.cargotracker.tracking.domain.model.valueobjects.ScheduledLeg;
 import java.util.List;
+import java.util.OptionalInt;
 
 /**
  * 腐敗防止層。経路設計の公開 API（確定した経路版の区間）の型を、追跡の予定区間に変え、この層の外に出さない（ADR-015、units.md の
@@ -14,6 +15,15 @@ public class RoutingScheduledLegs {
 
     public RoutingScheduledLegs(RouteVersionLegQuery routeVersionLegQuery) {
         this.routeVersionLegQuery = routeVersionLegQuery;
+    }
+
+    /**
+     * 案件の現在の確定した経路版の番号。追跡の開始が、本予約の確定の後に新しい経路版が確定していたかを知るために使う（W13-C-1）。
+     *
+     * @return 現在の確定した経路版の番号。案件がない・確定した経路版がなければ空
+     */
+    public OptionalInt currentConfirmedVersionNo(String routingCaseNumber) {
+        return routeVersionLegQuery.currentConfirmedVersionNo(routingCaseNumber);
     }
 
     /**

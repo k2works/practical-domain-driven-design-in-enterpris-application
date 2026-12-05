@@ -29,6 +29,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * 再設計の版の新候補の算出と確定（US-08 AC2・AC1。Bolt 84）。旧版（再設計要）は V-FEED（東京 → シンガポール、10-08T00:00Z 出発）と
@@ -125,6 +127,30 @@ class RoutingCaseRedesignCandidatesTest {
         assertThat(initial.candidatesNotFound(new UserId(ROUTE_DESIGNER.userId()), at))
                 .hasValueSatisfying(
                         event -> assertThat(event.previousRouteVersionNo()).isNull());
+    }
+
+    /**
+     * W13-C-1: 出発予定と判定時刻が同時刻の境界（`!departureAt.isAfter(judgedAt)`）。先頭の区間（V-FEED、10-08T00:00 出発）は、同時刻と後は
+     * 実行済みで V-FEED を引き継いだ候補が 1 件、1 秒前は未実行で東京から探し直して 1 件（探す側は出発が判定時刻より後を条件にするので、
+     * 同時刻で実行済みの判定を外すと候補が 0 件になって落ちる）。後ろの区間（V-CONN、10-09T10:00 出発）は、同時刻と後は実行済みで未実行区間がなく
+     * 候補はできず、1 秒前は未実行で 1 件できる。
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "2026-10-07T23:59:59Z, 1",
+        "2026-10-08T00:00:00Z, 1",
+        "2026-10-08T00:00:01Z, 1",
+        "2026-10-09T09:59:59Z, 1",
+        "2026-10-09T10:00:00Z, 0",
+        "2026-10-09T10:00:01Z, 0",
+    })
+    void 出発予定と判定時刻の同時刻と前後で候補の数が境界どおりになる(String judgedAt, int candidates) {
+        RoutingCase routingCase = redesignStarted();
+
+        CandidateCalculation calculation = calculate(routingCase, judgedAt);
+
+        assertThat(calculation.found()).isEqualTo(candidates);
+        assertThat(routingCase.routeVersion().candidates()).hasSize(candidates);
     }
 
     @Test

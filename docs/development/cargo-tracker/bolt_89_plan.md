@@ -4,16 +4,17 @@ title: "Bolt 89 計画 - 古い案内の直しと境界値の受入（W13 の H-
 description: "W14 の Bolt 89（技術、SP 0）の計画。再設計要の見積りに残る「荷主に新しい見積依頼を出すよう案内する」文言を、期限内（再設計で直る）と期限後・出発済み（従来どおり）で分け、画面・テスト・マニュアル・設計文書を同時に直す。あわせて出発予定と判定時刻が同時刻の境界値と、DE-34 が DE-07 より先に処理される順の受入シナリオを足す。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T11:44:30Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T12:35:14Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-05T11:44:30Z }
+  - { by: human:kakimomokuri, at: 2026-12-05T12:35:14Z }
 ---
 
 # Bolt 89 計画 - 古い案内の直しと境界値の受入（W13 の H-9・C-1）
 
 [W14 計画](iteration_plan-W14.md)の Bolt 89（技術、SP 0、220 分の仮定）。W13 の[週全体レビュー](../../review/cargo-tracker/w13_review_20261205.md)の H-9 と C-1 の優先分（推奨のとおり承認済み）に応える。
 
-> **状態: 承認済み（2026-12-05、human:kakimomokuri。CP-89-1〜4 は推奨のとおり）。実装はまだ始めていません。** push と GitHub への書き込みは含みません。
+> **状態: 完了（2026-12-05、結果を human:kakimomokuri が承認）。** push と GitHub への書き込みは含みません。 push と GitHub への書き込みは含みません。
 
 ## 目的
 
@@ -39,14 +40,27 @@ W12・W13 で、再設計要の経路は経路設計者が再設計を始めれ�
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 古い記述の検索（決まり 1）: 「新しい見積依頼を出すよう案内」を、`src/main`・`src/test`・`docs` で検索し、期限内の再設計要の文と、それ以外を分ける
-- [ ] (2) テストを先に直し、失敗を確かめる: `BookingControllerTest`・`StaffQuotationControllerTest`・UI のシナリオ（`route_redesign_required_ui.feature`）の期待を新しい案内に変える
-- [ ] (3) `BookingController`・`StaffQuotationController` の期限内の再設計要の 2 文を直し、テストを通す
-- [ ] (4) 境界値（CP-89-2 の a）: 出発予定と同時刻・1 秒前・1 秒後のテストを先に書く。通れば追加のまま、落ちれば原因を調べて直す
-- [ ] (5) 受入シナリオ（CP-89-2 の b・c）: DE-34 と DE-07 の処理順を入れ替えたシナリオを足す（決まり 8）
-- [ ] (6) 文書を同時に直す: マニュアル（04・06・07・付録 B・用語集）、`ui_design.md`、`test_strategy.md`。W13-C-4 の「旧版の 2 つの意味」は用語集に 1 行足す
-- [ ] (7) 古い記述の検索の再実行（0 件）、状態の行と索引を同じコミットで更新（決まり 6）、フルゲートと `manual:build`
-- [ ] (8) 結果を計画書に書き、承認を取ってコミットする
+- [x] (1) 古い記述の検索（決まり 1）: 「新しい見積依頼を出すよう案内」を、`src/main`・`src/test`・`docs` で検索し、期限内の再設計要の文と、それ以外を分ける
+- [x] (2) テストを先に直し、失敗を確かめる: `BookingControllerTest`・`StaffQuotationControllerTest`・UI のシナリオ（`route_redesign_required_ui.feature`）の期待を新しい案内に変える
+- [x] (3) `BookingController`・`StaffQuotationController` の期限内の再設計要の 2 文を直し、テストを通す
+- [x] (4) 境界値（CP-89-2 の a）: 出発予定と同時刻・1 秒前・1 秒後のテストを先に書く。通れば追加のまま、落ちれば原因を調べて直す
+- [x] (5) 受入シナリオ（CP-89-2 の b・c）: DE-34 と DE-07 の処理順を入れ替えたシナリオを足す（決まり 8）
+- [x] (6) 文書を同時に直す: マニュアル（04・06・07・付録 B・用語集）、`ui_design.md`、`test_strategy.md`。W13-C-4 の「旧版の 2 つの意味」は用語集に 1 行足す
+- [x] (7) 古い記述の検索の再実行（0 件）、状態の行と索引を同じコミットで更新（決まり 6）、フルゲートと `manual:build`
+- [x] (8) 結果を計画書に書き、承認を取ってコミットする
+
+## 実施の結果（2026-12-05）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| 案内の直し（CP-89-1） | 本予約の確定（`BookingController`）と期限内の再見積り（`StaffQuotationController`）の「再設計要」の 2 文を「経路設計者に再設計を依頼してください。新しい経路版が確定すると見積りの経路が差し替わるので、新しい見積依頼は不要です」に変更。期限後と出発済みの文は変えていない。テスト（`BookingControllerTest`・`StaffQuotationControllerTest`・UI のシナリオ）を先に直し、本体を戻すと落ちることを確認 |
+| 文書 | マニュアル 04・06・07・08・付録 B・用語集、`ui_design.md`、`test_strategy.md`、`domain_model.md`（DE-07 の行）を同時に直した。古い記述の検索で、期限内の再設計要に「新しい見積依頼」は 0 件（期限後・出発済みは意図して残す） |
+| 境界値（CP-89-2 a） | `RoutingCaseRedesignCandidatesTest` に出発予定と判定時刻の同時刻・1 秒前後の 6 行。実行済みの判定を `isBefore` に変える突然変異で落ちる。後ろの区間の同時刻だけでは突然変異が生き残った（探す側も出発が判定時刻より後を条件にするため）ので、先頭の区間の行を足して固定した |
+| **見つけた欠陥（CP-89-2 b）** | DE-34 が DE-07 より先に処理される順（追跡記録がなく DE-34 が読み飛ばされる）で、追跡は DE-07 の前の経路版（版 1）で始まり、予約が指す版 2 とずれる。Bolt 88 の検知にも掛からない。受入シナリオ（`tracking/redesign_event_order.feature`）で再現した。**人の決定（2026-12-05、AskUserQuestion）で Bolt 89 で直した** |
+| 直し | 経路設計の公開 API `RouteVersionLegQuery` に `currentConfirmedVersionNo` を足し、追跡の開始（`TrackingStartEventHandler`）は DE-07 の版と現在の確定版の大きいほうで始める。直しを外す突然変異で、受入シナリオと `TrackingStartEventHandlerTest` が落ちる。DE-07 が先の順は既存の `schedule_reassignment.feature` が確かめている（CP-89-2 c） |
+| ゲート | `spotlessApply check documentationTest uiTest --continue` 成功（33 分 57 秒）。`manual:build` 成功（19 ページ） |
+
+**実施しなかったこと**: CP-89-3（キャプチャ）。文言の変更だけで、案内の文言を写したキャプチャがあるかは調べていない（人が見て確認する項目として W14 の締めに持ち越す）。
 
 ## リスク
 
@@ -68,3 +82,5 @@ W12・W13 で、再設計要の経路は経路設計者が再設計を始めれ�
 | :--- | :--- | :--- |
 | 2026-12-05 | 初版（draft。承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-05 | 人の承認を記録した（CP-89-1〜4 は推奨のとおり） | human:kakimomokuri |
+| 2026-12-05 | 実施の結果を記録した（順序の欠陥を見つけて直した） | anthropic/claude-sonnet-5-5 |
+| 2026-12-05 | 結果を承認した | human:kakimomokuri |

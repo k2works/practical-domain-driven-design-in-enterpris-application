@@ -7,6 +7,7 @@ import com.example.cargotracker.routing.application.internal.commandservices.Con
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.domain.events.RouteConfirmed;
+import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignRequired;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.aggregates.Voyage;
@@ -98,6 +99,12 @@ public class ConfirmedRouteEvaluationSteps {
     @もし("再設計要のイベントだけが先に配信される")
     public void 再設計要のイベントだけが先に配信される() {
         eventDelivery.deliverOnly(RouteRedesignRequired.class);
+    }
+
+    /** 届く順の入れ替え（W13 の C-1。Bolt 89）。再設計の確定（DE-34）のイベントだけを先に配り、ほかは発行の順のまま残す。 */
+    @もし("再設計の確定のイベントだけが先に配信される")
+    public void 再設計の確定のイベントだけが先に配信される() {
+        eventDelivery.deliverOnly(RouteRedesignConfirmed.class);
     }
 
     @ならば("先に配信されたイベントは再設計要のイベントだけである")

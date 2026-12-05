@@ -57,6 +57,23 @@ class RouteVersionLegQueryAdapterTest {
         assertThat(adapter.confirmedLegsOf("RC-2026-0001", 1)).isEmpty();
     }
 
+    /** W13-C-1（Bolt 89）。追跡の開始が、DE-07 の経路版より新しい確定版を使うための照会。 */
+    @Test
+    void 現在の確定した経路版の番号を返す() {
+        repository.save(RoutingCaseFixture.confirmed().routingCase());
+
+        assertThat(adapter.currentConfirmedVersionNo("RC-2026-0001")).hasValue(1);
+    }
+
+    @Test
+    void 確定していない案件やない案件や案件番号の形でない表記は現在の確定版を返さない() {
+        repository.save(RoutingCaseFixture.calculated());
+
+        assertThat(adapter.currentConfirmedVersionNo("RC-2026-0001")).isEmpty();
+        assertThat(adapter.currentConfirmedVersionNo("RC-2026-0999")).isEmpty();
+        assertThat(adapter.currentConfirmedVersionNo("not-a-case")).isEmpty();
+    }
+
     @Test
     void 案件番号の形でない表記は空を返す() {
         assertThat(adapter.confirmedLegsOf("not-a-case", 1)).isEmpty();

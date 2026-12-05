@@ -167,7 +167,7 @@ class BookingControllerTest {
                 // Bolt 37e3 の状態の組み合わせの行 9。Bolt 38h の状態の組み合わせの行 1（S-09 から S-02 へ）
                 new Object[] {
                     QuotationUnavailability.ROUTE_REDESIGN_REQUIRED,
-                    subject + " は割り当てた経路が再設計要のため本予約を確定できません。荷主に新しい見積依頼を出すよう案内してください。"
+                    subject + " は割り当てた経路が再設計要のため本予約を確定できません。経路設計者に再設計を依頼してください。新しい経路版が確定すると見積りの経路が差し替わるので、新しい見積依頼は不要です。"
                 })) {
             given(queryService.confirmation(eq("TR-2026-0001"), eq(1), any()))
                     .willReturn(new BookingConfirmationPage.Unavailable((QuotationUnavailability) entry[0]));
