@@ -543,6 +543,10 @@ class LayerArchitectureTest {
     private static final String TRACKING_OUT_OF_SCOPE_RESPONDER =
             "com.example.cargotracker.tracking.interfaces.web.TrackingOutOfScopeResponder";
 
+    /** 担当範囲の外の試行の記録のポートを呼ぶアクセス・監査の部品（W14 の Bolt 90。荷受人の招待の画面の層。人の決定 2026-12-06）。 */
+    private static final String IDENTITY_OUT_OF_SCOPE_RESPONDER =
+            "com.example.cargotracker.identity.interfaces.web.IdentityOutOfScopeResponder";
+
     /** 記録の部品の名前の規則（Bolt 38g の決定 (3)）。コンテキストの画面の層に置き、名前を {@code OutOfScopeResponder} で終える。 */
     private static final String OUT_OF_SCOPE_RESPONDER_NAME =
             "com\\.example\\.cargotracker\\..*\\.interfaces\\.web\\..*OutOfScopeResponder";
@@ -553,7 +557,8 @@ class LayerArchitectureTest {
             OUT_OF_SCOPE_RESPONDER.replace(".", "\\."),
             BOOKING_OUT_OF_SCOPE_RESPONDER.replace(".", "\\."),
             ROUTING_OUT_OF_SCOPE_RESPONDER.replace(".", "\\."),
-            TRACKING_OUT_OF_SCOPE_RESPONDER.replace(".", "\\."));
+            TRACKING_OUT_OF_SCOPE_RESPONDER.replace(".", "\\."),
+            IDENTITY_OUT_OF_SCOPE_RESPONDER.replace(".", "\\."));
 
     /** 担当範囲の外の試行の記録のポートの呼び出し。 */
     private static final DescribedPredicate<JavaCall<?>> OUT_OF_SCOPE_RECORDING =
@@ -615,6 +620,14 @@ class LayerArchitectureTest {
     static final ArchRule 担当範囲の外の記録のポートを呼ぶ追跡の部品は追跡の社内の画面の部品 = classes()
             .that()
             .haveFullyQualifiedName(TRACKING_OUT_OF_SCOPE_RESPONDER)
+            .should()
+            .callMethodWhere(OUT_OF_SCOPE_RECORDING);
+
+    /** アクセス・監査の部品の名前と呼び出しが実在し続けることの見張り（W14 の Bolt 90。T-135）。 */
+    @ArchTest
+    static final ArchRule 担当範囲の外の記録のポートを呼ぶアクセス監査の部品はアクセス監査の画面の部品 = classes()
+            .that()
+            .haveFullyQualifiedName(IDENTITY_OUT_OF_SCOPE_RESPONDER)
             .should()
             .callMethodWhere(OUT_OF_SCOPE_RECORDING);
 

@@ -552,6 +552,11 @@ public final class Booking {
         return versions.getFirst().terms().shipperCompanyId();
     }
 
+    /** 荷受人企業 ID（US-19 の荷受人の招待が、予約の荷受人と一致するかを確かめるために使う）。分からない予約なら空。 */
+    public Optional<CompanyId> consigneeCompanyId() {
+        return Optional.ofNullable(versions.getFirst().terms().consigneeCompanyId());
+    }
+
     /** 集約の版（楽観ロック）。 */
     public long aggregateVersion() {
         return aggregateVersion;

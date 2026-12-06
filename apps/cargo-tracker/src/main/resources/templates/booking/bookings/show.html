@@ -75,6 +75,8 @@
     <p th:if="${booking.amendmentNotice()}" th:text="${booking.amendmentNotice()}">承認待ちの申請があります。営業担当者の判断をお待ちください。</p>
     <p th:if="${booking.amendable()}"><a th:href="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${booking.trackingNumber()})}">変更・取消しを申請する</a></p>
     <p th:if="${booking.handover()}"><a th:href="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${booking.trackingNumber()})}">変更・取消しを依頼する</a></p>
+    <!--/* 荷受人の招待（US-19。W14 の Bolt 90）。招待の画面と操作はアクセス・監査にある（URL だけで結ぶ） */-->
+    <p><a th:href="@{/customer/bookings/{trackingNumber}/consignee-invitations/new(trackingNumber=${booking.trackingNumber()})}">荷受人を招待する</a></p>
     <p><a th:href="@{/customer/bookings}">予約一覧へ戻る</a></p>
 </main>
 </body>

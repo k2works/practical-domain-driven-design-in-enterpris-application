@@ -1,0 +1,177 @@
+package com.example.cargotracker.identity.infrastructure.persistence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.cargotracker.TestcontainersConfiguration;
+import com.example.cargotracker.identity.domain.model.aggregates.AccessGrant;
+import com.example.cargotracker.identity.domain.model.aggregates.AccessGrantRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.Company;
+import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.CompanyUserDirectory;
+import com.example.cargotracker.identity.domain.model.aggregates.DuplicateAccessGrantException;
+import com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus;
+import com.example.cargotracker.identity.domain.model.valueobjects.CompanyKind;
+import com.example.cargotracker.shared.domain.CompanyId;
+import com.example.cargotracker.shared.domain.UserId;
+import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 参照許可の保存と重複の防止、企業の利用者の有無（PostgreSQL。US-19。W14 の Bolt 90）。 */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+@Transactional
+class MyBatisAccessGrantRepositoryIntegrationTest {
+
+    private static final UtcInstant AT = new UtcInstant(Instant.parse("2026-12-07T01:00:00Z"));
+
+    @Autowired
+    AccessGrantRepository grants;
+
+    @Autowired
+    CompanyUserDirectory directory;
+
+    @Autowired
+    CompanyRepository companies;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    private Company consignee;
+    private Company shipper;
+    private UUID bookingId;
+
+    @BeforeEach
+    void companies() {
+        consignee = Company.of(new CompanyId(UUID.randomUUID()), "荷受人株式会社", CompanyKind.CONSIGNEE, true);
+        shipper = Company.of(new CompanyId(UUID.randomUUID()), "荷主株式会社", CompanyKind.SHIPPER, true);
+        companies.add(consignee);
+        companies.add(shipper);
+        bookingId = UUID.randomUUID();
+    }
+
+    private AccessGrant invite() {
+        return AccessGrant.invite(bookingId, consignee.id(), new UserId(UUID.randomUUID()), AT);
+    }
+
+    private void insertUser(Company company, String status) {
+        jdbc.update(
+                "INSERT INTO identity.app_user"
+                        + " (id, company_id, email, display_name, password_hash, status, version, created_at, updated_at)"
+                        + " VALUES (?, ?, ?, '利用者', '{noop}x', ?, 0, now(), now())",
+                UUID.randomUUID(),
+                company.id().value(),
+                UUID.randomUUID() + "@example.com",
+                status);
+    }
+
+    @Test
+    void 招待を保存して開いた許可として読み直すと同じ() {
+        AccessGrant saved = invite();
+        grants.add(saved);
+
+        assertThat(grants.findOpen(bookingId, consignee.id())).hasValueSatisfying(found -> {
+            assertThat(found.id()).isEqualTo(saved.id());
+            assertThat(found.status()).isEqualTo(AccessGrantStatus.INVITED);
+            assertThat(found.validUntil()).isEqualTo(saved.validUntil());
+            assertThat(found.invitedBy()).isEqualTo(saved.invitedBy());
+            assertThat(found.invitedAt()).isEqualTo(AT);
+            assertThat(found.consigneeUserId()).isEmpty();
+            assertThat(found.version()).isZero();
+        });
+    }
+
+    @Test
+    void 同じ予約と荷受人企業に開いた許可は重ねて保存できない() {
+        grants.add(invite());
+
+        assertThatThrownBy(() -> grants.add(invite())).isInstanceOf(DuplicateAccessGrantException.class);
+    }
+
+    @Test
+    void 取り消した許可と期限切れの許可は開いていないので新しく招待できる() {
+        AccessGrant first = invite();
+        grants.add(first);
+        jdbc.update("UPDATE identity.access_grant SET status = 'REVOKED' WHERE id = ?", first.id());
+
+        assertThat(grants.findOpen(bookingId, consignee.id())).isEmpty();
+        AccessGrant second = invite();
+        grants.add(second);
+        assertThat(grants.findOpen(bookingId, consignee.id()).orElseThrow().id())
+                .isEqualTo(second.id());
+    }
+
+    @Test
+    void 別の予約には同じ荷受人を招待できる() {
+        grants.add(invite());
+
+        grants.add(AccessGrant.invite(UUID.randomUUID(), consignee.id(), new UserId(UUID.randomUUID()), AT));
+
+        assertThat(grants.findOpen(bookingId, consignee.id())).isPresent();
+    }
+
+    @Test
+    void 期限切れにして版が合うときだけ更新する() {
+        AccessGrant grant = invite();
+        grants.add(grant);
+        AccessGrant read = grants.findOpen(bookingId, consignee.id()).orElseThrow();
+        long readVersion = read.version();
+        read.expire();
+
+        assertThat(grants.update(read, readVersion + 1)).isFalse();
+        assertThat(grants.update(read, readVersion)).isTrue();
+
+        assertThat(grants.findOpen(bookingId, consignee.id())).isEmpty();
+        assertThat(jdbc.queryForObject(
+                        "SELECT status || ':' || version FROM identity.access_grant WHERE id = ?",
+                        String.class,
+                        grant.id()))
+                .isEqualTo("EXPIRED:1");
+    }
+
+    // 同じトランザクションの中では MyBatis の 1 次キャッシュが同じ問い合わせを返すので、状況ごとにテストを分ける
+
+    @Test
+    void 企業に利用者がいなければ利用者がいないとする() {
+        assertThat(directory.hasActiveUser(consignee.id())).isFalse();
+    }
+
+    @Test
+    void 利用停止の利用者だけなら利用者がいないとする() {
+        insertUser(consignee, "SUSPENDED");
+
+        assertThat(directory.hasActiveUser(consignee.id())).isFalse();
+    }
+
+    @Test
+    void 利用中の利用者がいる企業だけ利用者がいるとする() {
+        insertUser(consignee, "SUSPENDED");
+        insertUser(consignee, "ACTIVE");
+
+        assertThat(directory.hasActiveUser(consignee.id())).isTrue();
+        assertThat(directory.hasActiveUser(shipper.id())).isFalse();
+    }
+
+    @Test
+    void 無効な企業の利用者は利用者がいないとする() {
+        Company inactive = Company.of(new CompanyId(UUID.randomUUID()), "無効な荷受人", CompanyKind.CONSIGNEE, false);
+        companies.add(inactive);
+        insertUser(inactive, "ACTIVE");
+
+        assertThat(directory.hasActiveUser(inactive.id())).isFalse();
+    }
+
+    @Test
+    void 参照許可の表には削除禁止の印がある() {
+        assertThat(jdbc.queryForObject("SELECT obj_description('identity.access_grant'::regclass)", String.class))
+                .contains("[no-delete]");
+    }
+}

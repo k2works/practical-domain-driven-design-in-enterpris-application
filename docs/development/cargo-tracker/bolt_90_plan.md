@@ -4,16 +4,17 @@ title: "Bolt 90 計画 - 荷受人の招待の発行と参照許可の表（US-1
 description: "W14 の Bolt 90（機能、US-19 の一部）の計画。荷主担当者が予約の詳細（C-07）から、予約の荷受人を招待する。予約の荷受人と一致する相手だけに発行し、同じ予約・荷受人への重複は発行せず、荷受人企業に利用者がいなければ発行せず依頼方法を示す。参照許可の表 access_grant を作る。メールと受諾は Bolt 91、取消しは Bolt 92。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T12:39:26Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T01:58:05Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-05T12:39:26Z }
+  - { by: human:kakimomokuri, at: 2026-12-06T02:02:20Z }
 ---
 
 # Bolt 90 計画 - 荷受人の招待の発行と参照許可の表（US-19 AC1・AC3・AC5・AC6）
 
 [W14 計画](iteration_plan-W14.md)の Bolt 90（機能、スキーマ・認可、300 分の仮定）。[US-19](../../requirements/cargo-tracker/user_story.md) の受入条件 7 件のうち、AC1・AC3・AC5・AC6 を作る。AC2・AC7（招待メールと受諾）は Bolt 91、AC4（取消し）は Bolt 92。
 
-> **状態: 承認済み（2026-12-05、human:kakimomokuri。CP-90-1〜6 は推奨のとおり。CP-90-3 の有効期間は 14 日）。実装はまだ始めていません。** push と GitHub への書き込みは含みません。
+> **状態: 実装済み、結果の承認待ち（2026-12-06）。** 計画は 2026-12-05 に human:kakimomokuri が承認済み（CP-90-1〜6 は推奨のとおり。CP-90-3 の有効期間は 14 日）。コミットは結果の承認の後。push と GitHub への書き込みは含みません。
 
 ## 目的
 
@@ -44,20 +45,46 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 古い記述の検索（決まり 1）: `access_grant`・`AccessGrant`・「荷受人を招待」の既存の記述と、`identity` の依存の許可を調べる
-- [ ] (2) 受入シナリオを先に書く（アウトサイドイン）: `identity/invitation.feature`（日本語）。AC1（発行・開示項目と有効期間）、AC3（予約の荷受人でない相手は発行されない）、AC5（重複しない・既存状態が示される）、AC6（利用者がいなければ発行されない）、権限（他社の荷主・営業は拒まれる）
-- [ ] (3) ドメイン: `AccessGrant` 集約（`INVITED` を作る。重複の確認の入力、有効期限）、`AccessGrantRepository`（ドメインの契約）、招待の拒否理由、単体テスト（境界: 有効期限の同時刻）
-- [ ] (4) 予約の公開 API: `booking.interfaces.api` に照会を足し、アダプターを `interfaces.api.internal` に置く。`identity` の許可に `booking :: api` を足す（ArchUnit の `PublicApiArchitectureTest` を通す）
-- [ ] (5) スキーマ: 移行（`common` に表、PostgreSQL に部分一意索引、日本語のコメント、`[no-delete]` の印）、MyBatis のマッパー、リポジトリの結合テスト（Testcontainers）。並行して同じ招待を 2 つ通すテスト（部分索引が守る）
-- [ ] (6) アプリケーション: 招待のコマンドサービス（権限、予約の荷受人との一致、重複、未登録の確認、監査記録）
-- [ ] (7) 画面: 招待の画面（C-07 からのリンク、確認の領域、開示項目と有効期間の表示、拒否理由、既存の招待の表示）。画面の UI テストと、`documentationTest` の画面一覧
-- [ ] (8) 文書を同時に直す: マニュアル（荷主向けの章に招待の節、付録 B）、`ui_design.md`、`data_model.md`（`access_grant` を作った注記）、`domain_model.md`（`AccessGrant` の行・監査の行）、`test_strategy.md`。画面キャプチャは撮り直す（`creating-manual`）
-- [ ] (9) 古い記述の検索の再実行、状態の行と索引を同じコミットで更新（決まり 6）、フルゲート（`spotlessApply check documentationTest uiTest`）と `manual:build`、OKF の検査
-- [ ] (10) 結果を計画書に書き、承認を取ってコミットする
+- [x] (1) 古い記述の検索（決まり 1）: `access_grant`・`AccessGrant`・「荷受人を招待」の既存の記述と、`identity` の依存の許可を調べる
+- [x] (2) 受入シナリオを先に書く（アウトサイドイン）: `identity/invitation.feature`（日本語）。AC1（発行・開示項目と有効期間）、AC3（予約の荷受人でない相手は発行されない）、AC5（重複しない・既存状態が示される）、AC6（利用者がいなければ発行されない）、権限（他社の荷主・営業は拒まれる）
+- [x] (3) ドメイン: `AccessGrant` 集約（`INVITED` を作る。重複の確認の入力、有効期限）、`AccessGrantRepository`（ドメインの契約）、招待の拒否理由、単体テスト（境界: 有効期限の同時刻）
+- [x] (4) 予約の公開 API: `booking.interfaces.api` に照会を足し、アダプターを `interfaces.api.internal` に置く。`identity` の許可に `booking :: api` を足す（ArchUnit の `PublicApiArchitectureTest` を通す）
+- [x] (5) スキーマ: 移行（`common` に表、PostgreSQL に部分一意索引、日本語のコメント、`[no-delete]` の印）、MyBatis のマッパー、リポジトリの結合テスト（Testcontainers）。並行して同じ招待を 2 つ通すテスト（部分索引が守る）
+- [x] (6) アプリケーション: 招待のコマンドサービス（権限、予約の荷受人との一致、重複、未登録の確認、監査記録）
+- [x] (7) 画面: 招待の画面（C-07 からのリンク、確認の領域、開示項目と有効期間の表示、拒否理由、既存の招待の表示）。画面の UI テストと、`documentationTest` の画面一覧
+- [ ] (8) 文書を同時に直す: マニュアル（荷主向けの章に招待の節、付録 B）、`ui_design.md`、`data_model.md`（`access_grant` を作った注記）、`domain_model.md`（`AccessGrant` の行・監査の行）、`test_strategy.md`。文書は直した。**画面キャプチャ（5.6 の画像）は撮り直していない**（下の「結果」の逸脱 D-2）
+- [x] (9) 古い記述の検索の再実行、状態の行と索引を同じコミットで更新（決まり 6）、フルゲート（`spotlessApply check documentationTest uiTest`）と `manual:build`、OKF の検査
+- [ ] (10) 結果を計画書に書き、承認を取ってコミットする（結果は書いた。承認とコミットはこれから）
 
 ## 見積り
 
 300 分（W14 計画の仮定）。画面、スキーマ、予約の公開 API、マニュアル、受入シナリオを含み、W14 でもっとも大きい Bolt の一つ。(3)〜(5) を過ぎても (6) に入れなければ、画面とマニュアルを Bolt 90-1 に分ける（開始時に人に諮る）。
+
+## 結果（2026-12-06）
+
+### できたこと
+
+- US-19 AC1・AC3・AC5・AC6: 荷主担当者が C-07 から招待の画面を開き、荷受人を招待できる。予約の荷受人でない相手・荷受人企業に利用者がいない場合は発行しない。同じ予約・荷受人への有効な招待があれば重複して発行せず、既存の状態を示す。有効期間は 14 日（CP-90-3）。
+- `identity.access_grant` の表（`[no-delete]`）と PostgreSQL の部分一意索引。`AccessGrant` 集約、`booking.interfaces.api` の `BookingPartyQuery`（`identity` の許可に `booking :: api`。ArchUnit の例外は作っていない）。
+- 発行は `ACCESS_GRANT_INVITED` として監査記録に残る。他社の予約への試行は 404 にし、アクセス・監査に記録する（CP-90-4）。
+- 受入シナリオ（`invite_consignee.feature`）、画面の UI シナリオ（`invite_consignee_ui.feature`）、単体・結合・ArchUnit のテスト。
+
+### ゲート
+
+- `spotlessApply check documentationTest` は成功。`uiTest` は 562 件のうち、招待の 1 件だけが失敗した。原因は私のステップで、送信の前後で URL が同じなので `waitForURL` がすぐ通り、遷移中に axe が走ったこと。結果のアラートを待ってから検査するよう直し、そのシナリオを単独で再実行して成功した。それ以外の `uiTest` は直す前の実行で成功している。
+- `manual:build` は成功（19 ページ）。
+
+### 計画からの逸脱と人の決定
+
+| # | 内容 | 扱い |
+| :--- | :--- | :--- |
+| D-1 | CP-90-4 の拒否の監査が、ポートを呼べる部品の閉じた一覧（`LayerArchitectureTest`）にない部品を要した | 人が「Responder を一覧に足して今記録する」と決めた（2026-12-06）。`IdentityOutOfScopeResponder` を一覧に足し、見張りの ArchRule を足した |
+| D-2 | マニュアル 5.6 の画面キャプチャを撮り直していない（完了条件の一つ） | 未完。結果の承認の時に人に諮る（Bolt 91 のマニュアルと合わせて撮る案を含む） |
+
+### 引き継ぎ
+
+- R-1（荷受人の利用者に役割がなく、受諾した荷受人がログインして参照する認可が未定）は Bolt 91 の開始準備で人に諮る。
+- 開発用のデータに荷受人企業の利用者がいないので、招待が通る主成功は画面の層で確かめていない（業務ルール層と画面の単体テストで確かめる。テスト戦略どおり）。
 
 ## リスク
 
@@ -70,12 +97,12 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] US-19 の AC1・AC3・AC5・AC6 が、受入シナリオで通る。他社の荷主・営業・荷受人本人は招待できない
-- [ ] `access_grant` の表と部分一意索引ができ、同じ予約・荷受人への並行した招待が 1 つしか通らない
-- [ ] `identity` から予約への依存は公開 API だけ（ArchUnit が通る。規則の例外を作っていない）
-- [ ] 発行が監査記録に残る
-- [ ] マニュアル・設計文書を同時に直し、画面キャプチャを撮り直した
-- [ ] フルゲートと `manual:build` が成功。状態の行と索引を同じコミットで更新した
+- [x] US-19 の AC1・AC3・AC5・AC6 が、受入シナリオで通る。他社の荷主・営業・荷受人本人は招待できない
+- [x] `access_grant` の表と部分一意索引ができ、同じ予約・荷受人への並行した招待が 1 つしか通らない
+- [x] `identity` から予約への依存は公開 API だけ（ArchUnit が通る。規則の例外を作っていない）
+- [x] 発行が監査記録に残る
+- [ ] マニュアル・設計文書を同時に直し、画面キャプチャを撮り直した（文書は直した。キャプチャは未了。D-2）
+- [x] フルゲートと `manual:build` が成功。状態の行と索引を同じコミットで更新した
 
 ## 更新履歴
 
@@ -83,3 +110,4 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-05 | 初版（draft。承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-05 | 人の承認を記録した（CP-90-1〜6 は推奨のとおり。有効期間は 14 日） | human:kakimomokuri |
+| 2026-12-06 | 実装の結果・逸脱・ゲートを記録した（結果の承認待ち） | anthropic/claude-sonnet-5-5 |

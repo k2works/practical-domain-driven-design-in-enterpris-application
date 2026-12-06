@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T12:34:29Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T01:58:05Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -370,6 +370,7 @@ quadrantChart
 | 再設定の session の属性 | PasswordResetSession | リンクを開いた後のトークンの ID を置く session の属性の名前（`TOKEN_ID`）。`identity.interfaces.web` に置き、読み書きするのは画面の層だけ。平文のトークンは置かない（Bolt 33a） | アクセス・監査 |
 | 役割 | Role | 荷主担当者、営業担当者、経路設計者、追跡管理者、データ責任者、カスタマーサポート、システム管理者、監査担当者 | 共有カーネル（Bolt 14） |
 | 参照許可 | AccessGrant | 荷主担当者が予約単位で荷受人に与える照会の許可（BR-07） | アクセス・監査 |
+| 招待の対象の予約 | InvitableBooking | 荷受人の招待に要る予約の値（予約 ID・追跡番号・荷主企業・荷受人企業）だけを、予約の公開 API から写した値オブジェクト（`domain.model.valueobjects`。W14 の Bolt 90）。予約の中身は持たない（BR-07） | アクセス・監査 |
 | KPI の基準値 | KpiBaseline | パイロット開始前 4 週間の KPI-01・KPI-02 の値を、算出方法と登録者とともに残す追記専用の記録。訂正は前の記録を指す新しい記録（KPI-INV-02。W9 の Bolt 44-2） | アクセス・監査 |
 | KPI 計測記録 | KpiObservation | KPI-01・KPI-02 の算出に使う時刻・件数と、パイロット開始前の基準値 | アクセス・監査 |
 | 通知 | Notification | 利用者へ送るメール 1 通（荷主への業務の通知、password の再設定、利用者の招待）の宛先・種類・対象・送信結果の記録。本文とリンクは持たない | 通知 |
@@ -1747,7 +1748,7 @@ package "identity（アクセス・監査）" {
 | 回復コード | 回復コード（RecoveryCode） | 回復コード ID | 利用者 ID、ハッシュ、使った時刻、発行時刻 | 一度だけの使用（IA-INV-11。Bolt 30）、認証アプリの再登録での発行し直し（Bolt 33b）、システム管理者の TOTP の解除での削除（Bolt 38c） |
 | ログインの失敗 | ログインの失敗（LoginFailure） | 利用者 ID | 連続の失敗の回数（ログインの password・TOTP・回復コードの誤りを合わせて数え、ロック中の試行は数えない。2 つの要素がそろったログインの成功で 0 に戻し、ロック中は戻さない）、ロックの期限（ロックの方針 `LockPolicy` は引数で受け取る） | ロック（IA-INV-03。Bolt 30。数え方と監査記録は `LoginAttemptService`。Bolt 32）、システム管理者の解除（Bolt 38c） |
 | 再設定のトークン | 再設定のトークン（PasswordResetToken） | トークン ID | 依頼の ID、利用者 ID、用途、トークンのハッシュ、発行時刻、期限、使った時刻、無効にした時刻 | 1 回だけの使用、用途の期限（再設定 30 分、利用者の招待 24 時間。Bolt 38b）、新しい発行と設定の完了による前のトークンの無効化（用途を問わない。IA-INV-12。Bolt 33。使うのは Bolt 33a） |
-| 参照許可 | 参照許可（AccessGrant） | 参照許可 ID | 予約 ID、荷受人企業、開示項目、有効期間、状態 | 荷受人の招待・受諾・取消し |
+| 参照許可 | 参照許可（AccessGrant） | 参照許可 ID | 予約 ID、荷受人企業、開示項目、有効期間、状態 | 荷受人の招待・受諾・取消し（招待は W14 の Bolt 90。有効期間は招待の日から 14 日。期限を過ぎた招待は `EXPIRED` に閉じて新しく招待できる。予約の当事者は予約の公開 API `BookingPartyQuery` で引く） |
 | 監査記録 | 監査記録（AuditRecord） | 監査記録 ID | 操作者、時刻、対象と版、変更前後、理由、承認、出典、結果 | 追記専用の証跡。外部原本の採否（受信記録が対象）はイベント経由で書き、操作と対象で冪等にする（IA-INV-15。Bolt 39b3b） |
 | KPI 計測 | KPI 計測記録（KpiObservation） | 輸送要求 ID・週 | 提出時刻、最初の提示時刻、照会の件数、基準値 | KPI-01・KPI-02 の週次の算出（US-21） |
 

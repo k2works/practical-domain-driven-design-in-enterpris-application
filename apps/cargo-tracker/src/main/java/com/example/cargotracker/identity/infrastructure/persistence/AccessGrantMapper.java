@@ -1,0 +1,29 @@
+package com.example.cargotracker.identity.infrastructure.persistence;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/**
+ * 参照許可の MyBatis マッパー（US-19。W14 の Bolt 90）。SQL は同じパッケージの AccessGrantMapper.xml に置く。
+ */
+@Mapper
+public interface AccessGrantMapper {
+
+    void insert(AccessGrantRow row);
+
+    /** 同じ予約・荷受人企業の、招待中か受諾済みの許可。 */
+    Optional<AccessGrantRow> selectOpen(
+            @Param("bookingId") UUID bookingId, @Param("consigneeCompanyId") UUID consigneeCompanyId);
+
+    /** 状態を更新する（版が合うときだけ）。更新した行数を返す。 */
+    int updateStatus(
+            @Param("id") UUID id,
+            @Param("status") String status,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("newVersion") long newVersion);
+
+    /** 企業が有効で、利用中の利用者が何人いるか。 */
+    int countActiveUsers(@Param("companyId") UUID companyId);
+}

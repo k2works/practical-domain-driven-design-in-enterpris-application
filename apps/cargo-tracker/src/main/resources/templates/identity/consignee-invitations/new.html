@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/customer :: layout(~{::title}, ~{::main}, ~{}, 'bookings')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|荷受人の招待 ${trackingNumber} - cargo-tracker|">荷受人の招待 CTABCDEFGH2345 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|荷受人の招待 ${trackingNumber}|">荷受人の招待 CTABCDEFGH2345</h1>
+    <!--/* C-07 から開く荷受人の招待（US-19 AC1・AC3・AC5・AC6。W14 の Bolt 90）。この画面自体を確かめる領域にする（BR-13）。招待は取り消せる（Bolt 92）ので、確認のチェックは置かない */-->
+    <p id="invitation-notice">この予約の荷受人を、追跡の参照に招待します。招待を受諾するまで、荷受人は予約を参照できません。</p>
+    <p th:if="${problem}" class="alert alert-danger" role="alert" th:text="${problem}">荷受人の企業に登録済みの利用者がいないため、招待を発行できません。</p>
+    <dl>
+        <dt>荷受人の企業</dt>
+        <dd id="consignee-company" th:text="${consigneeCompanyName}">荷受人株式会社</dd>
+        <dt>荷受人に示す項目</dt>
+        <dd><ul class="mb-0"><li th:each="item : ${disclosedItems}" th:text="${item}">到着予定</li></ul>
+            <small>料金・契約条件・書類・ほかの予約は示しません。</small></dd>
+        <dt>有効期間</dt>
+        <dd th:text="|招待の日から ${validityDays} 日間|">招待の日から 14 日間</dd>
+    </dl>
+    <th:block th:if="${existing}">
+        <h2 class="h4">すでにある招待</h2>
+        <dl>
+            <dt>状態</dt>
+            <dd id="existing-status" th:text="${existing.status()}">招待中（受諾待ち）</dd>
+            <dt>有効期限</dt>
+            <dd th:text="${existing.validUntil()}">2026-10-22 09:30 Asia/Tokyo（UTC+09:00）</dd>
+        </dl>
+        <p>この予約の荷受人には、重ねて招待を発行できません。</p>
+    </th:block>
+    <form th:unless="${existing}"
+          th:action="@{/customer/bookings/{trackingNumber}/consignee-invitations/new(trackingNumber=${trackingNumber})}"
+          method="post" aria-describedby="invitation-notice">
+        <input type="hidden" name="consigneeCompanyId" th:value="${consigneeCompanyId}">
+        <button type="submit" class="btn btn-primary">荷受人を招待する</button>
+    </form>
+    <p><a th:href="@{/customer/bookings/{trackingNumber}(trackingNumber=${trackingNumber})}">予約の詳細へ戻る</a></p>
+</main>
+</body>
+</html>

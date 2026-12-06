@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-05T12:34:29Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T01:58:05Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -545,7 +545,7 @@ Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し�
 | US-14 外部原本を安全に取り込む | Must | 5 | external_data/ | ○ |
 | US-15 外部連携停止から復旧する | Should | 4（AC2 は後の段階。2026-12-01）。AC1 は Bolt 77、AC3 は Bolt 78、AC4 は Bolt 79 | external_data/ | AC1 ○（record_outage.feature、record_outage_ui.feature）、AC3 ○（reconcile_recovery.feature、reconcile_recovery_ui.feature。`@US-15-AC3`）、AC4 ○（complete_reconciliation.feature、reconcile_recovery_ui.feature。`@US-15-AC4`） |
 | US-18 本人として認証される | Must | 9 | identity/ | ○ |
-| US-19 荷受人の参照許可を管理する | Could | 7 | identity/ | — |
+| US-19 荷受人の参照許可を管理する | Could | 7 | identity/ | `identity/invite_consignee.feature`（W14 の Bolt 90。AC1・AC3・AC5・AC6）、`ui/invite_consignee_ui.feature`（AC6 の画面） |
 | US-16 利用者と権限を管理する | Must | 5 | identity/ | — |
 | US-17 監査証跡を照会する | Should | 3 | identity/ | — |
 | US-21 パイロットの KPI を計測する | Must | 5 | identity/ | ○（`kpi_observations_ui.feature`。S-22 の前身の KPI 計測記録） |

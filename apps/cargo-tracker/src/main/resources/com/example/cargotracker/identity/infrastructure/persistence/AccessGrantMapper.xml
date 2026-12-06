@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.cargotracker.identity.infrastructure.persistence.AccessGrantMapper">
+
+    <resultMap id="accessGrantRow" type="com.example.cargotracker.identity.infrastructure.persistence.AccessGrantRow">
+        <constructor>
+            <idArg column="id" name="id" javaType="java.util.UUID"/>
+            <arg column="booking_id" name="bookingId" javaType="java.util.UUID"/>
+            <arg column="consignee_company_id" name="consigneeCompanyId" javaType="java.util.UUID"/>
+            <arg column="consignee_user_id" name="consigneeUserId" javaType="java.util.UUID"/>
+            <arg column="status" name="status" javaType="String"/>
+            <arg column="valid_until" name="validUntil" javaType="java.time.OffsetDateTime"/>
+            <arg column="invited_by" name="invitedBy" javaType="java.util.UUID"/>
+            <arg column="invited_at" name="invitedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="version" name="version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!-- H2 と PostgreSQL の共通の構文で書く（ADR-007）。削除はしない（履歴として残す） -->
+    <insert id="insert">
+        INSERT INTO identity.access_grant
+            (id, booking_id, consignee_company_id, consignee_user_id, status, valid_until, invited_by, invited_at, version)
+        VALUES
+            (#{id}, #{bookingId}, #{consigneeCompanyId}, #{consigneeUserId}, #{status}, #{validUntil}, #{invitedBy},
+             #{invitedAt}, #{version})
+    </insert>
+
+    <select id="selectOpen" resultMap="accessGrantRow">
+        SELECT id, booking_id, consignee_company_id, consignee_user_id, status, valid_until, invited_by, invited_at, version
+        FROM identity.access_grant
+        WHERE booking_id = #{bookingId}
+          AND consignee_company_id = #{consigneeCompanyId}
+          AND status IN ('INVITED', 'ACTIVE')
+        ORDER BY invited_at DESC
+        LIMIT 1
+    </select>
+
+    <update id="updateStatus">
+        UPDATE identity.access_grant
+        SET status = #{status}, version = #{newVersion}
+        WHERE id = #{id} AND version = #{expectedVersion}
+    </update>
+
+    <select id="countActiveUsers" resultType="int">
+        SELECT COUNT(*)
+        FROM identity.app_user u
+        JOIN identity.company c ON c.id = u.company_id
+        WHERE u.company_id = #{companyId}
+          AND u.status = 'ACTIVE'
+          AND c.active = TRUE
+    </select>
+</mapper>

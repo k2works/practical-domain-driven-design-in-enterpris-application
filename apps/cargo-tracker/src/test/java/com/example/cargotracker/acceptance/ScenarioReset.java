@@ -11,6 +11,8 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryMan
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryOutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryReceivedRecordRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryRecoveryReconciliationRepository;
+import com.example.cargotracker.identity.acceptance.InMemoryAccessGrantRepository;
+import com.example.cargotracker.identity.acceptance.InMemoryAuditRecordRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryRequiredDocumentStorage;
@@ -37,6 +39,8 @@ public class ScenarioReset {
     private final InMemoryTransportRequestRepository transportRequestRepository;
     private final InMemoryTransportRequestNumberIssuer transportRequestNumberIssuer;
     private final InMemoryKpiObservationRepository kpiObservationRepository;
+    private final InMemoryAccessGrantRepository accessGrantRepository;
+    private final InMemoryAuditRecordRepository auditRecordRepository;
     private final DeferredEventDelivery delivery;
     private final InMemoryRequiredDocumentStorage documentStorage;
     private final InMemoryQuotationRepository quotationRepository;
@@ -64,6 +68,8 @@ public class ScenarioReset {
             InMemoryTransportRequestRepository transportRequestRepository,
             InMemoryTransportRequestNumberIssuer transportRequestNumberIssuer,
             InMemoryKpiObservationRepository kpiObservationRepository,
+            InMemoryAccessGrantRepository accessGrantRepository,
+            InMemoryAuditRecordRepository auditRecordRepository,
             DeferredEventDelivery delivery,
             InMemoryRequiredDocumentStorage documentStorage,
             InMemoryQuotationRepository quotationRepository,
@@ -89,6 +95,8 @@ public class ScenarioReset {
         this.transportRequestRepository = transportRequestRepository;
         this.transportRequestNumberIssuer = transportRequestNumberIssuer;
         this.kpiObservationRepository = kpiObservationRepository;
+        this.accessGrantRepository = accessGrantRepository;
+        this.auditRecordRepository = auditRecordRepository;
         this.delivery = delivery;
         this.documentStorage = documentStorage;
         this.quotationRepository = quotationRepository;
@@ -118,6 +126,8 @@ public class ScenarioReset {
         transportRequestRepository.clear();
         transportRequestNumberIssuer.clear();
         kpiObservationRepository.clear();
+        accessGrantRepository.clear();
+        auditRecordRepository.clear();
         delivery.clear();
         documentStorage.clear();
         quotationRepository.clear();

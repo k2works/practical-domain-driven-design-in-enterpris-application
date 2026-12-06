@@ -56,6 +56,11 @@ public final class InMemoryAuditRecordRepository implements AuditRecordRepositor
                 .toList();
     }
 
+    /** シナリオごとに空にする。 */
+    public void clear() {
+        records.clear();
+    }
+
     private static boolean matches(Optional<String> wanted, Optional<String> actual) {
         return wanted.isEmpty() || wanted.equals(actual);
     }

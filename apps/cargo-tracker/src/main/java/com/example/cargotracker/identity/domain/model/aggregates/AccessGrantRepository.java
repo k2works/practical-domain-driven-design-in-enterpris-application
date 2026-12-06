@@ -1,0 +1,29 @@
+package com.example.cargotracker.identity.domain.model.aggregates;
+
+import com.example.cargotracker.shared.domain.CompanyId;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * 参照許可のリポジトリ（送信ポート。US-19。W14 の Bolt 90）。実装は infrastructure に置く。
+ */
+public interface AccessGrantRepository {
+
+    /** 同じ予約・荷受人企業の、招待中か受諾済みの許可（重複の確認。IA-INV-05）。なければ空。 */
+    Optional<AccessGrant> findOpen(UUID bookingId, CompanyId consigneeCompanyId);
+
+    /**
+     * 招待を追加する。
+     *
+     * @throws DuplicateAccessGrantException 同じ予約・荷受人に開いた許可がすでにある（並行した招待。部分一意索引が守る）
+     */
+    void add(AccessGrant grant);
+
+    /**
+     * 許可の状態を更新する（期限切れ）。
+     *
+     * @param expectedVersion 読んだときの版
+     * @return 更新したら true。版が違えば false
+     */
+    boolean update(AccessGrant grant, long expectedVersion);
+}

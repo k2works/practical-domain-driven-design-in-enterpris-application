@@ -10,6 +10,7 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
+import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
 import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
@@ -125,6 +126,12 @@ public class BookingConfiguration {
             QuotationBookability quotationBookability,
             Clock clock) {
         return new BookingQueryService(repository, sagaRepository, quotationBookability, clock);
+    }
+
+    /** 予約の当事者の照会（荷受人の招待が使う公開 API の裏側。US-19。W14 の Bolt 90）。 */
+    @Bean
+    BookingPartyQueryService bookingPartyQueryService(BookingRepository repository) {
+        return new BookingPartyQueryService(repository);
     }
 
     /** 荷主の予約の照会（C-06。荷主企業で絞る。BR-07。Bolt 27b）。 */

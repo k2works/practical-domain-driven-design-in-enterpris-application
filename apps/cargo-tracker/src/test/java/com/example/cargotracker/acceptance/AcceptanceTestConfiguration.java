@@ -12,8 +12,11 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
+import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
+import com.example.cargotracker.booking.interfaces.api.BookingPartyQuery;
+import com.example.cargotracker.booking.interfaces.api.internal.BookingPartyQueryAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.RouteReassignmentAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.TrackingStartNotificationAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.TransportPhaseNotificationAdapter;
@@ -31,8 +34,12 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryMan
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryOutageRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryReceivedRecordRepository;
 import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryRecoveryReconciliationRepository;
+import com.example.cargotracker.identity.acceptance.InMemoryAccessGrantRepository;
+import com.example.cargotracker.identity.acceptance.InMemoryAuditRecordRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
 import com.example.cargotracker.identity.application.internal.eventhandlers.KpiObservationEventHandler;
+import com.example.cargotracker.identity.application.internal.outboundservices.acl.BookingPartyLookup;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryRequiredDocumentStorage;
@@ -146,6 +153,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * 業務ルール層の受入シナリオの組み立て（テスト戦略）。
@@ -180,6 +188,36 @@ public class AcceptanceTestConfiguration {
         @Bean
         InMemoryRequiredDocumentStorage requiredDocumentStorage() {
             return new InMemoryRequiredDocumentStorage();
+        }
+
+        @Bean
+        InMemoryAccessGrantRepository accessGrantRepository() {
+            return new InMemoryAccessGrantRepository();
+        }
+
+        @Bean
+        InMemoryAuditRecordRepository auditRecordRepository() {
+            return new InMemoryAuditRecordRepository();
+        }
+
+        @Bean
+        BookingPartyQuery bookingPartyQuery(InMemoryBookingRepository bookingRepository) {
+            return new BookingPartyQueryAdapter(new BookingPartyQueryService(bookingRepository));
+        }
+
+        @Bean
+        ConsigneeInvitationService consigneeInvitationService(
+                BookingPartyQuery bookingPartyQuery,
+                InMemoryAccessGrantRepository accessGrants,
+                InMemoryAuditRecordRepository auditRecords,
+                MutableClock clock) {
+            return new ConsigneeInvitationService(
+                    new BookingPartyLookup(bookingPartyQuery),
+                    accessGrants,
+                    accessGrants,
+                    auditRecords,
+                    clock,
+                    TransactionOperations.withoutTransaction());
         }
 
         @Bean

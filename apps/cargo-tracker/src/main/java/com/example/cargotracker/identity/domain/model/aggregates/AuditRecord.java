@@ -334,6 +334,28 @@ public final class AuditRecord {
                 new AuditTarget(targetType, targetId, null, null, null));
     }
 
+    /** 参照許可の対象の種類（US-19）。 */
+    private static final String ACCESS_GRANT_TARGET = "ACCESS_GRANT";
+
+    /**
+     * 荷主担当者が予約の荷受人を招待したことを記録する（US-19 AC1。W14 の Bolt 90）。対象は参照許可（許可の ID、版 0）、変更前はなし（null）、
+     * 変更後は {@code INVITED}。結果は成功。
+     */
+    public static AuditRecord accessGrantInvited(UserId actor, CompanyId actorCompany, UUID grantId, UtcInstant at) {
+        Objects.requireNonNull(actor, USER_ARGUMENT);
+        Objects.requireNonNull(actorCompany, COMPANY_ARGUMENT);
+        Objects.requireNonNull(grantId, "grantId");
+        return new AuditRecord(
+                UUID.randomUUID(),
+                at,
+                actor,
+                actorCompany,
+                AuditAction.ACCESS_GRANT_INVITED,
+                AuditResult.SUCCESS,
+                null,
+                new AuditTarget(ACCESS_GRANT_TARGET, grantId.toString(), "0", null, "INVITED"));
+    }
+
     /**
      * システム管理者が管理範囲外の利用者を開いた・変えようとしたことを記録する（Bolt 34b、US-16 AC2、IA-INV-08・IA-INV-14）。結果は
      * 失敗、理由は {@code OUT_OF_SCOPE}、対象は利用者（版と変更前後はない）。

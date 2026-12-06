@@ -1,8 +1,10 @@
 package com.example.cargotracker.identity.infrastructure.config;
 
+import com.example.cargotracker.booking.interfaces.api.BookingPartyQuery;
 import com.example.cargotracker.identity.application.internal.commandservices.AdministrationScopeDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.AssignedScopeDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.AuditAccessDenialService;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
 import com.example.cargotracker.identity.application.internal.commandservices.KpiBaselineCommandService;
 import com.example.cargotracker.identity.application.internal.commandservices.LoginAttemptService;
 import com.example.cargotracker.identity.application.internal.commandservices.PasswordResetCompletionService;
@@ -25,6 +27,7 @@ import com.example.cargotracker.identity.application.internal.eventhandlers.Ship
 import com.example.cargotracker.identity.application.internal.eventhandlers.TotpEnrollmentMailEventHandler;
 import com.example.cargotracker.identity.application.internal.eventhandlers.TotpResetMailEventHandler;
 import com.example.cargotracker.identity.application.internal.eventhandlers.UserInvitationMailEventHandler;
+import com.example.cargotracker.identity.application.internal.outboundservices.acl.BookingPartyLookup;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationPasswordResetMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationShipperMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationTotpEnrollmentMails;
@@ -32,15 +35,18 @@ import com.example.cargotracker.identity.application.internal.outboundservices.a
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationUserInvitationMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.TrackingInquiryStatistics;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
+import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiComparisonQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiWeeklyQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.TotpEnrollmentQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.UserAdministrationQueryService;
 import com.example.cargotracker.identity.application.internal.session.SessionPaths;
+import com.example.cargotracker.identity.domain.model.aggregates.AccessGrantRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.CommonPasswordList;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.CompanyUserDirectory;
 import com.example.cargotracker.identity.domain.model.aggregates.IncompleteEventPublicationCounter;
 import com.example.cargotracker.identity.domain.model.aggregates.KpiBaselineRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.KpiObservationRepository;
@@ -504,6 +510,31 @@ public class IdentityConfiguration {
     @Bean
     ShipperNotificationEventHandler shipperNotificationEventHandler(ShipperNotifications shipperNotifications) {
         return new ShipperNotificationEventHandler(shipperNotifications);
+    }
+
+    /** 予約の公開 API（当事者の照会）を呼ぶ腐敗防止層（ADR-017。US-19。W14 の Bolt 90）。 */
+    @Bean
+    BookingPartyLookup bookingPartyLookup(BookingPartyQuery bookingPartyQuery) {
+        return new BookingPartyLookup(bookingPartyQuery);
+    }
+
+    /** 荷受人の招待（US-19 AC1・AC3・AC5・AC6。W14 の Bolt 90）。 */
+    @Bean
+    ConsigneeInvitationService consigneeInvitationService(
+            BookingPartyLookup bookings,
+            AccessGrantRepository grants,
+            CompanyUserDirectory directory,
+            AuditRecordRepository auditRecords,
+            Clock clock,
+            TransactionTemplate transactionTemplate) {
+        return new ConsigneeInvitationService(bookings, grants, directory, auditRecords, clock, transactionTemplate);
+    }
+
+    /** 荷受人の招待の画面に要る値の照会（US-19。W14 の Bolt 90）。 */
+    @Bean
+    ConsigneeInvitationQueryService consigneeInvitationQueryService(
+            BookingPartyLookup bookings, AccessGrantRepository grants, CompanyRepository companies, Clock clock) {
+        return new ConsigneeInvitationQueryService(bookings, grants, companies, clock);
     }
 
     /** 通知の公開 API（荷主への業務の通知）を呼ぶ腐敗防止層（ADR-017。US-22。Bolt 43）。 */
