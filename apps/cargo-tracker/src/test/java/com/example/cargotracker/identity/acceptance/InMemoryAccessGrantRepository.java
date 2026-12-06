@@ -4,7 +4,9 @@ import com.example.cargotracker.identity.domain.model.aggregates.AccessGrant;
 import com.example.cargotracker.identity.domain.model.aggregates.AccessGrantRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyUserDirectory;
 import com.example.cargotracker.identity.domain.model.aggregates.DuplicateAccessGrantException;
+import com.example.cargotracker.identity.domain.model.valueobjects.CompanyUserContact;
 import com.example.cargotracker.shared.domain.CompanyId;
+import com.example.cargotracker.shared.domain.UserId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -20,6 +22,8 @@ public final class InMemoryAccessGrantRepository implements AccessGrantRepositor
 
     private final List<AccessGrant> grants = new ArrayList<>();
     private final Set<CompanyId> companiesWithUsers = new HashSet<>();
+    private final List<CompanyUserContact> contacts = new ArrayList<>();
+    private final java.util.Map<UserId, CompanyId> contactCompanies = new java.util.HashMap<>();
 
     @Override
     public Optional<AccessGrant> findOpen(UUID bookingId, CompanyId consigneeCompanyId) {
@@ -28,6 +32,22 @@ public final class InMemoryAccessGrantRepository implements AccessGrantRepositor
                 .filter(grant -> grant.consigneeCompanyId().equals(consigneeCompanyId))
                 .filter(grant -> grant.status().isOpen())
                 .findFirst();
+    }
+
+    @Override
+    public Optional<AccessGrant> findById(UUID id) {
+        return grants.stream().filter(grant -> grant.id().equals(id)).findFirst();
+    }
+
+    @Override
+    public List<AccessGrant> findOpenByConsigneeCompany(CompanyId consigneeCompanyId) {
+        return grants.stream()
+                .filter(grant -> grant.consigneeCompanyId().equals(consigneeCompanyId))
+                .filter(grant -> grant.status().isOpen())
+                .sorted(java.util.Comparator.comparing(
+                                (AccessGrant grant) -> grant.invitedAt().instant())
+                        .reversed())
+                .toList();
     }
 
     @Override
@@ -48,9 +68,23 @@ public final class InMemoryAccessGrantRepository implements AccessGrantRepositor
         return companiesWithUsers.contains(company);
     }
 
+    @Override
+    public List<CompanyUserContact> activeUsers(CompanyId company) {
+        return contacts.stream()
+                .filter(contact -> company.equals(contactCompanies.get(contact.userId())))
+                .toList();
+    }
+
     /** 企業に利用者がいる状態にする。 */
     public void registerUserIn(CompanyId company) {
         companiesWithUsers.add(company);
+    }
+
+    /** 企業に連絡先のある利用者を足す（招待メールの宛先）。利用者がいる状態にもなる。 */
+    public void registerUserIn(CompanyId company, CompanyUserContact contact) {
+        companiesWithUsers.add(company);
+        contacts.add(contact);
+        contactCompanies.put(contact.userId(), company);
     }
 
     /** 予約・荷受人企業の許可（状態を問わない）。 */
@@ -64,5 +98,7 @@ public final class InMemoryAccessGrantRepository implements AccessGrantRepositor
     public void clear() {
         grants.clear();
         companiesWithUsers.clear();
+        contacts.clear();
+        contactCompanies.clear();
     }
 }

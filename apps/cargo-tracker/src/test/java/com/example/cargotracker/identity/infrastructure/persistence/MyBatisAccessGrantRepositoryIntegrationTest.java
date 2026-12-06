@@ -62,15 +62,17 @@ class MyBatisAccessGrantRepositoryIntegrationTest {
         return AccessGrant.invite(bookingId, consignee.id(), new UserId(UUID.randomUUID()), AT);
     }
 
-    private void insertUser(Company company, String status) {
+    private UserId insertUser(Company company, String status) {
+        UUID id = UUID.randomUUID();
         jdbc.update(
                 "INSERT INTO identity.app_user"
                         + " (id, company_id, email, display_name, password_hash, status, version, created_at, updated_at)"
                         + " VALUES (?, ?, ?, '利用者', '{noop}x', ?, 0, now(), now())",
-                UUID.randomUUID(),
+                id,
                 company.id().value(),
                 UUID.randomUUID() + "@example.com",
                 status);
+        return new UserId(id);
     }
 
     @Test
@@ -92,8 +94,9 @@ class MyBatisAccessGrantRepositoryIntegrationTest {
     @Test
     void 同じ予約と荷受人企業に開いた許可は重ねて保存できない() {
         grants.add(invite());
+        AccessGrant duplicate = invite();
 
-        assertThatThrownBy(() -> grants.add(invite())).isInstanceOf(DuplicateAccessGrantException.class);
+        assertThatThrownBy(() -> grants.add(duplicate)).isInstanceOf(DuplicateAccessGrantException.class);
     }
 
     @Test
@@ -167,6 +170,52 @@ class MyBatisAccessGrantRepositoryIntegrationTest {
         insertUser(inactive, "ACTIVE");
 
         assertThat(directory.hasActiveUser(inactive.id())).isFalse();
+    }
+
+    @Test
+    void 受諾すると受諾した利用者と時刻が残り許可のIDから読み直せる() {
+        AccessGrant grant = invite();
+        grants.add(grant);
+        AccessGrant read = grants.findById(grant.id()).orElseThrow();
+        long readVersion = read.version();
+        UserId accepted = insertUser(consignee, "ACTIVE");
+        UtcInstant at = new UtcInstant(AT.instant().plusSeconds(120));
+        read.accept(accepted, at);
+
+        assertThat(grants.update(read, readVersion)).isTrue();
+
+        AccessGrant after = grants.findById(grant.id()).orElseThrow();
+        assertThat(after.status()).isEqualTo(AccessGrantStatus.ACTIVE);
+        assertThat(after.consigneeUserId()).contains(accepted);
+        assertThat(after.acceptedAt()).contains(at);
+        assertThat(after.version()).isEqualTo(readVersion + 1);
+    }
+
+    @Test
+    void 存在しない許可は空で荷受人企業の開いた許可は新しい順に返る() {
+        assertThat(grants.findById(UUID.randomUUID())).isEmpty();
+        AccessGrant older = invite();
+        grants.add(older);
+        AccessGrant newer = AccessGrant.invite(
+                UUID.randomUUID(),
+                consignee.id(),
+                new UserId(UUID.randomUUID()),
+                new UtcInstant(AT.instant().plusSeconds(60)));
+        grants.add(newer);
+        grants.add(AccessGrant.invite(UUID.randomUUID(), shipper.id(), new UserId(UUID.randomUUID()), AT));
+
+        assertThat(grants.findOpenByConsigneeCompany(consignee.id()))
+                .extracting(AccessGrant::id)
+                .containsExactly(newer.id(), older.id());
+    }
+
+    @Test
+    void 利用中の利用者の連絡先だけを返す() {
+        insertUser(consignee, "SUSPENDED");
+        insertUser(consignee, "ACTIVE");
+
+        assertThat(directory.activeUsers(consignee.id())).hasSize(1);
+        assertThat(directory.activeUsers(shipper.id())).isEmpty();
     }
 
     @Test

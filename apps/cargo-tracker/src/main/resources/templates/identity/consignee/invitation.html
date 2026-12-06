@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/consignee :: layout(~{::title}, ~{::main}, ~{}, 'invitations')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>招待の受諾 / Accept the invitation - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1>招待の受諾 <span lang="en">/ Accept the invitation</span></h1>
+    <!--/* C-12（US-19 AC2。W14 の Bolt 91）。日本語と英語を併記する（言語の切替の代わり。メールと同じ。WCAG 3.1.2 のため英語の部分に lang を付ける）。受諾の前は予約の情報を出さず、受諾の後は開示範囲の 4 項目だけを示す（BR-07） */-->
+    <p th:if="${result}" class="alert alert-success" role="status" th:text="${result}">受諾しました。</p>
+    <p th:if="${problem}" class="alert alert-danger" role="alert" th:text="${problem}">有効期間を過ぎています。</p>
+
+    <th:block th:if="${view.kind() == 'INVITED'}">
+        <p id="invitation-notice">
+            荷主から、貨物の追跡の参照に招待されています。受諾すると、この予約について次の項目だけを参照できます。<br>
+            <span lang="en">A shipper has invited you to view the tracking of a cargo. After you accept, you can see only the following items for this booking.</span>
+        </p>
+        <ul id="disclosed-items">
+            <li th:each="item : ${disclosedItems}" th:text="${item}">到着予定</li>
+        </ul>
+        <p><small>料金・契約条件・書類・ほかの予約は表示されません。<span lang="en"> Prices, contract terms, documents and other bookings are not shown.</span></small></p>
+        <dl>
+            <dt>有効期限 <span lang="en">/ Valid until</span></dt>
+            <dd id="valid-until" th:text="${view.validUntil()}">2026-12-21 10:00 Asia/Tokyo（UTC+09:00）</dd>
+        </dl>
+        <form th:action="@{/consignee/invitations/{id}/acceptance(id=${view.id()})}" method="post"
+              aria-describedby="invitation-notice">
+            <button type="submit" class="btn btn-primary">受諾する <span lang="en">/ Accept</span></button>
+        </form>
+    </th:block>
+
+    <p id="invitation-expired" th:if="${view.kind() == 'EXPIRED'}">
+        有効期間を過ぎているため、受諾できません。荷主担当者に、もう一度の招待を依頼してください。<br>
+        <span lang="en">This invitation has expired and cannot be accepted. Please ask the shipper to invite you again.</span>
+    </p>
+    <p id="invitation-closed" th:if="${view.kind() == 'CLOSED'}">
+        この招待は無効です。<span lang="en">This invitation is no longer valid.</span>
+    </p>
+
+    <th:block th:if="${view.kind() == 'ACTIVE'}">
+        <p id="accepted-notice">受諾済みです。次の項目を参照できます。<span lang="en"> You have accepted this invitation. You can view the following items.</span></p>
+        <th:block th:if="${tracking != null}">
+            <dl id="tracking">
+                <dt>追跡番号 <span lang="en">/ Tracking number</span></dt>
+                <dd id="tracking-number" th:text="${tracking.trackingNumber()}">CTABCDEFGH2345</dd>
+                <dt>到着予定 <span lang="en">/ Estimated arrival</span></dt>
+                <dd id="estimated-arrival" th:text="${tracking.estimatedArrival()}">2026-12-20 09:00 Asia/Tokyo（UTC+09:00）</dd>
+                <dt>現在状態 <span lang="en">/ Current status</span></dt>
+                <dd id="current-status" th:text="${tracking.currentStatus()}">輸送中</dd>
+                <dt>最終更新時刻 <span lang="en">/ Last update</span></dt>
+                <dd id="last-updated" th:text="${tracking.lastUpdatedAt()}">2026-12-08 10:00 Asia/Tokyo（UTC+09:00）</dd>
+            </dl>
+            <h2 class="h4">主要実績 <span lang="en">/ Key milestones</span></h2>
+            <p th:if="${tracking.milestones().isEmpty()}" id="no-milestones">
+                まだ実績はありません。<span lang="en"> No milestones yet.</span>
+            </p>
+            <ul id="milestones" th:unless="${tracking.milestones().isEmpty()}">
+                <li th:each="milestone : ${tracking.milestones()}" th:text="${milestone}">集荷 JPTYO 2026-12-01 10:00 Asia/Tokyo</li>
+            </ul>
+        </th:block>
+        <p id="no-tracking" th:if="${tracking == null}">
+            追跡はまだ始まっていません。<span lang="en"> Tracking has not started yet.</span>
+        </p>
+    </th:block>
+    <p><a th:href="@{/consignee/invitations}">招待の一覧へ戻る <span lang="en">/ Back to invitations</span></a></p>
+</main>
+</body>
+</html>

@@ -2,7 +2,6 @@ package com.example.cargotracker.identity.application.internal.commandservices;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -49,11 +48,13 @@ class ConsigneeInvitationServiceTest {
     private final AccessGrantRepository grants = mock(AccessGrantRepository.class);
     private final CompanyUserDirectory directory = mock(CompanyUserDirectory.class);
     private final AuditRecordRepository audits = mock(AuditRecordRepository.class);
+    private final ConsigneeInvitationNotifier notifier = mock(ConsigneeInvitationNotifier.class);
     private final ConsigneeInvitationService service = new ConsigneeInvitationService(
             new BookingPartyLookup(bookingQuery),
             grants,
             directory,
             audits,
+            notifier,
             Clock.fixed(NOW, ZoneOffset.UTC),
             TransactionOperations.withoutTransaction());
 
@@ -77,6 +78,36 @@ class ConsigneeInvitationServiceTest {
 
     private ConsigneeInvitationOutcome invite(UUID consignee) {
         return service.invite(actor(SHIPPER_COMPANY, Role.SHIPPER), TRACKING, consignee);
+    }
+
+    @Test
+    void 招待を発行したら荷受人企業の利用者へメールを送り送れなかった数を結果に持つ() {
+        bookingExists();
+        consigneeHasUser();
+        given(grants.findOpen(BOOKING, CONSIGNEE_COMPANY)).willReturn(Optional.empty());
+        given(notifier.notify(any())).willReturn(2);
+
+        ConsigneeInvitationOutcome outcome = invite(CONSIGNEE_COMPANY.value());
+
+        ConsigneeInvitationOutcome.Invited invited = (ConsigneeInvitationOutcome.Invited) outcome;
+        verify(notifier).notify(invited.grant());
+        assertThat(invited.mailFailures()).isEqualTo(2);
+    }
+
+    @Test
+    void すでにある招待にはメールを送り直さない() {
+        bookingExists();
+        consigneeHasUser();
+        AccessGrant existing = AccessGrant.invite(
+                BOOKING,
+                CONSIGNEE_COMPANY,
+                new UserId(UUID.randomUUID()),
+                new com.example.cargotracker.shared.domain.UtcInstant(NOW));
+        given(grants.findOpen(BOOKING, CONSIGNEE_COMPANY)).willReturn(Optional.of(existing));
+
+        invite(CONSIGNEE_COMPANY.value());
+
+        verify(notifier, never()).notify(any());
     }
 
     @Test
@@ -157,7 +188,7 @@ class ConsigneeInvitationServiceTest {
                 new UserId(UUID.randomUUID()),
                 new com.example.cargotracker.shared.domain.UtcInstant(NOW.minus(AccessGrant.VALIDITY)));
         given(grants.findOpen(BOOKING, CONSIGNEE_COMPANY)).willReturn(Optional.of(old));
-        given(grants.update(eq(old), eq(0L))).willReturn(true);
+        given(grants.update(old, 0L)).willReturn(true);
 
         ConsigneeInvitationOutcome outcome = invite(CONSIGNEE_COMPANY.value());
 

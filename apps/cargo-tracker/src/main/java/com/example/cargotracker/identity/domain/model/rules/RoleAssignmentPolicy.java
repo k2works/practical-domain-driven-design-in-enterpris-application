@@ -11,8 +11,8 @@ import java.util.Set;
  * 役割の割り当ての規則。役割の組合せを確かめる（Bolt 34。BR-15、IA-INV-01、IA-INV-13、UC-16 の主シナリオ 4）。
  * 職務分離: システム管理者・監査担当者と、業務データを変更できる 6 つの役割は併せて付けない。システム管理者と監査担当者の併用は、
  * BR-15 の文言（「業務データを変更できない」）どおり拒まない（Bolt 34 の確認ポイント 6）。
- * 企業間分離: 荷主担当者は荷主企業の利用者だけ、ほかの 7 役割は A 社の利用者だけに付ける。荷受人の企業の利用者には BR-15 の役割を
- * 付けない（荷受人は参照許可。US-19）。
+ * 企業間分離: 荷主担当者は荷主企業の利用者だけ、ほかの 7 役割は A 社の利用者だけに付ける。荷受人の企業の利用者には荷受人だけを付ける
+ * （W14 の Bolt 91。荷受人は業務データを変更せず、予約の参照は参照許可が根拠。US-19）。
  * 監督の役割（システム管理者・監査担当者）は画面で付け外ししない（Bolt 34 の開発レビューの決定。2 人目の承認の仕組みができるまでは
  * 運用の手順で行う）。
  * 共有カーネルの {@link Role} は変えず、BR-15 の規則として identity に置く。
@@ -36,14 +36,24 @@ public final class RoleAssignmentPolicy {
     private static final Set<Role> ASSIGNMENT_SCOPED_ROLES =
             EnumSet.of(Role.SALES, Role.ROUTE_DESIGNER, Role.TRACKING_MANAGER, Role.CUSTOMER_SUPPORT);
 
+    /** 画面で付けられる役割（業務の役割と、荷受人の企業の荷受人。監督の役割は画面で付け外ししない）。 */
+    private static final Set<Role> ASSIGNABLE_ROLES = EnumSet.of(
+            Role.SHIPPER,
+            Role.SALES,
+            Role.ROUTE_DESIGNER,
+            Role.TRACKING_MANAGER,
+            Role.DATA_STEWARD,
+            Role.CUSTOMER_SUPPORT,
+            Role.CONSIGNEE);
+
     /** 業務データを変更できない役割（業務の役割と併せて付けない）。 */
     private static final Set<Role> OVERSIGHT_ROLES = EnumSet.of(Role.SYSTEM_ADMIN, Role.AUDITOR);
 
     /** 企業の種類ごとに付けられる役割。 */
     private static final Map<CompanyKind, Set<Role>> FIT_ROLES = Map.of(
             CompanyKind.SHIPPER, EnumSet.of(Role.SHIPPER),
-            CompanyKind.OPERATOR, EnumSet.complementOf(EnumSet.of(Role.SHIPPER)),
-            CompanyKind.CONSIGNEE, EnumSet.noneOf(Role.class));
+            CompanyKind.OPERATOR, EnumSet.complementOf(EnumSet.of(Role.SHIPPER, Role.CONSIGNEE)),
+            CompanyKind.CONSIGNEE, EnumSet.of(Role.CONSIGNEE));
 
     private RoleAssignmentPolicy() {}
 
@@ -101,9 +111,9 @@ public final class RoleAssignmentPolicy {
         return Set.copyOf(only(roles, BUSINESS_ROLES));
     }
 
-    /** その企業の種類の利用者に画面で付けられる役割（企業の種類に合う業務の役割）。 */
+    /** その企業の種類の利用者に画面で付けられる役割（企業の種類に合う業務の役割。荷受人の企業は荷受人）。 */
     public static Set<Role> assignableRoles(CompanyKind companyKind) {
-        return Set.copyOf(only(FIT_ROLES.get(companyKind), BUSINESS_ROLES));
+        return Set.copyOf(only(FIT_ROLES.get(companyKind), ASSIGNABLE_ROLES));
     }
 
     private static Set<Role> only(Set<Role> roles, Set<Role> kinds) {

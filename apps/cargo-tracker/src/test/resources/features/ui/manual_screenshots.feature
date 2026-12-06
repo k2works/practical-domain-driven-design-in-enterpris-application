@@ -94,6 +94,9 @@
     # 5 章 予約一覧の開き方（予約確定済みの見積依頼の詳細）
     かつ 画面 "/customer/transport-requests/{業務番号}" を開く
     かつ 画面を "05-request-detail-booked" として撮る
+    # 5 章 5.6 荷受人の招待（US-19 AC1。W14 の Bolt 90・91。Bolt 90 で撮れなかった画面）
+    かつ 画面 "/customer/bookings/{追跡番号}/consignee-invitations/new" を開く
+    かつ 画面を "05-consignee-invitation-new" として撮る
     # 5 章 5.4・5.5 予約の詳細と変更・取消しの申請（US-05 AC3。Bolt 64。集荷の前に撮る）
     かつ 画面 "/customer/bookings/{追跡番号}/amendment-requests/new" を開く
     かつ 画面を "05-amendment-new" として撮る
@@ -552,3 +555,13 @@
     かつ 画面を "13-inquiry-new" として撮る
     かつ キー操作だけで経路 "メール"・照会者 "荷受人" の照会を追跡番号で内容 "貨物の所在が分からない" ・出典 "現場記録 F-118" ・担当部門 "運用" で引き継いで記録する
     かつ 画面を "13-inquiry-recorded" として撮る
+
+  # 5 章 5.7 荷受人の招待の受諾（US-19 AC2。W14 の Bolt 91）。荷受人の企業の利用者と受諾待ちの招待は、テストの準備として入れる
+  シナリオ: 荷受人の招待の一覧・詳細・受諾の画面を撮る
+    前提 荷受人の企業の利用者に受諾待ちの招待が届いている
+    もし 荷受人が招待の一覧を開く
+    かつ 画面を "05-consignee-invitations" として撮る
+    かつ キー操作だけで招待の詳細を開く
+    かつ 画面を "05-consignee-invitation" として撮る
+    かつ キー操作だけで招待を受諾する
+    かつ 画面を "05-consignee-accepted" として撮る

@@ -27,6 +27,7 @@ import com.example.cargotracker.tracking.application.internal.eventhandlers.Voya
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTransportPhases;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
+import com.example.cargotracker.tracking.application.internal.queryservices.ConsigneeTrackingQueryService;
 import com.example.cargotracker.tracking.application.internal.queryservices.CustomerTrackingQueryService;
 import com.example.cargotracker.tracking.application.internal.queryservices.InquiryStatisticsQueryService;
 import com.example.cargotracker.tracking.application.internal.queryservices.ServiceCaseOverdueQueryService;
@@ -55,6 +56,12 @@ import org.springframework.context.annotation.Configuration;
 public class TrackingConfiguration {
 
     /** 経路設計の公開 API（確定した経路版の区間）を追跡の予定区間に変える腐敗防止層（units.md の U3 → U2）。 */
+    /** 荷受人に見せる追跡の照会（US-19 AC2。W14 の Bolt 91）。 */
+    @Bean
+    ConsigneeTrackingQueryService consigneeTrackingQueryService(TrackingRecordRepository repository) {
+        return new ConsigneeTrackingQueryService(repository);
+    }
+
     @Bean
     RoutingScheduledLegs routingScheduledLegs(RouteVersionLegQuery routeVersionLegQuery) {
         return new RoutingScheduledLegs(routeVersionLegQuery);

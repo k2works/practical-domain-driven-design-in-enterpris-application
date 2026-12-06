@@ -89,7 +89,7 @@ class RoleAssignmentPolicyTest {
                         Role.TRACKING_MANAGER,
                         Role.DATA_STEWARD,
                         Role.CUSTOMER_SUPPORT);
-        assertThat(RoleAssignmentPolicy.assignableRoles(CompanyKind.CONSIGNEE)).isEmpty();
+        assertThat(RoleAssignmentPolicy.assignableRoles(CompanyKind.CONSIGNEE)).containsExactly(Role.CONSIGNEE);
     }
 
     @Test
@@ -99,16 +99,23 @@ class RoleAssignmentPolicyTest {
     }
 
     @Test
-    void A社には荷主担当者のほかの7役割を付けられる() {
+    void A社には荷主担当者と荷受人のほかの7役割を付けられる() {
         assertThat(RoleAssignmentPolicy.unfitRoles(CompanyKind.OPERATOR, EnumSet.allOf(Role.class)))
-                .containsExactly(Role.SHIPPER);
+                .containsExactlyInAnyOrder(Role.SHIPPER, Role.CONSIGNEE);
     }
 
     @ParameterizedTest(name = "荷受人の企業には {0} を付けられない")
-    @EnumSource(Role.class)
-    void 荷受人の企業にはどの役割も付けられない(Role role) {
+    @EnumSource(value = Role.class, mode = EnumSource.Mode.EXCLUDE, names = "CONSIGNEE")
+    void 荷受人の企業には荷受人のほかの役割は付けられない(Role role) {
         assertThat(RoleAssignmentPolicy.unfitRoles(CompanyKind.CONSIGNEE, Set.of(role)))
                 .containsExactly(role);
+    }
+
+    @Test
+    void 荷受人の企業には荷受人だけを付けられる() {
+        assertThat(RoleAssignmentPolicy.unfitRoles(CompanyKind.CONSIGNEE, Set.of(Role.CONSIGNEE)))
+                .isEmpty();
+        assertThat(RoleAssignmentPolicy.conflicts(Set.of(Role.CONSIGNEE))).isEmpty();
     }
 
     @Test

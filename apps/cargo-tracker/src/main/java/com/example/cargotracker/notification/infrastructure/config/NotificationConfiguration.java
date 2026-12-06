@@ -1,5 +1,6 @@
 package com.example.cargotracker.notification.infrastructure.config;
 
+import com.example.cargotracker.notification.application.internal.commandservices.ConsigneeInvitationMailService;
 import com.example.cargotracker.notification.application.internal.commandservices.PasswordResetMailService;
 import com.example.cargotracker.notification.application.internal.commandservices.ShipperNotificationMailService;
 import com.example.cargotracker.notification.application.internal.commandservices.ShipperNotificationRetryService;
@@ -7,6 +8,7 @@ import com.example.cargotracker.notification.application.internal.commandservice
 import com.example.cargotracker.notification.application.internal.commandservices.TotpResetMailService;
 import com.example.cargotracker.notification.application.internal.commandservices.UserInvitationMailService;
 import com.example.cargotracker.notification.application.internal.queryservices.NotificationQueryService;
+import com.example.cargotracker.notification.domain.model.aggregates.ConsigneeInvitationMailTemplate;
 import com.example.cargotracker.notification.domain.model.aggregates.MailSender;
 import com.example.cargotracker.notification.domain.model.aggregates.NotificationRepository;
 import com.example.cargotracker.notification.domain.model.aggregates.PasswordResetMailTemplate;
@@ -17,6 +19,7 @@ import com.example.cargotracker.notification.domain.model.aggregates.UserInvitat
 import com.example.cargotracker.notification.infrastructure.mail.LoggingMailSender;
 import com.example.cargotracker.notification.infrastructure.mail.NotificationMailGuard;
 import com.example.cargotracker.notification.infrastructure.mail.SmtpMailSender;
+import com.example.cargotracker.notification.infrastructure.mail.ThymeleafConsigneeInvitationMailTemplate;
 import com.example.cargotracker.notification.infrastructure.mail.ThymeleafPasswordResetMailTemplate;
 import com.example.cargotracker.notification.infrastructure.mail.ThymeleafShipperNotificationMailTemplate;
 import com.example.cargotracker.notification.infrastructure.mail.ThymeleafTotpEnrollmentMailTemplate;
@@ -57,6 +60,11 @@ public class NotificationConfiguration {
     @Bean
     UserInvitationMailTemplate userInvitationMailTemplate() {
         return new ThymeleafUserInvitationMailTemplate();
+    }
+
+    @Bean
+    ConsigneeInvitationMailTemplate consigneeInvitationMailTemplate() {
+        return new ThymeleafConsigneeInvitationMailTemplate();
     }
 
     @Bean
@@ -125,6 +133,17 @@ public class NotificationConfiguration {
             TransactionTemplate transactionTemplate) {
         return new ShipperNotificationRetryService(
                 notifications, notificationMailSender, shipperNotificationMailTemplate, clock, transactionTemplate);
+    }
+
+    @Bean
+    ConsigneeInvitationMailService consigneeInvitationMailService(
+            NotificationRepository notifications,
+            MailSender notificationMailSender,
+            ConsigneeInvitationMailTemplate consigneeInvitationMailTemplate,
+            Clock clock,
+            TransactionTemplate transactionTemplate) {
+        return new ConsigneeInvitationMailService(
+                notifications, notificationMailSender, consigneeInvitationMailTemplate, clock, transactionTemplate);
     }
 
     @Bean

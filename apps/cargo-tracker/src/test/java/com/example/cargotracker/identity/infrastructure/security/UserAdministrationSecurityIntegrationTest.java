@@ -297,18 +297,18 @@ class UserAdministrationSecurityIntegrationTest extends IdentitySpyIntegrationTe
     }
 
     @Test
-    void 荷受人の企業の利用者の詳細には役割のフォームを出さない() throws Exception {
+    void 荷受人の企業の利用者の詳細には荷受人の役割のフォームを出す() throws Exception {
         Company consignee = Company.of(new CompanyId(UUID.randomUUID()), "荷受人 A", CompanyKind.CONSIGNEE, true);
         companies.add(consignee);
         String admin = admin();
         AdministrationFixtures.assignCompany(jdbc, logins().userIdOf(admin), consignee.id());
         Cookie session = logins().login(admin);
-        String target = user(consignee, Role.SHIPPER);
+        String target = user(consignee, Role.CONSIGNEE);
 
         String detail =
                 page(session, USERS_URL + "/" + logins().userIdOf(target).value());
 
-        assertThat(detail).contains("荷受人の企業の利用者には役割を付けません。").doesNotContain("変更内容を確認する");
+        assertThat(detail).doesNotContain("荷受人の企業の利用者には役割を付けません。").contains("変更内容を確認する");
     }
 
     // --- 管理範囲（Bolt 34b。US-16 AC2、IA-INV-14） ---

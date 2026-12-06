@@ -24,6 +24,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import io.cucumber.spring.ScenarioScope;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
@@ -216,12 +217,19 @@ public class UiUsers {
     }
 
     private Credentials create(Role role, boolean enrollTotp, boolean administered, String emailSuffix) {
-        boolean shipper = role == Role.SHIPPER;
-        Company company = Company.of(
-                new CompanyId(UUID.randomUUID()),
-                shipper ? "荷主 テスト" : "A 社",
-                shipper ? CompanyKind.SHIPPER : CompanyKind.OPERATOR,
-                true);
+        CompanyKind kind =
+                switch (role) {
+                    case SHIPPER -> CompanyKind.SHIPPER;
+                    case CONSIGNEE -> CompanyKind.CONSIGNEE;
+                    default -> CompanyKind.OPERATOR;
+                };
+        String companyName =
+                switch (kind) {
+                    case SHIPPER -> "荷主 テスト";
+                    case CONSIGNEE -> "荷受人 テスト";
+                    case OPERATOR -> "A 社";
+                };
+        Company company = Company.of(new CompanyId(UUID.randomUUID()), companyName, kind, true);
         companies.add(company);
         String email = role.name().toLowerCase(java.util.Locale.ROOT) + emailSuffix + "-" + suffix + "@ui.example";
         UserId userId = new UserId(UUID.randomUUID());
@@ -311,6 +319,28 @@ public class UiUsers {
         return secondTrackingManager;
     }
 
+    /**
+     * 荷受人の企業への招待（受諾待ちの参照許可）を、テストの準備として表に入れる（W14 の Bolt 91。C-12 の画面の層）。招待の発行は荷主の画面
+     * （Bolt 90）と業務ルール層で確かめ、荷受人の企業の利用者は開発用のデータにいないので、ここでは許可だけを置く。予約は別のコンテキストで外部キーが
+     * ないので、予約の ID は新しく振る。
+     *
+     * @return 許可の ID
+     */
+    public UUID inviteConsigneeCompany() {
+        UUID grantId = UUID.randomUUID();
+        Instant now = clock.instant();
+        jdbc.update(
+                "INSERT INTO identity.access_grant (id, booking_id, consignee_company_id, status, valid_until, invited_by,"
+                        + " invited_at, version) VALUES (?, ?, ?, 'INVITED', ?, ?, ?, 0)",
+                grantId,
+                UUID.randomUUID(),
+                companyOf(Role.CONSIGNEE).value(),
+                java.sql.Timestamp.from(now.plus(java.time.Duration.ofDays(14))),
+                UUID.randomUUID(),
+                java.sql.Timestamp.from(now));
+        return grantId;
+    }
+
     /** 役割の利用者の企業の名前（画面に出る企業名を確かめるため。Bolt 38g）。 */
     public String companyNameOf(Role role) {
         return companies.findById(companyOf(role)).orElseThrow().name();
@@ -349,6 +379,7 @@ public class UiUsers {
             case AUDITOR -> "監査 花子";
             case CUSTOMER_SUPPORT -> "窓口 三郎";
             case DATA_STEWARD -> "データ 四郎";
+            case CONSIGNEE -> "荷受人 花子";
             default -> throw new IllegalArgumentException("画面の層のテストの利用者を用意していない役割です: " + role);
         };
     }

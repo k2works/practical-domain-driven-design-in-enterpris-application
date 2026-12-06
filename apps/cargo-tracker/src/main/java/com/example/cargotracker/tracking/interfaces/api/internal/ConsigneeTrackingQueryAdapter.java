@@ -1,0 +1,48 @@
+package com.example.cargotracker.tracking.interfaces.api.internal;
+
+import com.example.cargotracker.tracking.application.internal.queryservices.ConsigneeTrackingQueryService;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
+import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingDisclosure;
+import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingQuery;
+import com.example.cargotracker.tracking.interfaces.web.TrackingRecordViews;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+
+/**
+ * 追跡の公開 API（荷受人に見せる追跡の項目）のインバウンドアダプター（US-19 AC2。W14 の Bolt 91）。照会のサービスに委ね、顧客向けの表示から
+ * 4 つの項目だけを公開 API の型に写す。追跡の型は公開 API の外に出さない。
+ */
+@Component
+public class ConsigneeTrackingQueryAdapter implements ConsigneeTrackingQuery {
+
+    private final ConsigneeTrackingQueryService queryService;
+
+    public ConsigneeTrackingQueryAdapter(ConsigneeTrackingQueryService queryService) {
+        this.queryService = queryService;
+    }
+
+    @Override
+    public Optional<ConsigneeTrackingDisclosure> findByBookingId(UUID bookingId) {
+        return queryService.findByBookingId(bookingId).map(ConsigneeTrackingQueryAdapter::disclosure);
+    }
+
+    private static ConsigneeTrackingDisclosure disclosure(CustomerTrackingView view) {
+        return new ConsigneeTrackingDisclosure(
+                view.trackingNumber().value(),
+                view.latestEta().instant(),
+                TrackingRecordViews.status(view.currentStatus()),
+                view.milestones().stream()
+                        .map(ConsigneeTrackingQueryAdapter::milestone)
+                        .toList(),
+                view.lastAcquiredAt().map(at -> at.instant()));
+    }
+
+    private static ConsigneeTrackingDisclosure.Milestone milestone(CustomerMilestone milestone) {
+        return new ConsigneeTrackingDisclosure.Milestone(
+                TrackingRecordViews.kind(milestone.kind()),
+                milestone.location().unLocode(),
+                milestone.occurredAt().instant());
+    }
+}

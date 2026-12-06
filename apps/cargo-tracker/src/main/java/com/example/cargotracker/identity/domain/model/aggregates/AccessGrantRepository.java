@@ -1,6 +1,7 @@
 package com.example.cargotracker.identity.domain.model.aggregates;
 
 import com.example.cargotracker.shared.domain.CompanyId;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,12 @@ public interface AccessGrantRepository {
     /** 同じ予約・荷受人企業の、招待中か受諾済みの許可（重複の確認。IA-INV-05）。なければ空。 */
     Optional<AccessGrant> findOpen(UUID bookingId, CompanyId consigneeCompanyId);
 
+    /** 許可の ID から引く（受諾の画面）。なければ空。 */
+    Optional<AccessGrant> findById(UUID id);
+
+    /** 荷受人企業の、招待中か受諾済みの許可（受諾の一覧）。招待の新しい順。 */
+    List<AccessGrant> findOpenByConsigneeCompany(CompanyId consigneeCompanyId);
+
     /**
      * 招待を追加する。
      *
@@ -20,7 +27,7 @@ public interface AccessGrantRepository {
     void add(AccessGrant grant);
 
     /**
-     * 許可の状態を更新する（期限切れ）。
+     * 許可の状態を更新する（期限切れ・受諾）。
      *
      * @param expectedVersion 読んだときの版
      * @return 更新したら true。版が違えば false

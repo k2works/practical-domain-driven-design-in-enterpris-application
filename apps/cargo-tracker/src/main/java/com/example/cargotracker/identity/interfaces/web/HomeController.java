@@ -21,6 +21,7 @@ public class HomeController {
     /** 役割のホーム。上から順に、持っている役割で最初に当たるものを使う。 */
     private static final List<Map.Entry<Role, String>> HOMES = List.of(
             Map.entry(Role.SHIPPER, "/customer/transport-requests"),
+            Map.entry(Role.CONSIGNEE, "/consignee/invitations"),
             Map.entry(Role.SALES, "/staff/transport-requests"),
             Map.entry(Role.ROUTE_DESIGNER, "/staff/routing-cases"),
             Map.entry(Role.TRACKING_MANAGER, "/staff/tracking-records"),

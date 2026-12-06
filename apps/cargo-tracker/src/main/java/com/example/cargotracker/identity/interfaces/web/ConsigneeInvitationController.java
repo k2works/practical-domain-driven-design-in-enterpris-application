@@ -6,6 +6,7 @@ import com.example.cargotracker.identity.application.internal.queryservices.Cons
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationQueryService;
 import com.example.cargotracker.identity.domain.model.aggregates.AccessGrant;
 import com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus;
+import com.example.cargotracker.identity.domain.model.valueobjects.DisclosureScope;
 import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import java.util.List;
@@ -37,7 +38,7 @@ public class ConsigneeInvitationController {
     private static final String DETAIL = "redirect:/customer/bookings/";
 
     /** 荷受人に示す開示項目（BR-07。US-19 AC2）。料金・契約条件・書類・ほかの予約は示さない。 */
-    static final List<String> DISCLOSED_ITEMS = List.of("到着予定", "現在状態", "主要実績", "最終更新時刻");
+    static final List<String> DISCLOSED_ITEMS = DisclosureScope.STANDARD.items();
 
     private final ConsigneeInvitationService commandService;
     private final ConsigneeInvitationQueryService queryService;
@@ -71,12 +72,11 @@ public class ConsigneeInvitationController {
                 actor, trackingNumber, parse(consigneeCompanyId).orElse(null));
         return switch (outcome) {
             case ConsigneeInvitationOutcome.Invited invited -> {
-                redirectAttributes.addFlashAttribute(
-                        "result", "荷受人を招待しました。有効期限は " + expiry(invited.grant()) + " です（受諾されるまで予約は参照されません）。");
+                redirectAttributes.addFlashAttribute("result", resultMessage(invited));
                 yield DETAIL + trackingNumber;
             }
-            case ConsigneeInvitationOutcome.AlreadyInvited already ->
-                render(page(trackingNumber, actor), model, alreadyMessage(already.existing()));
+            case ConsigneeInvitationOutcome.AlreadyInvited(var existing) ->
+                render(page(trackingNumber, actor), model, alreadyMessage(existing));
             case ConsigneeInvitationOutcome.NoRegisteredUser _ ->
                 render(
                         page(trackingNumber, actor),
@@ -89,6 +89,14 @@ public class ConsigneeInvitationController {
             case ConsigneeInvitationOutcome.NotFound _ -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             case ConsigneeInvitationOutcome.Forbidden _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         };
+    }
+
+    private static String resultMessage(ConsigneeInvitationOutcome.Invited invited) {
+        String base = "荷受人を招待しました。有効期限は " + expiry(invited.grant()) + " です（受諾されるまで予約は参照されません）。";
+        if (invited.mailFailures() == 0) {
+            return base + "招待のメールを荷受人の企業の利用者へ送りました。";
+        }
+        return base + invited.mailFailures() + " 件の宛先にはメールを送れませんでした。招待は発行済みです。";
     }
 
     private ConsigneeInvitationPage.Found page(String trackingNumber, AuthenticatedActor actor) {

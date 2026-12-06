@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * 参照許可。荷主担当者が予約単位で荷受人に与える照会の許可（BR-07、IA-INV-05。US-19。W14 の Bolt 90）。Bolt 90 は招待までを持つ。
+ * 参照許可。荷主担当者が予約単位で荷受人に与える照会の許可（BR-07、IA-INV-05。US-19。W14 の Bolt 90）。Bolt 90 は招待を、Bolt 91 は受諾を持つ。
  * 招待は、荷受人企業と予約を指し、招待の日から {@link #VALIDITY} の間だけ有効（W14 計画 CP-90-3、2026-12-05、human:kakimomokuri）。
  * 期限は、招待の時刻から求める 1 か所（{@link #invite}）に置く。
  */
@@ -24,13 +24,15 @@ public final class AccessGrant {
     private final UUID id;
     private final UUID bookingId;
     private final CompanyId consigneeCompanyId;
-    private final UserId consigneeUserId;
+    private UserId consigneeUserId;
     private AccessGrantStatus status;
     private final UtcInstant validUntil;
     private final UserId invitedBy;
     private final UtcInstant invitedAt;
+    private UtcInstant acceptedAt;
     private long version;
 
+    @SuppressWarnings("java:S107") // 保存されている全項目を受ける組み立て。値の組を足すと写しが増えるだけ
     private AccessGrant(
             UUID id,
             UUID bookingId,
@@ -40,6 +42,7 @@ public final class AccessGrant {
             UtcInstant validUntil,
             UserId invitedBy,
             UtcInstant invitedAt,
+            UtcInstant acceptedAt,
             long version) {
         this.id = Objects.requireNonNull(id, "id");
         this.bookingId = Objects.requireNonNull(bookingId, "bookingId");
@@ -49,6 +52,7 @@ public final class AccessGrant {
         this.validUntil = Objects.requireNonNull(validUntil, "validUntil");
         this.invitedBy = Objects.requireNonNull(invitedBy, "invitedBy");
         this.invitedAt = Objects.requireNonNull(invitedAt, "invitedAt");
+        this.acceptedAt = acceptedAt;
         this.version = version;
     }
 
@@ -71,10 +75,12 @@ public final class AccessGrant {
                 new UtcInstant(at.instant().plus(VALIDITY)),
                 invitedBy,
                 at,
+                null,
                 0);
     }
 
     /** 保存されている状態から組み立てる（リポジトリが使う）。 */
+    @SuppressWarnings("java:S107") // 保存されている全項目を受ける組み立て（リポジトリだけが使う）
     public static AccessGrant reconstitute(
             UUID id,
             UUID bookingId,
@@ -84,9 +90,19 @@ public final class AccessGrant {
             UtcInstant validUntil,
             UserId invitedBy,
             UtcInstant invitedAt,
+            UtcInstant acceptedAt,
             long version) {
         return new AccessGrant(
-                id, bookingId, consigneeCompanyId, consigneeUserId, status, validUntil, invitedBy, invitedAt, version);
+                id,
+                bookingId,
+                consigneeCompanyId,
+                consigneeUserId,
+                status,
+                validUntil,
+                invitedBy,
+                invitedAt,
+                acceptedAt,
+                version);
     }
 
     /** 受諾されないまま有効期間を過ぎた招待か。受諾済み（{@code ACTIVE}）は有効期間で消えない。 */
@@ -97,6 +113,25 @@ public final class AccessGrant {
     /** 同じ予約・荷受人への新しい招待を妨げるか。期限を過ぎた招待は妨げない（{@link #expire()} で閉じてから招待し直す）。 */
     public boolean blocksNewInvitation(UtcInstant now) {
         return status.isOpen() && !isExpiredInvitation(now);
+    }
+
+    /**
+     * 招待を受諾する（US-19 AC2。W14 の Bolt 91）。招待中で、期限の前（同時刻は期限切れ）のときだけ受諾でき、受諾した利用者と時刻を残して
+     * {@code ACTIVE} にする。受諾できるかは呼び手が確かめ、満たさなければ状態の違反。
+     *
+     * @param consignee 受諾した荷受人の利用者
+     * @param at 受諾の時刻
+     */
+    public void accept(UserId consignee, UtcInstant at) {
+        Objects.requireNonNull(consignee, "consignee");
+        Objects.requireNonNull(at, "at");
+        if (status != AccessGrantStatus.INVITED || isExpiredInvitation(at)) {
+            throw new IllegalStateException("受諾できない招待: " + status);
+        }
+        consigneeUserId = consignee;
+        acceptedAt = at;
+        status = AccessGrantStatus.ACTIVE;
+        version++;
     }
 
     /** 期限を過ぎた招待を {@code EXPIRED} にする。 */
@@ -139,6 +174,11 @@ public final class AccessGrant {
 
     public UtcInstant invitedAt() {
         return invitedAt;
+    }
+
+    /** 受諾した時刻。受諾までは空。 */
+    public Optional<UtcInstant> acceptedAt() {
+        return Optional.ofNullable(acceptedAt);
     }
 
     /** 楽観ロックの版。 */

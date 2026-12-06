@@ -5,10 +5,13 @@ import com.example.cargotracker.identity.domain.model.aggregates.AccessGrantRepo
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyUserDirectory;
 import com.example.cargotracker.identity.domain.model.aggregates.DuplicateAccessGrantException;
 import com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus;
+import com.example.cargotracker.identity.domain.model.valueobjects.CompanyUserContact;
+import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
@@ -33,6 +36,18 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
     }
 
     @Override
+    public Optional<AccessGrant> findById(UUID id) {
+        return mapper.selectById(id).map(MyBatisAccessGrantRepository::toAggregate);
+    }
+
+    @Override
+    public List<AccessGrant> findOpenByConsigneeCompany(CompanyId consigneeCompanyId) {
+        return mapper.selectOpenByCompany(consigneeCompanyId.value()).stream()
+                .map(MyBatisAccessGrantRepository::toAggregate)
+                .toList();
+    }
+
+    @Override
     public void add(AccessGrant grant) {
         try {
             mapper.insert(new AccessGrantRow(
@@ -44,6 +59,9 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
                     grant.validUntil().instant().atOffset(ZoneOffset.UTC),
                     grant.invitedBy().value(),
                     grant.invitedAt().instant().atOffset(ZoneOffset.UTC),
+                    grant.acceptedAt()
+                            .map(at -> at.instant().atOffset(ZoneOffset.UTC))
+                            .orElse(null),
                     grant.version()));
         } catch (DuplicateKeyException e) {
             throw new DuplicateAccessGrantException("同じ予約・荷受人に開いた参照許可がある", e);
@@ -52,12 +70,28 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
 
     @Override
     public boolean update(AccessGrant grant, long expectedVersion) {
-        return mapper.updateStatus(grant.id(), grant.status().name(), expectedVersion, grant.version()) == 1;
+        return mapper.updateState(
+                        grant.id(),
+                        grant.status().name(),
+                        grant.consigneeUserId().map(UserId::value).orElse(null),
+                        grant.acceptedAt()
+                                .map(at -> at.instant().atOffset(ZoneOffset.UTC))
+                                .orElse(null),
+                        expectedVersion,
+                        grant.version())
+                == 1;
     }
 
     @Override
     public boolean hasActiveUser(CompanyId company) {
         return mapper.countActiveUsers(company.value()) > 0;
+    }
+
+    @Override
+    public List<CompanyUserContact> activeUsers(CompanyId company) {
+        return mapper.selectActiveUsers(company.value()).stream()
+                .map(row -> new CompanyUserContact(new UserId(row.id()), EmailAddress.of(row.email())))
+                .toList();
     }
 
     private static AccessGrant toAggregate(AccessGrantRow row) {
@@ -70,6 +104,9 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
                 new UtcInstant(row.validUntil().toInstant()),
                 new UserId(row.invitedBy()),
                 new UtcInstant(row.invitedAt().toInstant()),
+                row.acceptedAt() == null
+                        ? null
+                        : new UtcInstant(row.acceptedAt().toInstant()),
                 row.version());
     }
 }

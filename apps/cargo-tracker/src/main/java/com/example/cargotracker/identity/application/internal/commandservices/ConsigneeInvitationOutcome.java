@@ -8,8 +8,13 @@ import java.util.Objects;
  */
 public sealed interface ConsigneeInvitationOutcome {
 
-    /** 招待を発行した（AC1）。 */
-    record Invited(AccessGrant grant) implements ConsigneeInvitationOutcome {
+    /**
+     * 招待を発行した（AC1）。
+     *
+     * @param grant 発行した許可
+     * @param mailFailures 招待メールを送れなかった宛先の数（発行は残る。W14 の Bolt 91）
+     */
+    record Invited(AccessGrant grant, int mailFailures) implements ConsigneeInvitationOutcome {
         public Invited {
             Objects.requireNonNull(grant, "grant");
         }

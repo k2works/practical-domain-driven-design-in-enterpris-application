@@ -212,9 +212,9 @@ class UserAdministrationQueryServiceTest {
         givenScope();
         List<Company> inScope = List.of(operatorCompany, consigneeCompany, inactiveCompany, shipperCompany);
         when(companies.findAllIn(scope)).thenReturn(inScope);
-        // 荷受人の企業には付けられる役割がなく、無効な企業は付けられる役割のある種類（無効を除かなければ出てしまう）
+        // 荷受人の企業には荷受人だけを付けられる（W14 の Bolt 91）。無効な企業は付けられる役割のある種類（無効を除かなければ出てしまう）
         assertThat(RoleAssignmentPolicy.assignableRoles(consigneeCompany.kind()))
-                .isEmpty();
+                .containsExactly(Role.CONSIGNEE);
         assertThat(RoleAssignmentPolicy.assignableRoles(inactiveCompany.kind())).isNotEmpty();
 
         assertThat(service.registrableCompanies(admin).itemsOr(IllegalStateException::new))
@@ -229,6 +229,11 @@ class UserAdministrationQueryServiceTest {
                                         Role.TRACKING_MANAGER,
                                         Role.DATA_STEWARD,
                                         Role.CUSTOMER_SUPPORT)),
+                        new RegistrableCompany(
+                                consigneeCompany.id(),
+                                consigneeCompany.name(),
+                                CompanyKind.CONSIGNEE,
+                                Set.of(Role.CONSIGNEE)),
                         new RegistrableCompany(shipper, "荷主 B", CompanyKind.SHIPPER, Set.of(Role.SHIPPER)));
         verify(companies).findAllIn(scope);
     }
@@ -244,7 +249,7 @@ class UserAdministrationQueryServiceTest {
     }
 
     @Test
-    void 一社の照会は範囲の企業を見つけ無効と荷受人とない企業と範囲外を分ける() {
+    void 一社の照会は範囲の企業を見つけ無効とない企業と範囲外を分け荷受人の企業には荷受人の役割を示す() {
         // Bolt 38b3 の行 6
         givenScope();
         CompanyId missing = new CompanyId(UUID.randomUUID());
@@ -257,7 +262,8 @@ class UserAdministrationQueryServiceTest {
                         new RegistrableCompany(shipper, "荷主 B", CompanyKind.SHIPPER, Set.of(Role.SHIPPER))));
         assertThat(service.registrableCompany(admin, inactive)).isEqualTo(new RegistrableCompanyLookup.Inactive());
         assertThat(service.registrableCompany(admin, consignee))
-                .isEqualTo(new RegistrableCompanyLookup.NoAssignableRoles());
+                .isEqualTo(new RegistrableCompanyLookup.Found(
+                        new RegistrableCompany(consignee, "荷受人 C", CompanyKind.CONSIGNEE, Set.of(Role.CONSIGNEE))));
         assertThat(service.registrableCompany(admin, missing)).isEqualTo(new RegistrableCompanyLookup.NotFound());
         // ない企業でも管理範囲を先に読み、範囲外の企業と読み出しの量をそろえる（前例 detail）
         verify(assignments, org.mockito.Mockito.times(4)).scopeOf(admin.userId());

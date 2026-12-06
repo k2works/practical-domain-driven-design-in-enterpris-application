@@ -9,10 +9,14 @@ import com.example.cargotracker.identity.application.internal.commandservices.Co
 import com.example.cargotracker.identity.domain.model.aggregates.AccessGrant;
 import com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.CompanyUserContact;
+import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
+import com.example.cargotracker.notification.interfaces.api.ConsigneeInvitationMailRequest;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
+import io.cucumber.java.Before;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
@@ -36,17 +40,58 @@ public class ConsigneeInvitationSteps {
     private final BookingPartyQuery bookings;
     private final InMemoryAccessGrantRepository grants;
     private final InMemoryAuditRecordRepository auditRecords;
+    private final RecordingConsigneeInvitationMail mails;
     private ConsigneeInvitationOutcome outcome;
 
     public ConsigneeInvitationSteps(
             ConsigneeInvitationService service,
             BookingPartyQuery bookings,
             InMemoryAccessGrantRepository grants,
-            InMemoryAuditRecordRepository auditRecords) {
+            InMemoryAuditRecordRepository auditRecords,
+            RecordingConsigneeInvitationMail mails) {
+        this.mails = mails;
         this.service = service;
         this.bookings = bookings;
         this.grants = grants;
         this.auditRecords = auditRecords;
+    }
+
+    @Before
+    public void メールの記録を空にする() {
+        mails.clear();
+    }
+
+    @前提("追跡番号 {string} の予約の荷受人企業に利用者 {string} と {string} がいる")
+    public void 荷受人企業に連絡先のある利用者がいる(String trackingNumber, String first, String second) {
+        CompanyId company = parties(trackingNumber).consigneeCompanyId();
+        grants.registerUserIn(company, new CompanyUserContact(new UserId(UUID.randomUUID()), EmailAddress.of(first)));
+        grants.registerUserIn(company, new CompanyUserContact(new UserId(UUID.randomUUID()), EmailAddress.of(second)));
+    }
+
+    @前提("次の招待のメールは送れない")
+    public void 次のメールは送れない() {
+        mails.failNext();
+    }
+
+    @ならば("招待のメールが宛先 {string} へ送られ受諾のリンクと有効期限 {string} を含む")
+    public void 招待のメールが送られる(String email, String expiresAt) {
+        ConsigneeInvitationMailRequest request = mails.sent().stream()
+                .filter(sent -> sent.email().equals(email))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("宛先 " + email + " へのメールがない"));
+        assertThat(request.acceptanceUrl()).startsWith("https://cargo.test/consignee/invitations/");
+        assertThat(request.expiresAt().instant()).isEqualTo(Instant.parse(expiresAt));
+    }
+
+    @ならば("招待のメールは {int} 通送られている")
+    public void 招待のメールの通数(int count) {
+        assertThat(mails.sent()).hasSize(count);
+    }
+
+    @ならば("メールを送れなかった宛先が {int} 件ある")
+    public void メールを送れなかった宛先(int count) {
+        assertThat(((ConsigneeInvitationOutcome.Invited) outcome).mailFailures())
+                .isEqualTo(count);
     }
 
     @前提("追跡番号 {string} の予約の荷受人企業に登録済みの利用者がいる")
@@ -126,7 +171,7 @@ public class ConsigneeInvitationSteps {
     @ならば("荷主担当者の荷受人の招待が監査記録に {int} 件残っている")
     public void 招待の監査記録(int count) {
         assertThat(auditRecords.findByActorUserId(SHIPPER_USER))
-                .filteredOn(record -> record.action() == AuditAction.ACCESS_GRANT_INVITED)
+                .filteredOn(audit -> audit.action() == AuditAction.ACCESS_GRANT_INVITED)
                 .hasSize(count);
     }
 

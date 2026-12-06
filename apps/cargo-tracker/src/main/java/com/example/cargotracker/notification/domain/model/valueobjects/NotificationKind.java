@@ -13,6 +13,8 @@ public enum NotificationKind {
     PASSWORD_RESET,
     /** 利用者の招待のリンク（US-16 AC1。Bolt 38b2b）。システム管理者が登録した利用者への初回の設定。対象はトークンの ID で、本文は再現しない。 */
     USER_INVITATION,
+    /** 荷受人の招待のリンク（US-19 AC7。W14 の Bolt 91）。荷受人企業の利用者への、参照許可の受諾の案内。対象は許可の ID で、本文は再現しない。 */
+    CONSIGNEE_INVITATION,
     /** システム管理者による TOTP の登録の解除のお知らせ（US-18 AC9、SEC-10。Bolt 38d）。対象は監査記録の ID で、本文は監査から再現できる。 */
     TOTP_RESET_BY_ADMIN,
     /** 認証アプリの登録（A-07）のお知らせ（SEC-10。Bolt 38d）。対象は監査記録の ID で、本文は監査から再現できる。 */
@@ -38,7 +40,12 @@ public enum NotificationKind {
         return switch (this) {
             case QUOTATION_PRESENTED, ROUTE_APPROVED, QUOTATION_EXPIRING, BOOKING_CONFIRMED, TRACKING_UNDER_REVIEW ->
                 true;
-            case PASSWORD_RESET, USER_INVITATION, TOTP_RESET_BY_ADMIN, TOTP_ENROLLED, TOTP_RE_ENROLLED -> false;
+            case PASSWORD_RESET,
+                    USER_INVITATION,
+                    CONSIGNEE_INVITATION,
+                    TOTP_RESET_BY_ADMIN,
+                    TOTP_ENROLLED,
+                    TOTP_RE_ENROLLED -> false;
         };
     }
 }

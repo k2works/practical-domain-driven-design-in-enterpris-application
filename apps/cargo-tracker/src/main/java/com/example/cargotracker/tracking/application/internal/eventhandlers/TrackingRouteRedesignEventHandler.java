@@ -79,7 +79,7 @@ public class TrackingRouteRedesignEventHandler {
     }
 
     /** ずれが残る拒否は、有人案件にして運用で気づけるようにする（W13 の H-3。Bolt 88）。 */
-    private void openCase(RouteRedesignConfirmed event, TrackingRecord record, ScheduleReassignmentRefusal reason) {
+    private void openCase(RouteRedesignConfirmed event, TrackingRecord tracking, ScheduleReassignmentRefusal reason) {
         refusalCases.open(
                 event.routingCaseId().toString(),
                 event.caseNumber(),
@@ -87,10 +87,10 @@ public class TrackingRouteRedesignEventHandler {
                 event.previousRouteVersionNo(),
                 "追跡",
                 reason.name(),
-                record.shipperCompanyId(),
-                record.trackingNumber(),
+                tracking.shipperCompanyId(),
+                tracking.trackingNumber(),
                 new UserId(event.approvedBy()),
-                "。影響する追跡番号 " + record.trackingNumber().value());
+                "。影響する追跡番号 " + tracking.trackingNumber().value());
     }
 
     /** 新しい経路版の区間を経路設計の公開 API から引いて予定にする。区間がない・予定の規則に合わないときは警告のログを残して空（再配信で直らない）。 */

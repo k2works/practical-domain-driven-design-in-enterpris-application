@@ -22,7 +22,7 @@ import org.springframework.transaction.support.TransactionOperations;
  * 予約の荷受人を招待する入力ポート（US-19 AC1・AC3・AC5・AC6。IA-INV-05。W14 の Bolt 90）。招待できるのは、予約の荷主企業の荷主担当者だけ。
  * 指定先が予約の荷受人と一致しなければ発行せず（予約の情報は開示しない）、荷受人企業に利用者がいなければ発行せず、同じ予約・荷受人に開いた
  * 許可があれば重ねて発行せず既存の状態を返す。発行は、参照許可の追加と監査記録 {@code ACCESS_GRANT_INVITED} を 1 つのトランザクションで書く。
- * 並行した招待は部分一意索引が弾き（{@link DuplicateAccessGrantException}）、そのときも既存の状態を返す。
+ * 並行した招待は部分一意索引が弾き（{@link DuplicateAccessGrantException}）、そのときも既存の状態を返す。発行の確定の後に、荷受人企業の利用者全員へ招待メールを送る（{@link ConsigneeInvitationNotifier}。W14 の Bolt 91）。
  *
  * <p>{@code @Service} は JIG がユースケースとして読むための印で、部品探索の対象にはしない。組み立ては {@code IdentityConfiguration} が担う。
  */
@@ -33,6 +33,7 @@ public class ConsigneeInvitationService {
     private final AccessGrantRepository grants;
     private final CompanyUserDirectory directory;
     private final AuditRecordRepository auditRecords;
+    private final ConsigneeInvitationNotifier notifier;
     private final Clock clock;
     private final TransactionOperations transactions;
 
@@ -41,12 +42,14 @@ public class ConsigneeInvitationService {
             AccessGrantRepository grants,
             CompanyUserDirectory directory,
             AuditRecordRepository auditRecords,
+            ConsigneeInvitationNotifier notifier,
             Clock clock,
             TransactionOperations transactions) {
         this.bookings = bookings;
         this.grants = grants;
         this.directory = directory;
         this.auditRecords = auditRecords;
+        this.notifier = notifier;
         this.clock = clock;
         this.transactions = transactions;
     }
@@ -83,7 +86,9 @@ public class ConsigneeInvitationService {
             return new ConsigneeInvitationOutcome.AlreadyInvited(open.get());
         }
         try {
-            return transactions.execute(status -> issue(actor, booking, open, now));
+            AccessGrant issued = transactions.execute(status -> issue(actor, booking, open, now));
+            // メールは発行の確定の後に送る（トランザクションの外。送れなくても発行は残る）
+            return new ConsigneeInvitationOutcome.Invited(issued, notifier.notify(issued));
         } catch (DuplicateAccessGrantException _) {
             return grants.findOpen(booking.bookingId(), consignee)
                     .<ConsigneeInvitationOutcome>map(ConsigneeInvitationOutcome.AlreadyInvited::new)
@@ -92,7 +97,7 @@ public class ConsigneeInvitationService {
     }
 
     /** 期限を過ぎた古い招待を閉じ、新しい招待と監査記録を書く。 */
-    private ConsigneeInvitationOutcome issue(
+    private AccessGrant issue(
             AuthenticatedActor actor, InvitableBooking booking, Optional<AccessGrant> expired, UtcInstant now) {
         expired.ifPresent(old -> {
             long readVersion = old.version();
@@ -104,6 +109,6 @@ public class ConsigneeInvitationService {
         AccessGrant grant = AccessGrant.invite(booking.bookingId(), booking.consigneeCompanyId(), actor.userId(), now);
         grants.add(grant);
         auditRecords.append(AuditRecord.accessGrantInvited(actor.userId(), actor.companyId(), grant.id(), now));
-        return new ConsigneeInvitationOutcome.Invited(grant);
+        return grant;
     }
 }

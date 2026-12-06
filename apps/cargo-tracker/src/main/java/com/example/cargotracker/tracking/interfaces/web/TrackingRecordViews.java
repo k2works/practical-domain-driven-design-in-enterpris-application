@@ -36,7 +36,7 @@ import java.util.function.Function;
 import java.util.stream.IntStream;
 
 /** S-11・S-12・S-13 の表示の値（社内の画面の日時は利用者のタイムゾーンと UTC を併記する。Bolt 22・26・26c）。 */
-final class TrackingRecordViews {
+public final class TrackingRecordViews {
 
     /**
      * 追跡状態の表示名（ドメインモデルの追跡状態の候補の名前。業務責任者の確認前。Bolt 26 計画の確認ポイント 6）。荷主の照会（US-09）も
@@ -92,11 +92,13 @@ final class TrackingRecordViews {
         return cancelled ? CANCELLED : status(status);
     }
 
-    static String status(TrackingStatus status) {
+    /** 追跡状態の表示名。荷受人に見せる追跡の項目の公開 API も使う（W14 の Bolt 91）。 */
+    public static String status(TrackingStatus status) {
         return name(STATUS_NAMES, status, "追跡状態");
     }
 
-    static String kind(MilestoneKind kind) {
+    /** 実績の種類の表示名。荷受人に見せる追跡の項目の公開 API も使う（W14 の Bolt 91）。 */
+    public static String kind(MilestoneKind kind) {
         return name(KIND_NAMES, kind, "実績の種類");
     }
 

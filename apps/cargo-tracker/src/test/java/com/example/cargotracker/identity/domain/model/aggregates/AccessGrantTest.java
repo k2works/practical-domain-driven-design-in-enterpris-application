@@ -66,6 +66,7 @@ class AccessGrantTest {
                 new UtcInstant(INVITED_AT.plusSeconds(10)),
                 new UserId(UUID.randomUUID()),
                 NOW,
+                NOW,
                 1);
 
         assertThat(active.isExpiredInvitation(new UtcInstant(INVITED_AT.plusSeconds(3600))))
@@ -83,6 +84,42 @@ class AccessGrantTest {
         assertThat(grant.status()).isEqualTo(AccessGrantStatus.EXPIRED);
         assertThat(grant.version()).isEqualTo(1);
         assertThat(grant.blocksNewInvitation(NOW)).isFalse();
+    }
+
+    @Test
+    void 受諾すると有効になり受諾した利用者と時刻が残り版が進む() {
+        AccessGrant grant = invited();
+        UserId consignee = new UserId(UUID.randomUUID());
+        UtcInstant at = new UtcInstant(INVITED_AT.plusSeconds(60));
+
+        grant.accept(consignee, at);
+
+        assertThat(grant.status()).isEqualTo(AccessGrantStatus.ACTIVE);
+        assertThat(grant.consigneeUserId()).contains(consignee);
+        assertThat(grant.acceptedAt()).contains(at);
+        assertThat(grant.version()).isEqualTo(1);
+    }
+
+    @Test
+    void 期限の同時刻の受諾は拒まれ期限の1秒前は受諾できる() {
+        AccessGrant late = invited();
+        AccessGrant inTime = invited();
+        Instant until = late.validUntil().instant();
+
+        UserId lateUser = new UserId(UUID.randomUUID());
+        UtcInstant atLimit = new UtcInstant(until);
+        assertThatThrownBy(() -> late.accept(lateUser, atLimit)).isInstanceOf(IllegalStateException.class);
+        inTime.accept(new UserId(UUID.randomUUID()), new UtcInstant(until.minusSeconds(1)));
+        assertThat(inTime.status()).isEqualTo(AccessGrantStatus.ACTIVE);
+    }
+
+    @Test
+    void 招待中でない許可は受諾できない() {
+        AccessGrant grant = invited();
+        grant.expire();
+
+        UserId user = new UserId(UUID.randomUUID());
+        assertThatThrownBy(() -> grant.accept(user, NOW)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

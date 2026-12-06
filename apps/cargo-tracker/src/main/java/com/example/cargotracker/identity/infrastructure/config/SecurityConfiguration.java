@@ -122,7 +122,9 @@ public class SecurityConfiguration {
     static RequestMatcher returnablePages() {
         PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
         RequestMatcher pages = new OrRequestMatcher(
-                paths.matcher(HttpMethod.GET, "/customer/**"), paths.matcher(HttpMethod.GET, "/staff/**"));
+                paths.matcher(HttpMethod.GET, "/customer/**"),
+                paths.matcher(HttpMethod.GET, "/consignee/**"),
+                paths.matcher(HttpMethod.GET, "/staff/**"));
         RequestMatcher documents = new OrRequestMatcher(
                 paths.matcher("/customer/transport-requests/*/versions/*/documents/*"),
                 paths.matcher("/staff/transport-requests/*/versions/*/documents/*"));
@@ -232,6 +234,9 @@ public class SecurityConfiguration {
                         .access(AuthorityAuthorizationManager.hasAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY))
                         .requestMatchers("/customer/**")
                         .hasRole(Role.SHIPPER.name())
+                        // 荷受人の招待（C-12）は荷受人だけ（W14 の Bolt 91。US-19 AC2。/staff/** より先に書く）
+                        .requestMatchers("/consignee/**")
+                        .hasRole(Role.CONSIGNEE.name())
                         // 経路設計の画面は経路設計者だけ。ほかの社内の画面より先に書く（Bolt 17 計画の確認ポイント 11）
                         .requestMatchers("/staff/routing-cases/**")
                         .hasRole(Role.ROUTE_DESIGNER.name())

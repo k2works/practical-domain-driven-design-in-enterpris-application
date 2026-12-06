@@ -252,25 +252,6 @@ class UserRoleChangeControllerTest {
     }
 
     @Test
-    void 役割の欄のない荷受人の企業の利用者への拒否は欄へリンクしない() throws Exception {
-        // 行 4: URL から役割を送ると企業の種類の拒否になるが、示す欄がないので表示名を付けずリンクしない（Bolt 38）
-        when(queryService.detail(any(), eq(TARGET))).thenReturn(new UserLookup.Found(consignee(3)));
-        when(roleChanges.change(any(), eq(TARGET), anyLong(), any()))
-                .thenReturn(new RoleChangeOutcome.Refused(new UserAdministrationRefusal.Rejected<>(
-                        new RoleChangeRejection(RoleChangeRejectionReason.UNFIT_FOR_COMPANY, Set.of(Role.SALES)))));
-
-        mockMvc.perform(post(ROLE_CONFIRMATION).param("roles", "SALES").param("version", "3"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("id=\"error-summary\"")))
-                .andExpect(content().string(Matchers.containsString("営業担当者は、荷受人の企業の利用者には付けられません。")))
-                .andExpect(content().string(Matchers.not(Matchers.containsString("付ける役割: "))))
-                .andExpect(content().string(summaryWithoutLink()))
-                // 出口: 利用状態の領域と一覧へ戻るリンクは残る
-                .andExpect(content().string(Matchers.containsString("id=\"status-title\"")))
-                .andExpect(content().string(Matchers.containsString("利用者の一覧へ戻る")));
-    }
-
-    @Test
     void 役割の欄のない自分の詳細への選び方の誤りは欄へリンクしない() throws Exception {
         // 行 4c: 判定の順で自分は先に拒まれるので届かないが、部品の「欄を描かないならリンクしない」を確かめる（サービスを mock）
         UserId self = TestActors.STAFF_USER;
@@ -321,21 +302,6 @@ class UserRoleChangeControllerTest {
                 new EmailAddress("sales@example.com"),
                 UserStatus.ACTIVE,
                 Set.of(Role.SALES),
-                version,
-                Optional.empty(),
-                Optional.empty());
-    }
-
-    private static UserDetail consignee(long version) {
-        return new UserDetail(
-                TARGET,
-                new CompanyId(UUID.fromString("20000000-0000-0000-0000-000000000004")),
-                "C 社",
-                CompanyKind.CONSIGNEE,
-                "高橋",
-                new EmailAddress("takahashi@example.com"),
-                UserStatus.ACTIVE,
-                Set.of(),
                 version,
                 Optional.empty(),
                 Optional.empty());

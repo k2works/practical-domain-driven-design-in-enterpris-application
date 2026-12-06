@@ -40,6 +40,7 @@ final class AuditTrailViews {
             Map.entry(AuditAction.ADMIN_SCOPE_DENIED, "管理範囲の外の試行"),
             Map.entry(AuditAction.ASSIGNED_SCOPE_DENIED, "担当範囲の外の試行"),
             Map.entry(AuditAction.ACCESS_GRANT_INVITED, "荷受人の招待"),
+            Map.entry(AuditAction.ACCESS_GRANT_ACCEPTED, "荷受人の招待の受諾"),
             Map.entry(AuditAction.USER_REGISTERED, "利用者の登録"),
             Map.entry(AuditAction.USER_SUSPENDED, "利用の停止"),
             Map.entry(AuditAction.USER_REACTIVATED, "利用の再開"),

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/consignee :: layout(~{::title}, ~{::main}, ~{}, 'invitations')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>荷受人の招待 / Invitations - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1>荷受人の招待 <span lang="en">/ Invitations</span></h1>
+    <!--/* C-12 の一覧（US-19 AC2。W14 の Bolt 91）。受諾の前の招待には予約の情報（追跡番号を含む）を出さない（BR-07）。日本語と英語を併記する */-->
+    <p th:if="${grants.isEmpty()}" id="no-invitations">
+        招待はありません。<span lang="en">There are no invitations.</span>
+    </p>
+    <table class="table" th:unless="${grants.isEmpty()}">
+        <caption class="visually-hidden">招待の一覧 / List of invitations</caption>
+        <thead>
+        <tr>
+            <th scope="col">状態 <span lang="en">/ Status</span></th>
+            <th scope="col">有効期限 <span lang="en">/ Valid until</span></th>
+            <th scope="col"><span class="visually-hidden">操作 / Action</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${grants}">
+            <td th:text="${row.status()}">招待中</td>
+            <td th:text="${row.validUntil()}">2026-12-21 10:00 Asia/Tokyo</td>
+            <td><a th:href="@{/consignee/invitations/{id}(id=${row.id()})}"
+                   th:text="${row.linkLabel()}">開く / Open</a></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

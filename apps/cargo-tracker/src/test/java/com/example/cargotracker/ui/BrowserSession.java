@@ -137,6 +137,7 @@ public class BrowserSession implements DisposableBean {
      */
     private static final java.util.List<java.util.Map.Entry<String, Role>> ROLE_BY_URL = java.util.List.of(
             java.util.Map.entry("/customer/", Role.SHIPPER),
+            java.util.Map.entry("/consignee/", Role.CONSIGNEE),
             java.util.Map.entry("/staff/routing-cases", Role.ROUTE_DESIGNER),
             java.util.Map.entry("/staff/tracking-records", Role.TRACKING_MANAGER),
             java.util.Map.entry("/staff/users", Role.SYSTEM_ADMIN),

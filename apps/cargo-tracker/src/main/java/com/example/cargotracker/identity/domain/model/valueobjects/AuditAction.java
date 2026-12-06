@@ -72,6 +72,12 @@ public enum AuditAction {
      */
     ACCESS_GRANT_INVITED,
     /**
+     * 荷受人が招待を受諾した（参照許可が有効になった。US-19 AC2。W14 の Bolt 91）。成功だけを記録し、対象は参照許可（種類 {@code ACCESS_GRANT}、
+     * ID は許可の ID、版 1）、変更前は {@code INVITED}、変更後は {@code ACTIVE}。拒んだ受諾は記録しない（他社の許可への試行は
+     * {@link #ASSIGNED_SCOPE_DENIED}）。
+     */
+    ACCESS_GRANT_ACCEPTED,
+    /**
      * システム管理者が利用者を登録した（Bolt 38b2。US-16 AC1）。成功だけを記録し、対象（新しい利用者と版 0）と登録した役割を
      * {@link AuditTarget} に残す。メールアドレスと表示名は書かない。拒んだ登録は記録しない（範囲外の企業への試行は {@link #ADMIN_SCOPE_DENIED}）。
      */

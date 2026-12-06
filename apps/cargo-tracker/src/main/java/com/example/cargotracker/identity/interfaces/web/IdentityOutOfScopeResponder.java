@@ -23,6 +23,17 @@ public class IdentityOutOfScopeResponder {
     }
 
     /**
+     * 他社の参照許可を開く・受諾する荷受人の試行を記録し、返す 404 を作る（許可の ID を記録する。W14 の Bolt 91）。
+     *
+     * @param actor 試行した操作者
+     * @param grantId 参照許可の ID
+     */
+    public ResponseStatusException recordGrantAndNotFound(AuthenticatedActor actor, java.util.UUID grantId) {
+        recorder.recordOutOfScope(actor, ScopedResourceKind.ACCESS_GRANT, grantId.toString());
+        return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    /**
      * 他社の予約に荷受人を招待する荷主担当者の試行を記録し、返す 404 を作る。
      *
      * @param actor 試行した操作者

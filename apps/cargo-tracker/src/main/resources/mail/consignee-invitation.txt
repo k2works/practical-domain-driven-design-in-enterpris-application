@@ -1,0 +1,19 @@
+[日本語]
+cargo-tracker で、荷主から貨物の追跡の参照に招待されました。
+招待を受諾すると、この予約について次の項目だけを参照できます。
+  ・到着予定  ・現在状態  ・主要実績  ・最終更新時刻
+料金・契約条件・書類・ほかの予約は表示されません。
+受諾の方法: 次のリンクを開き、荷受人のアカウントでログインして「受諾する」を押してください。
+[(${acceptanceUrl})]
+有効期限は [(${expiresAt})] です。期限を過ぎると受諾できません。
+心当たりがない場合は、このメールを無視してください。
+
+[English]
+You have been invited by a shipper to view the tracking of a cargo in cargo-tracker.
+After you accept, you can see only the following items for this booking:
+  - estimated arrival  - current status  - key milestones  - last update
+Prices, contract terms, documents and other bookings are not shown.
+How to accept: open the link below, log in with your consignee account and press "Accept".
+[(${acceptanceUrl})]
+The invitation is valid until [(${expiresAt})]. It cannot be accepted after that.
+If you do not recognise this invitation, please ignore this email.

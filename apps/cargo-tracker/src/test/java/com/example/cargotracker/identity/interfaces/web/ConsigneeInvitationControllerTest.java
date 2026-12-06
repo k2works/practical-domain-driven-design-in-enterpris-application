@@ -122,12 +122,27 @@ class ConsigneeInvitationControllerTest {
                         org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.eq(TRACKING),
                         org.mockito.ArgumentMatchers.eq(CONSIGNEE)))
-                .willReturn(new ConsigneeInvitationOutcome.Invited(grant()));
+                .willReturn(new ConsigneeInvitationOutcome.Invited(grant(), 0));
 
         mockMvc.perform(post(PATH).with(csrf()).param("consigneeCompanyId", CONSIGNEE.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/customer/bookings/" + TRACKING))
-                .andExpect(flash().attribute("result", containsString("荷受人を招待しました。有効期限は 2026-12-21")));
+                .andExpect(flash().attribute("result", containsString("荷受人を招待しました。有効期限は 2026-12-21")))
+                .andExpect(flash().attribute("result", containsString("招待のメールを荷受人の企業の利用者へ送りました")));
+    }
+
+    @Test
+    void 招待メールを送れなかった宛先があれば発行は残して結果に示す() throws Exception {
+        given(commandService.invite(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.eq(TRACKING),
+                        org.mockito.ArgumentMatchers.eq(CONSIGNEE)))
+                .willReturn(new ConsigneeInvitationOutcome.Invited(grant(), 2));
+
+        mockMvc.perform(post(PATH).with(csrf()).param("consigneeCompanyId", CONSIGNEE.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("result", containsString("荷受人を招待しました")))
+                .andExpect(flash().attribute("result", containsString("2 件の宛先にはメールを送れませんでした")));
     }
 
     @Test

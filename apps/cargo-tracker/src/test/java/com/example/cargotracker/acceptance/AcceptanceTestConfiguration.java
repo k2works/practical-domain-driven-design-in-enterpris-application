@@ -37,9 +37,15 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryRec
 import com.example.cargotracker.identity.acceptance.InMemoryAccessGrantRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryAuditRecordRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
+import com.example.cargotracker.identity.acceptance.RecordingConsigneeInvitationMail;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeAcceptanceService;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationNotifier;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
 import com.example.cargotracker.identity.application.internal.eventhandlers.KpiObservationEventHandler;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.BookingPartyLookup;
+import com.example.cargotracker.identity.application.internal.outboundservices.acl.ConsigneeTrackingLookup;
+import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationConsigneeInvitationMails;
+import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationsQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryRequiredDocumentStorage;
@@ -132,6 +138,7 @@ import com.example.cargotracker.tracking.application.internal.eventhandlers.Trac
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTransportPhases;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
+import com.example.cargotracker.tracking.application.internal.queryservices.ConsigneeTrackingQueryService;
 import com.example.cargotracker.tracking.application.internal.queryservices.CustomerTrackingQueryService;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordQueryService;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordScope;
@@ -145,6 +152,7 @@ import com.example.cargotracker.tracking.domain.model.rules.FreshnessPolicy;
 import com.example.cargotracker.tracking.domain.model.valueobjects.BusinessCalendarNotRegisteredException;
 import com.example.cargotracker.tracking.interfaces.api.internal.AmendmentEscalationAdapter;
 import com.example.cargotracker.tracking.interfaces.api.internal.CargoMovementGateAdapter;
+import com.example.cargotracker.tracking.interfaces.api.internal.ConsigneeTrackingQueryAdapter;
 import io.cucumber.spring.CucumberContextConfiguration;
 import java.time.Duration;
 import java.util.Random;
@@ -206,16 +214,53 @@ public class AcceptanceTestConfiguration {
         }
 
         @Bean
+        RecordingConsigneeInvitationMail consigneeInvitationMail() {
+            return new RecordingConsigneeInvitationMail();
+        }
+
+        @Bean
+        ConsigneeInvitationNotifier consigneeInvitationNotifier(
+                InMemoryAccessGrantRepository accessGrants, RecordingConsigneeInvitationMail consigneeInvitationMail) {
+            return new ConsigneeInvitationNotifier(
+                    accessGrants,
+                    new NotificationConsigneeInvitationMails(consigneeInvitationMail),
+                    "https://cargo.test");
+        }
+
+        @Bean
+        ConsigneeAcceptanceService consigneeAcceptanceService(
+                InMemoryAccessGrantRepository accessGrants,
+                InMemoryAuditRecordRepository auditRecords,
+                MutableClock clock) {
+            return new ConsigneeAcceptanceService(
+                    accessGrants, auditRecords, clock, TransactionOperations.withoutTransaction());
+        }
+
+        @Bean
+        ConsigneeInvitationsQueryService consigneeInvitationsQueryService(
+                InMemoryAccessGrantRepository accessGrants,
+                InMemoryTrackingRecordRepository trackingRecordRepository,
+                MutableClock clock) {
+            return new ConsigneeInvitationsQueryService(
+                    accessGrants,
+                    new ConsigneeTrackingLookup(new ConsigneeTrackingQueryAdapter(
+                            new ConsigneeTrackingQueryService(trackingRecordRepository))),
+                    clock);
+        }
+
+        @Bean
         ConsigneeInvitationService consigneeInvitationService(
                 BookingPartyQuery bookingPartyQuery,
                 InMemoryAccessGrantRepository accessGrants,
                 InMemoryAuditRecordRepository auditRecords,
+                ConsigneeInvitationNotifier consigneeInvitationNotifier,
                 MutableClock clock) {
             return new ConsigneeInvitationService(
                     new BookingPartyLookup(bookingPartyQuery),
                     accessGrants,
                     accessGrants,
                     auditRecords,
+                    consigneeInvitationNotifier,
                     clock,
                     TransactionOperations.withoutTransaction());
         }

@@ -4,6 +4,8 @@ import com.example.cargotracker.booking.interfaces.api.BookingPartyQuery;
 import com.example.cargotracker.identity.application.internal.commandservices.AdministrationScopeDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.AssignedScopeDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.AuditAccessDenialService;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeAcceptanceService;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationNotifier;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
 import com.example.cargotracker.identity.application.internal.commandservices.KpiBaselineCommandService;
 import com.example.cargotracker.identity.application.internal.commandservices.LoginAttemptService;
@@ -28,6 +30,8 @@ import com.example.cargotracker.identity.application.internal.eventhandlers.Totp
 import com.example.cargotracker.identity.application.internal.eventhandlers.TotpResetMailEventHandler;
 import com.example.cargotracker.identity.application.internal.eventhandlers.UserInvitationMailEventHandler;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.BookingPartyLookup;
+import com.example.cargotracker.identity.application.internal.outboundservices.acl.ConsigneeTrackingLookup;
+import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationConsigneeInvitationMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationPasswordResetMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationShipperMails;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationTotpEnrollmentMails;
@@ -36,6 +40,7 @@ import com.example.cargotracker.identity.application.internal.outboundservices.a
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.TrackingInquiryStatistics;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationQueryService;
+import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationsQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiComparisonQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiWeeklyQueryService;
@@ -70,12 +75,14 @@ import com.example.cargotracker.identity.domain.model.aggregates.UserStandingRep
 import com.example.cargotracker.identity.domain.model.rules.LockPolicy;
 import com.example.cargotracker.identity.domain.model.rules.PasswordPolicy;
 import com.example.cargotracker.identity.infrastructure.crypto.AesGcmSecretCipher;
+import com.example.cargotracker.notification.interfaces.api.ConsigneeInvitationMail;
 import com.example.cargotracker.notification.interfaces.api.PasswordResetMail;
 import com.example.cargotracker.notification.interfaces.api.ShipperNotificationMail;
 import com.example.cargotracker.notification.interfaces.api.TotpEnrollmentMail;
 import com.example.cargotracker.notification.interfaces.api.TotpResetMail;
 import com.example.cargotracker.notification.interfaces.api.UserInvitationMail;
 import com.example.cargotracker.platform.environment.DeploymentEnvironment;
+import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingQuery;
 import com.example.cargotracker.tracking.interfaces.api.InquiryStatistics;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -525,9 +532,48 @@ public class IdentityConfiguration {
             AccessGrantRepository grants,
             CompanyUserDirectory directory,
             AuditRecordRepository auditRecords,
+            ConsigneeInvitationNotifier notifier,
             Clock clock,
             TransactionTemplate transactionTemplate) {
-        return new ConsigneeInvitationService(bookings, grants, directory, auditRecords, clock, transactionTemplate);
+        return new ConsigneeInvitationService(
+                bookings, grants, directory, auditRecords, notifier, clock, transactionTemplate);
+    }
+
+    /** 招待の受諾（US-19 AC2。W14 の Bolt 91）。 */
+    @Bean
+    ConsigneeAcceptanceService consigneeAcceptanceService(
+            AccessGrantRepository grants,
+            AuditRecordRepository auditRecords,
+            Clock clock,
+            TransactionTemplate transactionTemplate) {
+        return new ConsigneeAcceptanceService(grants, auditRecords, clock, transactionTemplate);
+    }
+
+    /** 追跡の公開 API（荷受人に見せる追跡の項目）を呼ぶ腐敗防止層（ADR-017。US-19 AC2。W14 の Bolt 91）。 */
+    @Bean
+    ConsigneeTrackingLookup consigneeTrackingLookup(ConsigneeTrackingQuery consigneeTrackingQuery) {
+        return new ConsigneeTrackingLookup(consigneeTrackingQuery);
+    }
+
+    /** 荷受人の招待の画面（C-12）に要る値の照会（US-19 AC2。W14 の Bolt 91）。 */
+    @Bean
+    ConsigneeInvitationsQueryService consigneeInvitationsQueryService(
+            AccessGrantRepository grants, ConsigneeTrackingLookup tracking, Clock clock) {
+        return new ConsigneeInvitationsQueryService(grants, tracking, clock);
+    }
+
+    /** 荷受人の招待のメールの宛先の解決と送信（US-19 AC7。W14 の Bolt 91）。リンクは公開の base URL から組み立てる。 */
+    @Bean
+    ConsigneeInvitationNotifier consigneeInvitationNotifier(
+            CompanyUserDirectory directory, NotificationConsigneeInvitationMails mails, Environment environment) {
+        return new ConsigneeInvitationNotifier(directory, mails, publicBaseUrl(environment));
+    }
+
+    /** 通知の公開 API（荷受人の招待のメール）を呼ぶ腐敗防止層（ADR-017。US-19 AC7。W14 の Bolt 91）。 */
+    @Bean
+    NotificationConsigneeInvitationMails notificationConsigneeInvitationMails(
+            ConsigneeInvitationMail consigneeInvitationMail) {
+        return new NotificationConsigneeInvitationMails(consigneeInvitationMail);
     }
 
     /** 荷受人の招待の画面に要る値の照会（US-19。W14 の Bolt 90）。 */
