@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T05:11:42Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T07:15:48Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -388,10 +388,10 @@ identity の統合テストは、時計を差し替えるなら合成注釈 `@Id
 | URL ごとの認可 | 役割ごとに、許可された URL だけが表示でき、それ以外は A-04 になる | BR-15、IA-INV-01〜02 |
 | 他社のデータ | 他社の輸送要求・予約・追跡番号・問い合わせの URL は拒否される。存在しない番号と他社の番号で、応答の状態と本文が同じであることを比べて確かめる | BR-07、Q-INV-08、SC-INV-05 |
 | 顧客向け HTML の開示 | 荷主・荷受人の各画面の HTML、部分更新の断片、エラー応答、隠し項目、通知メールの本文に、料金・契約条件・書類・他の予約が含まれない | BR-07、UI-HO-03、N-INV-01 |
-| 参照許可の取消し | 取り消した直後の request から、既存 session でも対象の予約が表示されない（W14 の Bolt 92。`identity/revoke_access_grant.feature` と、ログイン中のブラウザで開き直す `ui/accept_consignee_invitation_ui.feature`） | IA-INV-06 |
+| 参照許可の取消し | 取り消した直後の request から、既存 session でも対象の予約が表示されない（W14 の Bolt 92。`identity/revoke_access_grant.feature` と、ログイン中のブラウザで開き直す `ui/accept_consignee_invitation_ui.feature`）。追跡の照会（C-11）も、取消しの次の照会から拒否される（Bolt 93。`ui/consignee_tracking_ui.feature`、`ConsigneeTrackingInquiryIntegrationTest`） | IA-INV-06 |
 | エラー要約・値の保持 | 入力エラーで要約が出て、入力値が保持される | BR-13 |
 | 確認の領域 | 重要操作の確認の領域に 6 項目（対象、現在状態、変更内容、影響、実行者、回復手段）がそろう | BR-13 |
-| 多言語 | 荷受人向けの画面と招待メールが、英語を選ぶと英語で表示される | US-10、US-19 |
+| 多言語 | 荷受人向けの画面（C-11・C-12）と招待メールが、日本語と英語の併記で表示される（言語の切替はない。W14 の Bolt 91・93） | US-10、US-19 |
 
 開示制御は Comprehensive の対象のため、荷主・荷受人・社内の各立場で、表示してよい項目と表示してはならない項目の両方を確かめる。
 
@@ -535,7 +535,7 @@ Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し�
 | US-07 専門判断を伴う経路を確定する | Must | 5 | routing/ | ○ |
 | US-08 経路を再設計する | Should | 4 | routing/ | W13 の H-9・C-1 は Bolt 89（期限内の再設計要の案内を経路設計者への依頼に変更。`RoutingCaseRedesignCandidatesTest` の出発予定と判定時刻の同時刻・前後の境界値、`tracking/redesign_event_order.feature` の DE-34 が DE-07 より先に処理される順。この順で追跡の予定が前の経路版のまま始まる欠陥を見つけて直した。`TrackingStartEventHandlerTest`・`RouteVersionLegQueryAdapterTest`）、W13 の H-3（追従の拒否を有人案件にする）は Bolt 88（`tracking/redesign_refused.feature`、`RouteReassignmentRefusedEventHandlerTest`、`BookingRouteReassignmentEventHandlerTest`、`TrackingRouteRedesignEventHandlerTest`。正常な理由では起票しない突然変異を確認）、AC3（再設計を始める）は Bolt 83、AC2（実行済みの区間を変えず未実行区間で新候補）と AC1 の前半（確定して旧版にする）は Bolt 84、AC1 の見積り側（新しい経路版への差し替えと荷主の再承認）は Bolt 84-1（`quotation/route_replacement.feature`、`QuotationRouteReplacementTest`、`RouteReplacementAdapterTest`、PostgreSQL の差し替えの保存）。AC1 の予約側（新しい予約版）は Bolt 84-2（`booking/route_reassignment.feature`、`BookingRouteReassignmentTest`、`RouteReassignmentAdapterTest`、PostgreSQL の `RouteReassignmentPersistenceIntegrationTest`）。AC1 の追跡側（予定の置き換え）は Bolt 84-3（`tracking/schedule_reassignment.feature`、`TrackingRecordScheduleReassignmentTest`、`TrackingRouteRedesignEventHandlerTest`、PostgreSQL の `MyBatisTrackingScheduleReassignmentIntegrationTest`）。AC4 は W13 の続き |
 | US-09 荷主が輸送状態を照会する | Must | 3 | tracking/ | ○ |
-| US-10 荷受人が許可範囲を照会する | Could | 6 | tracking/ | ○ |
+| US-10 荷受人が許可範囲を照会する | Could | 6 | tracking/ | `identity/consignee_tracking_inquiry.feature`（W14 の Bolt 93。AC1〜AC6）、`ui/consignee_tracking_ui.feature`（画面。拒否と監査記録の確認を含む）、`ConsigneeTrackingInquiryIntegrationTest`（PostgreSQL。取消し・招待し直し） |
 | US-11 顧客照会を引き継ぐ | Must | 3 | tracking/ | — |
 | US-20 照会・業務例外を回答・終結まで追跡する | Must | 8 | tracking/ | ○ |
 | US-22 重要な変化を荷主へ通知する | Must | 4 | notification/ | ○ |

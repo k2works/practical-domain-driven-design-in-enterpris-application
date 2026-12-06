@@ -48,6 +48,7 @@ import com.example.cargotracker.identity.application.internal.outboundservices.a
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.ConsigneeTrackingLookup;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.NotificationConsigneeInvitationMails;
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationsQueryService;
+import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeTrackingInquiryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryRequiredDocumentStorage;
@@ -266,9 +267,22 @@ public class AcceptanceTestConfiguration {
                 MutableClock clock) {
             return new ConsigneeInvitationsQueryService(
                     accessGrants,
-                    new ConsigneeTrackingLookup(new ConsigneeTrackingQueryAdapter(
-                            new ConsigneeTrackingQueryService(trackingRecordRepository))),
+                    new ConsigneeTrackingLookup(new ConsigneeTrackingQueryAdapter(new ConsigneeTrackingQueryService(
+                            trackingRecordRepository, clock, new FreshnessPolicy(Duration.ofHours(36))))),
                     clock);
+        }
+
+        @Bean
+        ConsigneeTrackingInquiryService consigneeTrackingInquiryService(
+                BookingPartyQuery bookingPartyQuery,
+                InMemoryAccessGrantRepository accessGrants,
+                InMemoryTrackingRecordRepository trackingRecordRepository,
+                MutableClock clock) {
+            return new ConsigneeTrackingInquiryService(
+                    new BookingPartyLookup(bookingPartyQuery),
+                    accessGrants,
+                    new ConsigneeTrackingLookup(new ConsigneeTrackingQueryAdapter(new ConsigneeTrackingQueryService(
+                            trackingRecordRepository, clock, new FreshnessPolicy(Duration.ofHours(36))))));
         }
 
         @Bean

@@ -4,7 +4,7 @@ title: "W14 計画 - 荷受人の照会と参照許可、W13 の週全体レビ�
 description: "cargo-tracker の W14（2027-01-12〜01-15）の Bolt 計画。US-19（荷受人の参照許可、5 SP）と US-10（荷受人が許可範囲を照会する、3 SP）に、W13 の週全体レビューで承認された H-3（ずれの検知）と H-9（古い案内）の直しを加えた 7 本を、分の見積りで稼働と比べる。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T05:11:42Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T07:15:48Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-05T07:56:50Z }
 ---
@@ -107,7 +107,7 @@ verified:
 - [ ] (3) Bolt 90: 参照許可の招待（`access_grant` の移行、C-07 の招待）
 - [x] (4) Bolt 91: 招待メール（日英）と受諾（C-12）。SonarQube を 1 回流す
 - [x] (5) Bolt 92: 参照許可の取消し。US-19 を締める
-- [ ] (6) Bolt 93: 荷受人の照会（C-11。日英）。US-10 を締める
+- [x] (6) Bolt 93: 荷受人の照会（C-11。日英）。US-10 を締める
 - [ ] (7) Bolt 94: W14 の締め
 
 各 Bolt の計画は `opening-iteration` の手順で別に作り、承認を受けてから実行します。マニュアルは、画面が変わる Bolt（89・90・91・92・93）の完了条件に入れます（荷主向けの予約の詳細、荷受人向けの新しい章、用語集、付録 B）。

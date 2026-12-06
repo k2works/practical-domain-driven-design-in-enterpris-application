@@ -6,11 +6,9 @@ import com.example.cargotracker.identity.application.internal.queryservices.Cons
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationsView;
 import com.example.cargotracker.identity.domain.model.aggregates.AccessGrant;
 import com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus;
-import com.example.cargotracker.identity.domain.model.valueobjects.DisclosedTracking;
 import com.example.cargotracker.identity.domain.model.valueobjects.DisclosureScope;
 import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -120,8 +118,8 @@ public class ConsigneeInvitationsController {
         model.addAttribute("view", new InvitationView(grant.id(), kind(grant, detail.expired()), expiry(grant)));
         model.addAttribute("disclosedItems", DisclosureScope.STANDARD.items());
         model.addAttribute(
-                "tracking",
-                detail.tracking().map(ConsigneeInvitationsController::tracking).orElse(null));
+                "tracking", detail.tracking().map(ConsigneeTrackingViews::view).orElse(null));
+        model.addAttribute("contactHours", ConsigneeTrackingViews.contactHours());
     }
 
     private static Row row(AccessGrant grant, boolean expired) {
@@ -154,33 +152,9 @@ public class ConsigneeInvitationsController {
         return DateTimeDisplay.customer(grant.validUntil().instant());
     }
 
-    private static TrackingView tracking(DisclosedTracking disclosed) {
-        List<String> milestones = disclosed.milestones().stream()
-                .map(m -> m.kind() + " " + m.location() + " " + DateTimeDisplay.customer(m.occurredAt()))
-                .toList();
-        return new TrackingView(
-                disclosed.trackingNumber(),
-                DateTimeDisplay.customer(disclosed.estimatedArrival()),
-                disclosed.currentStatus(),
-                disclosed.lastUpdatedAt().map(DateTimeDisplay::customer).orElse("-"),
-                milestones);
-    }
-
     /** 一覧の 1 行。 */
     public record Row(UUID id, String status, String validUntil, String linkLabel) {}
 
     /** 詳細の招待の状態（INVITED・ACTIVE・EXPIRED・REVOKED のいずれか）。 */
     public record InvitationView(UUID id, String kind, String validUntil) {}
-
-    /** 受諾済みの許可に示す追跡の 4 項目。 */
-    public record TrackingView(
-            String trackingNumber,
-            String estimatedArrival,
-            String currentStatus,
-            String lastUpdatedAt,
-            List<String> milestones) {
-        public TrackingView {
-            milestones = List.copyOf(milestones);
-        }
-    }
 }

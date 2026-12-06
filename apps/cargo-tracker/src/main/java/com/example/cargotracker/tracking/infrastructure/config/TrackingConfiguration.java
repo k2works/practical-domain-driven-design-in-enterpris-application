@@ -55,13 +55,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class TrackingConfiguration {
 
-    /** 経路設計の公開 API（確定した経路版の区間）を追跡の予定区間に変える腐敗防止層（units.md の U3 → U2）。 */
-    /** 荷受人に見せる追跡の照会（US-19 AC2。W14 の Bolt 91）。 */
+    /** 荷受人に見せる追跡の照会（US-19 AC2。W14 の Bolt 91。確認中・鮮度超過の判定は Bolt 93）。 */
     @Bean
-    ConsigneeTrackingQueryService consigneeTrackingQueryService(TrackingRecordRepository repository) {
-        return new ConsigneeTrackingQueryService(repository);
+    ConsigneeTrackingQueryService consigneeTrackingQueryService(
+            TrackingRecordRepository repository, Clock clock, FreshnessPolicy freshnessPolicy) {
+        return new ConsigneeTrackingQueryService(repository, clock, freshnessPolicy);
     }
 
+    /** 経路設計の公開 API（確定した経路版の区間）を追跡の予定区間に変える腐敗防止層（units.md の U3 → U2）。 */
     @Bean
     RoutingScheduledLegs routingScheduledLegs(RouteVersionLegQuery routeVersionLegQuery) {
         return new RoutingScheduledLegs(routeVersionLegQuery);

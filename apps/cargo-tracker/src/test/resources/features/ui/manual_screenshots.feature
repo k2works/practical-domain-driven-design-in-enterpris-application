@@ -97,6 +97,15 @@
     # 5 章 5.6 荷受人の招待（US-19 AC1。W14 の Bolt 90・91。Bolt 90 で撮れなかった画面）
     かつ 画面 "/customer/bookings/{追跡番号}/consignee-invitations/new" を開く
     かつ 画面を "05-consignee-invitation-new" として撮る
+    # 5 章 5.8 荷受人の追跡の照会（US-10。W14 の Bolt 93）。受諾済みの参照許可は、テストの準備として入れる
+    かつ 予約の追跡の参照が荷受人に許可されている
+    かつ 画面 "/consignee/tracking" を開く
+    かつ 画面を "05-consignee-tracking" として撮る
+    かつ キー操作だけで予約の追跡番号を入れて照会する
+    かつ 画面を "05-consignee-tracking-result" として撮る
+    かつ 荷主担当者が予約の追跡の参照の許可を取り消す
+    かつ キー操作だけで予約の追跡番号を入れて照会する
+    かつ 画面を "05-consignee-tracking-unavailable" として撮る
     # 5 章 5.6 招待の取消し（US-19 AC4。W14 の Bolt 92）。発行済みの招待は、テストの準備として入れる
     かつ 予約の荷受人に招待が発行されている
     かつ 画面 "/customer/bookings/{追跡番号}/consignee-invitations/new" を開く

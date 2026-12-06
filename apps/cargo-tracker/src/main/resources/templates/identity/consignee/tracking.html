@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/consignee :: layout(~{::title}, ~{::main}, ~{}, 'tracking')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>追跡の照会 / Track a shipment - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1>追跡の照会 <span lang="en">/ Track a shipment</span></h1>
+    <!--/* C-11（US-10 AC1〜AC6。W14 の Bolt 93）。日本語と英語を併記する（C-12 と同じ。WCAG 3.1.2 のため英語の部分に lang を付ける）。受諾済みの参照許可がある予約の、
+         開示範囲の項目だけを示す（BR-07）。照会できない理由は示さず、存在しない追跡番号・許可のない予約・招待中・取消し済みのどれにも同じ文を示す */-->
+    <p>荷主から招待を受諾した予約の、追跡番号を入力してください。<span lang="en"> Enter the tracking number of a booking whose invitation you have accepted.</span></p>
+    <form th:action="@{/consignee/tracking}" method="get" class="mb-4">
+        <div class="mb-3">
+            <label for="tracking-number-field" class="form-label">追跡番号 <span lang="en">/ Tracking number</span></label>
+            <input type="text" id="tracking-number-field" name="trackingNumber" class="form-control"
+                   th:value="${enteredNumber}" maxlength="64" autocomplete="off" aria-describedby="tracking-number-hint">
+            <div id="tracking-number-hint" class="form-text">例: CTABCDEFGH2345 <span lang="en">/ Example: CTABCDEFGH2345</span></div>
+        </div>
+        <button type="submit" class="btn btn-primary">照会する <span lang="en">/ Search</span></button>
+    </form>
+
+    <p id="tracking-unavailable" th:if="${unavailable}" class="alert alert-warning" role="alert">
+        この追跡番号は照会できません。追跡番号と、荷主から招待を受諾しているかを確かめてください。<br>
+        <span lang="en">This tracking number cannot be viewed. Please check the tracking number and whether you have accepted the shipper's invitation.</span>
+    </p>
+    <p id="no-tracking" th:if="${notStarted}" class="alert alert-info" role="status">
+        追跡はまだ始まっていません。始まったらここに示されます。<br>
+        <span lang="en">Tracking has not started yet. It will be shown here once it starts.</span>
+    </p>
+    <th:block th:if="${tracking != null}">
+        <th:block th:replace="~{identity/consignee/tracking-items :: items(${tracking}, ${contactHours})}"></th:block>
+    </th:block>
+</main>
+</body>
+</html>

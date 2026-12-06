@@ -42,6 +42,7 @@ import com.example.cargotracker.identity.application.internal.outboundservices.a
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationsQueryService;
+import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeTrackingInquiryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiComparisonQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiWeeklyQueryService;
@@ -538,6 +539,13 @@ public class IdentityConfiguration {
             TransactionTemplate transactionTemplate) {
         return new ConsigneeInvitationService(
                 bookings, grants, directory, auditRecords, notifier, clock, transactionTemplate);
+    }
+
+    /** 荷受人の追跡の照会（US-10。W14 の Bolt 93）。 */
+    @Bean
+    ConsigneeTrackingInquiryService consigneeTrackingInquiryService(
+            BookingPartyLookup bookings, AccessGrantRepository grants, ConsigneeTrackingLookup tracking) {
+        return new ConsigneeTrackingInquiryService(bookings, grants, tracking);
     }
 
     /** 参照許可の取消し（US-19 AC4。W14 の Bolt 92）。 */

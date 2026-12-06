@@ -4,16 +4,17 @@ title: "Bolt 93 計画 - 荷受人の追跡照会（US-10）"
 description: "W14 の Bolt 93（機能、US-10 を締める）の計画。荷受人が C-11 で追跡番号を入力し、参照を許可された予約の到着予定・現在状態・主要実績・最終更新時刻だけを見る。許可のない予約と取消し後の試行は開示せず記録する。確認中・鮮度超過の案内を出す。日本語と英語を併記する。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T06:17:18Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T07:15:48Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-06T06:17:18Z }
+  - { by: human:kakimomokuri, at: 2026-12-06T07:15:43Z }
 ---
 
 # Bolt 93 計画 - 荷受人の追跡照会（US-10）
 
 [W14 計画](iteration_plan-W14.md)の Bolt 93（機能、認可、360 分の仮定）。[US-10](../../requirements/cargo-tracker/user_story.md) の AC1〜AC6（追跡番号での照会、許可のない予約の拒否と記録、開示項目の限定、取消し後の既存 session の拒否と記録、確認中・鮮度超過の案内、英語）を実装し、US-10 を締める。Bolt 90〜92 で US-19（荷受人の参照許可）の 7 件が通っており、許可の発行・受諾・取消しと、受諾後の 4 項目の表示（C-12）はある。この Bolt は、許可を使って**追跡番号で照会する入口（C-11）**と、**確認中・鮮度超過の案内**を足す。
 
-> **状態: 承認済み（2026-12-06、human:kakimomokuri。CP-93-1〜7 は推奨のとおり）。実装はまだ始めていません。**push と GitHub への書き込みは含みません。
+> **状態: 実装完了（2026-12-06）。結果は承認済み（2026-12-06、human:kakimomokuri）。**CP-93-1〜7 は 2026-12-06 に human:kakimomokuri が推奨のとおり承認済み。push と GitHub への書き込みは含みません。
 
 ## 目的
 
@@ -51,18 +52,18 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 古い記述の検索（決まり 1）: 「荷受人の参照は準備中」「Bolt 93」「C-11」「後の週で決める」「荷受人の照会は」を `docs`・コード・テンプレートで調べ、`ui_design.md` の C-11（Bolt 27 の節の末尾が「荷受人は Bolt 27 では作らない」の意味で書いてあるか）・`domain_model.md`・`test_strategy.md`・マニュアルの古い案内を直す対象にする
-- [ ] (2) 受入シナリオを先に書く（アウトサイドイン）: `tracking/consignee_tracking_inquiry.feature`（置き場は識別子の層で決める。`identity/` の業務ルール層の既存の置き場に合わせる）。AC1（受諾済みの許可の追跡番号で 4 項目）、AC2（許可なし・招待中は開示せず記録、存在しない追跡番号は同じ応答で記録なし）、AC3（料金・契約条件・書類・ほかの予約は表示されない）、AC4（取消しの直後、**ログイン中の荷受人**の照会が拒否され、取消し後の試行として記録される）、AC5（確認中・鮮度超過の 5 項目）、AC6（日英）。**決まり 8**: 取消しの「届く順の入れ替え」（取消しと照会の前後）と「永続化後に読み直した状態」（再起動を模した読み直し）を入れる。**ほかの荷受人の許可の予約を引けない**（企業の越境）を入れる
-- [ ] (3) 追跡の公開 API を足す: `ConsigneeTrackingDisclosure` に `underReview`・`freshnessExceeded`・`nextUpdateAt` を足し、`ConsigneeTrackingQueryService` が `FreshnessPolicy` と時計で判定して返す（荷主向けの `CustomerTrackingQueryService` と同じ判定）。確認中の実績の中身は結果に入れない。単体テスト
-- [ ] (4) ACL・値を足す: `DisclosedTracking`・`ConsigneeTrackingLookup` に同じ 3 項目を写す。単体テスト
-- [ ] (5) 照会のサービス（application 層）: `ConsigneeTrackingInquiryService`（荷受人の役割を確かめる → 追跡番号 → `BookingPartyLookup` で予約 → 許可を荷受人企業と予約で引く → `ACTIVE` なら `ConsigneeTrackingLookup`。それ以外は理由別の結果の型で返し、画面が応答を同じにする）。取り消された許可の ID を返すため、`AccessGrantRepository` に、予約と荷受人企業の最新の閉じた許可（取消し済み）を引く照会を足す（CP-93-3）。単体テスト（役割・形の誤り・存在しない・許可なし・招待中・取消し済み・期限切れ・別の荷受人企業・追跡なし・確認中・鮮度超過）
-- [ ] (6) 永続化: (5) の照会を MyBatis に足す。統合テスト（PostgreSQL。取消し済みの最新の許可を返す、開いた許可と取り消した許可が両方ある予約、ほかの荷受人企業の許可を返さない）
-- [ ] (7) 画面: `ConsigneeTrackingController`（`GET /consignee/tracking`）、`identity/consignee/tracking.html`（日英併記。入力欄・結果・確認中と鮮度超過の案内・拒否の文）、4 項目と案内の共通の部品（Thymeleaf fragment）を C-12 の受諾後の詳細にも使う。`layout/consignee` のナビゲーションに足す。拒否の記録は `IdentityOutOfScopeResponder` を使いトランザクションの外で行い、画面は同じ応答（200 で拒否の文。404 にしない理由: 入力欄の画面なので、存在を知らせない同じ文を示すほうが入力の再試行に向く）にする。画面の単体テスト（応答が同じこと、記録の呼出し）と UI テスト（アクセシビリティの自動検査を含む）
-- [ ] (8) 画面のシナリオ（UI）: `ui/consignee_tracking_ui.feature`（荷受人が追跡番号で照会して 4 項目、許可のない追跡番号の拒否文、確認中の案内）。取消し後の既存 session のシナリオは、Bolt 92 の `accept_consignee_invitation_ui.feature` に C-11 の入口を足す
-- [ ] (9) 文書を同時に直す（完了条件）: マニュアル（5 章に C-11 の節（追跡の照会の手順・拒否の文・確認中の案内）、付録 B、用語集、キャプチャ。`manual_screenshots.feature` に足す）、`ui_design.md`（C-11 の節と画面の表の行、ナビゲーション）、`domain_model.md`（荷受人の照会の用語）、`test_strategy.md`（US-10 の行、PV-01 の権限外開示 0 件の網羅の表）、`non_functional.md`（認可の行があれば）
-- [ ] (10) 古い記述の検索の再実行、状態の行と索引を同じコミットで更新（決まり 6）、フルゲート（`spotlessApply check documentationTest uiTest`）と `manual:build`、OKF の検査
-- [ ] (11) SonarQube は流さない（決まり 5 は Bolt 3 本ごと。Bolt 91 のあとに流した。次は締めの Bolt 94）
-- [ ] (12) 結果を計画書に書き、承認を取ってコミットする
+- [x] (1) 古い記述の検索（決まり 1）: 「荷受人の参照は準備中」「Bolt 93」「C-11」「後の週で決める」「荷受人の照会は」を `docs`・コード・テンプレートで調べ、`ui_design.md` の C-11（Bolt 27 の節の末尾が「荷受人は Bolt 27 では作らない」の意味で書いてあるか）・`domain_model.md`・`test_strategy.md`・マニュアルの古い案内を直す対象にする
+- [x] (2) 受入シナリオを先に書く（アウトサイドイン）: `tracking/consignee_tracking_inquiry.feature`（置き場は識別子の層で決める。`identity/` の業務ルール層の既存の置き場に合わせる）。AC1（受諾済みの許可の追跡番号で 4 項目）、AC2（許可なし・招待中は開示せず記録、存在しない追跡番号は同じ応答で記録なし）、AC3（料金・契約条件・書類・ほかの予約は表示されない）、AC4（取消しの直後、**ログイン中の荷受人**の照会が拒否され、取消し後の試行として記録される）、AC5（確認中・鮮度超過の 5 項目）、AC6（日英）。**決まり 8**: 取消しの「届く順の入れ替え」（取消しと照会の前後）と「永続化後に読み直した状態」（再起動を模した読み直し）を入れる。**ほかの荷受人の許可の予約を引けない**（企業の越境）を入れる
+- [x] (3) 追跡の公開 API を足す: `ConsigneeTrackingDisclosure` に `underReview`・`freshnessExceeded`・`nextUpdateAt` を足し、`ConsigneeTrackingQueryService` が `FreshnessPolicy` と時計で判定して返す（荷主向けの `CustomerTrackingQueryService` と同じ判定）。確認中の実績の中身は結果に入れない。単体テスト
+- [x] (4) ACL・値を足す: `DisclosedTracking`・`ConsigneeTrackingLookup` に同じ 3 項目を写す。単体テスト
+- [x] (5) 照会のサービス（application 層）: `ConsigneeTrackingInquiryService`（荷受人の役割を確かめる → 追跡番号 → `BookingPartyLookup` で予約 → 許可を荷受人企業と予約で引く → `ACTIVE` なら `ConsigneeTrackingLookup`。それ以外は理由別の結果の型で返し、画面が応答を同じにする）。取り消された許可の ID を返すため、`AccessGrantRepository` に、予約と荷受人企業の最新の閉じた許可（取消し済み）を引く照会を足す（CP-93-3）。単体テスト（役割・形の誤り・存在しない・許可なし・招待中・取消し済み・期限切れ・別の荷受人企業・追跡なし・確認中・鮮度超過）
+- [x] (6) 永続化: (5) の照会を MyBatis に足す。統合テスト（PostgreSQL。取消し済みの最新の許可を返す、開いた許可と取り消した許可が両方ある予約、ほかの荷受人企業の許可を返さない）
+- [x] (7) 画面: `ConsigneeTrackingController`（`GET /consignee/tracking`）、`identity/consignee/tracking.html`（日英併記。入力欄・結果・確認中と鮮度超過の案内・拒否の文）、4 項目と案内の共通の部品（Thymeleaf fragment）を C-12 の受諾後の詳細にも使う。`layout/consignee` のナビゲーションに足す。拒否の記録は `IdentityOutOfScopeResponder` を使いトランザクションの外で行い、画面は同じ応答（200 で拒否の文。404 にしない理由: 入力欄の画面なので、存在を知らせない同じ文を示すほうが入力の再試行に向く）にする。画面の単体テスト（応答が同じこと、記録の呼出し）と UI テスト（アクセシビリティの自動検査を含む）
+- [x] (8) 画面のシナリオ（UI）: `ui/consignee_tracking_ui.feature`（荷受人が追跡番号で照会して 4 項目、許可のない追跡番号の拒否文、確認中の案内）。取消し後の既存 session のシナリオは、Bolt 92 の `accept_consignee_invitation_ui.feature` に C-11 の入口を足す
+- [x] (9) 文書を同時に直す（完了条件）: マニュアル（5 章に C-11 の節（追跡の照会の手順・拒否の文・確認中の案内）、付録 B、用語集、キャプチャ。`manual_screenshots.feature` に足す）、`ui_design.md`（C-11 の節と画面の表の行、ナビゲーション）、`domain_model.md`（荷受人の照会の用語）、`test_strategy.md`（US-10 の行、PV-01 の権限外開示 0 件の網羅の表）、`non_functional.md`（認可の行があれば）
+- [x] (10) 古い記述の検索の再実行、状態の行と索引を同じコミットで更新（決まり 6）、フルゲート（`spotlessApply check documentationTest uiTest`）と `manual:build`、OKF の検査
+- [x] (11) SonarQube は流さない（決まり 5 は Bolt 3 本ごと。Bolt 91 のあとに流した。次は締めの Bolt 94）
+- [x] (12) 結果を計画書に書き、承認を取ってコミットする
 
 ## 見積り
 
@@ -81,11 +82,43 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] US-10 の AC1〜AC6 が受入シナリオで通る。US-10 の 6 件が Bolt 92・93 で通った
-- [ ] 許可なし・招待中・取消し済み・ほかの荷受人企業の予約が開示されず、存在しない追跡番号と応答が同じ。取消し後の既存 session の照会が拒否され、記録される
-- [ ] 確認中・鮮度超過の案内（判明していること・未確定のこと・次の行動・次回の更新・担当窓口）が日英併記で示され、確認中の実績の中身が出ない
-- [ ] マニュアル・設計文書を同時に直し、キャプチャを撮り直した
-- [ ] フルゲート・`manual:build`・OKF の検査を流した。状態の行と索引を同じコミットで更新した
+- [x] US-10 の AC1〜AC6 が受入シナリオで通る。US-10 の 6 件が Bolt 92・93 で通った
+- [x] 許可なし・招待中・取消し済み・ほかの荷受人企業の予約が開示されず、存在しない追跡番号と応答が同じ。取消し後の既存 session の照会が拒否され、記録される
+- [x] 確認中・鮮度超過の案内（判明していること・未確定のこと・次の行動・次回の更新・担当窓口）が日英併記で示され、確認中の実績の中身が出ない
+- [x] マニュアル・設計文書を同時に直し、キャプチャを撮り直した
+- [x] フルゲート・`manual:build`・OKF の検査を流した。状態の行と索引を同じコミットで更新した
+
+## 結果（2026-12-06）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| フルゲート（`spotlessApply check documentationTest uiTest checkstyleTest --continue`） | 成功（31 分 53 秒）。`test` 7,620 件（失敗 0、スキップ 1）、`uiTest` 572 件（失敗 0）、`documentationTest` 13 件（失敗 0）。ArchUnit・Jacoco・SpotBugs・Checkstyle も通った |
+| `manual:build` | 成功（19 ページ） |
+| OKF の検査 | ERROR 0 / WARN 11（変わらず） |
+| SonarQube | 流していない（決まり 5。Bolt 3 本ごと。Bolt 91 の後に流した。次は締めの Bolt 94） |
+| マニュアルのキャプチャ | `05-consignee-tracking`・`05-consignee-tracking-result`・`05-consignee-tracking-unavailable` を足した（`manualScreenshots` で全体を撮り直した） |
+
+### 作ったもの
+
+- **追跡の公開 API**: `ConsigneeTrackingDisclosure` に `underReview`・`freshnessExceeded`・`nextUpdateAt` を足した（取消し済みの追跡は案内を出さない）。ACL（`DisclosedTracking`・`ConsigneeTrackingLookup`）も同じ 3 項目を写す
+- **照会のサービス**: `ConsigneeTrackingInquiryService`（荷受人の役割 → 追跡番号 → 予約 → 許可を DB から引く → 開示。許可なし・招待中・取消し済み・ほかの企業・存在しない・形式の誤りは同じ「照会できない」。予約があるのに許可がないときだけ記録の対象を返す。許可はあるが追跡がまだのときは「追跡が未開始」）
+- **永続化**: `AccessGrantRepository.findLatestRevoked`（マッパー・MyBatis・テスト用の実装）。表の移行はなし
+- **画面**: C-11（`GET /consignee/tracking`、ナビゲーションに追加）、C-12 の受諾後と共有する部品（`tracking-items`）、拒否文（200・理由なし）、`IdentityOutOfScopeResponder` に範囲外の試行の記録（予約・許可）を追加。日本語と英語を併記
+- **テスト**: 受入シナリオ 13（`consignee_tracking_inquiry.feature`）、画面のシナリオ 2（`consignee_tracking_ui.feature`。取消し後の同じ session での拒否と、監査記録の表での確認。axe）、公開 API・サービス・画面の単体テスト、PostgreSQL の統合テスト 2 件（`ConsigneeTrackingInquiryIntegrationTest`、`findLatestRevoked`）
+
+### 計画とのずれ・判断
+
+| # | 内容 | 扱い |
+| :--- | :--- | :--- |
+| D-1 | 画面のシナリオの確認中・鮮度超過の案内は画面で撮らず、受入シナリオと画面の単体テストで確かめた（画面のシナリオは 4 項目・拒否・取消し後・監査の記録に絞った） | テスト戦略の方針どおり（画面は主成功と拒否の経路） |
+| D-2 | 4 項目の一覧の `dt` は 4 つ（追跡番号・到着予定・現在状態・最終更新時刻。主要実績は見出しと一覧）。期待値は最初 5 と誤って書き、4 に直した | 画面のシナリオ |
+| D-3 | 「最新の招待を受諾」の手順が、同時刻の取り消した許可を拾った。開いた許可だけに絞った | 受入シナリオのステップ |
+| D-4 | `architecture_frontend.md` の「MessageSource で言語を切り替える」は、W14 の決定（併記）と食い違っていたので、併記に直した | `ui_design.md`・`test_strategy.md` も同じ |
+
+### 人が確かめること
+
+- 引渡し後に参照許可を自動で閉じるか（CP-92-2）と、取消しのメールを送らないこと（CP-92-6）は、Bolt 92 から続く（業務の判断）
+- W13-H-1（到着見込みの根拠）は、荷受人に示す到着予定に影響する。業務の責任者の判断を待つ
 
 ## 更新履歴
 
@@ -93,3 +126,4 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-06 | 初版（draft。承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-06 | 人の承認を記録した（CP-93-1〜7 は推奨のとおり） | human:kakimomokuri |
+| 2026-12-06 | 結果を記録した（実装完了、結果の承認待ち） | anthropic/claude-sonnet-5-5 |

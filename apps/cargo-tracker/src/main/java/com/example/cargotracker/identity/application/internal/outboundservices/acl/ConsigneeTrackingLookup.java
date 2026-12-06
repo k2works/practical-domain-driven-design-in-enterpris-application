@@ -33,6 +33,9 @@ public class ConsigneeTrackingLookup {
                         .map(milestone ->
                                 new DisclosedMilestone(milestone.kind(), milestone.location(), milestone.occurredAt()))
                         .toList(),
-                disclosure.lastUpdatedAt());
+                disclosure.lastUpdatedAt(),
+                disclosure.underReview(),
+                disclosure.freshnessExceeded(),
+                disclosure.nextUpdateAt());
     }
 }

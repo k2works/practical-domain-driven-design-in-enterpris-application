@@ -35,6 +35,17 @@ public final class InMemoryAccessGrantRepository implements AccessGrantRepositor
     }
 
     @Override
+    public Optional<AccessGrant> findLatestRevoked(UUID bookingId, CompanyId consigneeCompanyId) {
+        return grants.stream()
+                .filter(grant -> grant.bookingId().equals(bookingId))
+                .filter(grant -> grant.consigneeCompanyId().equals(consigneeCompanyId))
+                .filter(grant -> grant.status()
+                        == com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus.REVOKED)
+                .max(java.util.Comparator.comparing(
+                        grant -> grant.revokedAt().orElse(grant.invitedAt()).instant()));
+    }
+
+    @Override
     public Optional<AccessGrant> findById(UUID id) {
         return grants.stream().filter(grant -> grant.id().equals(id)).findFirst();
     }

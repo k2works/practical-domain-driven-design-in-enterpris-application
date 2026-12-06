@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.interfaces.api.internal;
 import com.example.cargotracker.tracking.application.internal.queryservices.ConsigneeTrackingQueryService;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
+import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingStatus;
 import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingDisclosure;
 import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingQuery;
 import com.example.cargotracker.tracking.interfaces.web.TrackingRecordViews;
@@ -28,7 +29,9 @@ public class ConsigneeTrackingQueryAdapter implements ConsigneeTrackingQuery {
         return queryService.findByBookingId(bookingId).map(ConsigneeTrackingQueryAdapter::disclosure);
     }
 
-    private static ConsigneeTrackingDisclosure disclosure(CustomerTrackingView view) {
+    /** 取り消された予約には、確認中と鮮度超過の案内と次回の更新を出さない（荷主向けの C-10 と同じ。Bolt 66-1）。 */
+    static ConsigneeTrackingDisclosure disclosure(CustomerTrackingView view) {
+        boolean live = !view.cancelled();
         return new ConsigneeTrackingDisclosure(
                 view.trackingNumber().value(),
                 view.latestEta().instant(),
@@ -36,7 +39,10 @@ public class ConsigneeTrackingQueryAdapter implements ConsigneeTrackingQuery {
                 view.milestones().stream()
                         .map(ConsigneeTrackingQueryAdapter::milestone)
                         .toList(),
-                view.lastAcquiredAt().map(at -> at.instant()));
+                view.lastAcquiredAt().map(at -> at.instant()),
+                live && view.currentStatus() == TrackingStatus.UNDER_REVIEW,
+                live && view.freshnessExceeded(),
+                live ? view.nextExpectedAt().map(at -> at.instant()) : Optional.empty());
     }
 
     private static ConsigneeTrackingDisclosure.Milestone milestone(CustomerMilestone milestone) {

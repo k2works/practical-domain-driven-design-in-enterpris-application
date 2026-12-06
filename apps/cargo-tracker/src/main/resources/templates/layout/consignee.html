@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--/* 荷受人の共通レイアウト（W14 の Bolt 91、UI 設計の C-12）。顧客 Web のレイアウトと同じ形で、ナビは荷受人が使う招待の 1 項目だけ。
+<!--/* 荷受人の共通レイアウト（W14 の Bolt 91、UI 設計の C-12）。顧客 Web のレイアウトと同じ形で、ナビは荷受人が使う招待と追跡の照会（Bolt 93）の 2 項目。
        <html lang="ja" th:replace="~{layout/consignee :: layout(~{::title}, ~{::main}, ~{}, 'invitations')}"> のように使う */-->
 <html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content, scripts, active)">
 <head>
@@ -34,7 +34,12 @@
         <nav id="consignee-nav" class="col-md-3 col-lg-2 collapse d-md-block app-nav" aria-label="荷受人 / Consignee">
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link fw-bold" aria-current="page" th:href="@{/consignee/invitations}">招待 / Invitations</a>
+                    <a class="nav-link" th:classappend="${active == 'invitations'} ? 'fw-bold'"
+                       th:attr="aria-current=${active == 'invitations'} ? 'page'" th:href="@{/consignee/invitations}">招待 / Invitations</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${active == 'tracking'} ? 'fw-bold'"
+                       th:attr="aria-current=${active == 'tracking'} ? 'page'" th:href="@{/consignee/tracking}">追跡の照会 / Track a shipment</a>
                 </li>
             </ul>
         </nav>

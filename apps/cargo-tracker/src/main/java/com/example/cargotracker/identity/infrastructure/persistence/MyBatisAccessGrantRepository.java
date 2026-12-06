@@ -36,6 +36,12 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
     }
 
     @Override
+    public Optional<AccessGrant> findLatestRevoked(UUID bookingId, CompanyId consigneeCompanyId) {
+        return mapper.selectLatestRevoked(bookingId, consigneeCompanyId.value())
+                .map(MyBatisAccessGrantRepository::toAggregate);
+    }
+
+    @Override
     public Optional<AccessGrant> findById(UUID id) {
         return mapper.selectById(id).map(MyBatisAccessGrantRepository::toAggregate);
     }

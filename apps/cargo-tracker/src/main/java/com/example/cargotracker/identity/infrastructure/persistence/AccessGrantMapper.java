@@ -19,6 +19,10 @@ public interface AccessGrantMapper {
     Optional<AccessGrantRow> selectOpen(
             @Param("bookingId") UUID bookingId, @Param("consigneeCompanyId") UUID consigneeCompanyId);
 
+    /** 同じ予約・荷受人企業の、取り消された許可のうち最新のもの。 */
+    Optional<AccessGrantRow> selectLatestRevoked(
+            @Param("bookingId") UUID bookingId, @Param("consigneeCompanyId") UUID consigneeCompanyId);
+
     Optional<AccessGrantRow> selectById(@Param("id") UUID id);
 
     /** 荷受人企業の、招待中か受諾済みの許可（招待の新しい順）。 */

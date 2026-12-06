@@ -110,7 +110,10 @@ class ConsigneeInvitationsControllerTest {
                 Instant.parse("2026-12-20T00:00:00Z"),
                 "輸送中",
                 List.of(new DisclosedTracking.DisclosedMilestone("集荷", "JPTYO", Instant.parse("2026-12-01T01:00:00Z"))),
-                Optional.of(Instant.parse("2026-12-08T01:00:00Z")));
+                Optional.of(Instant.parse("2026-12-08T01:00:00Z")),
+                false,
+                false,
+                Optional.empty());
         given(queryService.detail(any(), any()))
                 .willReturn(new ConsigneeInvitationsView.Detail(grant, false, Optional.of(tracking)));
 

@@ -29,8 +29,18 @@ public class IdentityOutOfScopeResponder {
      * @param grantId 参照許可の ID
      */
     public ResponseStatusException recordGrantAndNotFound(AuthenticatedActor actor, java.util.UUID grantId) {
-        recorder.recordOutOfScope(actor, ScopedResourceKind.ACCESS_GRANT, grantId.toString());
+        recordGrant(actor, grantId);
         return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    /**
+     * 許可の ID を指す範囲外の試行を記録する（返す応答は呼び手が決める。取消し後の荷受人の追跡の照会。W14 の Bolt 93、US-10 AC4）。
+     *
+     * @param actor 試行した操作者
+     * @param grantId 参照許可の ID
+     */
+    public void recordGrant(AuthenticatedActor actor, java.util.UUID grantId) {
+        recorder.recordOutOfScope(actor, ScopedResourceKind.ACCESS_GRANT, grantId.toString());
     }
 
     /**
@@ -40,7 +50,17 @@ public class IdentityOutOfScopeResponder {
      * @param trackingNumber 追跡番号
      */
     public ResponseStatusException recordBookingAndNotFound(AuthenticatedActor actor, String trackingNumber) {
-        recorder.recordOutOfScope(actor, ScopedResourceKind.BOOKING, trackingNumber);
+        recordBooking(actor, trackingNumber);
         return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    /**
+     * 予約を指す範囲外の試行を記録する（返す応答は呼び手が決める。許可のない予約の荷受人の追跡の照会。W14 の Bolt 93、US-10 AC2）。
+     *
+     * @param actor 試行した操作者
+     * @param trackingNumber 追跡番号
+     */
+    public void recordBooking(AuthenticatedActor actor, String trackingNumber) {
+        recorder.recordOutOfScope(actor, ScopedResourceKind.BOOKING, trackingNumber);
     }
 }

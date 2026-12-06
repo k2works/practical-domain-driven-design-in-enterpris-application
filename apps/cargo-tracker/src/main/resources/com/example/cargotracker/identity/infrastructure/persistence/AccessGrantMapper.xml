@@ -40,6 +40,17 @@
         LIMIT 1
     </select>
 
+    <select id="selectLatestRevoked" resultMap="accessGrantRow">
+        SELECT id, booking_id, consignee_company_id, consignee_user_id, status, valid_until, invited_by, invited_at, accepted_at,
+               revoked_by, revoked_at, version
+        FROM identity.access_grant
+        WHERE booking_id = #{bookingId}
+          AND consignee_company_id = #{consigneeCompanyId}
+          AND status = 'REVOKED'
+        ORDER BY revoked_at DESC NULLS LAST, invited_at DESC
+        LIMIT 1
+    </select>
+
     <select id="selectById" resultMap="accessGrantRow">
         SELECT id, booking_id, consignee_company_id, consignee_user_id, status, valid_until, invited_by, invited_at, accepted_at,
                revoked_by, revoked_at, version

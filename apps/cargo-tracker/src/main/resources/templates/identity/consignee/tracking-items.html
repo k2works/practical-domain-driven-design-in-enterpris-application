@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* 荷受人に示す追跡の項目と、確認中・鮮度超過の案内（C-11 の照会と C-12 の受諾後の詳細で共通。US-10 AC1・AC3・AC5・AC6、US-19 AC2。W14 の Bolt 93）。
+       日本語と英語を併記し、英語の部分に lang を付ける（WCAG 3.1.2）。開示範囲の 4 項目と追跡番号だけを示す（BR-07）。確認中の実績の中身は示さない。
+       次回の更新は次の予定の実績の予定時刻（台帳 D-167。仮）、担当窓口は問い合わせの受付時間と同じ（台帳 D-164）。
+       使い方: <th:block th:replace="~{identity/consignee/tracking-items :: items(${tracking}, ${contactHours})}"></th:block> */-->
+<th:block th:fragment="items(tracking, contactHours)">
+    <dl id="tracking">
+        <dt>追跡番号 <span lang="en">/ Tracking number</span></dt>
+        <dd id="tracking-number" th:text="${tracking.trackingNumber()}">CTABCDEFGH2345</dd>
+        <dt>到着予定 <span lang="en">/ Estimated arrival</span></dt>
+        <dd id="estimated-arrival" th:text="${tracking.estimatedArrival()}">2026-12-20 09:00 Asia/Tokyo（UTC+09:00）</dd>
+        <dt>現在状態 <span lang="en">/ Current status</span></dt>
+        <dd id="current-status" th:text="${tracking.currentStatus()}">輸送中</dd>
+        <dt>最終更新時刻 <span lang="en">/ Last update</span></dt>
+        <dd id="last-updated" th:text="${tracking.lastUpdatedAt()}">2026-12-08 10:00 Asia/Tokyo（UTC+09:00）</dd>
+    </dl>
+    <h2 class="h4">主要実績 <span lang="en">/ Key milestones</span></h2>
+    <p th:if="${tracking.milestones().isEmpty()}" id="no-milestones">
+        まだ実績はありません。<span lang="en"> No milestones yet.</span>
+    </p>
+    <ul id="milestones" th:unless="${tracking.milestones().isEmpty()}">
+        <li th:each="milestone : ${tracking.milestones()}" th:text="${milestone}">集荷 JPTYO 2026-12-01 10:00 Asia/Tokyo</li>
+    </ul>
+    <section th:if="${tracking.underReview()}" id="under-review-notice" aria-labelledby="under-review-heading" class="alert alert-info" role="region">
+        <h2 class="h4" id="under-review-heading">確認中のお知らせ <span lang="en">/ Notice: under review</span></h2>
+        <dl class="row mb-0">
+            <dt class="col-sm-4">判明していること <span lang="en">/ What is known</span></dt>
+            <dd class="col-sm-8">到着予定と、確認済みの主要実績は上に示したとおりです。<br><span lang="en">The estimated arrival and the confirmed key milestones are shown above.</span></dd>
+            <dt class="col-sm-4">未確定のこと <span lang="en">/ Not yet confirmed</span></dt>
+            <dd class="col-sm-8">確認中の実績があります。内容が確定するまで、現在状態には反映せず「確認中」と示します。<br><span lang="en">A milestone is under review. Until it is confirmed, it is not reflected in the current status, which is shown as "Under review".</span></dd>
+            <dt class="col-sm-4">次の行動 <span lang="en">/ Next action</span></dt>
+            <dd class="col-sm-8">荷主、または担当窓口にご連絡ください。<br><span lang="en">Please contact the shipper or the support desk.</span></dd>
+            <dt class="col-sm-4">次回の更新 <span lang="en">/ Next update</span></dt>
+            <dd class="col-sm-8" th:text="${tracking.nextUpdate()}">2026-12-10 10:00 Asia/Tokyo（UTC+09:00）</dd>
+            <dt class="col-sm-4">担当窓口 <span lang="en">/ Contact</span></dt>
+            <dd class="col-sm-8" th:text="${contactHours}">荷主、またはカスタマーサポート</dd>
+        </dl>
+    </section>
+    <section th:if="${tracking.freshnessExceeded()}" id="stale-notice" aria-labelledby="stale-heading" class="alert alert-warning" role="region">
+        <h2 class="h4" id="stale-heading">最新性についてのお知らせ <span lang="en">/ Notice: freshness</span></h2>
+        <dl class="row mb-0">
+            <dt class="col-sm-4">判明していること <span lang="en">/ What is known</span></dt>
+            <dd class="col-sm-8">最後に取得した内容は上に示したとおりです（最終更新時刻を見てください）。<br><span lang="en">What was last obtained is shown above (see the last update).</span></dd>
+            <dt class="col-sm-4">未確定のこと <span lang="en">/ Not yet confirmed</span></dt>
+            <dd class="col-sm-8">情報源からの更新がしばらく届いていません。この画面の内容は最新とは限らず、最新性を保証できません。<br><span lang="en">Updates from the source have not arrived for a while. The information shown may not be the latest, and its freshness is not guaranteed.</span></dd>
+            <dt class="col-sm-4">次の行動 <span lang="en">/ Next action</span></dt>
+            <dd class="col-sm-8">荷主、または担当窓口にご連絡ください。<br><span lang="en">Please contact the shipper or the support desk.</span></dd>
+            <dt class="col-sm-4">次回の更新 <span lang="en">/ Next update</span></dt>
+            <dd class="col-sm-8" th:text="${tracking.nextUpdate()}">2026-12-10 10:00 Asia/Tokyo（UTC+09:00）</dd>
+            <dt class="col-sm-4">担当窓口 <span lang="en">/ Contact</span></dt>
+            <dd class="col-sm-8" th:text="${contactHours}">荷主、またはカスタマーサポート</dd>
+        </dl>
+    </section>
+</th:block>
+</body>
+</html>

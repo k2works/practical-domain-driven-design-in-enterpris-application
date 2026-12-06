@@ -14,13 +14,19 @@ import java.util.Optional;
  * @param currentStatus 現在状態の名前
  * @param milestones 主要実績（発生の古い順）
  * @param lastUpdatedAt 最終更新時刻。実績をまだ取得していなければ空
+ * @param underReview 現在状態が確認中か（確認中の実績の中身は持たない。US-10 AC5。W14 の Bolt 93）。予約が取り消されていれば偽
+ * @param freshnessExceeded 鮮度超過か（次の予定の実績の予定時刻に許容範囲を足した時刻以後。読むときの判定。US-10 AC5）。予約が取り消されていれば偽
+ * @param nextUpdateAt 次回の更新の目安（次の予定の実績の予定時刻。台帳 D-167。仮）。なければ空。予約が取り消されていれば空
  */
 public record ConsigneeTrackingDisclosure(
         String trackingNumber,
         Instant estimatedArrival,
         String currentStatus,
         List<Milestone> milestones,
-        Optional<Instant> lastUpdatedAt) {
+        Optional<Instant> lastUpdatedAt,
+        boolean underReview,
+        boolean freshnessExceeded,
+        Optional<Instant> nextUpdateAt) {
 
     public ConsigneeTrackingDisclosure {
         Objects.requireNonNull(trackingNumber, "trackingNumber");
@@ -28,6 +34,7 @@ public record ConsigneeTrackingDisclosure(
         Objects.requireNonNull(currentStatus, "currentStatus");
         milestones = List.copyOf(milestones);
         Objects.requireNonNull(lastUpdatedAt, "lastUpdatedAt");
+        Objects.requireNonNull(nextUpdateAt, "nextUpdateAt");
     }
 
     /**

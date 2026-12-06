@@ -378,6 +378,48 @@ public class UiUsers {
                 companyOf(Role.CONSIGNEE).value());
     }
 
+    /**
+     * 予約の追跡の参照を、荷受人の企業の利用者が受諾した状態にする（W14 の Bolt 93。C-11 の画面の層）。招待と受諾の操作そのものは荷主・荷受人の
+     * 画面のシナリオと業務ルール層で確かめるので、ここでは受諾済みの行を直接書く。
+     *
+     * @return 許可の ID
+     */
+    public UUID acceptedBookingGrant(UUID bookingId) {
+        UUID grantId = UUID.randomUUID();
+        Instant now = clock.instant();
+        jdbc.update(
+                "INSERT INTO identity.access_grant (id, booking_id, consignee_company_id, consignee_user_id, status, valid_until,"
+                        + " invited_by, invited_at, accepted_at, version) VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?, ?, ?, 1)",
+                grantId,
+                bookingId,
+                companyOf(Role.CONSIGNEE).value(),
+                of(Role.CONSIGNEE).userId().value(),
+                java.sql.Timestamp.from(now.plus(java.time.Duration.ofDays(14))),
+                UUID.randomUUID(),
+                java.sql.Timestamp.from(now.minusSeconds(60)),
+                java.sql.Timestamp.from(now));
+        return grantId;
+    }
+
+    /** 範囲外の試行の記録の件数（対象の種類と ID。W14 の Bolt 93。荷受人の追跡の照会の拒否の記録を確かめる）。 */
+    public int scopeDenialCount(String targetType, String targetId) {
+        Integer count = jdbc.queryForObject(
+                "SELECT count(*) FROM identity.audit_record WHERE action = 'ASSIGNED_SCOPE_DENIED'"
+                        + " AND target_type = ? AND target_id = ?",
+                Integer.class,
+                targetType,
+                targetId);
+        return count == null ? 0 : count;
+    }
+
+    /** 荷受人の企業の許可の ID（開いたものも閉じたものも新しい順の先頭。取消し後の試行の記録の対象。W14 の Bolt 93）。 */
+    public UUID latestGrantOfConsigneeCompany() {
+        return jdbc.queryForObject(
+                "SELECT id FROM identity.access_grant WHERE consignee_company_id = ? ORDER BY invited_at DESC LIMIT 1",
+                UUID.class,
+                companyOf(Role.CONSIGNEE).value());
+    }
+
     /** 役割の利用者の企業の名前（画面に出る企業名を確かめるため。Bolt 38g）。 */
     public String companyNameOf(Role role) {
         return companies.findById(companyOf(role)).orElseThrow().name();

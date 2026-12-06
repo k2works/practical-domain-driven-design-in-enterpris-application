@@ -42,7 +42,14 @@ class ConsigneeInvitationsQueryServiceTest {
 
     private static DisclosedTracking disclosed() {
         return new DisclosedTracking(
-                "CTABCDEFGH2345", Instant.parse("2026-12-20T00:00:00Z"), "輸送中", List.of(), Optional.empty());
+                "CTABCDEFGH2345",
+                Instant.parse("2026-12-20T00:00:00Z"),
+                "輸送中",
+                List.of(),
+                Optional.empty(),
+                false,
+                false,
+                Optional.empty());
     }
 
     private AccessGrant stored(AccessGrant grant) {

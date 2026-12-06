@@ -15,6 +15,9 @@ import java.util.Optional;
  * @param currentStatus 現在状態の名前
  * @param milestones 主要実績（発生の古い順）
  * @param lastUpdatedAt 最終更新時刻。実績をまだ取得していなければ空
+ * @param underReview 確認中か（確認中の実績の中身は持たない。US-10 AC5。W14 の Bolt 93）
+ * @param freshnessExceeded 鮮度超過か（US-10 AC5）
+ * @param nextUpdateAt 次回の更新の目安。なければ空
  */
 @ValueObject
 public record DisclosedTracking(
@@ -22,7 +25,10 @@ public record DisclosedTracking(
         Instant estimatedArrival,
         String currentStatus,
         List<DisclosedMilestone> milestones,
-        Optional<Instant> lastUpdatedAt) {
+        Optional<Instant> lastUpdatedAt,
+        boolean underReview,
+        boolean freshnessExceeded,
+        Optional<Instant> nextUpdateAt) {
 
     public DisclosedTracking {
         Objects.requireNonNull(trackingNumber, "trackingNumber");
@@ -30,6 +36,7 @@ public record DisclosedTracking(
         Objects.requireNonNull(currentStatus, "currentStatus");
         milestones = List.copyOf(milestones);
         Objects.requireNonNull(lastUpdatedAt, "lastUpdatedAt");
+        Objects.requireNonNull(nextUpdateAt, "nextUpdateAt");
     }
 
     /**

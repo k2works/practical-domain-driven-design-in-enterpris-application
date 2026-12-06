@@ -233,6 +233,37 @@ class MyBatisAccessGrantRepositoryIntegrationTest {
     }
 
     @Test
+    void 取り消された許可のうち最新のものだけを返し_開いた許可とほかの荷受人企業の許可は返さない() {
+        assertThat(grants.findLatestRevoked(bookingId, consignee.id())).isEmpty();
+        AccessGrant first = invite();
+        grants.add(first);
+        assertThat(grants.findLatestRevoked(bookingId, consignee.id())).isEmpty();
+
+        revoke(first, 300);
+        AccessGrant second = invite();
+        grants.add(second);
+        assertThat(grants.findLatestRevoked(bookingId, consignee.id())
+                        .orElseThrow()
+                        .id())
+                .isEqualTo(first.id());
+
+        revoke(second, 600);
+        assertThat(grants.findLatestRevoked(bookingId, consignee.id())
+                        .orElseThrow()
+                        .id())
+                .isEqualTo(second.id());
+        assertThat(grants.findLatestRevoked(UUID.randomUUID(), consignee.id())).isEmpty();
+        assertThat(grants.findLatestRevoked(bookingId, shipper.id())).isEmpty();
+    }
+
+    private void revoke(AccessGrant grant, long seconds) {
+        AccessGrant read = grants.findById(grant.id()).orElseThrow();
+        long version = read.version();
+        read.revoke(insertUser(shipper, "ACTIVE"), new UtcInstant(AT.instant().plusSeconds(seconds)));
+        assertThat(grants.update(read, version)).isTrue();
+    }
+
+    @Test
     void 受諾が先に確定していれば古い版の取消しは更新できず読み直した許可を取り消せる() {
         AccessGrant grant = invite();
         grants.add(grant);

@@ -47,23 +47,7 @@
     <th:block th:if="${view.kind() == 'ACTIVE'}">
         <p id="accepted-notice">受諾済みです。次の項目を参照できます。<span lang="en"> You have accepted this invitation. You can view the following items.</span></p>
         <th:block th:if="${tracking != null}">
-            <dl id="tracking">
-                <dt>追跡番号 <span lang="en">/ Tracking number</span></dt>
-                <dd id="tracking-number" th:text="${tracking.trackingNumber()}">CTABCDEFGH2345</dd>
-                <dt>到着予定 <span lang="en">/ Estimated arrival</span></dt>
-                <dd id="estimated-arrival" th:text="${tracking.estimatedArrival()}">2026-12-20 09:00 Asia/Tokyo（UTC+09:00）</dd>
-                <dt>現在状態 <span lang="en">/ Current status</span></dt>
-                <dd id="current-status" th:text="${tracking.currentStatus()}">輸送中</dd>
-                <dt>最終更新時刻 <span lang="en">/ Last update</span></dt>
-                <dd id="last-updated" th:text="${tracking.lastUpdatedAt()}">2026-12-08 10:00 Asia/Tokyo（UTC+09:00）</dd>
-            </dl>
-            <h2 class="h4">主要実績 <span lang="en">/ Key milestones</span></h2>
-            <p th:if="${tracking.milestones().isEmpty()}" id="no-milestones">
-                まだ実績はありません。<span lang="en"> No milestones yet.</span>
-            </p>
-            <ul id="milestones" th:unless="${tracking.milestones().isEmpty()}">
-                <li th:each="milestone : ${tracking.milestones()}" th:text="${milestone}">集荷 JPTYO 2026-12-01 10:00 Asia/Tokyo</li>
-            </ul>
+            <th:block th:replace="~{identity/consignee/tracking-items :: items(${tracking}, ${contactHours})}"></th:block>
         </th:block>
         <p id="no-tracking" th:if="${tracking == null}">
             追跡はまだ始まっていません。<span lang="en"> Tracking has not started yet.</span>
