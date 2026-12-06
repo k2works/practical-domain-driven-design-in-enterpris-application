@@ -91,8 +91,7 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
                         grant.revokedAt()
                                 .map(at -> at.instant().atOffset(ZoneOffset.UTC))
                                 .orElse(null),
-                        expectedVersion,
-                        grant.version())
+                        expectedVersion)
                 == 1;
     }
 

@@ -88,9 +88,10 @@ public class ConsigneeRevocationService {
         AccessGrant grant = first;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             UtcInstant now = new UtcInstant(clock.instant());
-            if (!grant.status().isOpen() || grant.isExpiredInvitation(now)) {
+            boolean expired = grant.isExpiredInvitation(now);
+            if (!grant.status().isOpen() || expired) {
                 return new ConsigneeRevocationOutcome.AlreadyClosed(
-                        grant.isExpiredInvitation(now) ? AccessGrantStatus.EXPIRED : grant.status());
+                        expired ? AccessGrantStatus.EXPIRED : grant.status());
             }
             AccessGrantStatus before = grant.status();
             long readVersion = grant.version();

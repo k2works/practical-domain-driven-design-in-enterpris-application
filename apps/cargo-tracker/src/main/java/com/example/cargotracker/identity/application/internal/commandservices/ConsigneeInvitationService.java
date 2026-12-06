@@ -33,6 +33,8 @@ public class ConsigneeInvitationService {
     private final AccessGrantRepository grants;
     private final CompanyUserDirectory directory;
     private final AuditRecordRepository auditRecords;
+    private static final int MAX_ATTEMPTS = 3;
+
     private final ConsigneeInvitationNotifier notifier;
     private final Clock clock;
     private final TransactionOperations transactions;
@@ -80,19 +82,31 @@ public class ConsigneeInvitationService {
         if (!directory.hasActiveUser(consignee)) {
             return new ConsigneeInvitationOutcome.NoRegisteredUser();
         }
-        UtcInstant now = new UtcInstant(clock.instant());
-        Optional<AccessGrant> open = grants.findOpen(booking.bookingId(), consignee);
-        if (open.isPresent() && open.get().blocksNewInvitation(now)) {
-            return new ConsigneeInvitationOutcome.AlreadyInvited(open.get());
-        }
-        try {
-            AccessGrant issued = transactions.execute(status -> issue(actor, booking, open, now));
-            // メールは発行の確定の後に送る（トランザクションの外。送れなくても発行は残る）
-            return new ConsigneeInvitationOutcome.Invited(issued, notifier.notify(issued));
-        } catch (DuplicateAccessGrantException _) {
-            return grants.findOpen(booking.bookingId(), consignee)
-                    .<ConsigneeInvitationOutcome>map(ConsigneeInvitationOutcome.AlreadyInvited::new)
-                    .orElseThrow();
+        return issueWithRetry(actor, booking, consignee);
+    }
+
+    /**
+     * 発行を試みる。同時の操作に負けたとき（期限切れの招待を閉じる更新が版で負ける、一意制約に当たる）は、最新を読み直してやり直す。
+     * 読み直して有効な招待があればそれを返し、開いた許可がなければ（受諾側が先に期限切れにした）もう一度発行する。
+     */
+    private ConsigneeInvitationOutcome issueWithRetry(
+            AuthenticatedActor actor, InvitableBooking booking, CompanyId consignee) {
+        for (int attempt = 1; ; attempt++) {
+            UtcInstant now = new UtcInstant(clock.instant());
+            Optional<AccessGrant> open = grants.findOpen(booking.bookingId(), consignee);
+            if (open.isPresent() && open.get().blocksNewInvitation(now)) {
+                return new ConsigneeInvitationOutcome.AlreadyInvited(open.get());
+            }
+            try {
+                AccessGrant issued = transactions.execute(status -> issue(actor, booking, open, now));
+                // メールは発行の確定の後に送る（トランザクションの外。送れなくても発行は残る）
+                return new ConsigneeInvitationOutcome.Invited(issued, notifier.notify(issued));
+            } catch (DuplicateAccessGrantException e) {
+                if (attempt >= MAX_ATTEMPTS) {
+                    // 競合が続いている。想定していない状態なので、握りつぶさず例外にする
+                    throw e;
+                }
+            }
         }
     }
 

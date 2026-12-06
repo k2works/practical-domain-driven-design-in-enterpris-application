@@ -18,15 +18,15 @@
         <dt>荷受人に示す項目</dt>
         <dd><ul class="mb-0"><li th:each="item : ${disclosedItems}" th:text="${item}">到着予定</li></ul>
             <small>料金・契約条件・書類・ほかの予約は示しません。</small></dd>
-        <dt>有効期間</dt>
-        <dd th:text="|招待の日から ${validityDays} 日間|">招待の日から 14 日間</dd>
+        <dt>受諾の期限</dt>
+        <dd th:text="|招待の日から ${validityDays} 日間（受諾した後は、引渡しまで荷受人が参照できます）|">招待の日から 14 日間（受諾した後は、引渡しまで荷受人が参照できます）</dd>
     </dl>
     <th:block th:if="${existing}">
         <h2 class="h4">すでにある招待</h2>
         <dl>
             <dt>状態</dt>
             <dd id="existing-status" th:text="${existing.status()}">招待中（受諾待ち）</dd>
-            <dt>有効期限</dt>
+            <dt>受諾の期限</dt>
             <dd th:text="${existing.validUntil()}">2026-10-22 09:30 Asia/Tokyo（UTC+09:00）</dd>
         </dl>
         <p>この予約の荷受人には、重ねて招待を発行できません。</p>

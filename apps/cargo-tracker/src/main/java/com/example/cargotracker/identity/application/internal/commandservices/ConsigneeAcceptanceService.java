@@ -4,6 +4,7 @@ import com.example.cargotracker.identity.domain.model.aggregates.AccessGrant;
 import com.example.cargotracker.identity.domain.model.aggregates.AccessGrantRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
+import com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -71,6 +72,7 @@ public class ConsigneeAcceptanceService {
     private ConsigneeAcceptanceOutcome expire(AccessGrant grant) {
         long readVersion = grant.version();
         grant.expire();
+        // 同時に別の操作が閉じて版で負けても、期限を過ぎた招待は受諾できないという結論は同じ（結果は見ない）
         grants.update(grant, readVersion);
         return new ConsigneeAcceptanceOutcome.Expired();
     }
@@ -81,8 +83,7 @@ public class ConsigneeAcceptanceService {
         if (!grants.update(grant, readVersion)) {
             // 同時に受諾された（または取り消された）。最新を読み直して、その状態で返す
             AccessGrant latest = grants.findById(grant.id()).orElseThrow();
-            return latest.status()
-                            == com.example.cargotracker.identity.domain.model.valueobjects.AccessGrantStatus.ACTIVE
+            return latest.status() == AccessGrantStatus.ACTIVE
                     ? new ConsigneeAcceptanceOutcome.AlreadyAccepted(latest)
                     : new ConsigneeAcceptanceOutcome.Closed(latest.status());
         }

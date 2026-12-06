@@ -28,7 +28,7 @@ public interface AccessGrantMapper {
     /** 荷受人企業の、招待中か受諾済みの許可（招待の新しい順）。 */
     List<AccessGrantRow> selectOpenByCompany(@Param("consigneeCompanyId") UUID consigneeCompanyId);
 
-    /** 状態と受諾を更新する（版が合うときだけ）。更新した行数を返す。 */
+    /** 状態と受諾を更新する（版が合うときだけ。版は 1 つ上げる）。更新した行数を返す。 */
     int updateState(
             @Param("id") UUID id,
             @Param("status") String status,
@@ -36,8 +36,7 @@ public interface AccessGrantMapper {
             @Param("acceptedAt") OffsetDateTime acceptedAt,
             @Param("revokedBy") UUID revokedBy,
             @Param("revokedAt") OffsetDateTime revokedAt,
-            @Param("expectedVersion") long expectedVersion,
-            @Param("newVersion") long newVersion);
+            @Param("expectedVersion") long expectedVersion);
 
     /** 企業が有効で、利用中の利用者が何人いるか。 */
     int countActiveUsers(@Param("companyId") UUID companyId);

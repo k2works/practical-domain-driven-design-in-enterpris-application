@@ -4,16 +4,17 @@ title: "Bolt 94 計画 - W14 の締め（週全体のレビュー・品質ゲー
 description: "W14 の Bolt 94（技術、SP 0）の計画。closing-iteration の標準の手順をすべて行う。Bolt 88〜93 をまたぐ週全体の開発レビュー、最新の develop での品質ゲートと SonarQube の流し直し、マニュアルの確認、別ファイルの週の完了報告書、ふりかえり、同期まで。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T07:54:25Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T23:24:58Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-06T07:54:25Z }
+  - { by: human:kakimomokuri, at: 2026-12-06T23:24:59Z }
 ---
 
 # Bolt 94 計画 - W14 の締め
 
 [W14 計画](iteration_plan-W14.md)の Bolt 94（技術、SP 0）。W14 の US-19（7 SP）と US-10（6 SP のうち残り）は Bolt 90〜93 で数え終わった。この Bolt で週を締める。「週の締めは標準の手順をすべて行う」（W6・W13 の前例）に従い、release_plan の中の結果・ふりかえりだけで済ませない。
 
-**状態**: **承認済み（2026-12-06、human:kakimomokuri。CP-94-1〜6 は推奨のまま）。実行はこれから。** 前提は Bolt 93 のコミット（`04bd83ff38`。済み）。
+**状態**: **承認済み（2026-12-06、human:kakimomokuri。CP-94-1〜6 は推奨のまま）。実行した。結果は [W14 完了報告書](iteration_report-W14.md)（承認済み 2026-12-07）。** 前提は Bolt 93 のコミット（`04bd83ff38`。済み）。
 
 ## 週の Bolt（締める対象）
 
@@ -39,14 +40,14 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 週全体の開発レビュー（CP-94-2）。指摘を、直す（テストを先に書く）・持ち越し・指摘なしに分け、人に示す
-- [ ] (2) 最新の develop で品質ゲート（`spotlessApply check documentationTest uiTest --continue --offline`、`checkstyleTest`、`manual:build`）と SonarQube（`sonar-local:scan`・`gate`・`issues`）を流す。品質ゲートの失敗は直す
-- [ ] (3) 進捗の反映: release_plan の W14 の行と進捗表、W14 計画の状態、`index.md`、`mkdocs.yml`（週の完了報告書のナビ）
-- [ ] (4) マニュアルの確認（6.5）: 5 章（5.6〜5.8）・付録 B・用語集が US-19・US-10 の振る舞いと一致するか、古い記述を検索して確かめる
-- [ ] (5) ふりかえり（KPT）と、決まりへの反映案（`.claude/skills/closing-iteration/PROJECT.md`）。決まりの追加は人の承認を受けてから足す
-- [ ] (6) 週の完了報告書 `iteration_report-W14.md`（指標、Bolt の結果、週全体のレビューと直し、W14 の完了条件の照合、運用の注意、解決していない項目、持ち越し、KPT、人に諮る議題と推奨）。索引と mkdocs に載せる
-- [ ] (7) GitHub の同期（CP-94-5。差分を示して承認を受ける）。push は指示があったときだけ（CP-94-4）
-- [ ] (8) 完了報告書と締めの結果を人が承認し、`verify` して、コミットする
+- [x] (1) 週全体の開発レビュー（CP-94-2）。指摘を、直す（テストを先に書く）・持ち越し・指摘なしに分け、人に示す
+- [x] (2) 最新の develop で品質ゲート（`spotlessApply check documentationTest uiTest --continue --offline`、`checkstyleTest`、`manual:build`）と SonarQube（`sonar-local:scan`・`gate`・`issues`）を流す。品質ゲートの失敗は直す
+- [x] (3) 進捗の反映: release_plan の W14 の行と進捗表、W14 計画の状態、`index.md`、`mkdocs.yml`（週の完了報告書のナビ）
+- [x] (4) マニュアルの確認（6.5）: 5 章（5.6〜5.8）・付録 B・用語集が US-19・US-10 の振る舞いと一致するか、古い記述を検索して確かめる
+- [x] (5) ふりかえり（KPT）と、決まりへの反映案（`.claude/skills/closing-iteration/PROJECT.md`）。決まりの追加は人の承認を受けてから足す
+- [x] (6) 週の完了報告書 `iteration_report-W14.md`（指標、Bolt の結果、週全体のレビューと直し、W14 の完了条件の照合、運用の注意、解決していない項目、持ち越し、KPT、人に諮る議題と推奨）。索引と mkdocs に載せる
+- [x] (7) GitHub の同期（CP-94-5。差分を示して承認を受ける）。push は指示があったときだけ（CP-94-4）
+- [x] (8) 完了報告書と締めの結果を人が承認し、`verify` して、コミットする
 
 ## リスク
 
@@ -58,11 +59,22 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] 週全体のレビューを行い、指摘を直すか持ち越しに載せた
-- [ ] 最新の develop で品質ゲートと SonarQube が通った（日付・件数を報告書に書いた）
-- [ ] マニュアルを確かめ、古い記述を検索して直した（決まり 1）
-- [ ] 週の完了報告書を作り、索引・mkdocs・release_plan・W14 計画の状態を同じコミットで更新した（決まり 6）
-- [ ] 人が報告書を承認した。push と GitHub の操作は、承認・指示のあったときだけ行った
+- [x] 週全体のレビューを行い、指摘を直すか持ち越しに載せた
+- [x] 最新の develop で品質ゲートと SonarQube が通った（日付・件数を報告書に書いた）
+- [x] マニュアルを確かめ、古い記述を検索して直した（決まり 1）
+- [x] 週の完了報告書を作り、索引・mkdocs・release_plan・W14 計画の状態を同じコミットで更新した（決まり 6）
+- [x] 人が報告書を承認した。push と GitHub の操作は、承認・指示のあったときだけ行った
+
+## 結果（2026-12-06）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| 週全体のレビュー（CP-94-2） | 5 視点で 1 回。高 7・中 14・低 10。直す 9 件（F-1〜F-9）を直し（テストを先に書いた）、持ち越し・人に諮る 9 件（J-1〜J-9）に分けた（人が推奨どおり承認）。[レビュー](../../review/cargo-tracker/w14_review_20261206.md) |
+| 品質ゲート | `spotlessApply check documentationTest uiTest checkstyleTest --continue` 成功（31 分 49 秒。test 7,623 件、uiTest 286 シナリオ、documentationTest 13 件）。SonarQube の直しの後に `check`・`checkstyleTest`（8 分 36 秒）と荷受人の画面シナリオを流し直して成功 |
+| SonarQube（CP-94-3） | 1 回目 FAILED（新規違反 8 件）、直して 2 回目 **PASS**（新しいコードのカバレッジ 95.2%、重複 0.06%、新規違反 0） |
+| マニュアルの確認（6.5） | 役割の表・索引・2 章のナビに荷受人を足し、5.6〜5.8・付録 B・用語集を実際の文言に合わせた。キャプチャを撮り直した。`manual:build` 成功（19 ページ） |
+| 完了報告書 | [W14 完了報告書](iteration_report-W14.md)（承認待ち）。索引・mkdocs・release_plan・W14 計画の状態を同じコミットで更新 |
+| GitHub 同期・push（CP-94-4・5） | GitHub は、差分を示して承認を受けてから書いた（2026-12-07）。Issue #34（US-10）・#35（US-19）をクローズし、Project 42 の Status を Done にした（Done にした時点で Issue は自動でクローズされた）。**push はしていない**（指示がない）。CI は未確認 |
 
 ## 更新履歴
 
@@ -70,3 +82,5 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-06 | 初版（draft。CP-94-1〜6 は承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-06 | 人の承認（CP-94-1〜6 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
+| 2026-12-06 | 結果を記録した（実行済み、報告書の承認待ち） | anthropic/claude-sonnet-5-5 |
+| 2026-12-07 | 結果の承認を記録した（human:kakimomokuri） | anthropic/claude-sonnet-5-5 |

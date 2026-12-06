@@ -3,6 +3,7 @@ package com.example.cargotracker.identity.interfaces.web;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.OutOfScopeAttemptRecorder;
 import com.example.cargotracker.shared.domain.ScopedResourceKind;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,7 +29,7 @@ public class IdentityOutOfScopeResponder {
      * @param actor 試行した操作者
      * @param grantId 参照許可の ID
      */
-    public ResponseStatusException recordGrantAndNotFound(AuthenticatedActor actor, java.util.UUID grantId) {
+    public ResponseStatusException recordGrantAndNotFound(AuthenticatedActor actor, UUID grantId) {
         recordGrant(actor, grantId);
         return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
@@ -39,7 +40,7 @@ public class IdentityOutOfScopeResponder {
      * @param actor 試行した操作者
      * @param grantId 参照許可の ID
      */
-    public void recordGrant(AuthenticatedActor actor, java.util.UUID grantId) {
+    public void recordGrant(AuthenticatedActor actor, UUID grantId) {
         recorder.recordOutOfScope(actor, ScopedResourceKind.ACCESS_GRANT, grantId.toString());
     }
 

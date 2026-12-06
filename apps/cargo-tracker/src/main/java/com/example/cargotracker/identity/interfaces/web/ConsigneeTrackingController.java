@@ -6,11 +6,11 @@ import com.example.cargotracker.identity.application.internal.queryservices.Cons
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.ModelAndView;
 
 /**
  * 荷受人の追跡の照会（C-11。US-10 AC1〜AC6。W14 の Bolt 93）。荷受人だけ（{@code /consignee/**}）。追跡番号を入れると、受諾済みの参照許可が
@@ -37,31 +37,34 @@ public class ConsigneeTrackingController {
 
     /** 入力欄と、入力された追跡番号の照会の結果。 */
     @GetMapping
-    public String show(@RequestParam(required = false) String trackingNumber, AuthenticatedActor actor, Model model) {
+    public ModelAndView show(@RequestParam(required = false) String trackingNumber, AuthenticatedActor actor) {
+        ModelAndView page = new ModelAndView(VIEW);
         if (trackingNumber == null) {
-            return VIEW;
+            return page;
         }
-        model.addAttribute("enteredNumber", trackingNumber.strip());
+        page.addObject("enteredNumber", trackingNumber.strip());
         switch (inquiryService.inquire(actor, trackingNumber)) {
-            case ConsigneeTrackingInquiryResult.Disclosed disclosed -> {
-                model.addAttribute("tracking", ConsigneeTrackingViews.view(disclosed.tracking()));
-                model.addAttribute("contactHours", ConsigneeTrackingViews.contactHours());
+            case ConsigneeTrackingInquiryResult.Disclosed(var tracking) -> {
+                page.addObject("tracking", ConsigneeTrackingViews.view(tracking));
+                page.addObject("contactHours", ConsigneeTrackingViews.contactHours());
             }
-            case ConsigneeTrackingInquiryResult.NotStarted _ -> model.addAttribute("notStarted", true);
+            case ConsigneeTrackingInquiryResult.NotStarted _ -> page.addObject("notStarted", true);
             case ConsigneeTrackingInquiryResult.Unavailable(var attempt) -> {
-                record(actor, attempt);
-                model.addAttribute("unavailable", true);
+                recordAttempt(actor, attempt);
+                page.addObject("unavailable", true);
             }
             case ConsigneeTrackingInquiryResult.Forbidden _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        return VIEW;
+        return page;
     }
 
-    private void record(AuthenticatedActor actor, Attempt attempt) {
+    private void recordAttempt(AuthenticatedActor actor, Attempt attempt) {
         switch (attempt) {
-            case Attempt.OnBooking booking -> outOfScope.recordBooking(actor, booking.trackingNumber());
-            case Attempt.OnRevokedGrant grant -> outOfScope.recordGrant(actor, grant.grantId());
-            case Attempt.NotRecorded _ -> {}
+            case Attempt.OnBooking(var number) -> outOfScope.recordBooking(actor, number);
+            case Attempt.OnRevokedGrant(var grantId) -> outOfScope.recordGrant(actor, grantId);
+            case Attempt.NotRecorded _ -> {
+                // 存在しない追跡番号・形式の誤りは、予約があるかを知らせないために記録しない（BR-07）
+            }
         }
     }
 }

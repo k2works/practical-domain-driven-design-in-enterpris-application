@@ -198,6 +198,23 @@ class ConsigneeInvitationServiceTest {
     }
 
     @Test
+    void 期限切れの古い招待を閉じる間に受諾側が先に閉じたときは読み直して新しく招待する() {
+        bookingExists();
+        consigneeHasUser();
+        AccessGrant old = AccessGrant.invite(
+                BOOKING,
+                CONSIGNEE_COMPANY,
+                new UserId(UUID.randomUUID()),
+                new com.example.cargotracker.shared.domain.UtcInstant(NOW.minus(AccessGrant.VALIDITY)));
+        // 1 回目は期限切れの招待が見え、閉じる更新が版で負ける。受諾側が先に EXPIRED にしたので、読み直すと開いた許可はない
+        given(grants.findOpen(BOOKING, CONSIGNEE_COMPANY)).willReturn(Optional.of(old), Optional.empty());
+        given(grants.update(old, 0L)).willReturn(false);
+
+        assertThat(invite(CONSIGNEE_COMPANY.value())).isInstanceOf(ConsigneeInvitationOutcome.Invited.class);
+        verify(grants).add(any());
+    }
+
+    @Test
     void 並行した招待で一意制約に当たったときは既存の状態を返す() {
         bookingExists();
         consigneeHasUser();

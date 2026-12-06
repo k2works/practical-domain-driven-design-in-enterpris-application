@@ -70,7 +70,7 @@
     <update id="updateState">
         UPDATE identity.access_grant
         SET status = #{status}, consignee_user_id = #{consigneeUserId}, accepted_at = #{acceptedAt},
-            revoked_by = #{revokedBy}, revoked_at = #{revokedAt}, version = #{newVersion}
+            revoked_by = #{revokedBy}, revoked_at = #{revokedAt}, version = version + 1
         WHERE id = #{id} AND version = #{expectedVersion}
     </update>
 

@@ -92,7 +92,7 @@ public class ConsigneeInvitationController {
     }
 
     private static String resultMessage(ConsigneeInvitationOutcome.Invited invited) {
-        String base = "荷受人を招待しました。有効期限は " + expiry(invited.grant()) + " です（受諾されるまで予約は参照されません）。";
+        String base = "荷受人を招待しました。受諾の期限は " + expiry(invited.grant()) + " です（受諾されるまで予約は参照されません）。";
         if (invited.mailFailures() == 0) {
             return base + "招待のメールを荷受人の企業の利用者へ送りました。";
         }

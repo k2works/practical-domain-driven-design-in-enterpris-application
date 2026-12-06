@@ -127,7 +127,7 @@ class ConsigneeInvitationControllerTest {
         mockMvc.perform(post(PATH).with(csrf()).param("consigneeCompanyId", CONSIGNEE.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/customer/bookings/" + TRACKING))
-                .andExpect(flash().attribute("result", containsString("荷受人を招待しました。有効期限は 2026-12-21")))
+                .andExpect(flash().attribute("result", containsString("荷受人を招待しました。受諾の期限は 2026-12-21")))
                 .andExpect(flash().attribute("result", containsString("招待のメールを荷受人の企業の利用者へ送りました")));
     }
 

@@ -22,8 +22,9 @@
             <li th:each="item : ${disclosedItems}" th:text="${item}">到着予定</li>
         </ul>
         <p><small>料金・契約条件・書類・ほかの予約は表示されません。<span lang="en"> Prices, contract terms, documents and other bookings are not shown.</span></small></p>
+        <p><small>受諾すると、引渡しまで（荷主が取り消すまで）参照できます。<span lang="en"> After you accept, you can view this until delivery, unless the shipper revokes it.</span></small></p>
         <dl>
-            <dt>有効期限 <span lang="en">/ Valid until</span></dt>
+            <dt>受諾の期限 <span lang="en">/ Accept by</span></dt>
             <dd id="valid-until" th:text="${view.validUntil()}">2026-12-21 10:00 Asia/Tokyo（UTC+09:00）</dd>
         </dl>
         <form th:action="@{/consignee/invitations/{id}/acceptance(id=${view.id()})}" method="post"

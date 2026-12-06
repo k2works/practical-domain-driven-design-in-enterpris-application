@@ -127,11 +127,15 @@ class ConsigneeTrackingInquiryServiceTest {
     void ほかの荷受人企業は予約の荷受人でなく許可もなければ照会できず予約として記録する() {
         bookingExists();
         CompanyId other = new CompanyId(UUID.randomUUID());
+        // 予約の荷受人の企業には受諾済みの許可がある。別の企業は、その許可では照会できない（許可を企業で引く）
+        given(grants.findOpen(BOOKING, CONSIGNEE)).willReturn(Optional.of(accepted()));
         given(grants.findOpen(BOOKING, other)).willReturn(Optional.empty());
         given(grants.findLatestRevoked(BOOKING, other)).willReturn(Optional.empty());
 
         assertThat(service.inquire(actor(other, Role.CONSIGNEE), NUMBER))
                 .isEqualTo(unavailable(new Attempt.OnBooking(NUMBER)));
+        verify(grants).findOpen(BOOKING, other);
+        verify(tracking, never()).find(any());
     }
 
     @Test

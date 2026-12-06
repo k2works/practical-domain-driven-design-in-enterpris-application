@@ -144,7 +144,7 @@ public class ConsigneeInvitationsController {
             case "INVITED" -> "招待中 / Invited";
             case "ACTIVE" -> "受諾済み / Accepted";
             case EXPIRED -> "期限切れ / Expired";
-            default -> "無効 / Revoked";
+            default -> "取消し済み / Revoked";
         };
     }
 

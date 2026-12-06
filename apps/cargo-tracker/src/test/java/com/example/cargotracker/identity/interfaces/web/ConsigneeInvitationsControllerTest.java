@@ -179,7 +179,30 @@ class ConsigneeInvitationsControllerTest {
     @Test
     void 存在しない許可は404() throws Exception {
         given(queryService.detail(any(), any())).willReturn(new ConsigneeInvitationsView.NotFound());
+        given(acceptanceService.accept(any(), any())).willReturn(new ConsigneeAcceptanceOutcome.NotFound());
 
         mockMvc.perform(get("/consignee/invitations/" + UUID.randomUUID())).andExpect(status().isNotFound());
+        mockMvc.perform(post("/consignee/invitations/" + UUID.randomUUID() + "/acceptance")
+                        .with(csrf()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 別の企業の許可と存在しない許可は本文まで同じ404で区別できない() throws Exception {
+        given(queryService.detail(any(), any()))
+                .willReturn(new ConsigneeInvitationsView.OutOfScope(), new ConsigneeInvitationsView.NotFound());
+
+        String otherCompany = mockMvc.perform(get("/consignee/invitations/" + UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String missing = mockMvc.perform(get("/consignee/invitations/" + UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        org.assertj.core.api.Assertions.assertThat(otherCompany).isEqualTo(missing);
     }
 }

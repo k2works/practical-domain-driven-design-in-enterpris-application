@@ -337,6 +337,8 @@ public final class AuditRecord {
     /** 参照許可の対象の種類（US-19）。 */
     private static final String ACCESS_GRANT_TARGET = "ACCESS_GRANT";
 
+    private static final String GRANT_ARGUMENT = "grantId";
+
     /**
      * 荷主担当者が予約の荷受人を招待したことを記録する（US-19 AC1。W14 の Bolt 90）。対象は参照許可（許可の ID、版 0）、変更前はなし（null）、
      * 変更後は {@code INVITED}。結果は成功。
@@ -344,7 +346,7 @@ public final class AuditRecord {
     public static AuditRecord accessGrantInvited(UserId actor, CompanyId actorCompany, UUID grantId, UtcInstant at) {
         Objects.requireNonNull(actor, USER_ARGUMENT);
         Objects.requireNonNull(actorCompany, COMPANY_ARGUMENT);
-        Objects.requireNonNull(grantId, "grantId");
+        Objects.requireNonNull(grantId, GRANT_ARGUMENT);
         return new AuditRecord(
                 UUID.randomUUID(),
                 at,
@@ -363,7 +365,7 @@ public final class AuditRecord {
     public static AuditRecord accessGrantAccepted(UserId actor, CompanyId actorCompany, UUID grantId, UtcInstant at) {
         Objects.requireNonNull(actor, USER_ARGUMENT);
         Objects.requireNonNull(actorCompany, COMPANY_ARGUMENT);
-        Objects.requireNonNull(grantId, "grantId");
+        Objects.requireNonNull(grantId, GRANT_ARGUMENT);
         return new AuditRecord(
                 UUID.randomUUID(),
                 at,
@@ -383,7 +385,7 @@ public final class AuditRecord {
             UserId actor, CompanyId actorCompany, UUID grantId, String before, long version, UtcInstant at) {
         Objects.requireNonNull(actor, USER_ARGUMENT);
         Objects.requireNonNull(actorCompany, COMPANY_ARGUMENT);
-        Objects.requireNonNull(grantId, "grantId");
+        Objects.requireNonNull(grantId, GRANT_ARGUMENT);
         Objects.requireNonNull(before, "before");
         return new AuditRecord(
                 UUID.randomUUID(),

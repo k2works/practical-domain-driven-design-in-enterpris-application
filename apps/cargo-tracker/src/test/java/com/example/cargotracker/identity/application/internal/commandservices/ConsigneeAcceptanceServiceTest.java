@@ -156,6 +156,31 @@ class ConsigneeAcceptanceServiceTest {
     }
 
     @Test
+    void 受諾の途中で取り消されたら最新の状態で取消し済みを返し受諾の監査記録を書かない() {
+        AccessGrant grant = invited();
+        given(grants.update(any(), org.mockito.ArgumentMatchers.anyLong())).willReturn(false);
+        AccessGrant latest = AccessGrant.reconstitute(
+                grant.id(),
+                grant.bookingId(),
+                CONSIGNEE_COMPANY,
+                null,
+                AccessGrantStatus.REVOKED,
+                grant.validUntil(),
+                grant.invitedBy(),
+                INVITED_AT,
+                null,
+                new UserId(UUID.randomUUID()),
+                INVITED_AT,
+                1);
+        given(grants.findById(grant.id())).willReturn(Optional.of(grant), Optional.of(latest));
+
+        assertThat(service.accept(consignee(CONSIGNEE_COMPANY, Role.CONSIGNEE), grant.id()))
+                .isEqualTo(new ConsigneeAcceptanceOutcome.Closed(AccessGrantStatus.REVOKED));
+
+        verify(audits, never()).append(any());
+    }
+
+    @Test
     void 同時に受諾されたら最新の状態で受諾済みを返し監査記録を重ねない() {
         AccessGrant grant = invited();
         given(grants.update(any(), org.mockito.ArgumentMatchers.anyLong())).willReturn(false);

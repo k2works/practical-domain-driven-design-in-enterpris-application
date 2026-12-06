@@ -45,7 +45,7 @@
         </nav>
         <div class="col app-main">
             <!--/* 回復コードでログインした印の知らせ（Bolt 33b、UI 設計「共通部品」）。断片に寄せた（Bolt 38d2）。連絡先は役割を表すレイアウトが渡す */-->
-            <th:block th:replace="~{layout/recovery-login-notice :: notice('荷主の担当者')}"></th:block>
+            <th:block th:replace="~{layout/recovery-login-notice :: notice('システム管理者')}"></th:block>
             <!--/* 入力の控えの知らせ（Bolt 32f）。読み込みの時に差し込むと読まれないことがあるので、空の live region（aria-live="polite"）を先に置く。role="status" にしないのは、画面の結果の知らせ（role="status"）と区別するため */-->
             <div id="session-input-status" class="app-session-input" aria-live="polite" aria-atomic="true" th:if="${sessionTimer != null}"></div>
             <main th:replace="${content}"></main>
