@@ -4,7 +4,7 @@ title: "Bolt 92 計画 - 荷受人の参照許可の取消し（US-19 AC4）"
 description: "W14 の Bolt 92（機能、US-19 を締める）の計画。荷主担当者が C-09 から、招待中または受諾済みの参照許可を取り消す。取消しの直後の request から、既存の session でも荷受人は予約を参照できない（IA-INV-06）。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T05:11:42Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T06:17:18Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-06T04:28:02Z }
   - { by: human:kakimomokuri, at: 2026-12-06T06:08:32Z }
@@ -14,7 +14,7 @@ verified:
 
 [W14 計画](iteration_plan-W14.md)の Bolt 92（機能、認可、260 分の仮定）。[US-19](../../requirements/cargo-tracker/user_story.md) の AC4（有効な参照許可を荷主担当者が引渡し完了までに取り消すと、取消し直後から既存の session でも当該予約を参照できない）を作り、US-19 の受入条件 7 件を締める。前の Bolt は [Bolt 91](bolt_91_plan.md)（招待メールと受諾）。
 
-> **状態: 実装完了、結果の承認待ち（2026-12-06）。** 計画は承認済み（human:kakimomokuri。CP-92-1〜7 は推奨のとおり）。結果は末尾の「結果」を参照。push と GitHub への書き込みは含みません。
+> **状態: 完了（2026-12-06）。** 結果は承認済み（human:kakimomokuri）。計画は承認済み（human:kakimomokuri。CP-92-1〜7 は推奨のとおり）。結果は末尾の「結果」を参照。push と GitHub への書き込みは含みません。
 
 ## 目的
 
