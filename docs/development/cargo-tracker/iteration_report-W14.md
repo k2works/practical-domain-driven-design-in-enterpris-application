@@ -4,7 +4,7 @@ title: "W14 完了報告書 - cargo-tracker（荷受人の参照許可と追跡�
 description: "W14（Bolt 88〜94）の完了報告書。US-19 の 5 SP と US-10 の 3 SP の結果、週全体レビューの指摘と扱い、品質の指標、ふりかえり（KPT）、持ち越し、人に諮る議題。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T23:24:58Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T23:27:35Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-06T23:24:59Z }
 ---
@@ -107,7 +107,7 @@ verified:
 | 完了条件 | 結果 |
 | :--- | :--- |
 | US-19 の AC1〜AC7、US-10 の AC1〜AC6 に `@wip` でないシナリオがあり、受入条件の照合の表が緑 | 満たした |
-| `@ui` と axe の違反 0。荷受人の画面（C-11・C-12）が日本語・英語で表示される。マニュアルと画面の動画が実装と合う | 画面・axe・マニュアル（5.6〜5.8、付録 B、用語集、キャプチャ）は満たした。デモ動画（`demoVideo`）は、この週の締めでは撮り直していない |
+| `@ui` と axe の違反 0。荷受人の画面（C-11・C-12）が日本語・英語で表示される。マニュアルと画面の動画が実装と合う | 満たした（画面・axe・マニュアル 5.6〜5.8・付録 B・用語集・キャプチャ。デモ動画は 2026-12-07 に 3 本を撮った: `bolt-91/accept-invitation`、`bolt-92/revoke-invitation`、`bolt-93/consignee-tracking`。`demoVideo` が消した既存の動画は復元した） |
 | 他の予約・料金・契約条件・書類が荷受人に開示されないことをテストで確かめた（PV-01）。取消し直後から既存の session でも参照できない（IA-INV-06） | 満たした（業務ルール層・PostgreSQL・同じ session の画面の 3 層） |
 | H-3 と H-9 を直し、テストを先に書いた。H-9 の古い案内の検索（決まり 1）で 0 件 | 満たした（Bolt 88・89） |
 | `check`・`documentationTest`・`uiTest`・`manual:build` が成功し、SonarQube が PASS（週の途中に 1 回、締めに 1 回） | 満たした |
@@ -158,3 +158,4 @@ Try 1〜3 は `.claude/skills/closing-iteration/PROJECT.md` の決まりとし�
 | :--- | :--- | :--- |
 | 2026-12-06 | 初版（draft。承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-07 | 人の承認を記録した。GitHub の同期（#34・#35）を行った | anthropic/claude-sonnet-5-5 |
+| 2026-12-07 | 完了条件の照合のデモ動画を満たした（3 本を撮った）。CI は push 待ちのまま | anthropic/claude-sonnet-5-5 |
