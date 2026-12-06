@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T04:14:15Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T05:11:42Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -2051,7 +2051,7 @@ package "アクセス・監査" {
 | DE-36 | 再設計の追従を拒否された（`RouteReassignmentRefused`。W13 の H-3。Bolt 88） | 経路設計 | 経路設計案件 ID・案件番号、新しい経路版番号、前の経路版番号、対象（見積り・予約）、理由のコード、見積り ID、荷主企業、再設計した経路設計者（`routing.domain.events`。出すのは、ずれが残る理由 `PREVIOUS_VERSION_MISMATCH`・`BOOKING_UNDER_AMENDMENT` のときだけで、予約なし・取消し済み・完了済みや見積りの置換済み・失効では出さない） | 追跡: 再設計のずれの有人案件を高の優先度で起票する（追跡があれば種類は経路の再設計、なければ見積り相談。起票元キーは案件・経路版・対象・理由で、再配信で重複しない）。追跡自身の拒否（`PREVIOUS_VERSION_MISMATCH`・`EXECUTED_LEG_CHANGED`）も同じ案件を直接起票する | — |
 | DE-35 | 見積りに割り当てた経路版を差し替えた（`QuotationRouteReplaced`。US-08 AC1。Bolt 84-1） | 見積り | 見積り ID・見積り番号・輸送要求 ID・版番号、案件番号、経路版番号（新しい版）、前の経路版番号、承認を取り消したか、差し替え時刻（`quotation.domain.events`。イベントはドメインの型を持たない） | 見積り: 輸送要求を荷主承認待ちへ戻す（DE-24 と同じ順序の守り）。荷主の承認が済んでいた見積りは承認の記録を消して荷主承認待ちに戻り、荷主が新しい経路で承認し直す | — |
 | DE-32 | 適合する経路候補が見つからなかった（`RouteCandidatesNotFound`。Bolt 40-14。UC-06 3a） | 経路設計 | 経路設計案件 ID・案件番号、見積り ID、輸送要求 ID・版番号、荷主企業、理由の名前（`EXTERNAL_DATA_MISSING` 経路に使える航海がない、`NO_CONFORMING_CANDIDATE` 候補はあるがすべて除外）、見つけた候補の数、時刻、算出した経路設計者、再設計の版のときの前の経路版番号（`previousRouteVersionNo`。初回の算出は null。US-08 AC4。Bolt 85）（`routing.domain.events`。`RoutingCase.candidatesNotFound` が作り、候補の算出を保存した後に発行する。すべて貨物種別だけで除外された案件は発行しない（手動の窓口。Bolt 39i）。再算出のたびに発行されるが、有人案件の重複の判定が二重の起票を防ぐ） | 追跡: `RouteCandidatesNotFoundEventHandler` が有人案件を起票する（理由が候補なしなら種類 見積り相談・優先度 通常、航海なしなら 外部停止・優先度 高。再設計の版のときは優先度を高にし、内容に「再設計」・前の経路版・影響する追跡番号（`findByRoutingCaseNumber` で読む。なければ「影響する追跡記録はまだない」）を入れる。旧版・予約・見積り・追跡の予定は変えない（US-08 AC4。Bolt 85）。担当部門 経路設計部。台帳 D-161・D-163。起票元キー `ROUTE_CANDIDATES_NOT_FOUND:<経路設計案件 ID>:<理由>:<算出の時刻>` で冪等）。経路設計は追跡に依存しない（ADR-014） |
-| DE-15 | 参照許可を取り消した | アクセス・監査 | 参照許可 ID、予約 ID、荷受人 | 追跡: 照会の開示判断に反映（次の request から） | — |
+| DE-15 | 参照許可を取り消した（`AccessGrantRevoked`。W14 の Bolt 92。US-19 AC4） | アクセス・監査 | 参照許可 ID、予約 ID、荷受人企業 ID、取消しの時刻（`identity.domain.events`。取消しのトランザクションで出す。取り消した荷主担当者は監査記録 `ACCESS_GRANT_REVOKED` に残す） | **購読者はいない**。追跡の照会の開示判断は、許可の状態を request ごとに引いて決める（許可の写しを追跡に持たせない。IA-INV-06 を弱めるため。W14 の CP-92-3）。購読者が現れたら足す | — |
 | DE-23 | password の再設定を依頼した（`PasswordResetRequested`） | アクセス・監査 | 依頼の ID、利用者の ID、依頼の時刻だけ（`identity.domain.events`。トークンも URL も載せない。発行記録に秘密を残さないため。Bolt 33） | アクセス・監査: 同じコンテキストのハンドラー `PasswordResetMailEventHandler` がトークンを発行し、通知の公開 API で送る（コミットの後、別のトランザクション。依頼の ID で冪等。IA-INV-12）。監査記録は依頼のサービスが同期に書くので、このイベントからは書かない | — |
 | DE-25 | 利用者を登録した（`UserRegistered`） | アクセス・監査 | 登録の ID、利用者の ID、登録の時刻だけ（`identity.domain.events`。メールアドレス・操作者・役割は載せない。発行記録に個人情報を残さないため。登録のトランザクションで出し、拒否と重複のロールバックでは残らない。Bolt 38b2c） | アクセス・監査: 同じコンテキストのハンドラー `UserInvitationMailEventHandler` が招待のトークンを発行し、通知の公開 API で招待のメールを送る（コミットの後、別のトランザクション。登録の ID で冪等。IA-INV-12）。監査記録 `USER_REGISTERED` は登録のサービスが同期に書くので、このイベントからは書かない。登録から 24 時間を過ぎて配られた DE-25 と、登録の後に本人の再設定の発行がある DE-25 では発行しない（Bolt 38b4） | — |
 | DE-26 | 管理者が TOTP の登録を解除した（`TotpResetByAdmin`） | アクセス・監査 | 監査記録の ID、利用者の ID、解除の時刻だけ（`identity.domain.events`。メールアドレス・操作者・本人確認の手段は載せない。解除のトランザクションで出し、拒否・0 件・日時の誤り・監査の失敗のロールバックでは残らない。Bolt 38d） | アクセス・監査: 同じコンテキストのハンドラー `TotpResetMailEventHandler` が、通知の公開 API で本人へ解除のお知らせを送る（コミットの後、別のトランザクション。監査記録の ID で冪等。SEC-10） | — |

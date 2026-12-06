@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T04:14:15Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T05:11:42Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -388,7 +388,7 @@ identity の統合テストは、時計を差し替えるなら合成注釈 `@Id
 | URL ごとの認可 | 役割ごとに、許可された URL だけが表示でき、それ以外は A-04 になる | BR-15、IA-INV-01〜02 |
 | 他社のデータ | 他社の輸送要求・予約・追跡番号・問い合わせの URL は拒否される。存在しない番号と他社の番号で、応答の状態と本文が同じであることを比べて確かめる | BR-07、Q-INV-08、SC-INV-05 |
 | 顧客向け HTML の開示 | 荷主・荷受人の各画面の HTML、部分更新の断片、エラー応答、隠し項目、通知メールの本文に、料金・契約条件・書類・他の予約が含まれない | BR-07、UI-HO-03、N-INV-01 |
-| 参照許可の取消し | 取り消した直後の request から、既存 session でも対象の予約が表示されない | IA-INV-06 |
+| 参照許可の取消し | 取り消した直後の request から、既存 session でも対象の予約が表示されない（W14 の Bolt 92。`identity/revoke_access_grant.feature` と、ログイン中のブラウザで開き直す `ui/accept_consignee_invitation_ui.feature`） | IA-INV-06 |
 | エラー要約・値の保持 | 入力エラーで要約が出て、入力値が保持される | BR-13 |
 | 確認の領域 | 重要操作の確認の領域に 6 項目（対象、現在状態、変更内容、影響、実行者、回復手段）がそろう | BR-13 |
 | 多言語 | 荷受人向けの画面と招待メールが、英語を選ぶと英語で表示される | US-10、US-19 |
@@ -545,7 +545,7 @@ Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し�
 | US-14 外部原本を安全に取り込む | Must | 5 | external_data/ | ○ |
 | US-15 外部連携停止から復旧する | Should | 4（AC2 は後の段階。2026-12-01）。AC1 は Bolt 77、AC3 は Bolt 78、AC4 は Bolt 79 | external_data/ | AC1 ○（record_outage.feature、record_outage_ui.feature）、AC3 ○（reconcile_recovery.feature、reconcile_recovery_ui.feature。`@US-15-AC3`）、AC4 ○（complete_reconciliation.feature、reconcile_recovery_ui.feature。`@US-15-AC4`） |
 | US-18 本人として認証される | Must | 9 | identity/ | ○ |
-| US-19 荷受人の参照許可を管理する | Could | 7 | identity/ | `identity/invite_consignee.feature`（W14 の Bolt 90。AC1・AC3・AC5・AC6）、`identity/accept_consignee_invitation.feature`（Bolt 91。AC2・AC7。メールの送信先と失敗、受諾・再受諾・期限・他社）、`ui/invite_consignee_ui.feature`（AC6 の画面）、`ui/accept_consignee_invitation_ui.feature`（AC2 の画面。荷受人が一覧から詳細を開いて受諾。axe） |
+| US-19 荷受人の参照許可を管理する | Could | 7 | identity/ | `identity/invite_consignee.feature`（W14 の Bolt 90。AC1・AC3・AC5・AC6）、`identity/accept_consignee_invitation.feature`（Bolt 91。AC2・AC7。メールの送信先と失敗、受諾・再受諾・期限・他社）、`ui/invite_consignee_ui.feature`（AC6 の画面）、`ui/accept_consignee_invitation_ui.feature`（AC2 の画面。荷受人が一覧から詳細を開いて受諾。axe。Bolt 92 で AC4 の画面: ログイン中の荷受人が取消しの次の操作で取り消された旨を見る）、`identity/revoke_access_grant.feature`（Bolt 92。AC4。受諾のあとの取消し・受諾の前の取消しと受諾の拒否・再招待・重ねて取り消さない・他社と役割の拒否）、`ui/invite_consignee_ui.feature`（AC4 の画面。荷主が確認のうえ取り消し、再び招待できる）。版の競合（受諾と取消しの同時）は `MyBatisAccessGrantRepositoryIntegrationTest` と `ConsigneeRevocationServiceTest` |
 | US-16 利用者と権限を管理する | Must | 5 | identity/ | — |
 | US-17 監査証跡を照会する | Should | 3 | identity/ | — |
 | US-21 パイロットの KPI を計測する | Must | 5 | identity/ | ○（`kpi_observations_ui.feature`。S-22 の前身の KPI 計測記録） |

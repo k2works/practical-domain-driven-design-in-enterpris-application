@@ -2,11 +2,14 @@ package com.example.cargotracker.ui;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
+import com.example.cargotracker.booking.interfaces.api.BookingParties;
+import com.example.cargotracker.booking.interfaces.api.BookingPartyQuery;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
+import io.cucumber.java.ja.前提;
 
 /**
  * 荷受人の招待（US-19。W14 の Bolt 90）の画面の層のステップ。予約は、同じシナリオで営業担当者が確定したもの。開発用のデータには荷受人企業の
@@ -20,10 +23,15 @@ public class InviteConsigneeUiSteps {
 
     private final BrowserSession browser;
     private final UiScenarioState state;
+    private final UiUsers users;
+    private final BookingPartyQuery bookings;
 
-    public InviteConsigneeUiSteps(BrowserSession browser, UiScenarioState state) {
+    public InviteConsigneeUiSteps(
+            BrowserSession browser, UiScenarioState state, UiUsers users, BookingPartyQuery bookings) {
         this.browser = browser;
         this.state = state;
+        this.users = users;
+        this.bookings = bookings;
     }
 
     private Page page() {
@@ -65,6 +73,46 @@ public class InviteConsigneeUiSteps {
         page().keyboard().press("Enter");
         // 送信の前後で URL が同じなので、URL では待てない。送信前の画面にない結果の通知が出るのを待ってから検査する。
         assertThat(page().getByRole(AriaRole.ALERT)).isVisible();
+        browser.checkAccessibility();
+    }
+
+    @前提("予約の荷受人に招待が発行されている")
+    public void 招待が発行されている() {
+        BookingParties parties =
+                bookings.findByTrackingNumber(state.trackingNumber()).orElseThrow();
+        users.inviteBookingConsignee(parties.bookingId(), parties.consigneeCompanyId());
+    }
+
+    @ならば("荷受人の招待の画面にすでにある招待と取消しの操作が示される")
+    public void すでにある招待と取消しの操作() {
+        assertThat(page().locator("#existing-status")).containsText("招待中");
+        assertThat(page().locator("#revocation-notice")).containsText("取り消すと、荷受人はこの予約を参照できなくなります");
+        assertThat(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("招待を取り消す")))
+                .isVisible();
+    }
+
+    @もし("キー操作だけで確認のチェックを入れて招待を取り消す")
+    public void 確認のうえ取り消す() {
+        browser.tabUntilFocused(
+                page().getByRole(AriaRole.CHECKBOX, new Page.GetByRoleOptions().setName("荷受人の参照を取り消すことを確認しました")));
+        page().keyboard().press("Space");
+        browser.tabUntilFocused(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("招待を取り消す")));
+        page().keyboard().press("Enter");
+        page().waitForURL(DETAIL_URL_SUFFIX + state.trackingNumber());
+        assertThat(page().getByRole(AriaRole.STATUS).first()).isVisible();
+        browser.checkAccessibility();
+    }
+
+    @ならば("予約の詳細に取消しの結果が示され招待の画面は再び招待できる状態になる")
+    public void 取消しの結果() {
+        assertThat(page().getByRole(AriaRole.STATUS).first()).containsText("荷受人の招待を取り消しました");
+        page().locator("body").focus();
+        browser.tabUntilFocused(link(INVITE_LINK));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/consignee-invitations/new");
+        assertThat(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(INVITE_LINK)))
+                .isVisible();
+        assertThat(page().locator("#existing-status")).hasCount(0);
         browser.checkAccessibility();
     }
 

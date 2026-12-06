@@ -78,6 +78,12 @@ public enum AuditAction {
      */
     ACCESS_GRANT_ACCEPTED,
     /**
+     * 荷主担当者が参照許可を取り消した（US-19 AC4。W14 の Bolt 92）。成功だけを記録し、対象は参照許可（種類 {@code ACCESS_GRANT}、ID は許可の ID、
+     * 版は取消し後の版）、変更前は {@code INVITED} または {@code ACTIVE}、変更後は {@code REVOKED}。拒んだ取消しは記録しない（他社の許可への試行は
+     * {@link #ASSIGNED_SCOPE_DENIED}）。
+     */
+    ACCESS_GRANT_REVOKED,
+    /**
      * システム管理者が利用者を登録した（Bolt 38b2。US-16 AC1）。成功だけを記録し、対象（新しい利用者と版 0）と登録した役割を
      * {@link AuditTarget} に残す。メールアドレスと表示名は書かない。拒んだ登録は記録しない（範囲外の企業への試行は {@link #ADMIN_SCOPE_DENIED}）。
      */

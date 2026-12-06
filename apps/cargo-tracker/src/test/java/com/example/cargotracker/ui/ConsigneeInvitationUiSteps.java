@@ -80,6 +80,27 @@ public class ConsigneeInvitationUiSteps {
         browser.checkAccessibility();
     }
 
+    @もし("荷主担当者が招待を取り消す")
+    public void 荷主担当者が招待を取り消す() {
+        users.revokeConsigneeInvitations();
+    }
+
+    @もし("荷受人がログインしたまま同じ画面を開き直す")
+    public void ログインしたまま開き直す() {
+        page().reload();
+        assertThat(page().locator("#invitation-revoked")).isVisible();
+        browser.checkAccessibility();
+    }
+
+    @ならば("取り消された旨が示され予約の追跡は示されない")
+    public void 取り消された旨が示される() {
+        assertThat(page().locator("#invitation-revoked")).containsText("この招待は取り消されました");
+        assertThat(page().locator("#invitation-revoked")).containsText("This invitation has been revoked");
+        assertThat(page().locator("#accepted-notice")).hasCount(0);
+        assertThat(page().locator("#tracking-number")).hasCount(0);
+        assertThat(page().locator("#disclosed-items")).hasCount(0);
+    }
+
     @ならば("招待は受諾済みになり受諾の結果が示される")
     public void 受諾済みになる() {
         assertThat(page().locator("#accepted-notice")).containsText("受諾済みです");

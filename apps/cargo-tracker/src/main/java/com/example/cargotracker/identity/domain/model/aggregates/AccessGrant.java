@@ -30,6 +30,8 @@ public final class AccessGrant {
     private final UserId invitedBy;
     private final UtcInstant invitedAt;
     private UtcInstant acceptedAt;
+    private UserId revokedBy;
+    private UtcInstant revokedAt;
     private long version;
 
     @SuppressWarnings("java:S107") // 保存されている全項目を受ける組み立て。値の組を足すと写しが増えるだけ
@@ -43,6 +45,8 @@ public final class AccessGrant {
             UserId invitedBy,
             UtcInstant invitedAt,
             UtcInstant acceptedAt,
+            UserId revokedBy,
+            UtcInstant revokedAt,
             long version) {
         this.id = Objects.requireNonNull(id, "id");
         this.bookingId = Objects.requireNonNull(bookingId, "bookingId");
@@ -53,6 +57,8 @@ public final class AccessGrant {
         this.invitedBy = Objects.requireNonNull(invitedBy, "invitedBy");
         this.invitedAt = Objects.requireNonNull(invitedAt, "invitedAt");
         this.acceptedAt = acceptedAt;
+        this.revokedBy = revokedBy;
+        this.revokedAt = revokedAt;
         this.version = version;
     }
 
@@ -76,6 +82,8 @@ public final class AccessGrant {
                 invitedBy,
                 at,
                 null,
+                null,
+                null,
                 0);
     }
 
@@ -91,6 +99,8 @@ public final class AccessGrant {
             UserId invitedBy,
             UtcInstant invitedAt,
             UtcInstant acceptedAt,
+            UserId revokedBy,
+            UtcInstant revokedAt,
             long version) {
         return new AccessGrant(
                 id,
@@ -102,6 +112,8 @@ public final class AccessGrant {
                 invitedBy,
                 invitedAt,
                 acceptedAt,
+                revokedBy,
+                revokedAt,
                 version);
     }
 
@@ -131,6 +143,25 @@ public final class AccessGrant {
         consigneeUserId = consignee;
         acceptedAt = at;
         status = AccessGrantStatus.ACTIVE;
+        version++;
+    }
+
+    /**
+     * 参照許可を取り消す（US-19 AC4。IA-INV-06。W14 の Bolt 92）。招待中・受諾済みの許可だけを取り消せ、取り消した荷主担当者と時刻を残して
+     * {@code REVOKED} にする。取り消せるか（有効期間を過ぎた招待でないか）は呼び手が確かめ、すでに閉じた許可は状態の違反。
+     *
+     * @param by 取り消した荷主担当者
+     * @param at 取消しの時刻
+     */
+    public void revoke(UserId by, UtcInstant at) {
+        Objects.requireNonNull(by, "by");
+        Objects.requireNonNull(at, "at");
+        if (!status.isOpen()) {
+            throw new IllegalStateException("取り消せない参照許可: " + status);
+        }
+        revokedBy = by;
+        revokedAt = at;
+        status = AccessGrantStatus.REVOKED;
         version++;
     }
 
@@ -179,6 +210,16 @@ public final class AccessGrant {
     /** 受諾した時刻。受諾までは空。 */
     public Optional<UtcInstant> acceptedAt() {
         return Optional.ofNullable(acceptedAt);
+    }
+
+    /** 取り消した荷主担当者。取消しまでは空。 */
+    public Optional<UserId> revokedBy() {
+        return Optional.ofNullable(revokedBy);
+    }
+
+    /** 取り消した時刻。取消しまでは空。 */
+    public Optional<UtcInstant> revokedAt() {
+        return Optional.ofNullable(revokedAt);
     }
 
     /** 楽観ロックの版。 */

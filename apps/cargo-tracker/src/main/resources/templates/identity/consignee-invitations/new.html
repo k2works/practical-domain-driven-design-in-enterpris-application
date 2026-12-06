@@ -30,6 +30,17 @@
             <dd th:text="${existing.validUntil()}">2026-10-22 09:30 Asia/Tokyo（UTC+09:00）</dd>
         </dl>
         <p>この予約の荷受人には、重ねて招待を発行できません。</p>
+        <form th:if="${existing.revocable()}" id="revocation-form"
+              th:action="@{/customer/bookings/{trackingNumber}/consignee-invitations/{grantId}/revocation(trackingNumber=${trackingNumber},grantId=${existing.id()})}"
+              method="post" aria-describedby="revocation-notice">
+            <h3 class="h5">招待を取り消す</h3>
+            <p id="revocation-notice">取り消すと、荷受人はこの予約を参照できなくなります（ログイン中でも、次の操作から参照できません）。取消しのあとで、もう一度招待できます。</p>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="revocation-confirm" name="confirm" value="yes" required>
+                <label class="form-check-label" for="revocation-confirm">荷受人の参照を取り消すことを確認しました</label>
+            </div>
+            <button type="submit" class="btn btn-outline-danger">招待を取り消す</button>
+        </form>
     </th:block>
     <form th:unless="${existing}"
           th:action="@{/customer/bookings/{trackingNumber}/consignee-invitations/new(trackingNumber=${trackingNumber})}"

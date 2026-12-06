@@ -16,4 +16,6 @@ public record AccessGrantRow(
         UUID invitedBy,
         OffsetDateTime invitedAt,
         OffsetDateTime acceptedAt,
+        UUID revokedBy,
+        OffsetDateTime revokedAt,
         long version) {}

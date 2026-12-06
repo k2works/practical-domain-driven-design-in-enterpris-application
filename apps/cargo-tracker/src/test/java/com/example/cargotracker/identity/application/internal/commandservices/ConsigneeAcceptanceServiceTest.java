@@ -169,6 +169,8 @@ class ConsigneeAcceptanceServiceTest {
                 grant.invitedBy(),
                 INVITED_AT,
                 INVITED_AT,
+                null,
+                null,
                 1);
         given(grants.findById(grant.id())).willReturn(Optional.of(grant), Optional.of(latest));
 

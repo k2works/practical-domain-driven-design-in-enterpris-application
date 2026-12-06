@@ -67,12 +67,53 @@ class AccessGrantTest {
                 new UserId(UUID.randomUUID()),
                 NOW,
                 NOW,
+                null,
+                null,
                 1);
 
         assertThat(active.isExpiredInvitation(new UtcInstant(INVITED_AT.plusSeconds(3600))))
                 .isFalse();
         assertThat(active.blocksNewInvitation(new UtcInstant(INVITED_AT.plusSeconds(3600))))
                 .isTrue();
+    }
+
+    @Test
+    void 招待中の許可を取り消すと取り消した荷主担当者と時刻が残り取消し済みになり版が進む() {
+        AccessGrant grant = invited();
+        UserId by = new UserId(UUID.randomUUID());
+        UtcInstant at = new UtcInstant(INVITED_AT.plusSeconds(60));
+
+        grant.revoke(by, at);
+
+        assertThat(grant.status()).isEqualTo(AccessGrantStatus.REVOKED);
+        assertThat(grant.revokedBy()).contains(by);
+        assertThat(grant.revokedAt()).contains(at);
+        assertThat(grant.version()).isEqualTo(1);
+    }
+
+    @Test
+    void 受諾済みの許可も取り消せて受諾した利用者は残る() {
+        AccessGrant grant = invited();
+        UserId consignee = new UserId(UUID.randomUUID());
+        grant.accept(consignee, new UtcInstant(INVITED_AT.plusSeconds(10)));
+
+        grant.revoke(new UserId(UUID.randomUUID()), new UtcInstant(INVITED_AT.plusSeconds(20)));
+
+        assertThat(grant.status()).isEqualTo(AccessGrantStatus.REVOKED);
+        assertThat(grant.consigneeUserId()).contains(consignee);
+        assertThat(grant.version()).isEqualTo(2);
+    }
+
+    @Test
+    void 取り消し済みと期限切れの許可は取り消せない() {
+        AccessGrant revoked = invited();
+        UserId by = new UserId(UUID.randomUUID());
+        revoked.revoke(by, NOW);
+        AccessGrant expired = invited();
+        expired.expire();
+
+        assertThatThrownBy(() -> revoked.revoke(by, NOW)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> expired.revoke(by, NOW)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

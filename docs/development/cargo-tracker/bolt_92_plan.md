@@ -4,16 +4,17 @@ title: "Bolt 92 計画 - 荷受人の参照許可の取消し（US-19 AC4）"
 description: "W14 の Bolt 92（機能、US-19 を締める）の計画。荷主担当者が C-09 から、招待中または受諾済みの参照許可を取り消す。取消しの直後の request から、既存の session でも荷受人は予約を参照できない（IA-INV-06）。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T04:28:02Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T05:11:42Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-06T04:28:02Z }
+  - { by: human:kakimomokuri, at: 2026-12-06T06:08:32Z }
 ---
 
 # Bolt 92 計画 - 荷受人の参照許可の取消し（US-19 AC4）
 
 [W14 計画](iteration_plan-W14.md)の Bolt 92（機能、認可、260 分の仮定）。[US-19](../../requirements/cargo-tracker/user_story.md) の AC4（有効な参照許可を荷主担当者が引渡し完了までに取り消すと、取消し直後から既存の session でも当該予約を参照できない）を作り、US-19 の受入条件 7 件を締める。前の Bolt は [Bolt 91](bolt_91_plan.md)（招待メールと受諾）。
 
-> **状態: 承認済み（2026-12-06、human:kakimomokuri。CP-92-1〜7 は推奨のとおり）。実装はまだ始めていません。**push と GitHub への書き込みは含みません。
+> **状態: 実装完了、結果の承認待ち（2026-12-06）。** 計画は承認済み（human:kakimomokuri。CP-92-1〜7 は推奨のとおり）。結果は末尾の「結果」を参照。push と GitHub への書き込みは含みません。
 
 ## 目的
 
@@ -48,16 +49,16 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 古い記述の検索（決まり 1）: 「取り消せない」「取消しは別の Bolt」「Bolt 92」「REVOKED」などを `docs`・コードで調べ、`AccessGrantRow`・マッパーの `revoked_*` の対応、`AuditAction` と監査の表の CHECK を確かめる
-- [ ] (2) 受入シナリオを先に書く（アウトサイドイン）: `identity/revoke_access_grant.feature`。AC4（取消しの直後から、ログイン中の荷受人の session でも参照できない）、受諾前の取消し（以後は受諾できない）、他社の荷主担当者・荷受人・社内の利用者の拒否、他社の許可は 404 と記録、すでに閉じた許可の取消し、取消しのあとの再招待。**決まり 8**: 受諾と取消しが同時に届いた順の入れ替え、永続化後に読み直した状態
-- [ ] (3) ドメイン: `AccessGrant.revoke(by, at)`（`INVITED`・`ACTIVE` → `REVOKED`。`revoked_by`・`revoked_at`。閉じた許可は拒む）と、`AccessGrantRevoked`（DE-15）。単体テスト
-- [ ] (4) アプリケーション: 取消しのコマンドサービス（荷主担当者・自社の予約・許可と予約の一致・版の検査での更新・監査記録 `ACCESS_GRANT_REVOKED`・DE-15 の発行。同じトランザクション）。結果は取り消した・すでに閉じている・許可なし・範囲外・権限なし。受諾との並行は版の検査で負けた側が最新を読み直す（Bolt 91 の前例）
-- [ ] (5) 永続化: `AccessGrantRow`・マッパー・リポジトリに `revoked_*` の更新を反映。統合テスト（PostgreSQL。更新と読み直し、版の競合）
-- [ ] (6) 画面: C-09 の「すでにある招待」に取消しの欄（確認のチェック。`POST .../consignee-invitations/{許可の ID}/revocation`。PRG で C-07 の詳細へ戻し結果を示す）、C-12 の詳細の取り消された表示（日英）。画面の単体テストと UI テスト（アクセシビリティの自動検査を含む）
-- [ ] (7) 文書を同時に直す: マニュアル（5.6 に取消しの手順、5.7 に取り消された荷受人の画面、付録 B、キャプチャの撮り直し）、`ui_design.md`（C-09・C-12）、`domain_model.md`（DE-15・IA-INV-06・用語集）、`data_model.md`、`test_strategy.md`（参照許可の取消しの行）、`non_functional.md` の認可の記述
-- [ ] (8) 古い記述の検索の再実行、状態の行と索引を同じコミットで更新（決まり 6）、フルゲート（`spotlessApply check documentationTest uiTest`）と `manual:build`、OKF の検査
-- [ ] (9) SonarQube は流さない（決まり 5 は Bolt 3 本ごと。Bolt 91 のあとに流した。次は締めの Bolt 94）
-- [ ] (10) 結果を計画書に書き、承認を取ってコミットする
+- [x] (1) 古い記述の検索（決まり 1）: 「取り消せない」「取消しは別の Bolt」「Bolt 92」「REVOKED」などを `docs`・コードで調べ、`AccessGrantRow`・マッパーの `revoked_*` の対応、`AuditAction` と監査の表の CHECK を確かめる
+- [x] (2) 受入シナリオを先に書く（アウトサイドイン）: `identity/revoke_access_grant.feature`。AC4（取消しの直後から、ログイン中の荷受人の session でも参照できない）、受諾前の取消し（以後は受諾できない）、他社の荷主担当者・荷受人・社内の利用者の拒否、他社の許可は 404 と記録、すでに閉じた許可の取消し、取消しのあとの再招待。**決まり 8**: 受諾と取消しが同時に届いた順の入れ替え、永続化後に読み直した状態
+- [x] (3) ドメイン: `AccessGrant.revoke(by, at)`（`INVITED`・`ACTIVE` → `REVOKED`。`revoked_by`・`revoked_at`。閉じた許可は拒む）と、`AccessGrantRevoked`（DE-15）。単体テスト
+- [x] (4) アプリケーション: 取消しのコマンドサービス（荷主担当者・自社の予約・許可と予約の一致・版の検査での更新・監査記録 `ACCESS_GRANT_REVOKED`・DE-15 の発行。同じトランザクション）。結果は取り消した・すでに閉じている・許可なし・範囲外・権限なし。受諾との並行は版の検査で負けた側が最新を読み直す（Bolt 91 の前例）
+- [x] (5) 永続化: `AccessGrantRow`・マッパー・リポジトリに `revoked_*` の更新を反映。統合テスト（PostgreSQL。更新と読み直し、版の競合）
+- [x] (6) 画面: C-09 の「すでにある招待」に取消しの欄（確認のチェック。`POST .../consignee-invitations/{許可の ID}/revocation`。PRG で C-07 の詳細へ戻し結果を示す）、C-12 の詳細の取り消された表示（日英）。画面の単体テストと UI テスト（アクセシビリティの自動検査を含む）
+- [x] (7) 文書を同時に直す: マニュアル（5.6 に取消しの手順、5.7 に取り消された荷受人の画面、付録 B、キャプチャの撮り直し）、`ui_design.md`（C-09・C-12）、`domain_model.md`（DE-15・IA-INV-06・用語集）、`data_model.md`、`test_strategy.md`（参照許可の取消しの行）、`non_functional.md` の認可の記述
+- [x] (8) 古い記述の検索の再実行、状態の行と索引を同じコミットで更新（決まり 6）、フルゲート（`spotlessApply check documentationTest uiTest`）と `manual:build`、OKF の検査
+- [x] (9) SonarQube は流さない（決まり 5 は Bolt 3 本ごと。Bolt 91 のあとに流した。次は締めの Bolt 94）
+- [x] (10) 結果を計画書に書き、承認を取ってコミットする
 
 ## 見積り
 
@@ -75,12 +76,43 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] US-19 の AC4 が受入シナリオで通る。取消しの直後から、ログイン中の session でも荷受人は予約を参照できない（IA-INV-06）。US-19 の 7 件がすべて Bolt 90〜92 で通った
-- [ ] 受諾と取消しの同時、他社の荷主担当者・荷受人・社内の利用者、すでに閉じた許可の取消しが、テストで確かめられている
-- [ ] 取消しが監査記録に残り、DE-15 が発行される。追跡に listener を足さない理由が、設計文書に書かれている
-- [ ] 取消しのあと、同じ予約の荷受人を再び招待できる
-- [ ] マニュアル・設計文書を同時に直し、キャプチャを撮り直した
-- [ ] フルゲート・`manual:build`・OKF の検査を流した。状態の行と索引を同じコミットで更新した
+- [x] US-19 の AC4 が受入シナリオで通る。取消しの直後から、ログイン中の session でも荷受人は予約を参照できない（IA-INV-06）。US-19 の 7 件がすべて Bolt 90〜92 で通った
+- [x] 受諾と取消しの同時、他社の荷主担当者・荷受人・社内の利用者、すでに閉じた許可の取消しが、テストで確かめられている
+- [x] 取消しが監査記録に残り、DE-15 が発行される。追跡に listener を足さない理由が、設計文書に書かれている
+- [x] 取消しのあと、同じ予約の荷受人を再び招待できる
+- [x] マニュアル・設計文書を同時に直し、キャプチャを撮り直した
+- [x] フルゲート・`manual:build`・OKF の検査を流した。状態の行と索引を同じコミットで更新した
+
+## 結果（2026-12-06）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| フルゲート（`spotlessApply check documentationTest uiTest`） | 1 回目は 1 件が FAILED（`AuditRecordControllerTest`: 新しい監査の種類 `ACCESS_GRANT_REVOKED` に日本語の名前がない）。`AuditTrailViews` に「荷受人の招待の取消し」を足して通った。7,583 テストのほかは 1 回目から通った（`checkstyle`・`spotbugs`・`documentationTest`・`uiTest` を含む） |
+| `manual:build` | 成功（19 ページ） |
+| SonarQube | 流していない（決まり 5。Bolt 3 本ごと。Bolt 91 の後に流した。次は締めの Bolt 94） |
+| マニュアルのキャプチャ | `05-consignee-invitation-existing`・`05-consignee-invitation-revoked`・`05-consignee-revoked` を足した |
+
+### 作ったもの
+
+- **ドメイン**: `AccessGrant.revoke`（招待中・受諾済み → 取消し済み。取り消した荷主担当者と時刻を残す）、DE-15 `AccessGrantRevoked`、監査 `ACCESS_GRANT_REVOKED`
+- **永続化**: `revoked_by`・`revoked_at` を行・マッパー・リポジトリに反映（表の移行はなし。F-1）
+- **アプリケーション**: `ConsigneeRevocationService`（荷主担当者・自社の予約・許可と予約の一致・版の検査での更新・監査・DE-15 を 1 つのトランザクションで。受諾と同時のときは最新を読み直して重ねて取り消す）
+- **画面**: C-09 の取消しの欄（確認のチェック）、`ConsigneeRevocationController`、C-12 の取り消された招待の表示（日英）
+- **テスト**: 受入シナリオ 5（`revoke_access_grant.feature`）、画面のシナリオ 2（荷主の取消し・ログイン中の荷受人の開き直し。axe）、単体・画面の単体・PostgreSQL の統合テスト（版の競合）
+
+### 計画とのずれ・判断
+
+| # | 内容 | 扱い |
+| :--- | :--- | :--- |
+| D-1 | 受入シナリオの「自社のほかの予約の許可の ID では取り消せない」は、予約を固定の予約 ID で確定する前提では 2 件を作れず、書けなかった | `ConsigneeRevocationServiceTest`（`OutOfScopeGrant`）と `ConsigneeRevocationControllerTest`（404・`ACCESS_GRANT` の記録）で確かめた |
+| D-2 | 荷受人の画面のシナリオは、荷主の取消しの操作を画面で通さず、取消しの結果の行を直接書いてから、ログイン中のブラウザで開き直す。荷主の画面のシナリオは、発行済みの招待を準備して取り消す（開発用のデータには荷受人企業の利用者がいないため） | 取消しの操作そのものは業務ルール層と画面の単体テストが確かめる。ログイン中の session が永続化された取消しを次の request で読むことは、実際のブラウザと PostgreSQL で確かめた |
+| D-3 | CP-92-3 のとおり DE-15 は発行するが購読者はいない（追跡に listener を足さない）。決まり 7（既存の listener の守りとの突き合わせ）は、listener を足さないので該当しない | `domain_model.md` の DE-15 の行に理由を書いた |
+| D-4 | 受諾との同時で取消しが負けたときは、最新の状態を読み直して取り消す（最大 3 回）。取消しは失われない | `ConsigneeRevocationServiceTest`・統合テストで確かめた |
+
+### 人が確かめること
+
+- **引渡し完了後に参照許可を自動で閉じるか**は設計にない（CP-92-2）。閉じない場合、引渡し後も許可は荷主が取り消すまで有効なままになる。業務の判断が要る
+- 取り消した荷受人へ通知のメールは送らない（CP-92-6）。必要なら別の Bolt
 
 ## 更新履歴
 
@@ -88,3 +120,4 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-06 | 初版（draft。承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-06 | 人の承認を記録した（CP-92-1〜7 は推奨のとおり） | human:kakimomokuri |
+| 2026-12-06 | 結果を記録した（実装完了、結果の承認待ち） | anthropic/claude-sonnet-5-5 |

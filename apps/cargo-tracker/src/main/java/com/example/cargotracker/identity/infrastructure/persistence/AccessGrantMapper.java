@@ -30,6 +30,8 @@ public interface AccessGrantMapper {
             @Param("status") String status,
             @Param("consigneeUserId") UUID consigneeUserId,
             @Param("acceptedAt") OffsetDateTime acceptedAt,
+            @Param("revokedBy") UUID revokedBy,
+            @Param("revokedAt") OffsetDateTime revokedAt,
             @Param("expectedVersion") long expectedVersion,
             @Param("newVersion") long newVersion);
 

@@ -121,7 +121,11 @@ public class ConsigneeInvitationController {
     }
 
     private static ExistingGrant existing(AccessGrant grant) {
-        return new ExistingGrant(statusLabel(grant.status()), expiry(grant));
+        return new ExistingGrant(
+                grant.id(),
+                statusLabel(grant.status()),
+                expiry(grant),
+                grant.status().isOpen());
     }
 
     private static String alreadyMessage(AccessGrant existing) {
@@ -150,5 +154,5 @@ public class ConsigneeInvitationController {
     }
 
     /** 画面に示す、すでにある招待か許可。 */
-    public record ExistingGrant(String status, String validUntil) {}
+    public record ExistingGrant(UUID id, String status, String validUntil, boolean revocable) {}
 }

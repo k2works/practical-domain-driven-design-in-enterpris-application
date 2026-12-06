@@ -36,6 +36,10 @@
         有効期間を過ぎているため、受諾できません。荷主担当者に、もう一度の招待を依頼してください。<br>
         <span lang="en">This invitation has expired and cannot be accepted. Please ask the shipper to invite you again.</span>
     </p>
+    <p id="invitation-revoked" th:if="${view.kind() == 'REVOKED'}">
+        この招待は取り消されました。予約の追跡は参照できません。必要な場合は、荷主担当者に、もう一度の招待を依頼してください。<br>
+        <span lang="en">This invitation has been revoked. The tracking of this booking is no longer available. If you still need access, please ask the shipper to invite you again.</span>
+    </p>
     <p id="invitation-closed" th:if="${view.kind() == 'CLOSED'}">
         この招待は無効です。<span lang="en">This invitation is no longer valid.</span>
     </p>

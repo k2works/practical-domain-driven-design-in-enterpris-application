@@ -37,10 +37,12 @@ import com.example.cargotracker.externaldata.domain.model.aggregates.InMemoryRec
 import com.example.cargotracker.identity.acceptance.InMemoryAccessGrantRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryAuditRecordRepository;
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
+import com.example.cargotracker.identity.acceptance.RecordingAccessGrantEvents;
 import com.example.cargotracker.identity.acceptance.RecordingConsigneeInvitationMail;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeAcceptanceService;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationNotifier;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeRevocationService;
 import com.example.cargotracker.identity.application.internal.eventhandlers.KpiObservationEventHandler;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.BookingPartyLookup;
 import com.example.cargotracker.identity.application.internal.outboundservices.acl.ConsigneeTrackingLookup;
@@ -225,6 +227,27 @@ public class AcceptanceTestConfiguration {
                     accessGrants,
                     new NotificationConsigneeInvitationMails(consigneeInvitationMail),
                     "https://cargo.test");
+        }
+
+        @Bean
+        RecordingAccessGrantEvents accessGrantEvents() {
+            return new RecordingAccessGrantEvents();
+        }
+
+        @Bean
+        ConsigneeRevocationService consigneeRevocationService(
+                BookingPartyQuery bookingPartyQuery,
+                InMemoryAccessGrantRepository accessGrants,
+                InMemoryAuditRecordRepository auditRecords,
+                RecordingAccessGrantEvents accessGrantEvents,
+                MutableClock clock) {
+            return new ConsigneeRevocationService(
+                    new BookingPartyLookup(bookingPartyQuery),
+                    accessGrants,
+                    auditRecords,
+                    accessGrantEvents,
+                    clock,
+                    TransactionOperations.withoutTransaction());
         }
 
         @Bean

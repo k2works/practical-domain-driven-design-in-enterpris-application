@@ -62,6 +62,10 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
                     grant.acceptedAt()
                             .map(at -> at.instant().atOffset(ZoneOffset.UTC))
                             .orElse(null),
+                    grant.revokedBy().map(UserId::value).orElse(null),
+                    grant.revokedAt()
+                            .map(at -> at.instant().atOffset(ZoneOffset.UTC))
+                            .orElse(null),
                     grant.version()));
         } catch (DuplicateKeyException e) {
             throw new DuplicateAccessGrantException("同じ予約・荷受人に開いた参照許可がある", e);
@@ -75,6 +79,10 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
                         grant.status().name(),
                         grant.consigneeUserId().map(UserId::value).orElse(null),
                         grant.acceptedAt()
+                                .map(at -> at.instant().atOffset(ZoneOffset.UTC))
+                                .orElse(null),
+                        grant.revokedBy().map(UserId::value).orElse(null),
+                        grant.revokedAt()
                                 .map(at -> at.instant().atOffset(ZoneOffset.UTC))
                                 .orElse(null),
                         expectedVersion,
@@ -107,6 +115,8 @@ public class MyBatisAccessGrantRepository implements AccessGrantRepository, Comp
                 row.acceptedAt() == null
                         ? null
                         : new UtcInstant(row.acceptedAt().toInstant()),
+                row.revokedBy() == null ? null : new UserId(row.revokedBy()),
+                row.revokedAt() == null ? null : new UtcInstant(row.revokedAt().toInstant()),
                 row.version());
     }
 }

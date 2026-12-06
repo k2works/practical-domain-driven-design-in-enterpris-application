@@ -97,6 +97,12 @@
     # 5 章 5.6 荷受人の招待（US-19 AC1。W14 の Bolt 90・91。Bolt 90 で撮れなかった画面）
     かつ 画面 "/customer/bookings/{追跡番号}/consignee-invitations/new" を開く
     かつ 画面を "05-consignee-invitation-new" として撮る
+    # 5 章 5.6 招待の取消し（US-19 AC4。W14 の Bolt 92）。発行済みの招待は、テストの準備として入れる
+    かつ 予約の荷受人に招待が発行されている
+    かつ 画面 "/customer/bookings/{追跡番号}/consignee-invitations/new" を開く
+    かつ 画面を "05-consignee-invitation-existing" として撮る
+    かつ キー操作だけで確認のチェックを入れて招待を取り消す
+    かつ 画面を "05-consignee-invitation-revoked" として撮る
     # 5 章 5.4・5.5 予約の詳細と変更・取消しの申請（US-05 AC3。Bolt 64。集荷の前に撮る）
     かつ 画面 "/customer/bookings/{追跡番号}/amendment-requests/new" を開く
     かつ 画面を "05-amendment-new" として撮る
@@ -565,3 +571,7 @@
     かつ 画面を "05-consignee-invitation" として撮る
     かつ キー操作だけで招待を受諾する
     かつ 画面を "05-consignee-accepted" として撮る
+    # 5 章 5.7 取り消された招待（US-19 AC4。W14 の Bolt 92）
+    かつ 荷主担当者が招待を取り消す
+    かつ 荷受人がログインしたまま同じ画面を開き直す
+    かつ 画面を "05-consignee-revoked" として撮る

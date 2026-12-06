@@ -7,6 +7,7 @@ import com.example.cargotracker.identity.application.internal.commandservices.Au
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeAcceptanceService;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationNotifier;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
+import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeRevocationService;
 import com.example.cargotracker.identity.application.internal.commandservices.KpiBaselineCommandService;
 import com.example.cargotracker.identity.application.internal.commandservices.LoginAttemptService;
 import com.example.cargotracker.identity.application.internal.commandservices.PasswordResetCompletionService;
@@ -537,6 +538,18 @@ public class IdentityConfiguration {
             TransactionTemplate transactionTemplate) {
         return new ConsigneeInvitationService(
                 bookings, grants, directory, auditRecords, notifier, clock, transactionTemplate);
+    }
+
+    /** 参照許可の取消し（US-19 AC4。W14 の Bolt 92）。 */
+    @Bean
+    ConsigneeRevocationService consigneeRevocationService(
+            BookingPartyLookup bookings,
+            AccessGrantRepository grants,
+            AuditRecordRepository auditRecords,
+            ApplicationEventPublisher events,
+            Clock clock,
+            TransactionTemplate transactionTemplate) {
+        return new ConsigneeRevocationService(bookings, grants, auditRecords, events, clock, transactionTemplate);
     }
 
     /** 招待の受諾（US-19 AC2。W14 の Bolt 91）。 */

@@ -210,6 +210,51 @@ class MyBatisAccessGrantRepositoryIntegrationTest {
     }
 
     @Test
+    void 取り消すと取り消した利用者と時刻が残り開いた許可でなくなり新しく招待できる() {
+        AccessGrant grant = invite();
+        grants.add(grant);
+        AccessGrant read = grants.findById(grant.id()).orElseThrow();
+        long readVersion = read.version();
+        UserId by = insertUser(shipper, "ACTIVE");
+        UtcInstant at = new UtcInstant(AT.instant().plusSeconds(300));
+        read.revoke(by, at);
+
+        assertThat(grants.update(read, readVersion)).isTrue();
+
+        AccessGrant after = grants.findById(grant.id()).orElseThrow();
+        assertThat(after.status()).isEqualTo(AccessGrantStatus.REVOKED);
+        assertThat(after.revokedBy()).contains(by);
+        assertThat(after.revokedAt()).contains(at);
+        assertThat(after.version()).isEqualTo(readVersion + 1);
+        assertThat(grants.findOpen(bookingId, consignee.id())).isEmpty();
+        assertThat(grants.findOpenByConsigneeCompany(consignee.id())).isEmpty();
+        grants.add(invite());
+        assertThat(grants.findOpen(bookingId, consignee.id())).isPresent();
+    }
+
+    @Test
+    void 受諾が先に確定していれば古い版の取消しは更新できず読み直した許可を取り消せる() {
+        AccessGrant grant = invite();
+        grants.add(grant);
+        AccessGrant stale = grants.findById(grant.id()).orElseThrow();
+        long staleVersion = stale.version();
+        AccessGrant accepting = grants.findById(grant.id()).orElseThrow();
+        accepting.accept(
+                insertUser(consignee, "ACTIVE"), new UtcInstant(AT.instant().plusSeconds(60)));
+        assertThat(grants.update(accepting, staleVersion)).isTrue();
+
+        stale.revoke(insertUser(shipper, "ACTIVE"), new UtcInstant(AT.instant().plusSeconds(120)));
+        assertThat(grants.update(stale, staleVersion)).isFalse();
+
+        AccessGrant latest = grants.findById(grant.id()).orElseThrow();
+        assertThat(latest.status()).isEqualTo(AccessGrantStatus.ACTIVE);
+        long latestVersion = latest.version();
+        latest.revoke(insertUser(shipper, "ACTIVE"), new UtcInstant(AT.instant().plusSeconds(180)));
+        assertThat(grants.update(latest, latestVersion)).isTrue();
+        assertThat(grants.findById(grant.id()).orElseThrow().status()).isEqualTo(AccessGrantStatus.REVOKED);
+    }
+
+    @Test
     void 利用中の利用者の連絡先だけを返す() {
         insertUser(consignee, "SUSPENDED");
         insertUser(consignee, "ACTIVE");

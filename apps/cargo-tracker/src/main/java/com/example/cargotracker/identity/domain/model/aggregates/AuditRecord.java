@@ -376,6 +376,27 @@ public final class AuditRecord {
     }
 
     /**
+     * 荷主担当者が参照許可を取り消したことを記録する（US-19 AC4。W14 の Bolt 92）。対象は参照許可（許可の ID、取消し後の版）、
+     * 変更前は取り消す前の状態（{@code INVITED} または {@code ACTIVE}）、変更後は {@code REVOKED}。結果は成功。
+     */
+    public static AuditRecord accessGrantRevoked(
+            UserId actor, CompanyId actorCompany, UUID grantId, String before, long version, UtcInstant at) {
+        Objects.requireNonNull(actor, USER_ARGUMENT);
+        Objects.requireNonNull(actorCompany, COMPANY_ARGUMENT);
+        Objects.requireNonNull(grantId, "grantId");
+        Objects.requireNonNull(before, "before");
+        return new AuditRecord(
+                UUID.randomUUID(),
+                at,
+                actor,
+                actorCompany,
+                AuditAction.ACCESS_GRANT_REVOKED,
+                AuditResult.SUCCESS,
+                null,
+                new AuditTarget(ACCESS_GRANT_TARGET, grantId.toString(), Long.toString(version), before, "REVOKED"));
+    }
+
+    /**
      * システム管理者が管理範囲外の利用者を開いた・変えようとしたことを記録する（Bolt 34b、US-16 AC2、IA-INV-08・IA-INV-14）。結果は
      * 失敗、理由は {@code OUT_OF_SCOPE}、対象は利用者（版と変更前後はない）。
      */

@@ -341,6 +341,43 @@ public class UiUsers {
         return grantId;
     }
 
+    /**
+     * 予約の荷受人への招待中の参照許可を入れる（荷主の画面の取消しの準備。W14 の Bolt 92）。開発用のデータには荷受人企業の利用者がいないので、
+     * 招待の発行そのものは業務ルール層と画面の単体テストで確かめ、画面の層は発行済みの招待を準備する。
+     */
+    public UUID inviteBookingConsignee(UUID bookingId, CompanyId consigneeCompany) {
+        // 開発用のデータには予約の荷受人の企業の行がない（外部キーのため、なければ作る）
+        if (companies.findById(consigneeCompany).isEmpty()) {
+            companies.add(Company.of(consigneeCompany, "荷受人 株式会社", CompanyKind.CONSIGNEE, true));
+        }
+        UUID grantId = UUID.randomUUID();
+        Instant now = clock.instant();
+        jdbc.update(
+                "INSERT INTO identity.access_grant (id, booking_id, consignee_company_id, status, valid_until, invited_by,"
+                        + " invited_at, version) VALUES (?, ?, ?, 'INVITED', ?, ?, ?, 0)",
+                grantId,
+                bookingId,
+                consigneeCompany.value(),
+                java.sql.Timestamp.from(now.plus(java.time.Duration.ofDays(14))),
+                UUID.randomUUID(),
+                java.sql.Timestamp.from(now));
+        return grantId;
+    }
+
+    /**
+     * 荷受人の企業の開いた参照許可を、荷主担当者が取り消した状態にする（W14 の Bolt 92）。荷主の操作そのものは業務ルール層と画面の単体テストが確かめる。
+     * ここでは、荷受人のブラウザの session がログインしたまま、永続化された取消しを次の request で読み直すことを確かめるために、
+     * 取消しの結果の行を直接書く。
+     */
+    public void revokeConsigneeInvitations() {
+        jdbc.update(
+                "UPDATE identity.access_grant SET status = 'REVOKED', revoked_by = ?, revoked_at = ?, version = version + 1"
+                        + " WHERE consignee_company_id = ? AND status IN ('INVITED', 'ACTIVE')",
+                UUID.randomUUID(),
+                java.sql.Timestamp.from(clock.instant()),
+                companyOf(Role.CONSIGNEE).value());
+    }
+
     /** 役割の利用者の企業の名前（画面に出る企業名を確かめるため。Bolt 38g）。 */
     public String companyNameOf(Role role) {
         return companies.findById(companyOf(role)).orElseThrow().name();
