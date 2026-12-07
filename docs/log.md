@@ -4,6 +4,9 @@
 * **Verification**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_95_plan](/development/cargo-tracker/bolt_95_plan.md) を human:kakimomokuri が検証
 * **Update**: [runbooks](/operation/cargo-tracker/runbooks.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）

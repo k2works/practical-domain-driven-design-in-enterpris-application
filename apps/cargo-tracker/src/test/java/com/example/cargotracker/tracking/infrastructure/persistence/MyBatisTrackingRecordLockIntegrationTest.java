@@ -676,26 +676,49 @@ class MyBatisTrackingRecordLockIntegrationTest {
         }
     }
 
-    /** 行 37・38 の発行記録（配信の経路で 2 本を同時に流し、ロックの待ちで失敗しないこと）。 */
+    /**
+     * 行 37・38 の発行記録（配信の経路で 2 本を同時に流し、ロックの待ちで失敗しないこと）。
+     *
+     * <p>2 本は内容が同じで別のインスタンスにする（再配信と同じ形）。Spring Modulith は進行中の発行記録をイベントのインスタンスで引くので、同じインスタンスを 2 回
+     * 発行すると、同時に完了したときに片方の発行記録が未完了のまま残る（Bolt 96）。
+     */
     static void assertOverlappingDeliveriesComplete(Fixture f, boolean recordExists) {
         TrackingNumber number = recordExists ? f.started().trackingNumber() : f.randomNumber();
         String first = UUID.randomUUID().toString();
-        MilestoneAdoptedValueAccepted same = Fixture.event(number, first, "MS-1");
+        MilestoneAdoptedValueAccepted delivery = Fixture.event(number, first, "MS-1");
+        MilestoneAdoptedValueAccepted sameContent = copyOf(delivery);
 
         f.transaction().executeWithoutResult(status -> {
-            f.events().publishEvent(same);
-            f.events().publishEvent(same);
+            f.events().publishEvent(delivery);
+            f.events().publishEvent(sameContent);
         });
 
         await().atMost(Duration.ofSeconds(20))
                 .untilAsserted(() -> assertThat(f.completedPublications(first))
-                        .as(() -> "完了した発行記録が 2 件にならない（W9 の C-9。CI で 1 回失敗した原因の手がかり）: " + f.publicationStates(first))
+                        .as(() -> "完了した発行記録が 2 件にならない: " + f.publicationStates(first))
                         .isEqualTo(2));
         if (recordExists) {
             assertThat(f.milestones(number)).hasSize(1);
         } else {
             assertThat(f.rejectedCount(first)).isEqualTo(1);
         }
+    }
+
+    private static MilestoneAdoptedValueAccepted copyOf(MilestoneAdoptedValueAccepted event) {
+        return new MilestoneAdoptedValueAccepted(
+                event.adoptedValueId(),
+                event.ingestionId(),
+                event.dataSourceId(),
+                event.source(),
+                event.trackingNumber(),
+                event.kind(),
+                event.location(),
+                event.occurredAt(),
+                event.externalId(),
+                event.infoVersion(),
+                event.operatorUserId(),
+                event.operatorCompanyId(),
+                event.publishedAt());
     }
 
     /** 行 39。 */
