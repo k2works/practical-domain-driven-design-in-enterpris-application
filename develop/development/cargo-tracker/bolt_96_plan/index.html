@@ -22603,7 +22603,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 直した後、同じ回数の繰り返しで失敗がない</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 品質ゲートが通った</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 状態の行と索引を同じコミットで更新した（決まり 6）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> push の後の CI をジョブ単位で読んだ（push の指示があった場合。決まり 3）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> push の後の CI をジョブ単位で読んだ（push の指示があった場合。決まり 3）</li>
 </ul>
 <h2 id="2026-12-07">結果（2026-12-07）<a class="headerlink" href="#2026-12-07" title="Permanent link">&para;</a></h2>
 <table>
@@ -22644,11 +22644,11 @@
 </tr>
 <tr>
 <td style="text-align: left;">push・GitHub（CP-96-4）</td>
-<td style="text-align: left;">していない。CI での確認は push の後</td>
+<td style="text-align: left;">承認の後に push し、#54 を更新した。CI（push。<code>14bc2c8abd</code>、run 47795712683）は <code>check</code>・<code>ui</code> 2 組・<code>deploy-demo</code> が成功、<code>performance</code> は skipped。Deploy MkDocs も成功</td>
 </tr>
 </tbody>
 </table>
-<p>C-9 は、W7（Bolt 39h3）・W9・Bolt 74-1 の一過性の失敗と同じテストの失敗で、この直しで閉じられる見込み（CI での確認が残る）。</p>
+<p>C-9 は、W7（Bolt 39h3）・W9・Bolt 74-1 の一過性の失敗と同じテストの失敗で、この直しで閉じる。</p>
 <h2 id="_8">更新履歴<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -22677,6 +22677,11 @@
 <tr>
 <td style="text-align: left;">2026-12-07</td>
 <td style="text-align: left;">結果の承認を記録した（human:kakimomokuri）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-07</td>
+<td style="text-align: left;">push の CI の結果を記録した（すべて成功。完了条件を満たした）</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>
