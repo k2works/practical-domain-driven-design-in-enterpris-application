@@ -4,7 +4,7 @@ title: "W14 完了報告書 - cargo-tracker（荷受人の参照許可と追跡�
 description: "W14（Bolt 88〜94）の完了報告書。US-19 の 5 SP と US-10 の 3 SP の結果、週全体レビューの指摘と扱い、品質の指標、ふりかえり（KPT）、持ち越し、人に諮る議題。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T23:27:35Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T02:42:49Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-06T23:24:59Z }
 ---
@@ -44,7 +44,7 @@ verified:
 | `uiTest` | **286 シナリオ、失敗 0**（W13 の締めは 280）。レポートの XML は実行したシナリオと同数の skipped を持つので、実行したシナリオを数えた |
 | `documentationTest`・`spotlessCheck`・`checkstyle`・`spotbugs`・`manual:build` | 成功（`documentationTest` 13 件、失敗 0） |
 | SonarQube | **PASS**（新しいコードのカバレッジ 95.2%、重複 0.06%、新規違反 0。全体のカバレッジ 95.3%、Bug 0、Vulnerability 0、Code Smell 0）。締めの 1 回目は FAILED（新規違反 8 件。後述） |
-| CI | **未確認（push 前）。** push は人が指示したときだけ（CP-94-4）。`apps/cargo-tracker/**` を含む push はデモ環境へ配備される |
+| CI（push。`9d4d14725a`。2026-12-07） | `check`・`ui (1/2)`・`ui (2/2)`・`deploy-demo` は成功、`performance` は skipped。Deploy MkDocs も成功 |
 
 品質の値の取り方:
 
@@ -111,7 +111,7 @@ verified:
 | 他の予約・料金・契約条件・書類が荷受人に開示されないことをテストで確かめた（PV-01）。取消し直後から既存の session でも参照できない（IA-INV-06） | 満たした（業務ルール層・PostgreSQL・同じ session の画面の 3 層） |
 | H-3 と H-9 を直し、テストを先に書いた。H-9 の古い案内の検索（決まり 1）で 0 件 | 満たした（Bolt 88・89） |
 | `check`・`documentationTest`・`uiTest`・`manual:build` が成功し、SonarQube が PASS（週の途中に 1 回、締めに 1 回） | 満たした |
-| CI は push の実行をジョブ単位で読んだ（決まり 3）。状態の行と索引を同じコミットで更新した（決まり 6） | CI は**未確認（push 前）**。状態の行と索引は更新した |
+| CI は push の実行をジョブ単位で読んだ（決まり 3）。状態の行と索引を同じコミットで更新した（決まり 6） | 満たした（2026-12-07 の push の実行。`check`・`ui` 2 組・`deploy-demo` が成功）。状態の行と索引も更新した |
 | 認可・スキーマ・外部連携の変更は、人が決めた記録がある | 満たした（各 Bolt の確認ポイント） |
 
 ## 運用の注意
@@ -140,7 +140,7 @@ verified:
 | Try 3 | 利用者の言語・時刻を併記すると決めるときは、固定文だけでなく業務の値（状態・種類・時刻）の範囲を確認ポイントに入れる |
 | Try 4 | Sonar の指摘が出やすい書き方（`switch` の record pattern、引数 8 個、定数の重複）は、実装のときに避ける。`sonar-local:issues` を Bolt の締めで軽く流すかは、決まりにするか諮る |
 
-Try 1〜3 は `.claude/skills/closing-iteration/PROJECT.md` の決まりとして足す案（議題 4）。承認の前には足しません。
+Try 1〜3 は、議題 4 の承認（2026-12-07）に従い、`.claude/skills/closing-iteration/PROJECT.md` の決まり 10〜12 として足した。
 
 ## 人に諮る議題と推奨
 
@@ -159,3 +159,4 @@ Try 1〜3 は `.claude/skills/closing-iteration/PROJECT.md` の決まりとし�
 | 2026-12-06 | 初版（draft。承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-07 | 人の承認を記録した。GitHub の同期（#34・#35）を行った | anthropic/claude-sonnet-5-5 |
 | 2026-12-07 | 完了条件の照合のデモ動画を満たした（3 本を撮った）。CI は push 待ちのまま | anthropic/claude-sonnet-5-5 |
+| 2026-12-07 | push の CI の結果を記録した（すべて成功。W14 の完了条件を満たした）。決まり 10〜12 を足した | anthropic/claude-sonnet-5-5 |

@@ -1,5 +1,8 @@
 # Docs Update Log
 
+## 2026-12-07
+* **Update**: [iteration_report-W14](/development/cargo-tracker/iteration_report-W14.md) を更新（anthropic/claude-sonnet-5-5）
+
 ## 2026-12-06
 * **Update**: [iteration_report-W14](/development/cargo-tracker/iteration_report-W14.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [w14_review_20261206](/review/cargo-tracker/w14_review_20261206.md) を human:kakimomokuri が検証
