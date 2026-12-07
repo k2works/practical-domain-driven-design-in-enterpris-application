@@ -131,6 +131,11 @@
                                     <td>
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                             <tr>
+                                                <td title="access_grant.consignee_user_id references app_user.id via fk_access_grant_consignee_user"><a href='access_grant.html'>access_grant</a><span class='relatedKey'>.consignee_user_id</span></td>
+                                                <td class="constraint detail">fk_access_grant_consignee_user</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
+                                            <tr>
                                                 <td title="login_failure.user_id references app_user.id via fk_login_failure_user"><a href='login_failure.html'>login_failure</a><span class='relatedKey'>.user_id</span></td>
                                                 <td class="constraint detail">fk_login_failure_user</td>
                                                 <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>

@@ -1,8 +1,41 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <database name="cargotracker" schema="identity" type="PostgreSQL - 18.6 (Debian 18.6-1.pgdg13+2)">
    <tables>
+      <table name="access_grant" remarks="参照許可 [no-delete]" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="参照許可 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="booking_id" nullable="false" remarks="予約 ID（予約の公開 API が引いた値。外部キーは張らない）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="consignee_company_id" nullable="false" remarks="荷受人企業 ID（予約の荷受人と一致する企業）" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_access_grant_consignee_company" implied="false" onDeleteCascade="false" schema="identity" table="company"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="consignee_user_id" nullable="true" remarks="受諾した荷受人の利用者 ID（受諾まではなし）" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_access_grant_consignee_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="status" nullable="false" remarks="状態（INVITED: 招待中、ACTIVE: 受諾済み、REVOKED: 取消し、EXPIRED: 期限切れ）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="5" name="valid_until" nullable="false" remarks="有効期限（招待の日から 14 日）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="invited_by" nullable="false" remarks="招待した荷主担当者の利用者 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="7" name="invited_at" nullable="false" remarks="招待の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="8" name="accepted_at" nullable="true" remarks="受諾の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="revoked_by" nullable="true" remarks="取り消した荷主担当者の利用者 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="10" name="revoked_at" nullable="true" remarks="取消しの時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="version" nullable="false" remarks="楽観ロックの版" size="19" type="int8" typeCode="-5"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_access_grant" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_access_grant_booking_company" unique="false">
+            <column ascending="true" name="booking_id"/>
+            <column ascending="true" name="consignee_company_id"/>
+         </index>
+         <index name="ux_access_grant_open" unique="true">
+            <column ascending="true" name="booking_id"/>
+            <column ascending="true" name="consignee_company_id"/>
+         </index>
+         <checkConstraint constraint="((status)::text = ANY ((ARRAY['INVITED'::character varying, 'ACTIVE'::character varying, 'REVOKED'::character varying, 'EXPIRED'::character varying])::text[]))" name="ck_access_grant_status"/>
+         <checkConstraint constraint="(valid_until &gt; invited_at)" name="ck_access_grant_valid_until"/>
+      </table>
       <table name="app_user" remarks="利用者" schema="identity" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="consignee_user_id" foreignKey="fk_access_grant_consignee_user" implied="false" onDeleteCascade="false" schema="identity" table="access_grant"/>
             <child column="user_id" foreignKey="fk_login_failure_user" implied="false" onDeleteCascade="false" schema="identity" table="login_failure"/>
             <child column="user_id" foreignKey="fk_password_reset_token_user" implied="false" onDeleteCascade="false" schema="identity" table="password_reset_token"/>
             <child column="user_id" foreignKey="fk_recovery_code_user" implied="false" onDeleteCascade="false" schema="identity" table="recovery_code"/>
@@ -72,6 +105,7 @@
       </table>
       <table name="company" remarks="企業" schema="identity" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="企業 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="consignee_company_id" foreignKey="fk_access_grant_consignee_company" implied="false" onDeleteCascade="false" schema="identity" table="access_grant"/>
             <child column="company_id" foreignKey="fk_app_user_company" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="name" nullable="false" remarks="企業名" size="200" type="varchar" typeCode="12"/>
@@ -233,7 +267,7 @@
             <column ascending="true" name="user_id"/>
             <column ascending="true" name="role"/>
          </index>
-         <checkConstraint constraint="((role)::text = ANY ((ARRAY['SHIPPER'::character varying, 'SALES'::character varying, 'ROUTE_DESIGNER'::character varying, 'TRACKING_MANAGER'::character varying, 'DATA_STEWARD'::character varying, 'CUSTOMER_SUPPORT'::character varying, 'SYSTEM_ADMIN'::character varying, 'AUDITOR'::character varying])::text[]))" name="ck_user_role_role"/>
+         <checkConstraint constraint="((role)::text = ANY ((ARRAY['SHIPPER'::character varying, 'SALES'::character varying, 'ROUTE_DESIGNER'::character varying, 'TRACKING_MANAGER'::character varying, 'DATA_STEWARD'::character varying, 'CUSTOMER_SUPPORT'::character varying, 'SYSTEM_ADMIN'::character varying, 'AUDITOR'::character varying, 'CONSIGNEE'::character varying])::text[]))" name="ck_user_role_role"/>
       </table>
    </tables>
 </database>

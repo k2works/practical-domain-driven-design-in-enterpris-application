@@ -1,5 +1,6 @@
 kpi_observation
 audit_record
+access_grant
 user_role
 user_assignment
 totp_credential

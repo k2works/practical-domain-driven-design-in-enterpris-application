@@ -7,5 +7,6 @@ recovery_code
 totp_credential
 user_assignment
 user_role
+access_grant
 audit_record
 kpi_observation

@@ -80,7 +80,7 @@
                     <div class="box box-primary">
                         <div class="box-header with-border">
                             <i class="ion ion-key"></i>
-                            <h3 class="box-title">8 Foreign Key Constraints</h3>
+                            <h3 class="box-title">10 Foreign Key Constraints</h3>
                             <div class="box-tools pull-right">
                                 <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
                                 <button type="button" class="btn btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
@@ -134,6 +134,42 @@
                                             <table border='0' cellspacing='0' cellpadding='0'>
                                                 <tr>
                                                     <td><a href='tables/app_user.html'>app_user</a><span>.id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_access_grant_consignee_user</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/access_grant.html'>access_grant</a><span>.consignee_user_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/app_user.html'>app_user</a><span>.id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_access_grant_consignee_company</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/access_grant.html'>access_grant</a><span>.consignee_company_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/company.html'>company</a><span>.id</span></td>
                                                 </tr>
                                             </table>
                                         </td>
@@ -282,9 +318,14 @@
                                         <td>(last_used_step &gt;&#61; 0)</td>
                                     </tr>
                                     <tr>
-                                        <td><a href='tables/audit_record.html'>audit_record</a></td>
-                                        <td>ck_audit_record_result</td>
-                                        <td>((result)::text &#61; ANY ((ARRAY[&#39;SUCCESS&#39;::character varying, &#39;FAILURE&#39;::character varying])::text[]))</td>
+                                        <td><a href='tables/access_grant.html'>access_grant</a></td>
+                                        <td>ck_access_grant_status</td>
+                                        <td>((status)::text &#61; ANY ((ARRAY[&#39;INVITED&#39;::character varying, &#39;ACTIVE&#39;::character varying, &#39;REVOKED&#39;::character varying, &#39;EXPIRED&#39;::character varying])::text[]))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/access_grant.html'>access_grant</a></td>
+                                        <td>ck_access_grant_valid_until</td>
+                                        <td>(valid_until &gt; invited_at)</td>
                                     </tr>
                                     <tr>
                                         <td><a href='tables/password_reset_token.html'>password_reset_token</a></td>
@@ -300,6 +341,11 @@
                                         <td><a href='tables/password_reset_token.html'>password_reset_token</a></td>
                                         <td>ck_password_reset_token_used_or_invalidated</td>
                                         <td>((used_at IS NULL) OR (invalidated_at IS NULL))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/audit_record.html'>audit_record</a></td>
+                                        <td>ck_audit_record_result</td>
+                                        <td>((result)::text &#61; ANY ((ARRAY[&#39;SUCCESS&#39;::character varying, &#39;FAILURE&#39;::character varying])::text[]))</td>
                                     </tr>
                                     <tr>
                                         <td><a href='tables/app_user.html'>app_user</a></td>
@@ -319,7 +365,7 @@
                                     <tr>
                                         <td><a href='tables/user_role.html'>user_role</a></td>
                                         <td>ck_user_role_role</td>
-                                        <td>((role)::text &#61; ANY ((ARRAY[&#39;SHIPPER&#39;::character varying, &#39;SALES&#39;::character varying, &#39;ROUTE_DESIGNER&#39;::character varying, &#39;TRACKING_MANAGER&#39;::character varying, &#39;DATA_STEWARD&#39;::character varying, &#39;CUSTOMER_SUPPORT&#39;::character varying, &#39;SYSTEM_ADMIN&#39;::character varying, &#39;AUDITOR&#39;::character varying])::text[]))</td>
+                                        <td>((role)::text &#61; ANY ((ARRAY[&#39;SHIPPER&#39;::character varying, &#39;SALES&#39;::character varying, &#39;ROUTE_DESIGNER&#39;::character varying, &#39;TRACKING_MANAGER&#39;::character varying, &#39;DATA_STEWARD&#39;::character varying, &#39;CUSTOMER_SUPPORT&#39;::character varying, &#39;SYSTEM_ADMIN&#39;::character varying, &#39;AUDITOR&#39;::character varying, &#39;CONSIGNEE&#39;::character varying])::text[]))</td>
                                     </tr>
                                     <tr>
                                         <td><a href='tables/kpi_baseline.html'>kpi_baseline</a></td>
@@ -342,14 +388,14 @@
                                         <td>((value_p90 IS NULL) OR (((kpi)::text &#61; &#39;KPI-01&#39;::text) AND (value_p90 &gt;&#61; value_p50)))</td>
                                     </tr>
                                     <tr>
-                                        <td><a href='tables/kpi_observation.html'>kpi_observation</a></td>
-                                        <td>ck_kpi_observation_first_presented_at</td>
-                                        <td>((first_presented_at IS NULL) OR (first_presented_at &gt;&#61; submitted_at))</td>
-                                    </tr>
-                                    <tr>
                                         <td><a href='tables/company.html'>company</a></td>
                                         <td>ck_company_kind</td>
                                         <td>((kind)::text &#61; ANY ((ARRAY[&#39;SHIPPER&#39;::character varying, &#39;CONSIGNEE&#39;::character varying, &#39;OPERATOR&#39;::character varying])::text[]))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/kpi_observation.html'>kpi_observation</a></td>
+                                        <td>ck_kpi_observation_first_presented_at</td>
+                                        <td>((first_presented_at IS NULL) OR (first_presented_at &gt;&#61; submitted_at))</td>
                                     </tr>
                                     <tr>
                                         <td><a href='tables/user_assignment.html'>user_assignment</a></td>
