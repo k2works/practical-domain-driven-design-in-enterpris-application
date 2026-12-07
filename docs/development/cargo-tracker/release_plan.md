@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T23:24:58Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T03:28:15Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -397,6 +397,16 @@ Release 1.0 はソフトウェアの準備である。パイロットの開始�
 | 業務担当者の教育 | インセプションデッキ | 運用責任者 | パイロット開始の前 |
 | 最初のシステム管理者の作成の手順（運用タスク `admin:bootstrap`。**作った**。ステージングでの実行が未）と、情報源を停止から承認に戻す手順（`external-source:resume`）。管理者がいないとログインできず、情報源を戻せないと「承認済みの情報源 1 件以上」を保てない | W10 完了報告書の持ち越し H-1・H-2 | 運用責任者（案。人が決める） | パイロット開始の前 |
 | 運用タスク（`db:init`・`db:grants:verify`・`deploy:*`）をステージングで一度ずつ実行し、結果を残すこと（W10 では実環境で未実行） | W10 完了報告書、[運用タスク手順書](../../operation/cargo-tracker/operation_tasks.md) | IT 責任者（案。人が決める） | パイロット開始の前 |
+
+### Release 1.0 の残りの仕分け（2026-12-07 承認。human:kakimomokuri）
+
+Release 1.0 はソフトウェアの準備で、AWS は準備だけでよい（2026-11-16）。残りの Issue は次のように分けた。前提: パイロットの社内の利用者に、スクリーンリーダーを使う人はいない。
+
+| 区分 | 期限 | 項目 |
+| :--- | :--- | :--- |
+| 必須 A（コードと文書だけでできる） | 2026-12-11 | `dev` プロファイルがないことの確認手順を運用手順書に書く（#48）。WAF に送信元ごとの流量制限を足す（#49）。パイロットで要るランブックを書く（#28） |
+| 必須 B（AWS 環境か人の作業が必要） | パイロット開始の前 | 環境の `apply`、配備とロールバック、アラームの確認、時点復旧の訓練、イメージの確認、Fargate の設定（#28）。SES と送信元の認証、公開 URL、Host の確認（#49）。`db:grants:verify`、荷主向け・荷受人向け画面のスクリーンリーダー確認、承認待ちの申請の気づき方（#53） |
+| 後回し | Release 1.1 | 性能テスト、Spring Boot 4.2、配備の改善、password の再設定と session の残りのリスク、社内向け画面のスクリーンリーダー確認、利用者の行の 500、復旧照合の H-3（#54） |
 
 ---
 
@@ -1798,3 +1808,4 @@ xychart-beta
 | 2026-12-05 | W13 を完了として締めた（human:kakimomokuri）。GuardDuty・Bolt 81 の SQL・OP-05・D-177〜D-186 は、未確認のまま W14 に持ち越す | anthropic/claude-sonnet-5-5 |
 | 2026-12-05 | [W14 計画](iteration_plan-W14.md)を作り、承認を受けた（human:kakimomokuri。CP-1〜CP-7 は推奨のとおり）。US-19 の 5 SP と US-10 の 3 SP に、W13 のレビューの H-3（ずれの検知）・H-9（古い案内）の直しを足した。H-4・H-6 などは W14 に入れない（CP-2） | anthropic/claude-sonnet-5-5 |
 | 2026-12-06 | [W14 完了報告書](iteration_report-W14.md)を作った（承認待ち）。実績 8 SP、累計 123 / 126 SP。[週全体レビュー](../../review/cargo-tracker/w14_review_20261206.md)で、直す 9 件（競合時の 500、マニュアルの役割表など）を直し、持ち越し・人に諮る 9 件を載せた | anthropic/claude-sonnet-5-5 |
+| 2026-12-07 | Release 1.0 の残りの Issue を必須 A・必須 B・後回しに仕分け、後回しを #54（Release 1.1）へ移した。#31・#32 は受入条件を確かめてクローズした | anthropic/claude-sonnet-5-5、承認 human:kakimomokuri |
