@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-07
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_96_plan](/development/cargo-tracker/bolt_96_plan.md) を更新（anthropic/claude-sonnet-5-5）
