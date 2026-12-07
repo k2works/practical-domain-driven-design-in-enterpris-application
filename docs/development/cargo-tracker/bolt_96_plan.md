@@ -4,7 +4,7 @@ title: "Bolt 96 計画 - H2TrackingRecordLockTest の「発行記録が両方完
 description: "W9 の持ち越し C-9。2026-12-07 の CI で 2 回続けて失敗し、デモ環境への配備が止まった。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T10:00:15Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T10:23:50Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-07T09:00:37Z }
   - { by: human:kakimomokuri, at: 2026-12-07T10:00:16Z }
@@ -83,7 +83,7 @@ W9 の持ち越し C-9（[Bolt 49](bolt_49_plan.md) では再現できず「再�
 - [x] 直した後、同じ回数の繰り返しで失敗がない
 - [x] 品質ゲートが通った
 - [x] 状態の行と索引を同じコミットで更新した（決まり 6）
-- [ ] push の後の CI をジョブ単位で読んだ（push の指示があった場合。決まり 3）
+- [x] push の後の CI をジョブ単位で読んだ（push の指示があった場合。決まり 3）
 
 ## 結果（2026-12-07）
 
@@ -96,9 +96,9 @@ W9 の持ち越し C-9（[Bolt 49](bolt_49_plan.md) では再現できず「再�
 | 本体のコード（CP-96-2） | 変えていない。本番の発行元は呼び出しごとに 1 回の発行 |
 | ほかのテスト（ステップ 4） | `ExternalMilestoneDeliveryIntegrationTest` は同じインスタンスを 2 回発行するが、前の完了を待ってから発行するので重ならない |
 | 品質ゲート | `spotlessApply check checkstyleTest --continue --offline` 成功（13 分 15 秒） |
-| push・GitHub（CP-96-4） | していない。CI での確認は push の後 |
+| push・GitHub（CP-96-4） | 承認の後に push し、#54 を更新した。CI（push。`14bc2c8abd`、run 47795712683）は `check`・`ui` 2 組・`deploy-demo` が成功、`performance` は skipped。Deploy MkDocs も成功 |
 
-C-9 は、W7（Bolt 39h3）・W9・Bolt 74-1 の一過性の失敗と同じテストの失敗で、この直しで閉じられる見込み（CI での確認が残る）。
+C-9 は、W7（Bolt 39h3）・W9・Bolt 74-1 の一過性の失敗と同じテストの失敗で、この直しで閉じる。
 
 ## 更新履歴
 
@@ -108,3 +108,4 @@ C-9 は、W7（Bolt 39h3）・W9・Bolt 74-1 の一過性の失敗と同じテ�
 | 2026-12-07 | 人の承認（CP-96-1〜4 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
 | 2026-12-07 | 結果を記録した（実行済み、承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-07 | 結果の承認を記録した（human:kakimomokuri） | anthropic/claude-sonnet-5-5 |
+| 2026-12-07 | push の CI の結果を記録した（すべて成功。完了条件を満たした） | anthropic/claude-sonnet-5-5 |
