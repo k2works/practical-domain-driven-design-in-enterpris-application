@@ -24007,8 +24007,44 @@
 </tr>
 <tr>
 <td style="text-align: left;">運用タスク（<code>db:init</code>・<code>db:grants:verify</code>・<code>deploy:*</code>）をステージングで一度ずつ実行し、結果を残すこと（W10 では実環境で未実行）</td>
-<td style="text-align: left;">W10 完了報告書、<a href="../../../operation/cargo-tracker/operation_tasks/">運用タスク手順書</a></td>
+<td style="text-align: left;">W10 完了報告書、<a href="../../../operation/cargo-tracker/operation_tasks/">運用タスク手順書</a>、#53</td>
 <td style="text-align: left;">IT 責任者（案。人が決める）</td>
+<td style="text-align: left;">パイロット開始の前</td>
+</tr>
+<tr>
+<td style="text-align: left;">AWS 環境の <code>apply</code>、配備とロールバックを一度実行、アラームのメールの確認、Fargate のメモリ設定と <code>/tmp</code> のボリューム、本番イメージに H2 がないこと</td>
+<td style="text-align: left;">#28</td>
+<td style="text-align: left;">IT 責任者（案。人が決める）</td>
+<td style="text-align: left;">パイロット開始の前</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>apply</code> の後の WAF の動作確認（ログインの連打の遮断、取込と書類の添付が通ること）</td>
+<td style="text-align: left;">#28、<a href="../bolt_95_plan/">Bolt 95</a></td>
+<td style="text-align: left;">IT 責任者（案。人が決める）</td>
+<td style="text-align: left;">パイロット開始の前</td>
+</tr>
+<tr>
+<td style="text-align: left;">時点復旧の訓練 1 回と、本番の脆弱性スキャンで HIGH・CRITICAL 0 件</td>
+<td style="text-align: left;">Release 1.0 のリリース条件、#28</td>
+<td style="text-align: left;">IT 責任者（案。人が決める）</td>
+<td style="text-align: left;">パイロット開始の前</td>
+</tr>
+<tr>
+<td style="text-align: left;">SES と送信元の認証（SPF・DKIM）、公開 URL、逆プロキシが Host を素通ししないこと</td>
+<td style="text-align: left;">#49</td>
+<td style="text-align: left;">IT 責任者（案。人が決める）</td>
+<td style="text-align: left;">パイロット開始の前</td>
+</tr>
+<tr>
+<td style="text-align: left;">荷主向け・荷受人向け画面のスクリーンリーダー確認</td>
+<td style="text-align: left;">#53</td>
+<td style="text-align: left;">プロダクト責任者（案。人が決める）</td>
+<td style="text-align: left;">パイロット開始の前</td>
+</tr>
+<tr>
+<td style="text-align: left;">承認待ちの変更・取消しの申請に、営業がどう気づくかの決定</td>
+<td style="text-align: left;">#53</td>
+<td style="text-align: left;">営業責任者（案。人が決める）</td>
 <td style="text-align: left;">パイロット開始の前</td>
 </tr>
 </tbody>
@@ -24041,6 +24077,7 @@
 </tr>
 </tbody>
 </table>
+<p>2026-12-07 に Release 1.0 のマイルストーンを閉じた。ソフトウェアの準備の完了であり、リリース条件はすべては満たしていない。性能テストと社内向け画面の手動確認は Release 1.1、残りは「パイロット開始の条件」で扱う。#28・#49・#53 はマイルストーンを外してオープンのまま残す。</p>
 <hr />
 <h2 id="_21">バッファ戦略<a class="headerlink" href="#_21" title="Permanent link">&para;</a></h2>
 <h3 id="_22">フィーチャバッファ<a class="headerlink" href="#_22" title="Permanent link">&para;</a></h3>
@@ -29830,6 +29867,11 @@
 <tr>
 <td style="text-align: left;">2026-12-07</td>
 <td style="text-align: left;">Release 1.0 の残りの Issue を必須 A・必須 B・後回しに仕分け、後回しを #54（Release 1.1）へ移した。#31・#32 は受入条件を確かめてクローズした</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5、承認 human:kakimomokuri</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-07</td>
+<td style="text-align: left;">Release 1.0 のマイルストーンを閉じ、必須 B をパイロット開始の条件に移した（仕分けに無かった本番の脆弱性スキャンも足した）</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5、承認 human:kakimomokuri</td>
 </tr>
 </tbody>
