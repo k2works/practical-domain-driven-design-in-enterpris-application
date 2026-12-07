@@ -123,9 +123,9 @@
 </g>
 </g>
 <!-- manual_entry -->
-<g id="node4" class="node">
+<g id="node5" class="node">
 <title>manual_entry</title>
-<g id="a_node4"><a xlink:href="../../tables/manual_entry.html" xlink:title="manual_entry" target="_top">
+<g id="a_node5"><a xlink:href="../../tables/manual_entry.html" xlink:title="manual_entry" target="_top">
 <polygon fill="#ffffff" stroke="transparent" points="462.5,-331.481 462.5,-480.481 600.5,-480.481 600.5,-331.481 462.5,-331.481"/>
 <polygon fill="#f5f5f5" stroke="transparent" points="462.5,-456.981 462.5,-479.981 600.5,-479.981 600.5,-456.981 462.5,-456.981"/>
 <polygon fill="none" stroke="#000000" points="462.5,-456.981 462.5,-479.981 600.5,-479.981 600.5,-456.981 462.5,-456.981"/>
@@ -324,24 +324,10 @@
 <polyline fill="none" stroke="#000000" points="228.5,-512.981 224.5359,-512.4466 "/>
 <ellipse fill="none" stroke="#000000" cx="221.3645" cy="-512.0191" rx="3.2" ry="3.2"/>
 </g>
-<!-- manual_entry&#45;&gt;outage -->
-<g id="edge6" class="edge">
-<title>manual_entry:w&#45;&gt;outage:e</title>
-<path fill="none" stroke="#000000" d="M447.976,-403.9643C393.1505,-420.5091 427.3696,-534.981 357.5,-534.981"/>
-<polygon fill="#000000" stroke="#000000" points="454.5736,-403.0634 462.9871,-405.5479 458.5368,-402.5222 462.5,-401.981 462.5,-401.981 462.5,-401.981 458.5368,-402.5222 462.0129,-398.4141 454.5736,-403.0634 454.5736,-403.0634"/>
-<ellipse fill="none" stroke="#000000" cx="451.403" cy="-403.4964" rx="3.2" ry="3.2"/>
-</g>
-<!-- manual_entry&#45;&gt;data_source -->
-<g id="edge5" class="edge">
-<title>manual_entry:w&#45;&gt;data_source:e</title>
-<path fill="none" stroke="#000000" d="M447.9093,-424.1718C371.6245,-425.977 216.6384,-439.981 152,-439.981"/>
-<polygon fill="#000000" stroke="#000000" points="454.5007,-424.0856 462.5471,-427.5807 458.5003,-424.0333 462.5,-423.981 462.5,-423.981 462.5,-423.981 458.5003,-424.0333 462.4529,-420.3813 454.5007,-424.0856 454.5007,-424.0856"/>
-<ellipse fill="none" stroke="#000000" cx="451.301" cy="-424.1275" rx="3.2" ry="3.2"/>
-</g>
 <!-- ingestion -->
-<g id="node5" class="node">
+<g id="node4" class="node">
 <title>ingestion</title>
-<g id="a_node5"><a xlink:href="../../tables/ingestion.html" xlink:title="ingestion" target="_top">
+<g id="a_node4"><a xlink:href="../../tables/ingestion.html" xlink:title="ingestion" target="_top">
 <polygon fill="#ffffff" stroke="transparent" points="207,-74.481 207,-201.481 378,-201.481 378,-74.481 207,-74.481"/>
 <polygon fill="#f5f5f5" stroke="transparent" points="207.5,-177.981 207.5,-200.981 378.5,-200.981 378.5,-177.981 207.5,-177.981"/>
 <polygon fill="none" stroke="#000000" points="207.5,-177.981 207.5,-200.981 378.5,-200.981 378.5,-177.981 207.5,-177.981"/>
@@ -384,6 +370,20 @@
 <path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M192.8428,-122.981C181.4139,-122.981 174.1563,-122.981 158,-122.981"/>
 <polygon fill="#000000" stroke="#000000" points="199.5,-122.981 207.5,-126.581 203.5,-122.981 207.5,-122.981 207.5,-122.981 207.5,-122.981 203.5,-122.981 207.5,-119.381 199.5,-122.981 199.5,-122.981"/>
 <ellipse fill="none" stroke="#000000" cx="196.3" cy="-122.981" rx="3.2" ry="3.2"/>
+</g>
+<!-- manual_entry&#45;&gt;outage -->
+<g id="edge6" class="edge">
+<title>manual_entry:w&#45;&gt;outage:e</title>
+<path fill="none" stroke="#000000" d="M447.976,-403.9643C393.1505,-420.5091 427.3696,-534.981 357.5,-534.981"/>
+<polygon fill="#000000" stroke="#000000" points="454.5736,-403.0634 462.9871,-405.5479 458.5368,-402.5222 462.5,-401.981 462.5,-401.981 462.5,-401.981 458.5368,-402.5222 462.0129,-398.4141 454.5736,-403.0634 454.5736,-403.0634"/>
+<ellipse fill="none" stroke="#000000" cx="451.403" cy="-403.4964" rx="3.2" ry="3.2"/>
+</g>
+<!-- manual_entry&#45;&gt;data_source -->
+<g id="edge5" class="edge">
+<title>manual_entry:w&#45;&gt;data_source:e</title>
+<path fill="none" stroke="#000000" d="M447.9093,-424.1718C371.6245,-425.977 216.6384,-439.981 152,-439.981"/>
+<polygon fill="#000000" stroke="#000000" points="454.5007,-424.0856 462.5471,-427.5807 458.5003,-424.0333 462.5,-423.981 462.5,-423.981 462.5,-423.981 458.5003,-424.0333 462.4529,-420.3813 454.5007,-424.0856 454.5007,-424.0856"/>
+<ellipse fill="none" stroke="#000000" cx="451.301" cy="-424.1275" rx="3.2" ry="3.2"/>
 </g>
 <!-- received_record&#45;&gt;external_record -->
 <g id="edge8" class="edge">
