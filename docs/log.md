@@ -2,6 +2,26 @@
 
 ## 2026-12-07
 * **Verification**: [bolt_95_plan](/development/cargo-tracker/bolt_95_plan.md) を human:kakimomokuri が検証
+* **Update**: [runbooks](/operation/cargo-tracker/runbooks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_95_plan](/development/cargo-tracker/bolt_95_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [011-mfa-totp](/adr/cargo-tracker/011-mfa-totp.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [runbooks](/operation/cargo-tracker/runbooks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_95_plan](/development/cargo-tracker/bolt_95_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [011-mfa-totp](/adr/cargo-tracker/011-mfa-totp.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [runbooks](/operation/cargo-tracker/runbooks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [011-mfa-totp](/adr/cargo-tracker/011-mfa-totp.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [bolt_95_plan](/development/cargo-tracker/bolt_95_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_95_plan](/development/cargo-tracker/bolt_95_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Creation**: [bolt_95_plan](/development/cargo-tracker/bolt_95_plan.md) を作成（anthropic/claude-sonnet-5-5）

@@ -4,16 +4,17 @@ title: "Bolt 95 計画 - Release 1.0 の必須 A（WAF の流量制限、dev プ
 description: "リリース計画の「Release 1.0 の残りの仕分け」（2026-12-07 承認）の必須 A。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:07:35Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:42:46Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-07T04:07:44Z }
+  - { by: human:kakimomokuri, at: 2026-12-07T04:42:47Z }
 ---
 
 # Bolt 95 計画 - Release 1.0 の必須 A（WAF の流量制限、dev プロファイルの確認手順、ランブック）
 
 [リリース計画](release_plan.md)の「Release 1.0 の残りの仕分け」（2026-12-07 承認）の必須 A。技術の Bolt（SP 0）。期限は 2026-12-11。AWS の環境は使わず、コードと文書と検証までを行う（2026-11-16 の「AWS は準備だけでよい」）。
 
-**状態**: **承認済み（2026-12-07、human:kakimomokuri。CP-95-1〜7 は推奨のまま）。実行中。**
+**状態**: **承認済み（2026-12-07、human:kakimomokuri。CP-95-1〜7 は推奨のまま）。実行した。結果は承認済み（2026-12-07）。**
 
 ## ゴール
 
@@ -51,14 +52,14 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) Terraform の WAF の定義を読むテストを書き、失敗を確かめる（CP-95-4）
-- [ ] (2) `ops/terraform/modules/application` に、流量の規則 2 つ、「既知の不正入力」の規則、本文の大きさの例外を足し、上限を変数にする（CP-95-1〜3）。テストを通し、`terraform fmt -check`・`validate`（staging・production）を流す
-- [ ] (3) CI の対象の道を足す（CP-95-4）
-- [ ] (4) 運用手順書の配備前の確認表に、`dev` の確認手順を足す（CP-95-5）
-- [ ] (5) ランブックを書く。画面名・タスク名は実装とマニュアルで確かめる（CP-95-6）
-- [ ] (6) 利用者に見える変化（WAF の遮断で出る 403 の画面）を、マニュアルの付録 B に足す
-- [ ] (7) 設計の反映: SEC-20 の状態、ADR-011 の決定 9（「W10 までは受け入れる」）の追記
-- [ ] (8) 品質ゲート（`spotlessApply check checkstyleTest`）、`manual:build`、`okf:check`、結果の記録と承認、コミット
+- [x] (1) Terraform の WAF の定義を読むテストを書き、失敗を確かめる（CP-95-4）
+- [x] (2) `ops/terraform/modules/application` に、流量の規則 2 つ、「既知の不正入力」の規則、本文の大きさの例外を足し、上限を変数にする（CP-95-1〜3）。テストを通し、`terraform fmt -check`・`validate`（staging・production）を流す
+- [x] (3) CI の対象の道を足す（CP-95-4）
+- [x] (4) 運用手順書の配備前の確認表に、`dev` の確認手順を足す（CP-95-5）
+- [x] (5) ランブックを書く。画面名・タスク名は実装とマニュアルで確かめる（CP-95-6）
+- [x] (6) 利用者に見える変化（WAF の遮断で出る 403 の画面）を、マニュアルの付録 B に足す
+- [x] (7) 設計の反映: SEC-20 の状態、ADR-011 の決定 9（「W10 までは受け入れる」）の追記
+- [x] (8) 品質ゲート（`spotlessApply check checkstyleTest`）、`manual:build`、`okf:check`、結果の記録と承認、コミット
 
 ## 見積り
 
@@ -83,12 +84,31 @@ verified:
 
 ## 完了条件（DoD）
 
-- [ ] Terraform の定義のテストが通り、`fmt`・`validate` が成功した
-- [ ] 品質ゲート（`check`・`checkstyleTest`）が通った
-- [ ] `dev` の確認手順とランブックを書き、索引・mkdocs に載せた
-- [ ] マニュアルの付録 B を直し、`manual:build` が成功した
-- [ ] 状態の行と索引を同じコミットで更新した（決まり 6）
-- [ ] push と GitHub の操作は、指示・承認があったときだけ行った
+- [x] Terraform の定義のテストが通り、`fmt`・`validate` が成功した
+- [x] 品質ゲート（`check`・`checkstyleTest`）が通った
+- [x] `dev` の確認手順とランブックを書き、索引・mkdocs に載せた
+- [x] マニュアルの付録 B を直し、`manual:build` が成功した
+- [x] 状態の行と索引を同じコミットで更新した（決まり 6）
+- [x] push と GitHub の操作は、指示・承認があったときだけ行った
+
+## 結果（2026-12-07）
+
+| 項目 | 結果 |
+| :--- | :--- |
+| WAF（CP-95-1〜3） | 「既知の不正入力」の規則、本文の大きさの例外、流量の規則 2 つを足した。上限は変数（既定 100・20）。**未 `apply`。実環境の振る舞いは未確認** |
+| テスト（CP-95-4） | `WafDefinitionTest` 7 件。定義を足す前に 6 件の失敗を確かめた（残り 1 件は画面の一覧の確認で、初めから通る）。`terraform fmt -check`・`validate`（staging・production）成功。CI の対象の道を足した |
+| 計画との差（CP-95-3） | 社内の画面に見積依頼の添付はなかった。例外の経路は、外部データの取込と、荷主の見積依頼の登録・版の追加の 3 つ |
+| 本文の例外の根拠 | ラベル名は AWS の公式の文書で確かめた（`awswaf:managed:aws:core-rule-set:SizeRestrictions_Body`） |
+| #48（CP-95-5） | 配備前の確認表の 7 に手順を足した |
+| ランブック（CP-95-6） | `docs/operation/cargo-tracker/runbooks.md`（RB-01・03〜09。未訓練）。**専用の検知や操作がないと分かったもの**: OBS-04・05・08・09 の警告、追跡を手で始める操作・サガの再試行、`user:disable`、タスクの入れ替えだけのタスク、IP の遮断、DB のスナップショット、運用側の参照許可の取消し |
+| 品質ゲート | `spotlessApply check checkstyleTest --continue --offline` 成功（10 分 37 秒）。`manual:build` 成功（19 ページ）。`okf:check` ERROR 0 / WARN 11。画面の受入テスト（`uiTest`）は流していない（アプリの画面とコードは変えていない） |
+| push・GitHub（CP-95-7） | GitHub は、差分を示して承認を受けてから書いた（#28・#48・#49）。push はしていない |
+
+## 残るリスクと、人に諮ること
+
+- 共通ルールのほかの本文の規則（XSS など）が、添付ファイルの先頭の 8 KB を誤って検知する可能性は残る。`apply` の後に、取込と添付を実際に確かめる（#28 に項目を足す案）
+- 流量の上限は実測の根拠がない。パイロットの利用者数と送信元の IP の共有で見直す
+- 連絡先（OP-05）が未決で、RB-07 の最初の手順（運用責任者への連絡）が実行できない
 
 ## 更新履歴
 
@@ -96,3 +116,5 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-07 | 初版（draft。CP-95-1〜7 は承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-07 | 人の承認（CP-95-1〜7 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
+| 2026-12-07 | 結果を記録した（実行済み、承認待ち） | anthropic/claude-sonnet-5-5 |
+| 2026-12-07 | 結果の承認を記録した（human:kakimomokuri） | anthropic/claude-sonnet-5-5 |

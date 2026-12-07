@@ -40,6 +40,8 @@ module "stack" {
   certificate_arn                = var.certificate_arn
   image_tag                      = var.image_tag
   spring_profile                 = var.spring_profile
+  login_rate_limit               = var.login_rate_limit
+  password_reset_rate_limit      = var.password_reset_rate_limit
   deployment_environment         = "staging"
   application_db_secret_arn      = var.application_db_secret_arn
   desired_count                  = 2

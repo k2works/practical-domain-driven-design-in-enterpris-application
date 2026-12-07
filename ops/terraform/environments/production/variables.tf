@@ -75,3 +75,15 @@ variable "tracking_alert_emails" {
   description = "追跡管理者への警告のメールの配布先（未決）"
   type        = list(string)
 }
+
+variable "login_rate_limit" {
+  description = "ログインと認証コードの POST を、送信元の IP ごとに 5 分あたり何回まで通すか（SEC-20）。指定しなければモジュールの既定（100）"
+  type        = number
+  default     = null
+}
+
+variable "password_reset_rate_limit" {
+  description = "password の再設定の依頼の POST を、送信元の IP ごとに 5 分あたり何回まで通すか（SEC-20）。指定しなければモジュールの既定（20）"
+  type        = number
+  default     = null
+}

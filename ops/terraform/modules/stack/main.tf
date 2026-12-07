@@ -88,6 +88,8 @@ module "application" {
   image_repository_url      = module.ecr.repository_url
   image_tag                 = var.image_tag
   spring_profile            = var.spring_profile
+  login_rate_limit          = var.login_rate_limit
+  password_reset_rate_limit = var.password_reset_rate_limit
   deployment_environment    = var.deployment_environment
   database_endpoint         = module.database.endpoint
   database_name             = module.database.database_name

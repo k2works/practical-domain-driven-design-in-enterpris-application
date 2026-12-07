@@ -4,7 +4,7 @@ title: "運用タスク手順書 - cargo-tracker のステージング・本番�
 description: "ステージング・本番の DB 利用者の作成、権限の確認、配備前の確認、配備、戻しの運用タスク（Gulp）の使い方。未実行のコードであること、まだ作っていない運用タスクと、その理由を明記する。"
 tags: [operation, runbook]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T10:15:47Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:42:46Z }
 ---
 
 # 運用タスク手順書 - cargo-tracker のステージング・本番
@@ -89,6 +89,10 @@ W12 の追加（Bolt 74。ADR-026）: **反映した訂正がある追跡**は�
 4. ステージングで主要フロー（見積依頼 → 経路 → 予約 → 追跡）が動く（受入シナリオ `@ui` をステージングへ向けて流す。環境ができてから）。
 5. `/actuator/health`（管理用のポート 8081）が UP を返す。ALB のヘルスチェックが healthy になっている。
 6. 本番は、ステージングで確かめたイメージの digest をそのまま昇格する（再ビルドしない）。
+7. **`dev` プロファイルを持ち込まない**（#48 K-03、ADR-011 の決定 3）。
+    - `apply` の前: 環境の `spring_profile`（`ops/terraform/environments/<環境>/variables.tf` の既定値。`terraform.tfvars` で上書きしていればその値）が、`dev`・`demo`・`test` でない。Terraform も、この 3 つは `plan` で拒否する。
+    - 同じく、タスク定義の環境変数に `cargotracker.dev-login.*`（`CARGOTRACKER_DEVLOGIN_*`）を足していない。
+    - 配備の後: ヘルスチェックが UP である。`dev` が混ざると、起動時の守り（`DevProfileGuard` など）が起動を止めるので、UP にならない。
 
 ## リリース（版・CHANGELOG・タグ）
 
@@ -153,6 +157,10 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 
 測れていないもの（持ち越し H-5）: 同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ、経路候補の算出（PERF-03）、取込（PERF-06 は `performanceTest` が別にある）。
 
+## 障害のとき
+
+障害の対応は[ランブック](runbooks.md)を読む（RB-01・03〜09）。時点復旧（RB-02）は上の手順を使う。
+
 ## まだ作っていない運用タスクと理由
 
 | タスク（operation.md） | 理由 |
@@ -160,6 +168,8 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 | `audit:export:verify`（AUD-03、AUD-UI-01） | 書き出しの形式とハッシュの仕様が、まだ設計に書かれていない |
 | `db:restore:pitr`・`recovery:reconcile`・`db:failover:drill` | 時点復旧の手順は、Release 1.1 の頭で計画する（Bolt 55-1 は W10 では未着手）。環境ができてから訓練する |
 | `kpi:baseline:register` | 画面（S-22）にある。タスクは不要 |
+| `user:disable`（RB-09） | 利用停止は画面でできる。システム管理者と監査担当者を止める手段はまだない |
+| タスクの入れ替えだけを行うタスク（RB-04）、攻撃元の IP の遮断（RB-09）、DB のスナップショット（RB-07） | Bolt 95 のランブックで不足と分かった。環境ができてから決める |
 
 ## 更新履歴
 

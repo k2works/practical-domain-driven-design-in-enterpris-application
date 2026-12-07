@@ -119,3 +119,17 @@ variable "deletion_protection" {
   type    = bool
   default = true
 }
+
+variable "login_rate_limit" {
+  description = "ログインと認証コードの POST を、送信元の IP ごとに 5 分あたり何回まで通すか（SEC-20）"
+  type        = number
+  default     = 100
+  nullable    = false
+}
+
+variable "password_reset_rate_limit" {
+  description = "password の再設定の依頼の POST を、送信元の IP ごとに 5 分あたり何回まで通すか（SEC-20）"
+  type        = number
+  default     = 20
+  nullable    = false
+}

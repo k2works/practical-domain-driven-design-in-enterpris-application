@@ -4,7 +4,7 @@ title: "cargo-tracker 非機能要件"
 description: "cargo-tracker の性能・可用性・復旧・データ鮮度・セキュリティ・プライバシー・保持・アクセシビリティ・保守性・拡張性の測定可能な目標値、根拠、決定者、検証方法。"
 tags: [design, non-functional]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-06T04:14:15Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:42:46Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:22:09Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -189,7 +189,7 @@ TOTP の前提: TOTP はサーバーの時計の正しさに依存し、前後 1
 | SEC-17 | Web の基本対策 | CSRF 対策、Cookie の Secure・HttpOnly・SameSite、Content-Security-Policy（外部スクリプトを読まない）、クリックジャッキング対策。Bolt 14 で、Spring Security の CSRF の同期トークン（`same-site=lax` は多層の守りとして残す）、HttpOnly・SameSite（Secure は `dev` の外）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、CSP `default-src 'self'` を入れる（2026-10-06 の Bolt 14 の確認ポイント 8）。Bolt 32f から、失効の時の入力の控え（荷受人の連絡先などの業務の入力）をブラウザの sessionStorage に置くので、XSS があれば同じ origin のスクリプトに読まれる。CSP（インラインのスクリプトを許さない）と、戻すときに `.value`・`.checked` で入れる（HTML として解釈しない）ことで抑える（ADR-012） | 確定 |
 | SEC-18 | 依存とイメージの脆弱性 | CI で HIGH・CRITICAL を検出したら配備しない。本番で見つかった CRITICAL は 7 日以内、HIGH は 30 日以内に修正する | 提案 |
 | SEC-19 | 侵入テスト | パイロット開始前に 1 回、外部の専門家による検査を受ける | 提案（決定者: IT 責任者） |
-| SEC-20 | WAF | AWS WAF のマネージドルール（一般的な攻撃、既知の不正入力）を有効にする。ログイン（`POST /login`・`POST /login/totp`）に送信元ごとの流量の規則を置き、利用者を変えながら password を試す攻撃（S-02。利用者ごとのロックでは止まらない）と、未認証の request で session の行が作られる速さを抑える（W10。Bolt 32 の開始準備で決めた。それまでは受け入れる。ADR-011 の決定 9）。password の再設定の依頼（`POST /password-reset`。A-05）にも送信元ごとの流量の規則を置く（W10。Bolt 33。同じ利用者への 1 分以内の依頼し直しはアプリケーションで送らないが、送信元ごとの流量は WAF で抑える）。それまでは発信元ごとの抑止がなく、依頼の監査と発行記録が増えうる。依頼の監査に発信元（IP アドレス）がない。どちらも W10 の課題とする（Bolt 33 の開発レビュー。2026-10-15 に human:kakimomokuri が決定） | 提案 |
+| SEC-20 | WAF | AWS WAF のマネージドルール（一般的な攻撃、既知の不正入力）を有効にする。ログイン（`POST /login`・`POST /login/totp`）に送信元ごとの流量の規則を置き、利用者を変えながら password を試す攻撃（S-02。利用者ごとのロックでは止まらない）と、未認証の request で session の行が作られる速さを抑える（W10。Bolt 32 の開始準備で決めた。それまでは受け入れる。ADR-011 の決定 9）。password の再設定の依頼（`POST /password-reset`。A-05）にも送信元ごとの流量の規則を置く（W10。Bolt 33。同じ利用者への 1 分以内の依頼し直しはアプリケーションで送らないが、送信元ごとの流量は WAF で抑える）。それまでは発信元ごとの抑止がなく、依頼の監査と発行記録が増えうる。依頼の監査に発信元（IP アドレス）がない。どちらも W10 の課題とする（Bolt 33 の開発レビュー。2026-10-15 に human:kakimomokuri が決定）。**Bolt 95（2026-12-07）で Terraform に定義した**（未 `apply`）: 送信元の IP ごとに 5 分あたり、`POST /login`・`POST /login/totp` はあわせて 100 回、`POST /password-reset` は 20 回を超えると遮断する（上限は変数。実測の根拠はなく、パイロットの利用者数で見直す）。共通ルールの本文の大きさ（8 KB）の遮断は、ファイルを送る経路（`/staff/external-data/ingestions`、`/customer/transport-requests` の登録と版の追加）では外す。依頼の監査の発信元は未対応（#54） | 提案 |
 
 ### 監査
 

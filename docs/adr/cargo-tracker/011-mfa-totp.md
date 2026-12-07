@@ -4,7 +4,7 @@ title: "ADR-011: 多要素認証は Spring Security 7 の要素の権限で組�
 description: "password の後に TOTP を求める 2 段階のログインを、Spring Security 7 の多要素認証（要素ごとの権限）で組む。"
 tags: [adr, authentication, mfa, totp]
 status: stable
-generated: { by: anthropic/claude-opus-5-5, at: 2026-10-28T10:20:03Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:42:46Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-11T08:28:34Z }
 ---
@@ -59,6 +59,7 @@ Bolt 32 の開始準備と計画の承認（2026-10-13、human:kakimomokuri）�
 - password・TOTP・回復コードの誤りを合わせて数え、5 回続いたら 15 分ロックする。数え方と監査記録はアプリケーションのサービス `LoginAttemptService` で 1 つのトランザクションにし、ロックの確かめは password の照合の後に行う（決定 9）
 - ロック中も誤りと同じ応答と文言にし、A-01 の 2 つの誤りの文言に一般の予告だけを足す。解ける時刻は示さない（決定 9）
 - S-02（複数の利用者への password の試し）は W10 の WAF の送信元ごとの流量の規則に送り、それまでは受け入れる（決定 9）
+- （2026-12-07、Bolt 95）送信元ごとの流量の規則を Terraform に定義した（SEC-20）。`apply` するまでは、受け入れの状態が続く
 - `UnreadableCredentialException` は `RuntimeException` を継ぐ形に替える（決定 8 を改めた）
 
 Bolt 32c の開始準備と計画の承認（2026-10-14、human:kakimomokuri）で決めたこと:
