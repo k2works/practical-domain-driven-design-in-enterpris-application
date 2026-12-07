@@ -237,63 +237,10 @@
 <polygon fill="#000000" stroke="#000000" points="341.8117,-1322.6888 347.4199,-1329.4347 345.4059,-1324.4444 349,-1326.2 349,-1326.2 349,-1326.2 345.4059,-1324.4444 350.5801,-1322.9653 341.8117,-1322.6888 341.8117,-1322.6888"/>
 <ellipse fill="none" stroke="#000000" cx="338.9364" cy="-1321.2843" rx="3.2" ry="3.2"/>
 </g>
-<!-- password_reset_token -->
-<g id="node4" class="node">
-<title>password_reset_token</title>
-<g id="a_node4"><a xlink:href="../../tables/password_reset_token.html" xlink:title="password_reset_token" target="_top">
-<polygon fill="#ffffff" stroke="transparent" points="342,-513.2 342,-753.2 544,-753.2 544,-513.2 342,-513.2"/>
-<polygon fill="#f5f5f5" stroke="transparent" points="342,-730.2 342,-753.2 544,-753.2 544,-730.2 342,-730.2"/>
-<polygon fill="none" stroke="#000000" points="342,-730.2 342,-753.2 544,-753.2 544,-730.2 342,-730.2"/>
-<text text-anchor="start" x="347" y="-738.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">password_reset_token</text>
-<text text-anchor="start" x="509.5219" y="-738.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
-<polygon fill="none" stroke="#000000" points="342,-708.2 342,-730.2 544,-730.2 544,-708.2 342,-708.2"/>
-<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="347" y="-725.2"/>
-<text text-anchor="start" x="371" y="-715.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">id</text>
-<polygon fill="#ffffff" stroke="transparent" points="342,-686.2 342,-708.2 544,-708.2 544,-686.2 342,-686.2"/>
-<polygon fill="none" stroke="#000000" points="342,-686.2 342,-708.2 544,-708.2 544,-686.2 342,-686.2"/>
-<text text-anchor="start" x="371" y="-693.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">request_id</text>
-<polygon fill="#ffffff" stroke="transparent" points="342,-664.2 342,-686.2 544,-686.2 544,-664.2 342,-664.2"/>
-<polygon fill="none" stroke="#000000" points="342,-664.2 342,-686.2 544,-686.2 544,-664.2 342,-664.2"/>
-<image xlink:href="../../images/foreignKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="347" y="-681.2"/>
-<text text-anchor="start" x="371" y="-671.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">user_id</text>
-<polygon fill="#ffffff" stroke="transparent" points="342,-642.2 342,-664.2 544,-664.2 544,-642.2 342,-642.2"/>
-<polygon fill="none" stroke="#000000" points="342,-642.2 342,-664.2 544,-664.2 544,-642.2 342,-642.2"/>
-<text text-anchor="start" x="371" y="-649.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">token_hash</text>
-<polygon fill="#ffffff" stroke="transparent" points="342,-620.2 342,-642.2 544,-642.2 544,-620.2 342,-620.2"/>
-<polygon fill="none" stroke="#000000" points="342,-620.2 342,-642.2 544,-642.2 544,-620.2 342,-620.2"/>
-<text text-anchor="start" x="371" y="-627.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">issued_at</text>
-<polygon fill="none" stroke="#000000" points="342,-598.2 342,-620.2 544,-620.2 544,-598.2 342,-598.2"/>
-<text text-anchor="start" x="371" y="-605.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">expires_at</text>
-<polygon fill="none" stroke="#000000" points="342,-576.2 342,-598.2 544,-598.2 544,-576.2 342,-576.2"/>
-<text text-anchor="start" x="371" y="-583.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">used_at</text>
-<polygon fill="none" stroke="#000000" points="342,-554.2 342,-576.2 544,-576.2 544,-554.2 342,-554.2"/>
-<text text-anchor="start" x="371" y="-561.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">invalidated_at</text>
-<polygon fill="none" stroke="#000000" points="342,-532.2 342,-554.2 544,-554.2 544,-532.2 342,-532.2"/>
-<text text-anchor="start" x="371" y="-539.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">purpose</text>
-<polygon fill="#ffffff" stroke="transparent" points="342,-513.2 342,-532.2 544,-532.2 544,-513.2 342,-513.2"/>
-<polygon fill="none" stroke="#000000" points="342,-513.2 342,-532.2 544,-532.2 544,-513.2 342,-513.2"/>
-<polygon fill="#ffffff" stroke="transparent" points="343,-514.2 343,-531.2 416,-531.2 416,-514.2 343,-514.2"/>
-<text text-anchor="start" x="345" y="-519.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 1</text>
-<polygon fill="#ffffff" stroke="transparent" points="416,-514.2 416,-531.2 480,-531.2 480,-514.2 416,-514.2"/>
-<text text-anchor="start" x="444.9431" y="-519.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="480,-514.2 480,-531.2 543,-531.2 543,-514.2 480,-514.2"/>
-<text text-anchor="start" x="534.8862" y="-519.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#000000" stroke="#000000" points="416,-514.2 416,-531.2 416,-531.2 416,-514.2 416,-514.2"/>
-<polygon fill="#000000" stroke="#000000" points="480,-514.2 480,-531.2 480,-531.2 480,-514.2 480,-514.2"/>
-</a>
-</g>
-</g>
-<!-- password_reset_token&#45;&gt;app_user -->
-<g id="edge6" class="edge">
-<title>password_reset_token:w&#45;&gt;app_user:e</title>
-<path fill="none" stroke="#000000" d="M328.0083,-679.368C304.1018,-697.9344 335.262,-772.2 293,-772.2"/>
-<polygon fill="#000000" stroke="#000000" points="334.3329,-677.484 343.0278,-678.6502 338.1665,-676.342 342,-675.2 342,-675.2 342,-675.2 338.1665,-676.342 340.9722,-671.7498 334.3329,-677.484 334.3329,-677.484"/>
-<ellipse fill="none" stroke="#000000" cx="331.2661" cy="-678.3976" rx="3.2" ry="3.2"/>
-</g>
 <!-- audit_record -->
-<g id="node5" class="node">
+<g id="node4" class="node">
 <title>audit_record</title>
-<g id="a_node5"><a xlink:href="../../tables/audit_record.html" xlink:title="audit_record" target="_top">
+<g id="a_node4"><a xlink:href="../../tables/audit_record.html" xlink:title="audit_record" target="_top">
 <polygon fill="#ffffff" stroke="transparent" points="644,-1098.2 644,-1426.2 795,-1426.2 795,-1098.2 644,-1098.2"/>
 <polygon fill="#f5f5f5" stroke="transparent" points="644.5,-1403.2 644.5,-1426.2 795.5,-1426.2 795.5,-1403.2 644.5,-1403.2"/>
 <polygon fill="none" stroke="#000000" points="644.5,-1403.2 644.5,-1426.2 795.5,-1426.2 795.5,-1403.2 644.5,-1403.2"/>
@@ -343,6 +290,59 @@
 <polygon fill="#000000" stroke="#000000" points="745.5,-1099.2 745.5,-1116.2 745.5,-1116.2 745.5,-1099.2 745.5,-1099.2"/>
 </a>
 </g>
+</g>
+<!-- password_reset_token -->
+<g id="node5" class="node">
+<title>password_reset_token</title>
+<g id="a_node5"><a xlink:href="../../tables/password_reset_token.html" xlink:title="password_reset_token" target="_top">
+<polygon fill="#ffffff" stroke="transparent" points="342,-513.2 342,-753.2 544,-753.2 544,-513.2 342,-513.2"/>
+<polygon fill="#f5f5f5" stroke="transparent" points="342,-730.2 342,-753.2 544,-753.2 544,-730.2 342,-730.2"/>
+<polygon fill="none" stroke="#000000" points="342,-730.2 342,-753.2 544,-753.2 544,-730.2 342,-730.2"/>
+<text text-anchor="start" x="347" y="-738.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">password_reset_token</text>
+<text text-anchor="start" x="509.5219" y="-738.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
+<polygon fill="none" stroke="#000000" points="342,-708.2 342,-730.2 544,-730.2 544,-708.2 342,-708.2"/>
+<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="347" y="-725.2"/>
+<text text-anchor="start" x="371" y="-715.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">id</text>
+<polygon fill="#ffffff" stroke="transparent" points="342,-686.2 342,-708.2 544,-708.2 544,-686.2 342,-686.2"/>
+<polygon fill="none" stroke="#000000" points="342,-686.2 342,-708.2 544,-708.2 544,-686.2 342,-686.2"/>
+<text text-anchor="start" x="371" y="-693.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">request_id</text>
+<polygon fill="#ffffff" stroke="transparent" points="342,-664.2 342,-686.2 544,-686.2 544,-664.2 342,-664.2"/>
+<polygon fill="none" stroke="#000000" points="342,-664.2 342,-686.2 544,-686.2 544,-664.2 342,-664.2"/>
+<image xlink:href="../../images/foreignKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="347" y="-681.2"/>
+<text text-anchor="start" x="371" y="-671.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">user_id</text>
+<polygon fill="#ffffff" stroke="transparent" points="342,-642.2 342,-664.2 544,-664.2 544,-642.2 342,-642.2"/>
+<polygon fill="none" stroke="#000000" points="342,-642.2 342,-664.2 544,-664.2 544,-642.2 342,-642.2"/>
+<text text-anchor="start" x="371" y="-649.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">token_hash</text>
+<polygon fill="#ffffff" stroke="transparent" points="342,-620.2 342,-642.2 544,-642.2 544,-620.2 342,-620.2"/>
+<polygon fill="none" stroke="#000000" points="342,-620.2 342,-642.2 544,-642.2 544,-620.2 342,-620.2"/>
+<text text-anchor="start" x="371" y="-627.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">issued_at</text>
+<polygon fill="none" stroke="#000000" points="342,-598.2 342,-620.2 544,-620.2 544,-598.2 342,-598.2"/>
+<text text-anchor="start" x="371" y="-605.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">expires_at</text>
+<polygon fill="none" stroke="#000000" points="342,-576.2 342,-598.2 544,-598.2 544,-576.2 342,-576.2"/>
+<text text-anchor="start" x="371" y="-583.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">used_at</text>
+<polygon fill="none" stroke="#000000" points="342,-554.2 342,-576.2 544,-576.2 544,-554.2 342,-554.2"/>
+<text text-anchor="start" x="371" y="-561.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">invalidated_at</text>
+<polygon fill="none" stroke="#000000" points="342,-532.2 342,-554.2 544,-554.2 544,-532.2 342,-532.2"/>
+<text text-anchor="start" x="371" y="-539.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">purpose</text>
+<polygon fill="#ffffff" stroke="transparent" points="342,-513.2 342,-532.2 544,-532.2 544,-513.2 342,-513.2"/>
+<polygon fill="none" stroke="#000000" points="342,-513.2 342,-532.2 544,-532.2 544,-513.2 342,-513.2"/>
+<polygon fill="#ffffff" stroke="transparent" points="343,-514.2 343,-531.2 416,-531.2 416,-514.2 343,-514.2"/>
+<text text-anchor="start" x="345" y="-519.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 1</text>
+<polygon fill="#ffffff" stroke="transparent" points="416,-514.2 416,-531.2 480,-531.2 480,-514.2 416,-514.2"/>
+<text text-anchor="start" x="444.9431" y="-519.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="480,-514.2 480,-531.2 543,-531.2 543,-514.2 480,-514.2"/>
+<text text-anchor="start" x="534.8862" y="-519.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#000000" stroke="#000000" points="416,-514.2 416,-531.2 416,-531.2 416,-514.2 416,-514.2"/>
+<polygon fill="#000000" stroke="#000000" points="480,-514.2 480,-531.2 480,-531.2 480,-514.2 480,-514.2"/>
+</a>
+</g>
+</g>
+<!-- password_reset_token&#45;&gt;app_user -->
+<g id="edge6" class="edge">
+<title>password_reset_token:w&#45;&gt;app_user:e</title>
+<path fill="none" stroke="#000000" d="M328.0083,-679.368C304.1018,-697.9344 335.262,-772.2 293,-772.2"/>
+<polygon fill="#000000" stroke="#000000" points="334.3329,-677.484 343.0278,-678.6502 338.1665,-676.342 342,-675.2 342,-675.2 342,-675.2 338.1665,-676.342 340.9722,-671.7498 334.3329,-677.484 334.3329,-677.484"/>
+<ellipse fill="none" stroke="#000000" cx="331.2661" cy="-678.3976" rx="3.2" ry="3.2"/>
 </g>
 <!-- app_user&#45;&gt;company -->
 <g id="edge3" class="edge">
