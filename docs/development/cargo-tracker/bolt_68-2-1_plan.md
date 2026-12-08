@@ -7,7 +7,6 @@ status: stable
 generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T11:36:24Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-08T11:04:59Z }
-  - { by: human:kakimomokuri, at: 2026-12-08T11:36:24Z }
 ---
 
 # Bolt 68-2-1 計画 - 監査記録の欠落の突き合わせ（見積りと経路）
