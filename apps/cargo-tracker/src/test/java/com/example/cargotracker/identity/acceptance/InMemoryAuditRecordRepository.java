@@ -6,12 +6,16 @@ import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordSear
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
+import com.example.cargotracker.identity.domain.model.valueobjects.RecordedOperation;
 import com.example.cargotracker.identity.domain.model.valueobjects.SuspensionRecord;
 import com.example.cargotracker.shared.domain.UserId;
+import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** 監査記録のメモリ上の代役（業務ルール層の受入シナリオと照会のサービスの単体テスト。Bolt 68）。検索は MyBatis の実装と同じ条件と順。 */
 public final class InMemoryAuditRecordRepository implements AuditRecordRepository, AuditRecordSearch {
@@ -36,6 +40,17 @@ public final class InMemoryAuditRecordRepository implements AuditRecordRepositor
     @Override
     public boolean existsByActionAndTarget(AuditAction action, String targetType, String targetId) {
         throw new UnsupportedOperationException("照会のテストは使わない");
+    }
+
+    @Override
+    public Set<RecordedOperation> recordedOperations(UtcInstant from, UtcInstant until) {
+        return records.stream()
+                .filter(each -> !each.occurredAt().instant().isBefore(from.instant())
+                        && each.occurredAt().instant().isBefore(until.instant()))
+                .filter(each -> each.target() != null && each.target().version() != null)
+                .map(each -> new RecordedOperation(
+                        each.action().name(), each.target().id(), each.target().version()))
+                .collect(Collectors.toSet());
     }
 
     @Override

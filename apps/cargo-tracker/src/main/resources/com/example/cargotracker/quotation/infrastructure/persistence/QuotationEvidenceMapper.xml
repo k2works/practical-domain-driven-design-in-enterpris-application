@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.cargotracker.quotation.infrastructure.persistence.QuotationEvidenceMapper">
+
+    <resultMap id="evidenceRow" type="com.example.cargotracker.quotation.infrastructure.persistence.QuotationEvidenceRow">
+        <constructor>
+            <arg column="operation" name="operation" javaType="String"/>
+            <arg column="target_id" name="targetId" javaType="String"/>
+            <arg column="target_version" name="targetVersion" javaType="_int"/>
+            <arg column="occurred_at" name="occurredAt" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectEvidence" resultMap="evidenceRow">
+        SELECT CASE v.decision WHEN 'APPROVED' THEN 'TRANSPORT_REQUEST_APPROVED' ELSE 'TRANSPORT_REQUEST_SENT_BACK' END
+                   AS operation,
+               r.request_number AS target_id, v.version_no AS target_version, v.decided_at AS occurred_at
+          FROM quotation.review_record v
+          JOIN quotation.transport_request r ON r.id = v.transport_request_id
+         WHERE v.decided_at &gt;= #{from} AND v.decided_at &lt; #{until}
+        UNION ALL
+        <!-- 版 1 は最初の提出で、記録する操作ではない。版 2 以後は差戻しの後の出し直しと条件の変更 -->
+        SELECT 'TRANSPORT_REQUEST_REVISED', r.request_number, v.version_no, v.submitted_at
+          FROM quotation.transport_request_version v
+          JOIN quotation.transport_request r ON r.id = v.transport_request_id
+         WHERE v.version_no &gt;= 2 AND v.submitted_at &gt;= #{from} AND v.submitted_at &lt; #{until}
+        UNION ALL
+        <!-- 取下げの時刻は荷主の取下げだけが持つ（辞退で終了した依頼は持たない） -->
+        SELECT 'TRANSPORT_REQUEST_WITHDRAWN', r.request_number, r.current_version_no, r.withdrawn_at
+          FROM quotation.transport_request r
+         WHERE r.withdrawn_at &gt;= #{from} AND r.withdrawn_at &lt; #{until}
+        UNION ALL
+        SELECT 'QUOTATION_PRESENTED', r.request_number || '/' || q.quotation_no, q.quotation_no, q.presented_at
+          FROM quotation.quotation q
+          JOIN quotation.transport_request r ON r.id = q.transport_request_id
+         WHERE q.presented_at &gt;= #{from} AND q.presented_at &lt; #{until}
+        UNION ALL
+        SELECT 'QUOTATION_DECLINED', r.request_number || '/' || q.quotation_no, q.quotation_no, q.responded_at
+          FROM quotation.quotation q
+          JOIN quotation.transport_request r ON r.id = q.transport_request_id
+         WHERE q.shipper_response = 'DECLINED' AND q.responded_at &gt;= #{from} AND q.responded_at &lt; #{until}
+        UNION ALL
+        <!-- 経路の差し替えで取り消された承認は残らないので、今の承認だけ -->
+        SELECT 'QUOTATION_APPROVED', r.request_number || '/' || q.quotation_no, q.route_version_no,
+               q.shipper_approved_at
+          FROM quotation.quotation q
+          JOIN quotation.transport_request r ON r.id = q.transport_request_id
+         WHERE q.shipper_approved_at &gt;= #{from} AND q.shipper_approved_at &lt; #{until}
+    </select>
+</mapper>

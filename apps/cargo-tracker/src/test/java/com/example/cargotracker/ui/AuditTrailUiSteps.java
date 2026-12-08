@@ -60,6 +60,14 @@ public class AuditTrailUiSteps {
         page().waitForURL("**" + PATH);
     }
 
+    @ならば("監査証跡の画面は欠落の点検の対象を示す")
+    public void 欠落の点検の対象を示す() {
+        // 画面の層は実際の時計で動くので、点検の開始時刻の前後と欠落の件数には依らない文だけを確かめる
+        assertThat(page().locator("section[aria-labelledby=audit-gaps-heading]"))
+                .containsText("予約と追跡の操作はまだ点検しません。");
+        browser.checkAccessibility();
+    }
+
     @ならば("監査証跡の画面は記録している範囲を示し、表をまだ示さない")
     public void 範囲を示す() {
         assertThat(page().locator("#audit-scope"))

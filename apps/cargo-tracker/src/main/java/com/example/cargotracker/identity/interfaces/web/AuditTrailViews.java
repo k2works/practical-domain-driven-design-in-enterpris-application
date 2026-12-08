@@ -4,6 +4,7 @@ import com.example.cargotracker.identity.application.internal.queryservices.Audi
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailProblem;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditResult;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.platform.web.DateTimeDisplay;
@@ -11,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /** S-21 の表示の値（Bolt 68）。 */
 final class AuditTrailViews {
@@ -74,6 +76,35 @@ final class AuditTrailViews {
             Map.entry(AuditAction.AUDIT_ACCESS_DENIED, "権限のない監査証跡の照会"));
 
     private AuditTrailViews() {}
+
+    /** 欠落の点検の表示（US-17 AC3）。 */
+    static Inspection inspection(AuditInspection inspection) {
+        return new Inspection(
+                inspection.applicable(),
+                inspection.total(),
+                inspection.total() - inspection.gaps().size(),
+                DateTimeDisplay.staff(inspection.since().instant()),
+                TARGET_TYPES.entrySet().stream()
+                        .filter(type -> inspection.targetTypes().contains(type.getKey()))
+                        .map(Map.Entry::getValue)
+                        .collect(Collectors.joining("・")),
+                inspection.gaps().stream()
+                        .map(gap -> {
+                            AuditAction action =
+                                    AuditAction.valueOf(gap.operation().name());
+                            String type = gap.operation().targetKind().name();
+                            return new Gap(
+                                    DateTimeDisplay.staff(gap.occurredAt().instant()),
+                                    ACTION_NAMES.get(action),
+                                    TARGET_TYPES.get(type) + " " + gap.targetId() + "（"
+                                            + AuditValueNames.versionLabel(action) + " " + gap.targetVersion() + "）");
+                        })
+                        .toList());
+    }
+
+    record Inspection(boolean applicable, int total, int rest, String since, String targets, List<Gap> gaps) {}
+
+    record Gap(String occurredAt, String action, String target) {}
 
     /**
      * 監査証跡の表の 1 行。

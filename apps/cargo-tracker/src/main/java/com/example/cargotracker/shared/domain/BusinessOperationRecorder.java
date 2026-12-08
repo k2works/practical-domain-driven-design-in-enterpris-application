@@ -2,8 +2,8 @@ package com.example.cargotracker.shared.domain;
 
 /**
  * 業務の重要操作の記録のポート（US-17 AC1、ADR-028）。業務の各コンテキストのコマンドサービスが、操作の保存に成功した後に呼び、
- * アクセス・監査（identity）が監査記録に同期で書く。共有カーネルに置く振る舞いのある型は、このポートと {@link OutOfScopeAttemptRecorder}
- * の 2 つだけ。
+ * アクセス・監査（identity）が監査記録に同期で書く。共有カーネルに置く振る舞いのある型は、このポート、{@link OutOfScopeAttemptRecorder}、
+ * {@link BusinessOperationEvidenceSource} の 3 つだけ。
  *
  * <p>約束:
  *

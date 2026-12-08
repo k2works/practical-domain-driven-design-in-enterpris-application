@@ -1,5 +1,6 @@
 package com.example.cargotracker.identity.application.internal.queryservices;
 
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
 import java.util.List;
 import java.util.Objects;
 
@@ -13,7 +14,8 @@ public sealed interface AuditTrailResult {
      * @param truncated 上限を超える記録があったか
      * @param limit 上限の件数
      */
-    record Found(List<AuditTrailEntry> entries, int page, boolean hasNext, int limit) implements AuditTrailResult {
+    record Found(List<AuditTrailEntry> entries, int page, boolean hasNext, int limit, AuditInspection inspection)
+            implements AuditTrailResult {
 
         public Found {
             entries = List.copyOf(Objects.requireNonNull(entries, "entries"));

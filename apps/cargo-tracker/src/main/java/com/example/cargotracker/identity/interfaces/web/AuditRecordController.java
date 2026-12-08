@@ -77,8 +77,9 @@ public class AuditRecordController {
 
     private static void show(AuditTrailResult result, Model model) {
         switch (result) {
-            case AuditTrailResult.Found(var entries, var page, var hasNext, var limit) -> {
+            case AuditTrailResult.Found(var entries, var page, var hasNext, var limit, var inspection) -> {
                 model.addAttribute("entries", AuditTrailViews.rows(entries));
+                model.addAttribute("inspection", AuditTrailViews.inspection(inspection));
                 model.addAttribute("page", page);
                 model.addAttribute("hasNext", hasNext);
                 model.addAttribute("limit", limit);

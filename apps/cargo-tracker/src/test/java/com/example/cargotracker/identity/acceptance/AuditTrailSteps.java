@@ -1,6 +1,7 @@
 package com.example.cargotracker.identity.acceptance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
@@ -15,12 +16,15 @@ import com.example.cargotracker.identity.domain.model.aggregates.CompanyReposito
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.identity.domain.model.valueobjects.CompanyKind;
 import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
 import com.example.cargotracker.identity.domain.model.valueobjects.UserStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEvidence;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
@@ -52,11 +56,14 @@ public class AuditTrailSteps {
     private final UserRepository users = mock(UserRepository.class);
     private final CompanyRepository companies = mock(CompanyRepository.class);
     private final AuditTrailQueryService queryService;
+    private static final UtcInstant INSPECTION_START = new UtcInstant(Instant.parse("2026-12-01T00:00:00Z"));
+    private final FakeEvidenceSource evidence = new FakeEvidenceSource();
     private AuditTrailResult lastResult;
 
     public AuditTrailSteps(InMemoryAuditRecordRepository auditRecords) {
         this.auditRecords = auditRecords;
-        this.queryService = new AuditTrailQueryService(auditRecords, users, companies);
+        this.queryService =
+                new AuditTrailQueryService(auditRecords, users, companies, List.of(evidence), INSPECTION_START);
     }
 
     @前提("監査記録の利用者 {string}（企業 {string}）がいる")
@@ -185,6 +192,41 @@ public class AuditTrailSteps {
     public void 次のページがない(int count) {
         assertThat(entries()).hasSize(count);
         assertThat(((AuditTrailResult.Found) lastResult).hasNext()).isFalse();
+    }
+
+    @前提("経路設計案件 {string} の経路版 {int} が {string} に確定した業務データがある")
+    public void 経路の確定の業務データがある(String number, int version, String at) {
+        evidence.add(new BusinessOperationEvidence(BusinessOperation.ROUTE_CONFIRMED, number, version, instant(at)));
+    }
+
+    @前提("経路設計案件 {string} の経路版 {int} が {string} に確定し監査記録もある")
+    public void 経路の確定と監査記録がある(String number, int version, String at) {
+        経路の確定の業務データがある(number, version, at);
+        auditRecords.append(AuditRecord.businessOperation(
+                SALES,
+                COMPANY,
+                AuditAction.ROUTE_CONFIRMED,
+                new AuditTarget("ROUTING_CASE", number, Integer.toString(version), "CANDIDATES_PRESENTED", "CONFIRMED"),
+                instant(at)));
+    }
+
+    @ならば("調査が必要な欠落は {string} の経路版 {int} の経路の確定の 1 件である")
+    public void 欠落は1件(String number, int version) {
+        AuditInspection inspection = ((AuditTrailResult.Found) lastResult).inspection();
+        assertThat(inspection.applicable()).isTrue();
+        assertThat(inspection.total()).isEqualTo(1);
+        assertThat(inspection.gaps())
+                .extracting(
+                        BusinessOperationEvidence::operation,
+                        BusinessOperationEvidence::targetId,
+                        BusinessOperationEvidence::targetVersion)
+                .containsExactly(tuple(BusinessOperation.ROUTE_CONFIRMED, number, version));
+    }
+
+    @ならば("この期間は欠落の点検の対象外である")
+    public void 点検の対象外() {
+        assertThat(((AuditTrailResult.Found) lastResult).inspection().applicable())
+                .isFalse();
     }
 
     @ならば("監査証跡は {int} 件である")

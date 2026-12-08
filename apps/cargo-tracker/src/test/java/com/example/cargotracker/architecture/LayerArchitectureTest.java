@@ -23,6 +23,7 @@ import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.valueobjects.PasswordResetTokenPurpose;
 import com.example.cargotracker.identity.interfaces.web.DevTotpCodeSource;
 import com.example.cargotracker.shared.annotation.ddd.Saga;
+import com.example.cargotracker.shared.domain.BusinessOperationEvidenceSource;
 import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.OutOfScopeAttemptRecorder;
 import com.tngtech.archunit.base.DescribedPredicate;
@@ -668,7 +669,7 @@ class LayerArchitectureTest {
      * ADR-019、業務の重要操作は ADR-028）。ほかのポートを共有カーネルに置くと落ちる。
      */
     @ArchTest
-    static final ArchRule 共有カーネルの振る舞いの型は監査の記録の2つのポートだけ = classes()
+    static final ArchRule 共有カーネルの振る舞いの型は監査の3つのポートだけ = classes()
             .that()
             .resideInAPackage("com.example.cargotracker.shared.domain..")
             .and()
@@ -676,7 +677,9 @@ class LayerArchitectureTest {
             .should()
             .haveFullyQualifiedName(OutOfScopeAttemptRecorder.class.getName())
             .orShould()
-            .haveFullyQualifiedName(BusinessOperationRecorder.class.getName());
+            .haveFullyQualifiedName(BusinessOperationRecorder.class.getName())
+            .orShould()
+            .haveFullyQualifiedName(BusinessOperationEvidenceSource.class.getName());
 
     /** platform は技術の部品だけを置き、コンテキストの型に依存しない。 */
     @ArchTest

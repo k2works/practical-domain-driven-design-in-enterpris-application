@@ -86,13 +86,18 @@ import com.example.cargotracker.notification.interfaces.api.TotpEnrollmentMail;
 import com.example.cargotracker.notification.interfaces.api.TotpResetMail;
 import com.example.cargotracker.notification.interfaces.api.UserInvitationMail;
 import com.example.cargotracker.platform.environment.DeploymentEnvironment;
+import com.example.cargotracker.shared.domain.BusinessOperationEvidenceSource;
+import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingQuery;
 import com.example.cargotracker.tracking.interfaces.api.InquiryStatistics;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.ApplicationEventPublisher;
@@ -314,8 +319,13 @@ public class IdentityConfiguration {
     /** 監査証跡の照会（S-21。US-17。Bolt 68）。 */
     @Bean
     AuditTrailQueryService auditTrailQueryService(
-            AuditRecordSearch auditRecords, UserRepository users, CompanyRepository companies) {
-        return new AuditTrailQueryService(auditRecords, users, companies);
+            AuditRecordSearch auditRecords,
+            UserRepository users,
+            CompanyRepository companies,
+            List<BusinessOperationEvidenceSource> evidenceSources,
+            @Value("${cargotracker.audit.completeness-start}") Instant completenessStart) {
+        return new AuditTrailQueryService(
+                auditRecords, users, companies, evidenceSources, new UtcInstant(completenessStart));
     }
 
     @Bean

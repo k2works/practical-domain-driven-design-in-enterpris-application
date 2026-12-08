@@ -284,6 +284,23 @@
          LIMIT #{limit} OFFSET #{offset}
     </select>
 
+    <resultMap id="recordedOperationRow" type="com.example.cargotracker.identity.infrastructure.persistence.RecordedOperationRow">
+        <constructor>
+            <arg column="action" name="action" javaType="String"/>
+            <arg column="target_id" name="targetId" javaType="String"/>
+            <arg column="target_version" name="targetVersion" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- Bolt 68-2-1。欠落の突き合わせに使う、版を持つ記録の操作と対象 -->
+    <select id="selectRecordedOperations" resultMap="recordedOperationRow">
+        SELECT action, target_id, target_version
+          FROM identity.audit_record
+         WHERE occurred_at &gt;= #{from}
+           AND occurred_at &lt; #{until}
+           AND target_version IS NOT NULL
+    </select>
+
     <select id="selectAuditRecordsByActor" resultMap="auditRecordRow">
         SELECT id, occurred_at, actor_user_id, actor_company_id, action, result, reason,
                target_type, target_id, target_version, before_state, after_state

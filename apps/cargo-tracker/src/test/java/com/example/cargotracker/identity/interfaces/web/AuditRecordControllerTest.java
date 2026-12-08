@@ -15,9 +15,12 @@ import com.example.cargotracker.identity.application.internal.queryservices.Audi
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailResult;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditResult;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.identity.infrastructure.security.WithAuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEvidence;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
@@ -27,6 +30,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,9 +72,48 @@ class AuditRecordControllerTest {
         return get(URL).param("from", "2026-11-01").param("to", "2026-11-07");
     }
 
+    private static final UtcInstant SINCE = new UtcInstant(Instant.parse("2026-11-01T00:00:00Z"));
+    private static final Set<String> INSPECTED_TYPES = Set.of("TRANSPORT_REQUEST", "QUOTATION", "ROUTING_CASE");
+    private static final AuditInspection NOT_INSPECTED = AuditInspection.notApplicable(SINCE, INSPECTED_TYPES);
+
+    private void inspected(AuditInspection inspection) {
+        given(queryService.search(any(), any()))
+                .willReturn(new AuditTrailResult.Found(List.of(), 1, false, 200, inspection));
+    }
+
+    @Test
+    void 欠落は調査が必要の欄に操作と対象と版で示し残りの件数を示す() throws Exception {
+        inspected(new AuditInspection(
+                SINCE,
+                true,
+                List.of(new BusinessOperationEvidence(
+                        BusinessOperation.ROUTE_CONFIRMED,
+                        "RC-2026-0009",
+                        1,
+                        new UtcInstant(Instant.parse("2026-11-01T01:00:00Z")))),
+                3,
+                INSPECTED_TYPES));
+
+        assertThat(body(query()))
+                .contains("調査が必要（監査記録のない操作 3 件）")
+                .contains(">経路の確定</td>")
+                .contains(">経路設計案件 RC-2026-0009（経路版 1）</td>")
+                .contains("ほかに 2 件あります。期間か対象を絞ってください。")
+                .contains("2026-11-01 09:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 00:00） 以後の見積依頼・見積り・経路設計案件の操作を点検しています");
+    }
+
+    @Test
+    void 欠落がなければそう示し点検の対象外ならそう示す() throws Exception {
+        inspected(new AuditInspection(SINCE, true, List.of(), 0, INSPECTED_TYPES));
+        assertThat(body(query())).contains("監査記録のない操作はありません。").doesNotContain("調査が必要（");
+
+        inspected(NOT_INSPECTED);
+        assertThat(body(query())).contains("この条件は欠落の点検の対象外です。").doesNotContain("監査記録のない操作はありません。");
+    }
+
     private void found(boolean truncated, AuditTrailEntry... entries) {
         given(queryService.search(any(), any()))
-                .willReturn(new AuditTrailResult.Found(List.of(entries), 1, truncated, 200));
+                .willReturn(new AuditTrailResult.Found(List.of(entries), 1, truncated, 200, NOT_INSPECTED));
     }
 
     private static AuditTrailEntry entry(
@@ -165,7 +208,11 @@ class AuditRecordControllerTest {
 
         given(queryService.search(any(), any()))
                 .willReturn(new AuditTrailResult.Found(
-                        List.of(entry(AuditAction.LOGOUT, Optional.of("営業 一郎"), null, null)), 2, true, 200));
+                        List.of(entry(AuditAction.LOGOUT, Optional.of("営業 一郎"), null, null)),
+                        2,
+                        true,
+                        200,
+                        NOT_INSPECTED));
         assertThat(body(query().param("targetType", "USER").param("page", "2")))
                 .contains("2 ページ目（201〜201 件目）")
                 .contains("targetType=USER&amp;targetId=&amp;page=1\"")
@@ -180,7 +227,8 @@ class AuditRecordControllerTest {
         found(false, entry(AuditAction.LOGOUT, Optional.of("営業 一郎"), null, null));
         assertThat(body(query())).doesNotContain("前の 200 件").doesNotContain("次の 200 件");
 
-        given(queryService.search(any(), any())).willReturn(new AuditTrailResult.Found(List.of(), 3, false, 200));
+        given(queryService.search(any(), any()))
+                .willReturn(new AuditTrailResult.Found(List.of(), 3, false, 200, NOT_INSPECTED));
         assertThat(body(query().param("page", "3")))
                 .contains("このページに記録はありません。")
                 .contains(">前の 200 件</a>")

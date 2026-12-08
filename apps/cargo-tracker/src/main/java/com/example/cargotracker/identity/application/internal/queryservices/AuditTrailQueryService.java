@@ -7,9 +7,12 @@ import com.example.cargotracker.identity.domain.model.aggregates.CompanyReposito
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperationEvidence;
+import com.example.cargotracker.shared.domain.BusinessOperationEvidenceSource;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
@@ -23,8 +26,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,11 +48,20 @@ public class AuditTrailQueryService {
     private static final int LIMIT = 200;
 
     private final AuditRecordSearch auditRecords;
+    private final List<BusinessOperationEvidenceSource> evidenceSources;
+    private final UtcInstant inspectionStart;
     private final UserRepository users;
     private final CompanyRepository companies;
 
-    public AuditTrailQueryService(AuditRecordSearch auditRecords, UserRepository users, CompanyRepository companies) {
+    public AuditTrailQueryService(
+            AuditRecordSearch auditRecords,
+            UserRepository users,
+            CompanyRepository companies,
+            List<BusinessOperationEvidenceSource> evidenceSources,
+            UtcInstant inspectionStart) {
         this.auditRecords = auditRecords;
+        this.evidenceSources = List.copyOf(evidenceSources);
+        this.inspectionStart = inspectionStart;
         this.users = users;
         this.companies = companies;
     }
@@ -64,7 +78,8 @@ public class AuditTrailQueryService {
         int offset = (query.page() - 1) * LIMIT;
         List<AuditRecord> found = auditRecords.search(criteriaOf(query), offset, LIMIT + 1);
         List<AuditRecord> shown = found.subList(0, Math.min(found.size(), LIMIT));
-        return new AuditTrailResult.Found(named(shown), query.page(), found.size() > LIMIT, LIMIT);
+        return new AuditTrailResult.Found(
+                named(shown), query.page(), found.size() > LIMIT, LIMIT, inspect(criteriaOf(query)));
     }
 
     private static Optional<AuditTrailProblem> problemOf(AuditTrailQuery query) {
@@ -98,6 +113,35 @@ public class AuditTrailQueryService {
 
     private static Optional<String> optional(String value) {
         return value.isEmpty() ? Optional.empty() : Optional.of(value);
+    }
+
+    /**
+     * 照会の期間と対象の条件で、監査記録の欠落を点検する（US-17 AC3）。点検の開始時刻より前と、根拠を返せない対象の種類は点検しない。
+     * ページには依らない。
+     */
+    private AuditInspection inspect(AuditSearchCriteria criteria) {
+        Set<String> targetTypes = evidenceSources.stream()
+                .flatMap(source -> source.operations().stream())
+                .map(operation -> operation.targetKind().name())
+                .collect(Collectors.toSet());
+        UtcInstant from =
+                criteria.from().instant().isAfter(inspectionStart.instant()) ? criteria.from() : inspectionStart;
+        boolean outOfScope = !from.instant().isBefore(criteria.until().instant())
+                || criteria.targetType()
+                        .filter(type -> !targetTypes.contains(type))
+                        .isPresent();
+        if (outOfScope) {
+            return AuditInspection.notApplicable(inspectionStart, targetTypes);
+        }
+        List<BusinessOperationEvidence> evidence = evidenceSources.stream()
+                .flatMap(source -> source.find(from, criteria.until()).stream())
+                .filter(each -> criteria.targetType()
+                        .map(each.operation().targetKind().name()::equals)
+                        .orElse(true))
+                .filter(each -> criteria.targetId().map(each.targetId()::equals).orElse(true))
+                .toList();
+        return AuditInspection.compare(
+                inspectionStart, evidence, auditRecords.recordedOperations(from, criteria.until()), targetTypes);
     }
 
     /** 主体・対象の利用者と企業、担当企業の変更が指す企業の、今の名前を添える。同じ利用者と企業は一度だけ引く。 */

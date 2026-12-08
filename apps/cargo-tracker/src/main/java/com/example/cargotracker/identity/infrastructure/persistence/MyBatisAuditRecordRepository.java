@@ -7,6 +7,7 @@ import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditResult;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
+import com.example.cargotracker.identity.domain.model.valueobjects.RecordedOperation;
 import com.example.cargotracker.identity.domain.model.valueobjects.SuspensionReason;
 import com.example.cargotracker.identity.domain.model.valueobjects.SuspensionRecord;
 import com.example.cargotracker.shared.domain.CompanyId;
@@ -15,7 +16,9 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -74,6 +77,16 @@ public class MyBatisAuditRecordRepository implements AuditRecordRepository, Audi
     @Override
     public boolean existsByActionAndTarget(AuditAction action, String targetType, String targetId) {
         return mapper.existsAuditRecordByActionAndTarget(action.name(), targetType, targetId);
+    }
+
+    @Override
+    public Set<RecordedOperation> recordedOperations(UtcInstant from, UtcInstant until) {
+        return mapper
+                .selectRecordedOperations(
+                        from.instant().atOffset(ZoneOffset.UTC), until.instant().atOffset(ZoneOffset.UTC))
+                .stream()
+                .map(row -> new RecordedOperation(row.action(), row.targetId(), row.targetVersion()))
+                .collect(Collectors.toSet());
     }
 
     @Override

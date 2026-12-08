@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.cargotracker.routing.infrastructure.persistence.RoutingEvidenceMapper">
+
+    <resultMap id="evidenceRow" type="com.example.cargotracker.routing.infrastructure.persistence.RoutingEvidenceRow">
+        <constructor>
+            <arg column="operation" name="operation" javaType="String"/>
+            <arg column="target_id" name="targetId" javaType="String"/>
+            <arg column="target_version" name="targetVersion" javaType="_int"/>
+            <arg column="occurred_at" name="occurredAt" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectEvidence" resultMap="evidenceRow">
+        SELECT 'ROUTE_CONFIRMED' AS operation, c.case_number AS target_id, v.route_version_no AS target_version,
+               v.approved_at AS occurred_at
+          FROM routing.route_version v
+          JOIN routing.routing_case c ON c.id = v.routing_case_id
+         WHERE v.approved_at &gt;= #{from} AND v.approved_at &lt; #{until}
+    </select>
+</mapper>

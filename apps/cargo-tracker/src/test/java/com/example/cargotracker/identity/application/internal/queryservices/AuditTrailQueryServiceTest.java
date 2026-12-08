@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import com.example.cargotracker.identity.acceptance.FakeEvidenceSource;
 import com.example.cargotracker.identity.acceptance.InMemoryAuditRecordRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
@@ -14,16 +15,22 @@ import com.example.cargotracker.identity.domain.model.aggregates.CompanyReposito
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
 import com.example.cargotracker.identity.domain.model.valueobjects.AssignedCompanies;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.identity.domain.model.valueobjects.CompanyKind;
 import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
 import com.example.cargotracker.identity.domain.model.valueobjects.UserStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEvidence;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -41,8 +48,11 @@ class AuditTrailQueryServiceTest {
 
     private final InMemoryAuditRecordRepository auditRecords = new InMemoryAuditRecordRepository();
     private final UserRepository users = mock(UserRepository.class);
+    private static final UtcInstant INSPECTION_START = new UtcInstant(Instant.parse("2026-11-01T00:00:00Z"));
+    private final FakeEvidenceSource evidence = new FakeEvidenceSource();
     private final CompanyRepository companies = mock(CompanyRepository.class);
-    private final AuditTrailQueryService service = new AuditTrailQueryService(auditRecords, users, companies);
+    private final AuditTrailQueryService service =
+            new AuditTrailQueryService(auditRecords, users, companies, List.of(evidence), INSPECTION_START);
 
     AuditTrailQueryServiceTest() {
         given(users.findById(any())).willReturn(Optional.empty());
@@ -206,6 +216,97 @@ class AuditTrailQueryServiceTest {
                         AuditTrailResult.Found.class,
                         found -> assertThat(found.entries().getFirst().targetName())
                                 .contains("C 物産"));
+    }
+
+    @Test
+    void 操作と番号と版がそろう記録のない根拠だけを古い順に欠落にする() {
+        confirmed("RC-3", 1, "2026-11-01T03:00:00Z");
+        confirmed("RC-1", 1, "2026-11-01T01:00:00Z");
+        confirmed("RC-1", 2, "2026-11-01T02:00:00Z");
+        confirmed("RC-2", 1, "2026-11-01T02:30:00Z");
+        record(AuditAction.ROUTE_CONFIRMED, "RC-1", "1", "2026-11-01T01:00:00Z");
+        record(AuditAction.QUOTATION_PRESENTED, "RC-2", "1", "2026-11-01T02:30:00Z");
+
+        assertThat(inspection("2026-11-01", "", "")).satisfies(found -> {
+            assertThat(found.applicable()).isTrue();
+            assertThat(found.total()).isEqualTo(3);
+            assertThat(found.gaps())
+                    .extracting(gap -> gap.targetId() + "/" + gap.targetVersion())
+                    .containsExactly("RC-1/2", "RC-2/1", "RC-3/1");
+        });
+    }
+
+    @Test
+    void 開始時刻ちょうどの操作は点検し前の操作は点検しない() {
+        confirmed("RC-BEFORE", 1, "2026-10-31T23:59:59.999999Z");
+        confirmed("RC-START", 1, "2026-11-01T00:00:00Z");
+
+        assertThat(inspection("2026-11-01", "", "").gaps())
+                .extracting(BusinessOperationEvidence::targetId)
+                .containsExactly("RC-START");
+        assertThat(inspection("2026-10-31", "", "").applicable()).isFalse();
+    }
+
+    @Test
+    void 照会の対象の種類とIDに合う欠落だけを示し点検できない種類は対象外にする() {
+        confirmed("RC-1", 1, "2026-11-01T01:00:00Z");
+        confirmed("RC-2", 1, "2026-11-01T02:00:00Z");
+        evidence.add(new BusinessOperationEvidence(
+                BusinessOperation.QUOTATION_PRESENTED,
+                "TR-1/1",
+                1,
+                new UtcInstant(Instant.parse("2026-11-01T03:00:00Z"))));
+
+        assertThat(inspection("2026-11-01", "ROUTING_CASE", "").total()).isEqualTo(2);
+        assertThat(inspection("2026-11-01", "ROUTING_CASE", "RC-2").gaps())
+                .extracting(BusinessOperationEvidence::targetId)
+                .containsExactly("RC-2");
+        assertThat(inspection("2026-11-01", "BOOKING", "").applicable()).isFalse();
+        assertThat(inspection("2026-11-01", "BOOKING", "").targetTypes())
+                .containsExactlyInAnyOrder("TRANSPORT_REQUEST", "QUOTATION", "ROUTING_CASE");
+    }
+
+    @Test
+    void 欠落はページを送っても同じものを示す() {
+        confirmed("RC-1", 1, "2026-11-01T01:00:00Z");
+
+        assertThat(((AuditTrailResult.Found) page(2)).inspection().gaps())
+                .extracting(BusinessOperationEvidence::targetId)
+                .containsExactly("RC-1");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"100, 100", "101, 100"})
+    void 欠落は百件まで示して総数を持つ(int count, int shown) {
+        for (int i = 0; i < count; i++) {
+            confirmed(
+                    "RC-" + i,
+                    1,
+                    Instant.parse("2026-11-01T01:00:00Z").plusSeconds(i).toString());
+        }
+
+        assertThat(inspection("2026-11-01", "", "")).satisfies(found -> {
+            assertThat(found.gaps()).hasSize(shown);
+            assertThat(found.total()).isEqualTo(count);
+        });
+    }
+
+    private void confirmed(String number, int version, String at) {
+        evidence.add(new BusinessOperationEvidence(
+                BusinessOperation.ROUTE_CONFIRMED, number, version, new UtcInstant(Instant.parse(at))));
+    }
+
+    private void record(AuditAction action, String targetId, String version, String at) {
+        auditRecords.append(AuditRecord.businessOperation(
+                USER,
+                COMPANY,
+                action,
+                new AuditTarget("ROUTING_CASE", targetId, version, "CANDIDATES_PRESENTED", "CONFIRMED"),
+                new UtcInstant(Instant.parse(at))));
+    }
+
+    private AuditInspection inspection(String day, String type, String id) {
+        return ((AuditTrailResult.Found) search(day, day, type, id)).inspection();
     }
 
     private AuditTrailResult page(int page) {

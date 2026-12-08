@@ -4,7 +4,7 @@ title: "Bolt 68-3 計画 - 監査証跡の照会の直し（ページ送り、�
 description: "US-17 の残りの 4 つ目の Bolt。200 件を超える記録を順に読め、内部の ID とコードを名前で読めるようにする。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T10:56:25Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T11:36:24Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-08T09:45:14Z }
   - { by: human:kakimomokuri, at: 2026-12-08T10:56:26Z }
@@ -110,6 +110,7 @@ MyBatisAuditRecordRepository ..|> repository
 | マニュアル | 10.2 と付録 B、画像 `10-audit-records.png` を直し、`manual:build` が成功 |
 | 品質ゲート | 成功（9 分 38 秒） |
 | `okf:check` | ERROR 0 / WARN 11 |
+| CI（`69cf52f7b1`、push の後） | check、ui 1/2・2/2、deploy-demo、Deploy MkDocs が成功。performance は skipped |
 
 計画との違い:
 
@@ -160,3 +161,4 @@ MyBatisAuditRecordRepository ..|> repository
 | 2026-12-08 | 初版（draft。CP-68-3-1〜3 は承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-08 | 人の承認（CP-68-3-1〜3 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
 | 2026-12-08 | 実行の記録を足し、人の承認を受けて完了にした | anthropic/claude-sonnet-5-5 |
+| 2026-12-08 | push の後の CI の結果を足した | anthropic/claude-sonnet-5-5 |

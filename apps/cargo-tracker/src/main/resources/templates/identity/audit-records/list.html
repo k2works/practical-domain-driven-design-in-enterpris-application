@@ -39,6 +39,28 @@
         <button type="submit" class="btn btn-primary">照会する</button>
     </form>
     <th:block th:if="${entries != null}">
+        <section aria-labelledby="audit-gaps-heading" class="mb-4">
+            <h2 id="audit-gaps-heading" class="h5"
+                th:text="${inspection.total > 0} ? |調査が必要（監査記録のない操作 ${inspection.total} 件）| : '監査記録の欠落の点検'">監査記録の欠落の点検</h2>
+            <p th:if="${!inspection.applicable}">この条件は欠落の点検の対象外です。</p>
+            <p th:if="${inspection.applicable and inspection.total == 0}">監査記録のない操作はありません。</p>
+            <div th:if="${inspection.total > 0}" class="table-responsive" role="region" aria-label="監査記録のない操作の表" tabindex="0">
+                <table class="table table-sm table-warning">
+                    <caption class="visually-hidden">監査記録のない操作（発生時刻の古い順）</caption>
+                    <thead><tr><th scope="col">時刻</th><th scope="col">操作</th><th scope="col">対象</th></tr></thead>
+                    <tbody>
+                        <tr th:each="gap : ${inspection.gaps}">
+                            <td th:text="${gap.occurredAt}"></td>
+                            <td th:text="${gap.action}"></td>
+                            <td th:text="${gap.target}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p th:if="${inspection.rest > 0}" th:text="|ほかに ${inspection.rest} 件あります。期間か対象を絞ってください。|"></p>
+            <p class="text-body-secondary small"
+               th:text="|${inspection.since} 以後の${inspection.targets}の操作を点検しています。予約と追跡の操作はまだ点検しません。|"></p>
+        </section>
         <p th:if="${#lists.isEmpty(entries) and page == 1}" role="status">条件に合う監査記録はありません。</p>
         <p th:if="${#lists.isEmpty(entries) and page > 1}" role="status">このページに記録はありません。</p>
         <p th:if="${!#lists.isEmpty(entries) and (page > 1 or hasNext)}" role="status"

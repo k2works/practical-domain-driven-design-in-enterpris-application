@@ -4,7 +4,7 @@ title: "ADR-028: 業務の重要操作の監査記録は、共有カーネルの
 description: "承認・変更・訂正の監査記録を、業務のコンテキストのコマンドサービスが同期に書く。イベントの購読にしない。US-17。"
 tags: [adr]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T03:46:16Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T11:36:24Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-08T01:30:47Z }
   - { by: human:kakimomokuri, at: 2026-12-08T03:46:17Z }
@@ -67,3 +67,16 @@ verified:
 
 - 記録とロールバックの統合テスト、ArchUnit の規則、書き込みのコマンドの一覧のテスト（Bolt 68-1-1）
 - 設計の「全イベントを購読する」の記述は、Bolt 68-1-1 で直した
+
+## 追記: 欠落の突き合わせの根拠のポート（2026-12-08、Bolt 68-2-1）
+
+承認: 2026-12-08、human:kakimomokuri（CP-68-2-1-1）。
+
+| 要素 | 決定 |
+| :--- | :--- |
+| ポート | `shared.domain.BusinessOperationEvidenceSource`。点検できる操作の種類と、期間の重要操作の根拠（操作、対象の番号、版、時刻）を返す |
+| 実装 | 業務のコンテキストの `infrastructure` が、自分のスキーマの表から返す。業務の内容は返さない |
+| 使う側 | identity の照会のサービスが、監査記録の（操作、対象の番号、版）と突き合わせる |
+| 共有カーネルの例外 | 振る舞いのある型を、監査の 3 つのポートに改める。ArchUnit の規則も合わせた。モジュールの依存は増えない |
+
+記録の呼び出しと根拠は、別の経路で同じ操作を数えます。両方の番号と版の形がそろうことは、操作を実際のサービスで行って欠落が 0 件になる結合テスト（`AuditCompletenessRoundTripIntegrationTest`）で守ります。
