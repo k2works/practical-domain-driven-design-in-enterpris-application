@@ -4,10 +4,11 @@ title: "Bolt 68-1-2 計画 - 業務の重要操作の監査記録（見積依頼
 description: "US-17 の残りの 2 つ目の Bolt。荷主の 4 つの操作と経路の確定を監査記録に残す。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T08:16:44Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T08:44:45Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-08T07:26:26Z }
   - { by: human:kakimomokuri, at: 2026-12-08T08:16:44Z }
+  - { by: human:kakimomokuri, at: 2026-12-08T08:44:45Z }
 ---
 
 # Bolt 68-1-2 計画 - 業務の重要操作の監査記録（見積依頼の変更・取下げ、荷主の承認・辞退、経路の確定）
@@ -92,6 +93,7 @@ S-21 の注意書きは次の文にします。「業務の操作は、見積依
 | マニュアル | 10.2 の記述と画像 `10-audit-records.png` を直し、`manual:build` が成功 |
 | 品質ゲート | 成功（10 分 25 秒） |
 | `okf:check` | ERROR 0 / WARN 11 |
+| push の CI（`cf2972fb85`） | `cargo-tracker CI`（48018085282）の `check`・`ui`・`deploy-demo` と `Deploy MkDocs`（48018085081）が成功。`performance` はスキップ |
 
 計画との違い:
 
