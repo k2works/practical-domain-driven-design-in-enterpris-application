@@ -261,9 +261,18 @@ class AuditTrailQueryServiceTest {
         assertThat(inspection("2026-11-01", "ROUTING_CASE", "RC-2").gaps())
                 .extracting(BusinessOperationEvidence::targetId)
                 .containsExactly("RC-2");
-        assertThat(inspection("2026-11-01", "BOOKING", "").applicable()).isFalse();
-        assertThat(inspection("2026-11-01", "BOOKING", "").targetTypes())
-                .containsExactlyInAnyOrder("TRANSPORT_REQUEST", "QUOTATION", "ROUTING_CASE");
+        assertThat(inspection("2026-11-01", "USER", "").applicable()).isFalse();
+        assertThat(inspection("2026-11-01", "USER", "").targetTypes())
+                .containsExactlyInAnyOrder(
+                        "TRANSPORT_REQUEST", "QUOTATION", "ROUTING_CASE", "BOOKING", "TRACKING_RECORD");
+    }
+
+    @Test
+    void 期間の終わりぎりぎりの操作は記録が少し後でも欠落にしない() {
+        confirmed("RC-1", 1, "2026-11-01T14:59:59.999999Z");
+        record(AuditAction.ROUTE_CONFIRMED, "RC-1", "1", "2026-11-01T15:00:00.000050Z");
+
+        assertThat(inspection("2026-11-01", "", "").gaps()).isEmpty();
     }
 
     @Test

@@ -1,6 +1,14 @@
 # Docs Update Log
 
 ## 2026-12-08
+* **Update**: [runbooks](/operation/cargo-tracker/runbooks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [10-KPI計測記録](/manual/10-KPI計測記録.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_68-2-2_plan](/development/cargo-tracker/bolt_68-2-2_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_68-2-1_plan](/development/cargo-tracker/bolt_68-2-1_plan.md) を human:kakimomokuri が検証
 * **Update**: [10-KPI計測記録](/manual/10-KPI計測記録.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_68-3_plan](/development/cargo-tracker/bolt_68-3_plan.md) を更新（anthropic/claude-sonnet-5-5）

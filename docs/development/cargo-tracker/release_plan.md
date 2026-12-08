@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T11:04:59Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T12:03:28Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1077,6 +1077,8 @@ US-17（3 SP、#30）の残り。記録するのは重要操作（承認・変�
 
 欠落は「点検の開始時刻の後の業務データにある重要操作に、同じ（操作、対象の種類、対象の番号、版）の監査記録がない」こと。開始時刻は設定値 1 つで、68-1 がそろって配備した時点にし、後ろにずらさない。業務の判断は台帳の D-187〜D-190（仮）。
 
+6 つの Bolt は 2026-12-08 に終わり、受入条件 AC1〜AC3 の実装と試験がそろいました。**US-17 は締めていません**（#30 は開いたまま）。残りは、監査担当者の照会そのものを記録しないこと（台帳 D-190）を管理・コンプライアンス責任者に確かめ、UC-17 の手順 5 を直すことです。
+
 ## 引継ぎ ID の台帳
 
 各設計書の「後続工程への引継ぎ」のうち、設計書の中で受け止め済みのものを除き、どこで扱うかを決める（レビュー R-31）。
@@ -1838,3 +1840,4 @@ xychart-beta
 | 2026-12-07 | Release 1.0 の残りの Issue を必須 A・必須 B・後回しに仕分け、後回しを #54（Release 1.1）へ移した。#31・#32 は受入条件を確かめてクローズした | anthropic/claude-sonnet-5-5、承認 human:kakimomokuri |
 | 2026-12-07 | Release 1.0 のマイルストーンを閉じ、必須 B をパイロット開始の条件に移した（仕分けに無かった本番の脆弱性スキャンも足した） | anthropic/claude-sonnet-5-5、承認 human:kakimomokuri |
 | 2026-12-08 | US-17 の残りを 6 つの Bolt に分け、台帳に D-187〜D-190（仮）を足した | anthropic/claude-sonnet-5-5、承認 human:kakimomokuri |
+| 2026-12-08 | US-17 の残りの 6 つの Bolt を終えた。ストーリーは D-190 の確認まで締めない | anthropic/claude-sonnet-5-5 |

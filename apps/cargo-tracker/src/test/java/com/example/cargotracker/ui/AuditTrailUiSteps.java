@@ -64,7 +64,7 @@ public class AuditTrailUiSteps {
     public void 欠落の点検の対象を示す() {
         // 画面の層は実際の時計で動くので、点検の開始時刻の前後と欠落の件数には依らない文だけを確かめる
         assertThat(page().locator("section[aria-labelledby=audit-gaps-heading]"))
-                .containsText("予約と追跡の操作はまだ点検しません。");
+                .containsText("以後の見積依頼・見積り・経路設計案件・予約・追跡記録の操作を点検しています。");
         browser.checkAccessibility();
     }
 

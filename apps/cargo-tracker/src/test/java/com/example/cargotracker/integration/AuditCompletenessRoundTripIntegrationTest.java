@@ -1,11 +1,21 @@
 package com.example.cargotracker.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 
 import com.example.cargotracker.TestcontainersConfiguration;
+import com.example.cargotracker.booking.application.internal.commands.ConfirmBookingCommand;
+import com.example.cargotracker.booking.application.internal.commands.DecideAmendmentCommand;
+import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentDecisionOutcome;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
+import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.BookingConfirmationOutcome;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQuery;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailResult;
@@ -44,9 +54,28 @@ import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
 import com.example.cargotracker.shared.domain.BusinessOperation;
 import com.example.cargotracker.shared.domain.BusinessOperationEvidence;
 import com.example.cargotracker.shared.domain.BusinessOperationEvidenceSource;
+import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.CompanyId;
+import com.example.cargotracker.shared.domain.Location;
+import com.example.cargotracker.shared.domain.Source;
+import com.example.cargotracker.shared.domain.SourceKind;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
+import com.example.cargotracker.tracking.application.internal.commands.RegisterMilestoneCommand;
+import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionApprovalOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionDismissalOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.CorrectionRegistrationOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.MilestoneAdoptionOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.MilestoneRegistrationOutcome;
+import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
+import com.example.cargotracker.tracking.domain.model.aggregates.ExternalMilestoneReceipt;
+import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectedMilestoneValue;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalMilestone;
+import com.example.cargotracker.tracking.domain.model.valueobjects.ExternalOrigin;
+import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneKind;
+import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -60,9 +89,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 監査記録の欠落の点検を PostgreSQL で確かめる（US-17 AC3。Bolt 68-2-1）。見積りと経路の 8 操作を実際のサービスで行い、業務の表の根拠と
+ * 監査記録の欠落の点検を PostgreSQL で確かめる（US-17 AC3。Bolt 68-2-1）。記録する 20 操作を実際のサービスで行い、業務の表の根拠と
  * 監査記録の番号・版がそろうこと（欠落 0 件）と、記録が書かれなかった操作が欠落になることを確かめる。このテストはコミットするため、
  * 自分で作った対象だけを見る。
  */
@@ -78,6 +108,11 @@ class AuditCompletenessRoundTripIntegrationTest {
             AuthenticatedActorFixture.salesHandling(new UserId(UUID.randomUUID()), SHIPPER);
     private static final AuthenticatedActor DESIGNER =
             AuthenticatedActorFixture.routeDesignerHandling(new UserId(UUID.randomUUID()), SHIPPER);
+
+    private static final AuthenticatedActor MANAGER =
+            AuthenticatedActorFixture.trackingManagerHandling(new UserId(UUID.randomUUID()), SHIPPER);
+    private static final AuthenticatedActor APPROVER =
+            AuthenticatedActorFixture.trackingManagerHandling(new UserId(UUID.randomUUID()), SHIPPER);
 
     @Autowired
     TransportRequestCommandService requests;
@@ -114,6 +149,21 @@ class AuditCompletenessRoundTripIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    BookingCommandService bookings;
+
+    @Autowired
+    AmendmentCommandService amendments;
+
+    @Autowired
+    TrackingRecordCommandService tracking;
+
+    @Autowired
+    TrackingRecordRepository trackingRecords;
+
+    @Autowired
+    TransactionTemplate transaction;
 
     @Test
     void 見積りと経路の8操作は根拠と監査記録がそろい欠落にならない() {
@@ -180,6 +230,200 @@ class AuditCompletenessRoundTripIntegrationTest {
                     assertThat(gap.operation()).isEqualTo(BusinessOperation.TRANSPORT_REQUEST_APPROVED);
                     assertThat(gap.targetVersion()).isEqualTo(1);
                 });
+    }
+
+    @Test
+    void 記録するすべての操作に根拠を返す実装がある() {
+        assertThat(evidenceSources.stream().flatMap(source -> source.operations().stream()))
+                .containsExactlyInAnyOrder(BusinessOperation.values());
+    }
+
+    @Test
+    void 予約の7操作は根拠と監査記録がそろい欠落にならない() {
+        TrackingNumber amended = booked();
+        requestAmendment(amended, AmendmentKind.CHANGE);
+        decide(amended, 1, false);
+        requestAmendment(amended, AmendmentKind.CANCELLATION);
+        decide(amended, 2, false);
+        requestAmendment(amended, AmendmentKind.CHANGE);
+        decide(amended, 3, true);
+        TrackingNumber cancelled = booked();
+        requestAmendment(cancelled, AmendmentKind.CANCELLATION);
+        decide(cancelled, 1, true);
+
+        assertThat(evidenceOf(List.of(amended.value(), cancelled.value())))
+                .extracting(BusinessOperationEvidence::operation)
+                .contains(
+                        BusinessOperation.BOOKING_CONFIRMED,
+                        BusinessOperation.BOOKING_CHANGE_REQUESTED,
+                        BusinessOperation.BOOKING_CANCELLATION_REQUESTED,
+                        BusinessOperation.BOOKING_CHANGE_APPROVED,
+                        BusinessOperation.BOOKING_CHANGE_REJECTED,
+                        BusinessOperation.BOOKING_CANCELLATION_APPROVED,
+                        BusinessOperation.BOOKING_CANCELLATION_REJECTED)
+                .hasSize(10);
+        assertThat(inspection("BOOKING", amended.value()).gaps()).isEmpty();
+        assertThat(inspection("BOOKING", cancelled.value()).gaps()).isEmpty();
+    }
+
+    @Test
+    void 追跡の5操作は根拠と監査記録がそろい外部原本から届いた実績は根拠にしない() {
+        TrackingNumber number = booked();
+        register(number);
+        receiveExternal(number);
+        assertThat(evidenceOf(List.of(number.value())))
+                .extracting(BusinessOperationEvidence::operation, BusinessOperationEvidence::targetVersion)
+                .containsExactlyInAnyOrder(
+                        tuple(BusinessOperation.BOOKING_CONFIRMED, 1),
+                        tuple(BusinessOperation.MILESTONE_REGISTERED, 1));
+
+        assertThat(tracking.adoptCandidate(number, 2, trackingVersion(number), MANAGER))
+                .isInstanceOf(MilestoneAdoptionOutcome.Adopted.class);
+        correct(number, "NLRTM");
+        assertThat(tracking.approveCorrection(number, 1, trackingVersion(number), APPROVER))
+                .isInstanceOf(CorrectionApprovalOutcome.Approved.class);
+        correct(number, "SGSIN");
+        assertThat(tracking.dismissCorrection(number, 2, trackingVersion(number), "出典を確かめる", APPROVER))
+                .isInstanceOf(CorrectionDismissalOutcome.Dismissed.class);
+
+        assertThat(evidenceOf(List.of(number.value())))
+                .extracting(BusinessOperationEvidence::operation)
+                .contains(
+                        BusinessOperation.MILESTONE_REGISTERED,
+                        BusinessOperation.MILESTONE_ADOPTED,
+                        BusinessOperation.CORRECTION_REGISTERED,
+                        BusinessOperation.CORRECTION_APPROVED,
+                        BusinessOperation.CORRECTION_DISMISSED)
+                .hasSize(7);
+        assertThat(inspection("TRACKING_RECORD", number.value()).gaps()).isEmpty();
+    }
+
+    @Test
+    void 貨物が動いた後に有人対応へ引き継いだ判断は根拠にしない() {
+        TrackingNumber number = booked();
+        requestAmendment(number, AmendmentKind.CHANGE);
+        register(number);
+        await().atMost(TIMEOUT)
+                .until(() -> !"BEFORE_PICKUP"
+                        .equals(jdbc.queryForObject(
+                                "SELECT transport_phase FROM booking.booking WHERE tracking_number = ?",
+                                String.class,
+                                number.value())));
+
+        amendments.decide(new DecideAmendmentCommand(
+                number.value(), 1, bookingVersion(number), true, false, false, "確認した", SALES));
+
+        assertThat(jdbc.queryForObject(
+                        "SELECT a.status FROM booking.amendment_request a JOIN booking.booking b ON b.id = a.booking_id"
+                                + " WHERE b.tracking_number = ?",
+                        String.class,
+                        number.value()))
+                .isEqualTo("ESCALATED");
+        assertThat(evidenceOf(List.of(number.value())))
+                .extracting(BusinessOperationEvidence::operation)
+                .containsExactlyInAnyOrder(
+                        BusinessOperation.BOOKING_CONFIRMED,
+                        BusinessOperation.BOOKING_CHANGE_REQUESTED,
+                        BusinessOperation.MILESTONE_REGISTERED);
+        assertThat(inspection("BOOKING", number.value()).gaps()).isEmpty();
+    }
+
+    /** 本予約を確定し、追跡記録ができるまで待つ。 */
+    private TrackingNumber booked() {
+        TransportRequestNumber number = submitted();
+        presented(number, 1);
+        confirmedRoute(number);
+        awaitQuotation(number, QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+        responses.approve(new ApproveQuotationCommand(number, 1, SHIPPER, SHIPPER_USER), SHIPPER_ACTOR);
+        BookingConfirmationOutcome outcome = await().atMost(TIMEOUT)
+                .until(
+                        () -> bookings.confirm(
+                                new ConfirmBookingCommand(CommandId.random(), number.text(), 1, SALES, true)),
+                        BookingConfirmationOutcome.Confirmed.class::isInstance);
+        TrackingNumber trackingNumber = new TrackingNumber(((BookingConfirmationOutcome.Confirmed) outcome)
+                .trackingNumber()
+                .value());
+        await().atMost(TIMEOUT)
+                .until(() ->
+                        trackingRecords.findByTrackingNumber(trackingNumber).isPresent());
+        return trackingNumber;
+    }
+
+    private void requestAmendment(TrackingNumber number, AmendmentKind kind) {
+        assertThat(amendments.request(new RequestAmendmentCommand(
+                        number.value(), bookingVersion(number), kind, "荷主の都合", SHIPPER_ACTOR)))
+                .isInstanceOf(AmendmentRequestOutcome.Requested.class);
+    }
+
+    private void decide(TrackingNumber number, int requestNo, boolean approve) {
+        assertThat(amendments.decide(new DecideAmendmentCommand(
+                        number.value(), requestNo, bookingVersion(number), approve, false, false, "確認した", SALES)))
+                .isInstanceOf(AmendmentDecisionOutcome.Decided.class);
+    }
+
+    private long bookingVersion(TrackingNumber number) {
+        return jdbc.queryForObject(
+                "SELECT version FROM booking.booking WHERE tracking_number = ?", Long.class, number.value());
+    }
+
+    private void register(TrackingNumber number) {
+        UtcInstant occurredAt = new UtcInstant(Instant.now().minus(Duration.ofHours(2)));
+        assertThat(tracking.registerMilestone(
+                        new RegisterMilestoneCommand(
+                                number,
+                                trackingVersion(number),
+                                MilestoneKind.PICKUP,
+                                new Location("JPTYO"),
+                                occurredAt,
+                                new Source(SourceKind.FIELD_RECORD, "F-" + number.value(), occurredAt),
+                                MANAGER.userId()),
+                        MANAGER))
+                .isInstanceOf(MilestoneRegistrationOutcome.Registered.class);
+    }
+
+    /** 外部原本から届いた実績（下書き）。配信の受け手と同じく集約に受け取らせて保存する。 */
+    private void receiveExternal(TrackingNumber number) {
+        UtcInstant occurredAt = new UtcInstant(Instant.now().minus(Duration.ofHours(1)));
+        ExternalMilestone external = new ExternalMilestone(
+                number,
+                MilestoneKind.RECEIPT_AT_ORIGIN,
+                new Location("JPTYO"),
+                occurredAt,
+                new Source(SourceKind.EXTERNAL_RECORD, "E-" + number.value(), occurredAt),
+                new ExternalOrigin(UUID.randomUUID(), "MS-B68", occurredAt),
+                MANAGER.userId());
+        transaction.executeWithoutResult(status ->
+                trackingRecords.update(((ExternalMilestoneReceipt.Received) trackingRecords
+                                .findByTrackingNumberForUpdate(number)
+                                .orElseThrow()
+                                .receiveExternalMilestone(external, new UtcInstant(Instant.now())))
+                        .trackingRecord()));
+    }
+
+    private void correct(TrackingNumber number, String location) {
+        assertThat(tracking.registerCorrection(
+                        new RegisterCorrectionCommand(
+                                number,
+                                trackingVersion(number),
+                                1,
+                                new CorrectedMilestoneValue(
+                                        MilestoneKind.PICKUP,
+                                        new Location(location),
+                                        new UtcInstant(Instant.now().minus(Duration.ofHours(3)))),
+                                "場所の誤り"),
+                        MANAGER))
+                .isInstanceOf(CorrectionRegistrationOutcome.Registered.class);
+    }
+
+    private long trackingVersion(TrackingNumber number) {
+        return trackingRecords.findByTrackingNumber(number).orElseThrow().aggregateVersion();
+    }
+
+    private void awaitQuotation(TransportRequestNumber number, QuotationStatus status) {
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(quotationQuery.find(number, 1, SALES))
+                        .hasValueSatisfying(
+                                quotation -> assertThat(quotation.status()).isEqualTo(status)));
     }
 
     private TransportRequestNumber submitted() {

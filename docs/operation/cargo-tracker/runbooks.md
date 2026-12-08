@@ -4,7 +4,7 @@ title: "ランブック - cargo-tracker の障害対応（RB-01・03〜09）"
 description: "ステージング・本番の障害のときに読む手順。今ある画面と運用タスクでできることと、未作成の操作を書く。実環境では訓練していない。"
 tags: [operation, runbook]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:42:46Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T12:03:28Z }
 ---
 
 # ランブック - cargo-tracker の障害対応
@@ -79,8 +79,8 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:42:46Z }
 
 | 段階 | 手順 |
 | :--- | :--- |
-| 検知 | **欠落を自動で検知する仕組みはない**（OBS-08 と `audit:export:verify` は未実装・未作成）。`poison-event` の警告、監査担当者の指摘 |
-| 初動 | 欠落した対象と期間を、ログと業務の記録から特定する |
+| 検知 | 監査担当者が監査証跡の照会（S-21。[マニュアル 10.2](../../manual/10-KPI計測記録.md)）で「調査が必要（監査記録のない操作 N 件）」を見つける。**日次の照合と自動の警告はない**（OBS-08 と `audit:export:verify` は未実装・未作成。台帳 D-189）。ほかに `poison-event` の警告 |
+| 初動 | 監査担当者から、欠落の時刻・操作・対象の番号と版を受け取る。照会の期間を変えて、ほかの欠落がないかを確かめてもらう。画面の点検は重要操作（承認・変更・訂正）と点検の開始時刻（`cargotracker.audit.completeness-start`）以後だけなので、それより前や認証などの記録の欠落は、ログと業務の記録から特定する |
 | 復旧 | 原因を直す。欠落は後から書き足さない（改ざんと区別するため） |
 | 確認 | 欠落の範囲と原因を記録し、監査担当者に報告する。`npx gulp db:grants:verify --env <環境>` で、追記専用の保護が外れていないことを確かめる |
 

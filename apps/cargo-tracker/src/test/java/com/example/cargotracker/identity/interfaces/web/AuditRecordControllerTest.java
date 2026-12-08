@@ -73,7 +73,8 @@ class AuditRecordControllerTest {
     }
 
     private static final UtcInstant SINCE = new UtcInstant(Instant.parse("2026-11-01T00:00:00Z"));
-    private static final Set<String> INSPECTED_TYPES = Set.of("TRANSPORT_REQUEST", "QUOTATION", "ROUTING_CASE");
+    private static final Set<String> INSPECTED_TYPES =
+            Set.of("TRANSPORT_REQUEST", "QUOTATION", "ROUTING_CASE", "BOOKING", "TRACKING_RECORD");
     private static final AuditInspection NOT_INSPECTED = AuditInspection.notApplicable(SINCE, INSPECTED_TYPES);
 
     private void inspected(AuditInspection inspection) {
@@ -99,7 +100,9 @@ class AuditRecordControllerTest {
                 .contains(">経路の確定</td>")
                 .contains(">経路設計案件 RC-2026-0009（経路版 1）</td>")
                 .contains("ほかに 2 件あります。期間か対象を絞ってください。")
-                .contains("2026-11-01 09:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 00:00） 以後の見積依頼・見積り・経路設計案件の操作を点検しています");
+                .contains(
+                        "2026-11-01 09:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 00:00） 以後の見積依頼・見積り・経路設計案件・予約・追跡記録の操作を点検しています")
+                .doesNotContain("まだ点検しません");
     }
 
     @Test

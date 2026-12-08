@@ -210,6 +210,22 @@ public class AuditTrailSteps {
                 instant(at)));
     }
 
+    @前提("追跡番号 {string} の本予約の確定と実績 {int} の登録が {string} に行われた業務データがある")
+    public void 予約と追跡の業務データがある(String number, int milestoneNo, String at) {
+        evidence.add(new BusinessOperationEvidence(BusinessOperation.BOOKING_CONFIRMED, number, 1, instant(at)));
+        evidence.add(new BusinessOperationEvidence(
+                BusinessOperation.MILESTONE_REGISTERED, number, milestoneNo, instant(at)));
+    }
+
+    @ならば("調査が必要な欠落は {string} の本予約の確定と追跡の実績の登録の 2 件である")
+    public void 予約と追跡の欠落は2件(String number) {
+        assertThat(((AuditTrailResult.Found) lastResult).inspection().gaps())
+                .extracting(BusinessOperationEvidence::operation, BusinessOperationEvidence::targetId)
+                .containsExactlyInAnyOrder(
+                        tuple(BusinessOperation.BOOKING_CONFIRMED, number),
+                        tuple(BusinessOperation.MILESTONE_REGISTERED, number));
+    }
+
     @ならば("調査が必要な欠落は {string} の経路版 {int} の経路の確定の 1 件である")
     public void 欠落は1件(String number, int version) {
         AuditInspection inspection = ((AuditTrailResult.Found) lastResult).inspection();

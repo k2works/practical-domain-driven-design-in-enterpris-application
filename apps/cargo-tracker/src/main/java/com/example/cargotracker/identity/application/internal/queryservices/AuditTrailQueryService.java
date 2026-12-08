@@ -10,6 +10,7 @@ import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
+import com.example.cargotracker.identity.domain.model.valueobjects.RecordedOperation;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.BusinessOperationEvidence;
 import com.example.cargotracker.shared.domain.BusinessOperationEvidenceSource;
@@ -17,6 +18,7 @@ import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -46,6 +48,8 @@ public class AuditTrailQueryService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Tokyo");
     private static final int MAX_DAYS = 31;
     private static final int LIMIT = 200;
+
+    private static final Duration RECORD_MARGIN = Duration.ofDays(1);
 
     private final AuditRecordSearch auditRecords;
     private final List<BusinessOperationEvidenceSource> evidenceSources;
@@ -140,8 +144,11 @@ public class AuditTrailQueryService {
                         .orElse(true))
                 .filter(each -> criteria.targetId().map(each.targetId()::equals).orElse(true))
                 .toList();
-        return AuditInspection.compare(
-                inspectionStart, evidence, auditRecords.recordedOperations(from, criteria.until()), targetTypes);
+        // 記録は業務の時刻より少し後に書くので、期間の端の操作を欠落にしないよう、記録は前後に広げて読む
+        Set<RecordedOperation> recorded = auditRecords.recordedOperations(
+                new UtcInstant(from.instant().minus(RECORD_MARGIN)),
+                new UtcInstant(criteria.until().instant().plus(RECORD_MARGIN)));
+        return AuditInspection.compare(inspectionStart, evidence, recorded, targetTypes);
     }
 
     /** 主体・対象の利用者と企業、担当企業の変更が指す企業の、今の名前を添える。同じ利用者と企業は一度だけ引く。 */

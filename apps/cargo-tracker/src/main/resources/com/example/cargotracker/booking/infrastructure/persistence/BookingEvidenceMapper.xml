@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.cargotracker.booking.infrastructure.persistence.BookingEvidenceMapper">
+
+    <resultMap id="evidenceRow" type="com.example.cargotracker.booking.infrastructure.persistence.BookingEvidenceRow">
+        <constructor>
+            <arg column="operation" name="operation" javaType="String"/>
+            <arg column="target_id" name="targetId" javaType="String"/>
+            <arg column="target_version" name="targetVersion" javaType="_int"/>
+            <arg column="occurred_at" name="occurredAt" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectEvidence" resultMap="evidenceRow">
+        <!-- 本予約の確定は最初の予約版。版の番号は見積り番号 -->
+        SELECT 'BOOKING_CONFIRMED' AS operation, b.tracking_number AS target_id, b.quotation_no AS target_version,
+               v.committed_at AS occurred_at
+          FROM booking.booking b
+          JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
+         WHERE v.committed_at &gt;= #{from} AND v.committed_at &lt; #{until}
+        UNION ALL
+        SELECT CASE a.kind WHEN 'CHANGE' THEN 'BOOKING_CHANGE_REQUESTED' ELSE 'BOOKING_CANCELLATION_REQUESTED' END,
+               b.tracking_number, a.request_no, a.requested_at
+          FROM booking.amendment_request a
+          JOIN booking.booking b ON b.id = a.booking_id
+         WHERE a.requested_at &gt;= #{from} AND a.requested_at &lt; #{until}
+        UNION ALL
+        <!-- 有人対応に引き継いだだけの判断は記録しないので、承認と却下だけ -->
+        SELECT CASE WHEN a.kind = 'CHANGE' AND a.status = 'APPROVED' THEN 'BOOKING_CHANGE_APPROVED'
+                    WHEN a.kind = 'CHANGE' THEN 'BOOKING_CHANGE_REJECTED'
+                    WHEN a.status = 'APPROVED' THEN 'BOOKING_CANCELLATION_APPROVED'
+                    ELSE 'BOOKING_CANCELLATION_REJECTED' END,
+               b.tracking_number, a.request_no, a.decided_at
+          FROM booking.amendment_request a
+          JOIN booking.booking b ON b.id = a.booking_id
+         WHERE a.status IN ('APPROVED', 'REJECTED') AND a.decided_at &gt;= #{from} AND a.decided_at &lt; #{until}
+    </select>
+</mapper>

@@ -59,7 +59,7 @@
             </div>
             <p th:if="${inspection.rest > 0}" th:text="|ほかに ${inspection.rest} 件あります。期間か対象を絞ってください。|"></p>
             <p class="text-body-secondary small"
-               th:text="|${inspection.since} 以後の${inspection.targets}の操作を点検しています。予約と追跡の操作はまだ点検しません。|"></p>
+               th:text="|${inspection.since} 以後の${inspection.targets}の操作を点検しています。|"></p>
         </section>
         <p th:if="${#lists.isEmpty(entries) and page == 1}" role="status">条件に合う監査記録はありません。</p>
         <p th:if="${#lists.isEmpty(entries) and page > 1}" role="status">このページに記録はありません。</p>
