@@ -24,6 +24,8 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.TransportReq
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -51,11 +53,13 @@ class QuotationCommandServiceTest {
     private final InMemoryTransportRequestRepository transportRequests = new InMemoryTransportRequestRepository();
     private final InMemoryQuotationRepository quotations = new InMemoryQuotationRepository();
     private final List<Object> published = new ArrayList<>();
+    private final List<BusinessOperationEntry> recorded = new ArrayList<>();
     private final QuotationCommandService service = new QuotationCommandService(
             quotations,
             published::add,
             Clock.fixed(NOW, ZoneOffset.UTC),
-            new StaffTransportRequestScope(transportRequests));
+            new StaffTransportRequestScope(transportRequests),
+            recorded::add);
 
     private TransportRequest submitted() {
         TransportRequest request = TransportRequest.submit(
@@ -129,6 +133,51 @@ class QuotationCommandServiceTest {
     }
 
     @Test
+    void 提示は監査記録に操作者と見積り番号と前後の状態で1件残す() {
+        approved();
+        service.calculate(new CalculateQuotationCommand(NUMBER, QuotationFixture.completeInput()), OPERATOR);
+        recorded.clear();
+
+        service.present(new PresentQuotationCommand(NUMBER, 1, STAFF), OPERATOR);
+
+        assertThat(recorded)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.QUOTATION_PRESENTED,
+                        OPERATOR,
+                        NUMBER.text() + "/1",
+                        1,
+                        "PENDING_APPROVAL",
+                        "PRESENTED",
+                        new UtcInstant(NOW)));
+    }
+
+    @Test
+    void 提示が競合したら監査記録に残さない() {
+        approved();
+        service.calculate(new CalculateQuotationCommand(NUMBER, QuotationFixture.completeInput()), OPERATOR);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        InMemoryQuotationRepository racing = new InMemoryQuotationRepository() {
+            @Override
+            public void update(Quotation quotation) {
+                throw new ConcurrentQuotationUpdateException(quotation.id(), quotation.aggregateVersion());
+            }
+        };
+        quotations.findByTransportRequestId(id).forEach(racing::save);
+        recorded.clear();
+        QuotationCommandService racingService = new QuotationCommandService(
+                racing,
+                published::add,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                new StaffTransportRequestScope(transportRequests),
+                recorded::add);
+
+        assertThat(racingService.present(new PresentQuotationCommand(NUMBER, 1, STAFF), OPERATOR))
+                .isEqualTo(new PresentationOutcome.Conflict());
+        assertThat(recorded).isEmpty();
+    }
+
+    @Test
     void 提示済みの見積りをもう一度提示すると拒否する() {
         approved();
         service.calculate(new CalculateQuotationCommand(NUMBER, QuotationFixture.completeInput()), OPERATOR);
@@ -137,6 +186,9 @@ class QuotationCommandServiceTest {
         assertThat(service.present(new PresentQuotationCommand(NUMBER, 1, STAFF), OPERATOR))
                 .isEqualTo(new PresentationOutcome.Rejected(QuotationRejection.NOT_PENDING_APPROVAL));
         assertThat(published).hasSize(1);
+        assertThat(recorded)
+                .filteredOn(entry -> entry.operation() == BusinessOperation.QUOTATION_PRESENTED)
+                .hasSize(1);
     }
 
     @Test
@@ -160,7 +212,8 @@ class QuotationCommandServiceTest {
                 racing,
                 published::add,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                new StaffTransportRequestScope(transportRequests));
+                new StaffTransportRequestScope(transportRequests),
+                recorded::add);
 
         assertThat(racingService.calculate(
                         new CalculateQuotationCommand(NUMBER, QuotationFixture.completeInput()), OPERATOR))
@@ -247,7 +300,8 @@ class QuotationCommandServiceTest {
                 racing,
                 published::add,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                new StaffTransportRequestScope(transportRequests));
+                new StaffTransportRequestScope(transportRequests),
+                recorded::add);
 
         assertThat(racingService.requote(
                         new RequoteQuotationCommand(NUMBER, 1, QuotationFixture.completeInput()), OPERATOR))
@@ -262,7 +316,8 @@ class QuotationCommandServiceTest {
                 quotations,
                 published::add,
                 Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC),
-                new StaffTransportRequestScope(transportRequests));
+                new StaffTransportRequestScope(transportRequests),
+                recorded::add);
         QuotationInput input = new QuotationInput(
                 QuotationFixture.completeInput().lines(),
                 QuotationFixture.completeInput().currency(),
@@ -309,7 +364,8 @@ class QuotationCommandServiceTest {
                 quotations,
                 published::add,
                 Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC),
-                new StaffTransportRequestScope(transportRequests));
+                new StaffTransportRequestScope(transportRequests),
+                recorded::add);
     }
 
     private static QuotationInput laterInput() {

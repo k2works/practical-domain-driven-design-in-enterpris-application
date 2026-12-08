@@ -30,6 +30,26 @@ class AuditRecordTest {
     private static final UtcInstant AT = new UtcInstant(Instant.parse("2026-10-06T05:00:00Z"));
 
     @Test
+    void 業務の操作は主体と対象を持つ成功の記録で理由を持たない() {
+        // US-17 AC1（ADR-028。Bolt 68-1-1）
+        AuditTarget target = new AuditTarget("QUOTATION", "TR-2026-0001/1", "1", "PENDING_APPROVAL", "PRESENTED");
+
+        AuditRecord auditRecord =
+                AuditRecord.businessOperation(USER, COMPANY, AuditAction.QUOTATION_PRESENTED, target, AT);
+
+        assertThat(auditRecord.action()).isEqualTo(AuditAction.QUOTATION_PRESENTED);
+        assertThat(auditRecord.result()).isEqualTo(AuditResult.SUCCESS);
+        assertThat(auditRecord.actorUserId()).isEqualTo(USER);
+        assertThat(auditRecord.actorCompanyId()).isEqualTo(COMPANY);
+        assertThat(auditRecord.occurredAt()).isEqualTo(AT);
+        assertThat(auditRecord.target()).isEqualTo(target);
+        assertThat(auditRecord.reason()).isNull();
+        assertThatThrownBy(
+                        () -> AuditRecord.businessOperation(USER, COMPANY, AuditAction.QUOTATION_PRESENTED, null, AT))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     void ログインの成功は利用者と企業と時刻を記録する() {
         AuditRecord auditRecord = AuditRecord.loginSucceeded(USER, COMPANY, AT);
 

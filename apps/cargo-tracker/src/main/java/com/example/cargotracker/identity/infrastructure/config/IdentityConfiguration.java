@@ -4,6 +4,7 @@ import com.example.cargotracker.booking.interfaces.api.BookingPartyQuery;
 import com.example.cargotracker.identity.application.internal.commandservices.AdministrationScopeDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.AssignedScopeDenialService;
 import com.example.cargotracker.identity.application.internal.commandservices.AuditAccessDenialService;
+import com.example.cargotracker.identity.application.internal.commandservices.BusinessOperationAuditService;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeAcceptanceService;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationNotifier;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
@@ -294,6 +295,12 @@ public class IdentityConfiguration {
     AssignedScopeDenialService assignedScopeDenialService(
             AuditRecordRepository auditRecords, Clock clock, TransactionTemplate transactionTemplate) {
         return new AssignedScopeDenialService(auditRecords, clock, transactionTemplate);
+    }
+
+    /** 業務の重要操作の記録（US-17 AC1、ADR-028）。ポートの実装のアダプターから呼ばれる。 */
+    @Bean
+    BusinessOperationAuditService businessOperationAuditService(AuditRecordRepository auditRecords) {
+        return new BusinessOperationAuditService(auditRecords);
     }
 
     /** 権限のない監査証跡の照会の試行の記録（US-17 AC2。Bolt 68）。認可の拒否の処理が呼ぶ。 */

@@ -23,6 +23,7 @@ import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.valueobjects.PasswordResetTokenPurpose;
 import com.example.cargotracker.identity.interfaces.web.DevTotpCodeSource;
 import com.example.cargotracker.shared.annotation.ddd.Saga;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.OutOfScopeAttemptRecorder;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaCall;
@@ -423,6 +424,14 @@ class LayerArchitectureTest {
                             nameMatching(
                                     "externalRecordAdopted|externalRecordQuarantined|externalRecordDecided|externalRecordDiscrepancyFound")));
 
+    /** 業務の重要操作の監査記録の書き手（US-17、ADR-028。Bolt 68-1-1）。 */
+    private static final String BUSINESS_OPERATION_AUDIT_WRITER =
+            "com.example.cargotracker.identity.application.internal.commandservices.BusinessOperationAuditService";
+
+    /** 業務の重要操作の監査記録を作る呼び出し（{@code AuditRecord.businessOperation}）。 */
+    private static final DescribedPredicate<JavaCall<?>> BUSINESS_OPERATION_AUDIT =
+            target(owner(equivalentTo(AuditRecord.class))).and(target(nameMatching("businessOperation")));
+
     /** 書き手のほかに例外がない行の印。 */
     private static final DescribedPredicate<JavaClass> NO_OTHER_EXCEPTION =
             DescribedPredicate.describe("なし", (JavaClass javaClass) -> false);
@@ -458,6 +467,12 @@ class LayerArchitectureTest {
                     INVITATION_ISSUER,
                     assignableTo(PasswordResetTokenPurpose.class),
                     accessField(PasswordResetTokenPurpose.class, INVITATION_PURPOSE)),
+            // Bolt 68-1-1 の CP-3（ADR-028、2026-12-08、human:kakimomokuri）
+            new SoleWriter(
+                    "業務の重要操作の監査記録（記録のサービスだけが作る）",
+                    BUSINESS_OPERATION_AUDIT_WRITER,
+                    NO_OTHER_EXCEPTION,
+                    callMethodWhere(BUSINESS_OPERATION_AUDIT)),
             // Bolt 38f の決定 (5)（IA-INV-08）
             new SoleWriter(
                     "担当範囲の外の試行の記録（記録のサービスだけが作る）",
@@ -649,17 +664,19 @@ class LayerArchitectureTest {
             .beAnnotatedWith(Transactional.class);
 
     /**
-     * 共有カーネル（{@code shared.domain}）に置く振る舞いの型（インターフェース）は、担当範囲の外の試行の記録のポートだけ（ADR-019 の例外。
-     * 決定 (9)）。ほかのポートを共有カーネルに置くと落ちる。
+     * 共有カーネル（{@code shared.domain}）に置く振る舞いの型（インターフェース）は、監査の記録の 2 つのポートだけ（担当範囲の外の試行は
+     * ADR-019、業務の重要操作は ADR-028）。ほかのポートを共有カーネルに置くと落ちる。
      */
     @ArchTest
-    static final ArchRule 共有カーネルの振る舞いの型は担当範囲の外の記録のポートだけ = classes()
+    static final ArchRule 共有カーネルの振る舞いの型は監査の記録の2つのポートだけ = classes()
             .that()
             .resideInAPackage("com.example.cargotracker.shared.domain..")
             .and()
             .areInterfaces()
             .should()
-            .haveFullyQualifiedName(OutOfScopeAttemptRecorder.class.getName());
+            .haveFullyQualifiedName(OutOfScopeAttemptRecorder.class.getName())
+            .orShould()
+            .haveFullyQualifiedName(BusinessOperationRecorder.class.getName());
 
     /** platform は技術の部品だけを置き、コンテキストの型に依存しない。 */
     @ArchTest

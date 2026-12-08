@@ -12,7 +12,7 @@
     <!--/* S-21（US-17。Bolt 68）。記録の範囲を示す。業務の操作の記録は Bolt 68-1、欠落の表示はその後 */-->
     <div id="audit-scope" class="alert alert-info">
         <p class="mb-1">示すのは、認証、利用者の管理、担当や管理の範囲の外の試行、外部原本の採否、情報源の再開、権限のない監査証跡の照会の記録です。</p>
-        <p class="mb-0">業務の操作（見積り、経路、予約、追跡、有人案件）はまだ記録していません。記録がないことは、操作がなかったことを意味しません。</p>
+        <p class="mb-0">業務の操作は、見積依頼の承認と差戻し、見積りの提示を記録しています。ほかの業務の操作（経路、予約、追跡、有人案件など）はまだ記録していません。記録がないことは、操作がなかったことを意味しません。</p>
     </div>
     <p th:if="${problem}" class="alert alert-danger" role="alert" th:text="${problem}">期間は 31 日以内にしてください</p>
     <form th:action="@{/staff/audit-records}" method="get" aria-describedby="audit-scope" class="mb-4">

@@ -35,6 +35,7 @@ import com.example.cargotracker.quotation.infrastructure.storage.DocumentStorage
 import com.example.cargotracker.quotation.infrastructure.storage.LocalFileSystemRequiredDocumentStorage;
 import com.example.cargotracker.quotation.infrastructure.storage.RequiredDocumentStorageGuard;
 import com.example.cargotracker.quotation.infrastructure.storage.S3RequiredDocumentStorage;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import org.springframework.boot.ApplicationRunner;
@@ -101,8 +102,9 @@ public class QuotationConfiguration {
             TransportRequestRepository repository,
             ApplicationEventPublisher eventPublisher,
             Clock clock,
-            StaffTransportRequestScope scope) {
-        return new TransportRequestReviewService(repository, eventPublisher, clock, scope);
+            StaffTransportRequestScope scope,
+            BusinessOperationRecorder recorder) {
+        return new TransportRequestReviewService(repository, eventPublisher, clock, scope, recorder);
     }
 
     @Bean
@@ -123,8 +125,9 @@ public class QuotationConfiguration {
             QuotationRepository quotationRepository,
             ApplicationEventPublisher eventPublisher,
             Clock clock,
-            StaffTransportRequestScope scope) {
-        return new QuotationCommandService(quotationRepository, eventPublisher, clock, scope);
+            StaffTransportRequestScope scope,
+            BusinessOperationRecorder recorder) {
+        return new QuotationCommandService(quotationRepository, eventPublisher, clock, scope, recorder);
     }
 
     @Bean

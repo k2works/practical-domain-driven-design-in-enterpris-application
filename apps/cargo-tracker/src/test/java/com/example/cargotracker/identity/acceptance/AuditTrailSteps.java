@@ -14,6 +14,7 @@ import com.example.cargotracker.identity.domain.model.aggregates.Company;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.identity.domain.model.valueobjects.CompanyKind;
 import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
 import com.example.cargotracker.identity.domain.model.valueobjects.UserStatus;
@@ -44,11 +45,16 @@ public class AuditTrailSteps {
     private static final CompanyId COMPANY = new CompanyId(UUID.fromString("00000000-0000-0000-0000-000000068001"));
     private static final UserId SALES = new UserId(UUID.fromString("00000000-0000-0000-0000-000000068002"));
 
-    private final InMemoryAuditRecordRepository auditRecords = new InMemoryAuditRecordRepository();
+    private final InMemoryAuditRecordRepository auditRecords;
     private final UserRepository users = mock(UserRepository.class);
     private final CompanyRepository companies = mock(CompanyRepository.class);
-    private final AuditTrailQueryService queryService = new AuditTrailQueryService(auditRecords, users, companies);
+    private final AuditTrailQueryService queryService;
     private AuditTrailResult lastResult;
+
+    public AuditTrailSteps(InMemoryAuditRecordRepository auditRecords) {
+        this.auditRecords = auditRecords;
+        this.queryService = new AuditTrailQueryService(auditRecords, users, companies);
+    }
 
     @前提("監査記録の利用者 {string}（企業 {string}）がいる")
     public void 利用者がいる(String name, String company) {
@@ -113,6 +119,22 @@ public class AuditTrailSteps {
                                                 + entry.auditRecord().target().id(),
                         "結果", entry.auditRecord().result().name().equals("SUCCESS") ? "成功" : "失敗"))
                 .containsExactlyElementsOf(expected);
+    }
+
+    @ならば("監査証跡の操作と対象と版と前後の状態は次のとおりである")
+    public void 業務の操作が示される(DataTable table) {
+        assertThat(entries())
+                .map(entry -> {
+                    AuditTarget target = entry.auditRecord().target();
+                    return Map.of(
+                            "操作", entry.auditRecord().action().name(),
+                            "対象", target.type() + " " + target.id(),
+                            "版", target.version(),
+                            "前", target.beforeState(),
+                            "後", target.afterState(),
+                            "結果", entry.auditRecord().result().name().equals("SUCCESS") ? "成功" : "失敗");
+                })
+                .containsExactlyElementsOf(table.asMaps());
     }
 
     @ならば("監査証跡は {int} 件である")

@@ -13,9 +13,13 @@ import com.example.cargotracker.quotation.domain.model.aggregates.TransportReque
 import com.example.cargotracker.quotation.domain.model.rules.RequotePolicy;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationId;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationRejection;
+import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationViolations;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.List;
@@ -42,16 +46,19 @@ public class QuotationCommandService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final StaffTransportRequestScope scope;
+    private final BusinessOperationRecorder recorder;
 
     public QuotationCommandService(
             QuotationRepository quotationRepository,
             ApplicationEventPublisher eventPublisher,
             Clock clock,
-            StaffTransportRequestScope scope) {
+            StaffTransportRequestScope scope,
+            BusinessOperationRecorder recorder) {
         this.quotationRepository = quotationRepository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.scope = scope;
+        this.recorder = recorder;
     }
 
     /**
@@ -118,8 +125,9 @@ public class QuotationCommandService {
         Quotation quotation = found.get();
         // 荷主への通知の宛先（荷主企業と業務番号）を、DE-03 に載せるために渡す（Bolt 43-1）
         quotation.notifying(request.shipperCompanyId(), request.number().text());
-        Optional<QuotationRejection> rejection =
-                quotation.presentInternally(command.approver(), new UtcInstant(clock.instant()));
+        QuotationStatus before = quotation.status();
+        UtcInstant presentedAt = new UtcInstant(clock.instant());
+        Optional<QuotationRejection> rejection = quotation.presentInternally(command.approver(), presentedAt);
         if (rejection.isPresent()) {
             return new PresentationOutcome.Rejected(rejection.get());
         }
@@ -130,6 +138,14 @@ public class QuotationCommandService {
         }
         quotation.domainEvents().forEach(eventPublisher::publishEvent);
         quotation.clearDomainEvents();
+        recorder.record(new BusinessOperationEntry(
+                BusinessOperation.QUOTATION_PRESENTED,
+                operator,
+                command.number().text() + "/" + command.quotationNo(),
+                command.quotationNo(),
+                before.name(),
+                quotation.status().name(),
+                presentedAt));
         return new PresentationOutcome.Presented(command.number(), command.quotationNo());
     }
 

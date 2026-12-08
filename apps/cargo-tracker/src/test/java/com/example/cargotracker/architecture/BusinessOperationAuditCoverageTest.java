@@ -1,0 +1,127 @@
+package com.example.cargotracker.architecture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 業務の重要操作の監査記録の漏れの守り（US-17 AC1、ADR-028。Bolt 68-1-1 の CP-68-1-1-2）。見積り・経路・予約・追跡の書き込みのコマンドは、
+ * 下の 3 つの閉じた一覧のどれかに載せる。コマンドを足すと落ちるので、監査に残すかどうかをそのときに決める。
+ */
+class BusinessOperationAuditCoverageTest {
+
+    /** 監査記録に残すコマンド。 */
+    private static final Set<String> RECORDED = Set.of(
+            "TransportRequestReviewService.approve",
+            "TransportRequestReviewService.sendBack",
+            "QuotationCommandService.present");
+
+    /** 重要操作で、後の Bolt（68-1-2、68-1-3）で記録するコマンド。記録したら上の一覧に移す。 */
+    private static final Set<String> TO_BE_RECORDED = Set.of(
+            // 68-1-2: 荷主の承認・辞退・取下げ・条件の変更、経路の確定
+            "QuotationResponseService.approve",
+            "QuotationResponseService.decline",
+            "TransportRequestCommandService.withdraw",
+            "TransportRequestCommandService.revise",
+            "RoutingCaseCommandService.confirm",
+            // 68-1-3: 予約の確定、変更・取消しの申請と判断、追跡の実績の登録・採用、訂正の登録・承認・却下
+            "BookingCommandService.confirm",
+            "AmendmentCommandService.request",
+            "AmendmentCommandService.decide",
+            "TrackingRecordCommandService.registerMilestone",
+            "TrackingRecordCommandService.adoptCandidate",
+            "TrackingRecordCommandService.registerCorrection",
+            "TrackingRecordCommandService.approveCorrection",
+            "TrackingRecordCommandService.dismissCorrection");
+
+    /** 記録しないコマンド（US-17 の対象の「承認・変更・訂正」でないもの）。 */
+    private static final Set<String> NOT_RECORDED = Set.of(
+            // 提出・算出・相談・経路設計の依頼
+            "TransportRequestCommandService.submit",
+            "TransportRequestCommandService.resubmit",
+            "QuotationCommandService.calculate",
+            "QuotationCommandService.requote",
+            "QuotationResponseService.requestRouteDesign",
+            "QuotationResponseService.consult",
+            "RoutingCaseCommandService.calculateCandidates",
+            "RoutingCaseCommandService.startRedesign",
+            "TrackingRecordCommandService.reviseDraft",
+            // イベントや時刻を契機にシステムが行う反映
+            "BookingNotificationService.notifyBooked",
+            "QuotationExpiryNotificationService.detect",
+            "RouteAssignmentService.assign",
+            "RouteRedesignService.markRedesignRequired",
+            "RouteReplacementService.reassign",
+            "RoutingCaseCommandService.evaluateConfirmedRoute",
+            "BookingSagaCommandService.completeTrackingStart",
+            "RouteReassignmentCommandService.reassign",
+            "TransportPhaseCommandService.recordPickup",
+            "TransportPhaseCommandService.recordDelivery",
+            "TrackingCancellationService.cancelBeforePickup",
+            "TrackingCancellationService.checkBeforePickup",
+            // 有人対応（#54 に送った。AUD-01 の残り）
+            "InquiryRecordingService.record",
+            "ServiceCaseActionService.updateProgress",
+            "ServiceCaseActionService.recordAnswer",
+            "ServiceCaseActionService.close",
+            "ServiceCaseActionService.reopen",
+            "ServiceCaseActionService.reviseAnswerDue",
+            "ServiceCaseCommandService.open",
+            "ServiceCaseCommandService.receive",
+            "SystemServiceCaseOpener.open",
+            "WebInquiryRecorder.recordReopen",
+            "WebInquiryRecorder.recordSelfLookup");
+
+    private static final JavaClasses COMMAND_SERVICES = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages(
+                    "com.example.cargotracker.quotation.application.internal.commandservices",
+                    "com.example.cargotracker.routing.application.internal.commandservices",
+                    "com.example.cargotracker.booking.application.internal.commandservices",
+                    "com.example.cargotracker.tracking.application.internal.commandservices");
+
+    @Test
+    void 業務の書き込みのコマンドはどれかの一覧に載っている() {
+        Set<String> writeCommands = COMMAND_SERVICES.stream()
+                .flatMap(javaClass -> javaClass.getMethods().stream())
+                .filter(method -> method.getModifiers().contains(JavaModifier.PUBLIC))
+                .filter(BusinessOperationAuditCoverageTest::writes)
+                .map(method -> method.getOwner().getSimpleName() + "." + method.getName())
+                .collect(Collectors.toSet());
+
+        assertThat(writeCommands)
+                .containsExactlyInAnyOrderElementsOf(Stream.of(RECORDED, TO_BE_RECORDED, NOT_RECORDED)
+                        .flatMap(Set::stream)
+                        .toList());
+    }
+
+    @Test
+    void 記録を呼ぶ部品は記録するコマンドの部品と一致する() {
+        Set<String> callers = COMMAND_SERVICES.stream()
+                .filter(javaClass -> javaClass.getMethodCallsFromSelf().stream()
+                        .anyMatch(call -> call.getTargetOwner().isEquivalentTo(BusinessOperationRecorder.class)))
+                .map(javaClass -> javaClass.getSimpleName())
+                .collect(Collectors.toSet());
+
+        assertThat(callers)
+                .isEqualTo(RECORDED.stream()
+                        .map(command -> command.substring(0, command.indexOf('.')))
+                        .collect(Collectors.toSet()));
+    }
+
+    private static boolean writes(JavaMethod method) {
+        return method.tryGetAnnotationOfType(Transactional.class)
+                .map(transactional -> !transactional.readOnly())
+                .orElse(false);
+    }
+}

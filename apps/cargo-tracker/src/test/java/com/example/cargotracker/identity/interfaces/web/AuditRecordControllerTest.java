@@ -46,7 +46,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AuditRecordControllerTest {
 
     private static final String URL = "/staff/audit-records";
-    private static final String SCOPE_NOTICE = "業務の操作（見積り、経路、予約、追跡、有人案件）はまだ記録していません。記録がないことは、操作がなかったことを意味しません。";
+    private static final String SCOPE_NOTICE =
+            "業務の操作は、見積依頼の承認と差戻し、見積りの提示を記録しています。ほかの業務の操作（経路、予約、追跡、有人案件など）はまだ記録していません。記録がないことは、操作がなかったことを意味しません。";
 
     @Autowired
     MockMvc mockMvc;

@@ -4,7 +4,7 @@ title: "cargo-tracker バックエンドアーキテクチャ"
 description: "cargo-tracker の境界づけられたコンテキスト、コンテキストごとのドメインロジックパターン、パッケージ構成、サガとドメインイベントによる連携（ARCH-HO-01〜03）、受信サービスの方針。"
 tags: [design, architecture, backend]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-30T10:59:11Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T03:46:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:11:12Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
@@ -132,7 +132,7 @@ end note
 | 外部データ → 経路設計・追跡・アクセス・監査 | X → R、T、IA | 公開ホスト + 公表された言語 | 未検証の原本を採用値として渡さない。外部データ（`externaldata`。スキーマは `external_data`）はほかのコンテキストに依存しない上流で、採用値・隔離・判断をイベントで公開し（39b3 以降）、経路設計の表を書かない。`allowedDependencies` は今は `shared` だけで、`platform :: web` は画面を作る 39c、`domain.events` の名前付きインターフェース（`events`）は最初のイベントを作る 39b3 で足す。下流（経路設計・追跡と、採否の監査を書くアクセス・監査）が `externaldata :: events` を足すのは、各 listener を作る Bolt（アクセス・監査は 39b3、経路設計は 39e、追跡は 39g）。イベントと identity の listener は、Bolt 39b の開始準備で 39b を縦に 4 本に分けたときに 39b から 39b3 に移した。【前の決定の変更】Bolt 39b3 の開始準備で 39b3 を縦に 2 本に分けたので、名前付きインターフェース `events` と DE-12・DE-13・DE-14 は 39b3 で足し、アクセス・監査の listener とアクセス・監査の `externaldata :: events` は 39b3b で足す（上の「アクセス・監査は 39b3」は 39b3b と読む）。Bolt 39b3b で、アクセス・監査の監査の listener（`identity.application.internal.eventhandlers.ExternalRecordAuditEventHandler`。DE-12・DE-13・DE-14 を受けて外部原本の採否の監査記録を書く。IA-INV-15）と、アクセス・監査の `allowedDependencies` の `externaldata :: events` を足す（行の見出しにアクセス・監査を足した）。外部データの宣言は変えず、アクセス・監査に依存しない。Bolt 39h で、同じ listener が DE-31（外部原本の差異を見つけた）も受けて監査記録を書く（依存は増えない）。Bolt 39e で、経路設計の航海の listener（`routing.application.internal.eventhandlers.VoyageUpdateEventHandler`。DE-12 を受けて経路設計の航海を書く。確認ポイント 11）と、経路設計の `allowedDependencies` の `externaldata :: events` を足す（ModularityTest に、経路設計は外部データのイベントだけに依存を宣言して参照することを足した）。Bolt 39f で、`VoyageUpdateEventHandler` は更新を適用したら航海の更新と同じトランザクションで経路設計のイベント DE-30（`VoyageUpdated`。`routing.domain.events`）を発行し、`ConfirmedRouteEvaluationEventHandler`（`routing.application.internal.eventhandlers`）が DE-30 をコミットの後に受けて確定した経路版を評価する（DE-12 の listener のトランザクションで評価すると、並行して更新された別の航海の古い値を読むため。ADR-004 の Bolt 39f の項）。DE-30 は `routing` の中だけで受けるので、コンテキスト間の依存は増えない。Bolt 39g で、追跡の listener（`tracking.application.internal.eventhandlers.ExternalMilestoneEventHandler`。DE-13 を受けて主要実績の下書き・保持のみと拒否の記録を書く）と、追跡の `allowedDependencies` の `externaldata :: events` を足す（ModularityTest に、追跡は外部データのイベントだけに依存を宣言して参照することを足す。ADR-004 の Bolt 39g の項）。イベントは値の写しを Java の標準と共有カーネルの型で持つ（Bolt 39b3。human:kakimomokuri が決定）。外部データのクラスが依存してよい型は、ModularityTest の許可リスト（`java..`・`externaldata..`・`shared..`・フレームワーク）で確かめる（Bolt 39。ADR-004 の改訂）。フレームワークの許可は使う Bolt で、使う層に限って足す（Bolt 39 は `org.springframework..` だけ）。許可リストは層別にする: `infrastructure` でないクラスは上の 4 つだけ、`externaldata..infrastructure..` のクラスはそれに加えて MyBatis（`org.apache.ibatis..`）に依存してよい（Bolt 39a2 の開始準備の決定 (2)）。前者が実際に守る層は `interfaces`（domain は DomainArchitectureTest、application は LayerArchitectureTest が先に守る）。W10 の AWS SDK も infrastructure に限って足す。【前の決定の変更】Bolt 39c で、外部データの `allowedDependencies` に `platform :: web` を足し、許可リストの規則を画面の層で分けた: 画面の層（`externaldata.interfaces.web..`）のクラスは上の 4 つに加えて画面の基盤（`com.example.cargotracker.platform.web..`）に依存してよい。ほかの `infrastructure` でないクラスは上の 4 つのまま。`platform.web` を参照できるのは画面の層だけという全体の規則（LayerArchitectureTest）は変えない（2026-11-04、推奨のとおり。Recommend 承認の指示による。human:kakimomokuri） |
 | 外部 → 外部データ | EXT → X | 腐敗防止層 | 提供元の形式を経路規則へ直接漏らさない |
 | アクセス・監査 → 全体 | IA → 全体 | 公開ホスト | 認証方式・監査方式を業務規則へ埋め込まない |
-| 共有カーネル | 全業務コンテキスト | 共有カーネル（第 3 章） | 業務の意味を持たない基本型だけに限る。例外は担当範囲の外の試行の記録のポート `OutOfScopeAttemptRecorder` 1 つ（ADR-019。Bolt 38f） |
+| 共有カーネル | 全業務コンテキスト | 共有カーネル（第 3 章） | 業務の意味を持たない基本型だけに限る。例外は監査の記録の 2 つのポート。担当範囲の外の試行の `OutOfScopeAttemptRecorder`（ADR-019。Bolt 38f）と、業務の重要操作の `BusinessOperationRecorder`（ADR-028。Bolt 68-1-1） |
 | 追跡 → 予約（下流から上流への通知） | T → B | 下流の listener が上流の公開 API を呼ぶ（[ADR-014](../../adr/cargo-tracker/014-downstream-to-upstream-notification.md)） | 集荷実績の採用（DE-09）と引渡しの確認（DE-10）を追跡の listener（`BookingTransportPhaseNotificationEventHandler`）が受け、予約の公開 API（`booking.interfaces.api.TransportPhaseNotification`）で予約の状態と輸送段階を進める。予約は追跡のイベント・公開 API・内部に依存しない（[ドメインモデル](domain_model.md) DE-09、DE-10）。第 2 章の Booking が Cargo Handled を購読する形は、`booking → tracking :: events` が ADR-015 の依存の向きと循環するので採らず、Bolt 39g2 で ADR-014 の形にそろえた（`tracking` の `allowedDependencies` の `booking :: api` は Bolt 25 から） |
 | 予約 → 追跡（逆転した公開 API） | B → T（依存は T → B） | 上流の公開 API に置いたインターフェースを下流が実装する（[ADR-024](../../adr/cargo-tracker/024-booking-asks-tracking-by-inverted-interface.md)） | 取消しの承認の時点で、予約が `booking.interfaces.api.CargoMovementGate` を呼び、追跡の `interfaces.api.internal` の実装が実績を確かめて追跡の予約状態を取消済みにする（B-INV-06。同じトランザクション） |
 | 予約 → 見積り（下流から上流への通知） | B → Q | 下流の listener が上流の公開 API を呼ぶ（[ADR-014](../../adr/cargo-tracker/014-downstream-to-upstream-notification.md)） | 本予約の確定（DE-07）を予約の listener が受け、見積りの公開 API で輸送要求を予約確定済みにする（W4） |
@@ -161,7 +161,7 @@ end note
 
 ### 共有カーネル
 
-第 3 章の共有カーネルを、次の基本型に限って使う。業務規則を持つ型は共有しない。例外として、担当範囲の外の試行の記録のポート `OutOfScopeAttemptRecorder` と記録の対象の種類 `ScopedResourceKind` だけを置く。業務のコンテキストの画面の層が呼び、identity が実装する依存性逆転で、identity の公開 API を呼ぶと見積りとの間で依存が循環するのを避ける（[ADR-019](../../adr/cargo-tracker/019-out-of-scope-attempt-recorder.md)。Bolt 38f。共有カーネルの振る舞いの型がこのポートだけであることと、イベントと公開 API の型がポートに依存しないことを ArchUnit で守る）。
+第 3 章の共有カーネルを、次の基本型に限って使う。業務規則を持つ型は共有しない。例外として、担当範囲の外の試行の記録のポート `OutOfScopeAttemptRecorder` と記録の対象の種類 `ScopedResourceKind` だけを置く。業務のコンテキストの画面の層が呼び、identity が実装する依存性逆転で、identity の公開 API を呼ぶと見積りとの間で依存が循環するのを避ける（[ADR-019](../../adr/cargo-tracker/019-out-of-scope-attempt-recorder.md)。Bolt 38f。共有カーネルの振る舞いの型が記録の 2 つのポートだけであることと、イベントと公開 API の型が担当範囲の外の記録のポートに依存しないことを ArchUnit で守る）。業務の重要操作の記録のポート `BusinessOperationRecorder` と、操作の種類 `BusinessOperation`、記録の内容 `BusinessOperationEntry` も置く（[ADR-028](../../adr/cargo-tracker/028-business-operation-recorder.md)）。
 
 | 型 | 内容 |
 | :--- | :--- |
@@ -215,7 +215,7 @@ stop
 
 - 集約の版を不変にする。変更は新しい版の追加で表し、旧版は読み取り専用で残す（BR-04、BR-16）。
 - 追跡の主要実績は追記専用とし、削除・上書きしない（BR-05）。
-- 状態を変える操作はすべて集約がドメインイベントを生成する（第 3 章「ドメインイベントは常に集約から公開する」）。アクセス・監査コンテキストがそれを購読し、追記専用の監査証跡に記録する。
+- 状態を変える操作はすべて集約がドメインイベントを生成する（第 3 章「ドメインイベントは常に集約から公開する」）。業務の重要操作（承認・変更・訂正）の監査記録は、イベントの購読ではなく、コマンドサービスが記録のポート `BusinessOperationRecorder` を業務の操作と同じトランザクションで呼んで、追記専用の監査証跡に残す（ADR-028。Bolt 68-1-1 から順に足す）。外部原本の採否はイベントの購読で記録する。
 - 監査証跡には、操作者、日時（UTC）、対象 ID と版、変更前後、理由、承認、出典を持たせる（RP-02）。
 - 認証の成功・失敗・ロックと権限外のアクセス試行は、ドメインイベントにならないため、Spring Security のイベントと認可の判断の箇所から、同じ request の中で同期に監査記録へ書く（ドメインモデル IA-INV-08）。
 

@@ -334,6 +334,19 @@ public final class AuditRecord {
                 new AuditTarget(targetType, targetId, null, null, null));
     }
 
+    /**
+     * 業務の重要操作を記録する（US-17 AC1、ADR-028）。結果は成功で、理由は持たない。
+     *
+     * @param target 対象の種類と業務番号、版、操作の前後の状態のコード
+     */
+    public static AuditRecord businessOperation(
+            UserId actor, CompanyId actorCompany, AuditAction action, AuditTarget target, UtcInstant at) {
+        Objects.requireNonNull(actor, USER_ARGUMENT);
+        Objects.requireNonNull(actorCompany, COMPANY_ARGUMENT);
+        Objects.requireNonNull(target, "target");
+        return new AuditRecord(UUID.randomUUID(), at, actor, actorCompany, action, AuditResult.SUCCESS, null, target);
+    }
+
     /** 参照許可の対象の種類（US-19）。 */
     private static final String ACCESS_GRANT_TARGET = "ACCESS_GRANT";
 

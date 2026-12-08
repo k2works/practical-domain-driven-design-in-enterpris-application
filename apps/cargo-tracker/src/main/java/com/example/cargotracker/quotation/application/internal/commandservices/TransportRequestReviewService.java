@@ -10,7 +10,11 @@ import com.example.cargotracker.quotation.domain.model.aggregates.TransportReque
 import com.example.cargotracker.quotation.domain.model.valueobjects.ReviewDecision;
 import com.example.cargotracker.quotation.domain.model.valueobjects.ReviewRejection;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
+import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.Optional;
@@ -34,16 +38,19 @@ public class TransportRequestReviewService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final StaffTransportRequestScope scope;
+    private final BusinessOperationRecorder recorder;
 
     public TransportRequestReviewService(
             TransportRequestRepository repository,
             ApplicationEventPublisher eventPublisher,
             Clock clock,
-            StaffTransportRequestScope scope) {
+            StaffTransportRequestScope scope,
+            BusinessOperationRecorder recorder) {
         this.repository = repository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.scope = scope;
+        this.recorder = recorder;
     }
 
     /** 審査を確定する（US-02 AC1）。判断時刻は Clock から得る。 */
@@ -54,6 +61,7 @@ public class TransportRequestReviewService {
                 command.number(),
                 operator,
                 ReviewDecision.APPROVED,
+                decidedAt,
                 request ->
                         request.approve(command.targetVersionNo(), command.reviewer(), command.rationale(), decidedAt));
     }
@@ -66,6 +74,7 @@ public class TransportRequestReviewService {
                 command.number(),
                 operator,
                 ReviewDecision.SENT_BACK,
+                decidedAt,
                 request -> request.sendBack(
                         command.targetVersionNo(),
                         command.reviewer(),
@@ -78,6 +87,7 @@ public class TransportRequestReviewService {
             TransportRequestNumber number,
             AuthenticatedActor operator,
             ReviewDecision decision,
+            UtcInstant decidedAt,
             Function<TransportRequest, Optional<ReviewRejection>> operation) {
         TransportRequest request;
         switch (scope.find(number, operator)) {
@@ -90,6 +100,7 @@ public class TransportRequestReviewService {
             }
         }
         int reviewedVersionNo = request.currentVersion().versionNo();
+        TransportRequestStatus before = request.status();
         Optional<ReviewRejection> rejection = operation.apply(request);
         if (rejection.isPresent()) {
             return new ReviewOutcome.Rejected(rejection.get(), reviewedVersionNo);
@@ -100,6 +111,16 @@ public class TransportRequestReviewService {
             return new ReviewOutcome.Conflict();
         }
         publishEvents(request);
+        recorder.record(new BusinessOperationEntry(
+                decision == ReviewDecision.APPROVED
+                        ? BusinessOperation.TRANSPORT_REQUEST_APPROVED
+                        : BusinessOperation.TRANSPORT_REQUEST_SENT_BACK,
+                operator,
+                number.text(),
+                reviewedVersionNo,
+                before.name(),
+                request.status().name(),
+                decidedAt));
         return new ReviewOutcome.Reviewed(number, reviewedVersionNo, decision);
     }
 

@@ -39,6 +39,7 @@ import com.example.cargotracker.identity.acceptance.InMemoryAuditRecordRepositor
 import com.example.cargotracker.identity.acceptance.InMemoryKpiObservationRepository;
 import com.example.cargotracker.identity.acceptance.RecordingAccessGrantEvents;
 import com.example.cargotracker.identity.acceptance.RecordingConsigneeInvitationMail;
+import com.example.cargotracker.identity.application.internal.commandservices.BusinessOperationAuditService;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeAcceptanceService;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationNotifier;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
@@ -50,6 +51,7 @@ import com.example.cargotracker.identity.application.internal.outboundservices.a
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeInvitationsQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.ConsigneeTrackingInquiryService;
 import com.example.cargotracker.identity.application.internal.queryservices.KpiObservationQueryService;
+import com.example.cargotracker.identity.interfaces.api.internal.BusinessOperationRecorderAdapter;
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryRequiredDocumentStorage;
 import com.example.cargotracker.quotation.acceptance.InMemoryTransportRequestNumberIssuer;
@@ -122,6 +124,7 @@ import com.example.cargotracker.routing.interfaces.api.internal.RouteVersionLegQ
 import com.example.cargotracker.shared.acceptance.DeferredEventDelivery;
 import com.example.cargotracker.shared.acceptance.MutableClock;
 import com.example.cargotracker.shared.acceptance.ScenarioContext;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.tracking.acceptance.ExternalMilestoneArrival;
 import com.example.cargotracker.tracking.acceptance.InMemoryRejectedMilestoneRepository;
@@ -204,6 +207,12 @@ public class AcceptanceTestConfiguration {
         @Bean
         InMemoryAccessGrantRepository accessGrantRepository() {
             return new InMemoryAccessGrantRepository();
+        }
+
+        /** 業務の重要操作は、本番と同じ記録のサービスでメモリ上の監査記録に書く（US-17。ADR-028）。 */
+        @Bean
+        BusinessOperationRecorder businessOperationRecorder(InMemoryAuditRecordRepository auditRecords) {
+            return new BusinessOperationRecorderAdapter(new BusinessOperationAuditService(auditRecords));
         }
 
         @Bean
@@ -886,12 +895,14 @@ public class AcceptanceTestConfiguration {
                 InMemoryTransportRequestRepository transportRequestRepository,
                 InMemoryQuotationRepository quotationRepository,
                 DeferredEventDelivery eventDelivery,
-                MutableClock clock) {
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
             return new QuotationCommandService(
                     quotationRepository,
                     eventDelivery,
                     clock,
-                    new StaffTransportRequestScope(transportRequestRepository));
+                    new StaffTransportRequestScope(transportRequestRepository),
+                    businessOperationRecorder);
         }
 
         @Bean
@@ -1043,9 +1054,14 @@ public class AcceptanceTestConfiguration {
         TransportRequestReviewService transportRequestReviewService(
                 InMemoryTransportRequestRepository repository,
                 DeferredEventDelivery eventDelivery,
-                MutableClock clock) {
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
             return new TransportRequestReviewService(
-                    repository, eventDelivery, clock, new StaffTransportRequestScope(repository));
+                    repository,
+                    eventDelivery,
+                    clock,
+                    new StaffTransportRequestScope(repository),
+                    businessOperationRecorder);
         }
 
         @Bean

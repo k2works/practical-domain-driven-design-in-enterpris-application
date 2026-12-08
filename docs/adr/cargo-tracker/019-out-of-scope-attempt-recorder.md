@@ -4,7 +4,7 @@ title: "ADR-019: 担当範囲の外の試行の記録のポートを共有カー
 description: "業務担当者（営業担当者など）が担当企業の外の業務の対象を確定しようとした試行を、業務のコンテキストの画面の層から同期に監査記録へ書く。"
 tags: [adr]
 status: stable
-generated: { by: anthropic/claude-opus-5-5, at: 2026-10-29T04:55:37Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T03:46:16Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-11-02T03:26:32Z }
 ---
@@ -13,6 +13,8 @@ verified:
 
 業務担当者（営業担当者など）が担当企業の外の業務の対象を確定しようとした試行を、業務のコンテキストの画面の層から同期に監査記録へ書く。
 記録のポート `OutOfScopeAttemptRecorder` を共有カーネル（`shared.domain`）に置き、identity が実装する。共有カーネルに置く振る舞いの型は、このポート 1 つだけの例外とする。
+
+注（2026-12-08。Bolt 68-1-1）: 例外は [ADR-028](028-business-operation-recorder.md) の `BusinessOperationRecorder` を加えた 2 つになった。
 
 日付: 2026-10-28
 

@@ -15,6 +15,8 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.TransportReq
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -39,6 +41,7 @@ class TransportRequestReviewServiceTest {
             AuthenticatedActorFixture.salesHandling(REVIEWER, SHIPPER_COMPANY);
 
     private final List<Object> published = new ArrayList<>();
+    private final List<BusinessOperationEntry> recorded = new ArrayList<>();
     private InMemoryTransportRequestRepository repository;
     private TransportRequestReviewService service;
     private TransportRequestId id;
@@ -50,7 +53,8 @@ class TransportRequestReviewServiceTest {
                 repository,
                 published::add,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                new StaffTransportRequestScope(repository));
+                new StaffTransportRequestScope(repository),
+                recorded::add);
         TransportRequest request = TransportRequest.submit(
                 new TransportRequestId(UUID.randomUUID()),
                 NUMBER,
@@ -77,6 +81,45 @@ class TransportRequestReviewServiceTest {
     }
 
     @Test
+    void 確定は監査記録に操作者と業務番号と版と前後の状態で1件残す() {
+        service.approve(new ApproveTransportRequestCommand(NUMBER, 1, REVIEWER, "確認した"), OPERATOR);
+
+        assertThat(recorded)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.TRANSPORT_REQUEST_APPROVED,
+                        OPERATOR,
+                        NUMBER.text(),
+                        1,
+                        "UNDER_REVIEW",
+                        "QUOTING",
+                        new UtcInstant(NOW)));
+    }
+
+    @Test
+    void 差戻しは監査記録に1件残し理由は写さない() {
+        service.sendBack(new SendBackTransportRequestCommand(NUMBER, 1, REVIEWER, "契約条件の確認が必要", null), OPERATOR);
+
+        assertThat(recorded)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.TRANSPORT_REQUEST_SENT_BACK,
+                        OPERATOR,
+                        NUMBER.text(),
+                        1,
+                        "UNDER_REVIEW",
+                        "DRAFT",
+                        new UtcInstant(NOW)));
+    }
+
+    @Test
+    void 担当範囲の外の審査は監査の業務の操作に残さない() {
+        AuthenticatedActor other = AuthenticatedActorFixture.salesHandling(REVIEWER, new CompanyId(UUID.randomUUID()));
+
+        assertThat(service.approve(new ApproveTransportRequestCommand(NUMBER, 1, REVIEWER, "確認"), other))
+                .isInstanceOf(ReviewOutcome.OutOfScope.class);
+        assertThat(recorded).isEmpty();
+    }
+
+    @Test
     void 受け付けなければ保存もイベントの発行もせず理由と現在の版を返す() {
         ReviewOutcome outcome =
                 service.sendBack(new SendBackTransportRequestCommand(NUMBER, 2, REVIEWER, "理由", null), OPERATOR);
@@ -84,6 +127,7 @@ class TransportRequestReviewServiceTest {
         assertThat(outcome).isEqualTo(new ReviewOutcome.Rejected(ReviewRejection.STALE_VERSION, 1));
         assertThat(repository.findById(id).orElseThrow().reviewRecords()).isEmpty();
         assertThat(published).isEmpty();
+        assertThat(recorded).isEmpty();
     }
 
     @Test
@@ -92,6 +136,7 @@ class TransportRequestReviewServiceTest {
                         new ApproveTransportRequestCommand(new TransportRequestNumber(2026, 99), 1, REVIEWER, "確認"),
                         OPERATOR))
                 .isInstanceOf(ReviewOutcome.NotFound.class);
+        assertThat(recorded).isEmpty();
     }
 
     @Test
@@ -109,12 +154,17 @@ class TransportRequestReviewServiceTest {
         };
         racing.save(repository.findById(id).orElseThrow());
         TransportRequestReviewService racingService = new TransportRequestReviewService(
-                racing, published::add, Clock.fixed(NOW, ZoneOffset.UTC), new StaffTransportRequestScope(racing));
+                racing,
+                published::add,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                new StaffTransportRequestScope(racing),
+                recorded::add);
 
         assertThat(racingService.sendBack(
                         new SendBackTransportRequestCommand(NUMBER, 1, REVIEWER, "差し戻す", null), OPERATOR))
                 .isInstanceOf(ReviewOutcome.Conflict.class);
         assertThat(published).isEmpty();
+        assertThat(recorded).isEmpty();
         assertThat(racing.findById(id).orElseThrow().reviewRecords())
                 .singleElement()
                 .satisfies(reviewRecord -> assertThat(reviewRecord.rationale()).isEqualTo("先に確定した"));
