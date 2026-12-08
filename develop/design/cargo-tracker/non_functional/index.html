@@ -14972,6 +14972,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-1-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-1-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -20085,6 +20120,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/028-business-operation-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-028 業務の重要操作の監査記録は同期のポートで書く
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -23362,7 +23432,7 @@
 <tr>
 <td style="text-align: left;">AUD-01</td>
 <td style="text-align: left;">記録の対象</td>
-<td style="text-align: left;">状態を変える全操作、認証の成功・失敗・ロック、権限の変更、参照許可の発行・取消し、権限外のアクセス試行、データの訂正、外部原本の採否。認証と権限外のアクセス試行は、ドメインイベントを経ずに同期で記録する（IA-INV-08）。ロックは、その失敗でロックしたときだけ <code>ACCOUNT_LOCKED</code> を 1 行、失敗の回数と同じトランザクションで記録し、ロック中の試行は <code>LOGIN_FAILED</code>（理由 <code>LOCKED</code>）で記録する（Bolt 32）。request ごとの確かめで利用停止・無効な企業・利用者なしを見つけて session を捨てたときは <code>SESSION_REVOKED</code> を記録する（Bolt 32c）。password の再設定の依頼は <code>PASSWORD_RESET_REQUESTED</code> を依頼と同じトランザクションで記録する（有効な利用者は成功、止められた利用者・所属企業の無効・登録のないアドレスは理由付きの失敗。登録のないアドレスは操作者を空にし、アドレスを残さない。Bolt 33。ADR-012）。外部原本の採否は、外部データのイベント（DE-12・DE-13・DE-14）をアクセス・監査が受け、取込のコミットの後に非同期に記録する（採用 <code>EXTERNAL_RECORD_ADOPTED</code>・隔離 <code>EXTERNAL_RECORD_QUARANTINED</code>。対象は受信記録。操作と対象で冪等。IA-INV-15。Bolt 39b3b）。注（2026-11-30。Bolt 68）: 今の実装で記録するのは、認証、利用者の管理、管理と担当の範囲の外の試行、外部原本の採否・判断・差異、情報源の再開、権限のない監査証跡の照会。<strong>見積り、経路、予約、追跡、有人案件の業務の状態の変更は、まだ記録していない</strong>（Bolt 68-1 で方式を決めて足す）</td>
+<td style="text-align: left;">状態を変える全操作、認証の成功・失敗・ロック、権限の変更、参照許可の発行・取消し、権限外のアクセス試行、データの訂正、外部原本の採否。認証と権限外のアクセス試行は、ドメインイベントを経ずに同期で記録する（IA-INV-08）。ロックは、その失敗でロックしたときだけ <code>ACCOUNT_LOCKED</code> を 1 行、失敗の回数と同じトランザクションで記録し、ロック中の試行は <code>LOGIN_FAILED</code>（理由 <code>LOCKED</code>）で記録する（Bolt 32）。request ごとの確かめで利用停止・無効な企業・利用者なしを見つけて session を捨てたときは <code>SESSION_REVOKED</code> を記録する（Bolt 32c）。password の再設定の依頼は <code>PASSWORD_RESET_REQUESTED</code> を依頼と同じトランザクションで記録する（有効な利用者は成功、止められた利用者・所属企業の無効・登録のないアドレスは理由付きの失敗。登録のないアドレスは操作者を空にし、アドレスを残さない。Bolt 33。ADR-012）。外部原本の採否は、外部データのイベント（DE-12・DE-13・DE-14）をアクセス・監査が受け、取込のコミットの後に非同期に記録する（採用 <code>EXTERNAL_RECORD_ADOPTED</code>・隔離 <code>EXTERNAL_RECORD_QUARANTINED</code>。対象は受信記録。操作と対象で冪等。IA-INV-15。Bolt 39b3b）。注（2026-11-30。Bolt 68）: 今の実装で記録するのは、認証、利用者の管理、管理と担当の範囲の外の試行、外部原本の採否・判断・差異、情報源の再開、権限のない監査証跡の照会。<strong>見積り、経路、予約、追跡、有人案件の業務の状態の変更は、まだ記録していない</strong>（Bolt 68-1 で方式を決めて足す）。注（2026-12-08。Bolt 68-1-1）: 業務の重要操作は、業務の操作と同じトランザクションで同期に記録する（ADR-028）。記録しているのは見積依頼の審査の承認・差戻しと見積りの提示で、ほかの承認・変更・訂正は Bolt 68-1-2・68-1-3 で足し、有人対応などは後の対応（#54）とする</td>
 <td style="text-align: left;">提案（NFR-AUDIT-01、US-16〜19）</td>
 </tr>
 <tr>

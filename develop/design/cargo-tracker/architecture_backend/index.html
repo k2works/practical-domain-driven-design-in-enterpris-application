@@ -14878,6 +14878,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-1-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-1-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -19991,6 +20026,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/028-business-operation-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-028 業務の重要操作の監査記録は同期のポートで書く
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -22814,7 +22884,7 @@
 <td style="text-align: left;">共有カーネル</td>
 <td style="text-align: left;">全業務コンテキスト</td>
 <td style="text-align: left;">共有カーネル（第 3 章）</td>
-<td style="text-align: left;">業務の意味を持たない基本型だけに限る。例外は担当範囲の外の試行の記録のポート <code>OutOfScopeAttemptRecorder</code> 1 つ（ADR-019。Bolt 38f）</td>
+<td style="text-align: left;">業務の意味を持たない基本型だけに限る。例外は監査の記録の 2 つのポート。担当範囲の外の試行の <code>OutOfScopeAttemptRecorder</code>（ADR-019。Bolt 38f）と、業務の重要操作の <code>BusinessOperationRecorder</code>（ADR-028。Bolt 68-1-1）</td>
 </tr>
 <tr>
 <td style="text-align: left;">追跡 → 予約（下流から上流への通知）</td>
@@ -22868,7 +22938,7 @@
 <li>担当範囲の判定の置き方の既定（Bolt 39。W6 横断レビュー M-1）: 担当範囲の判定は、下流が判定の材料（荷主企業）を自分の行に写して自分で判定するのを既定にする。上流の公開 API に主体を渡して判定させるのは、範囲の判定を上流のほかの理由とロックより先に置く必要があるときに限り、主体は認可にだけ使い写しに入れない（ADR-016 :34・:78）。主体を持たない読み出しと外部データは判定を通さない（<code>RoutingCaseScope.java:17</code> の注、W7 の確認ポイント 3）</li>
 </ul>
 <h3 id="_6">共有カーネル<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
-<p>第 3 章の共有カーネルを、次の基本型に限って使う。業務規則を持つ型は共有しない。例外として、担当範囲の外の試行の記録のポート <code>OutOfScopeAttemptRecorder</code> と記録の対象の種類 <code>ScopedResourceKind</code> だけを置く。業務のコンテキストの画面の層が呼び、identity が実装する依存性逆転で、identity の公開 API を呼ぶと見積りとの間で依存が循環するのを避ける（<a href="../../../adr/cargo-tracker/019-out-of-scope-attempt-recorder/">ADR-019</a>。Bolt 38f。共有カーネルの振る舞いの型がこのポートだけであることと、イベントと公開 API の型がポートに依存しないことを ArchUnit で守る）。</p>
+<p>第 3 章の共有カーネルを、次の基本型に限って使う。業務規則を持つ型は共有しない。例外として、担当範囲の外の試行の記録のポート <code>OutOfScopeAttemptRecorder</code> と記録の対象の種類 <code>ScopedResourceKind</code> だけを置く。業務のコンテキストの画面の層が呼び、identity が実装する依存性逆転で、identity の公開 API を呼ぶと見積りとの間で依存が循環するのを避ける（<a href="../../../adr/cargo-tracker/019-out-of-scope-attempt-recorder/">ADR-019</a>。Bolt 38f。共有カーネルの振る舞いの型が記録の 2 つのポートだけであることと、イベントと公開 API の型が担当範囲の外の記録のポートに依存しないことを ArchUnit で守る）。業務の重要操作の記録のポート <code>BusinessOperationRecorder</code> と、操作の種類 <code>BusinessOperation</code>、記録の内容 <code>BusinessOperationEntry</code> も置く（<a href="../../../adr/cargo-tracker/028-business-operation-recorder/">ADR-028</a>）。</p>
 <table>
 <thead>
 <tr>
@@ -22955,7 +23025,7 @@
 <ul>
 <li>集約の版を不変にする。変更は新しい版の追加で表し、旧版は読み取り専用で残す（BR-04、BR-16）。</li>
 <li>追跡の主要実績は追記専用とし、削除・上書きしない（BR-05）。</li>
-<li>状態を変える操作はすべて集約がドメインイベントを生成する（第 3 章「ドメインイベントは常に集約から公開する」）。アクセス・監査コンテキストがそれを購読し、追記専用の監査証跡に記録する。</li>
+<li>状態を変える操作はすべて集約がドメインイベントを生成する（第 3 章「ドメインイベントは常に集約から公開する」）。業務の重要操作（承認・変更・訂正）の監査記録は、イベントの購読ではなく、コマンドサービスが記録のポート <code>BusinessOperationRecorder</code> を業務の操作と同じトランザクションで呼んで、追記専用の監査証跡に残す（ADR-028。Bolt 68-1-1 から順に足す）。外部原本の採否はイベントの購読で記録する。</li>
 <li>監査証跡には、操作者、日時（UTC）、対象 ID と版、変更前後、理由、承認、出典を持たせる（RP-02）。</li>
 <li>認証の成功・失敗・ロックと権限外のアクセス試行は、ドメインイベントにならないため、Spring Security のイベントと認可の判断の箇所から、同じ request の中で同期に監査記録へ書く（ドメインモデル IA-INV-08）。</li>
 </ul>

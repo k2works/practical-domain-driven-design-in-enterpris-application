@@ -2418,6 +2418,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#us-17-2026-12-08-humankakimomokuri" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US-17 の残りの分け方（2026-12-08 承認。human:kakimomokuri）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -15328,6 +15339,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../bolt_68-1-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-1-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../bolt_69_plan/" class="md-nav__link">
         
   
@@ -20421,6 +20467,41 @@
     
   
     ADR-027 ステージング・本番かの判定は 1 か所にまとめる
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/028-business-operation-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-028 業務の重要操作の監査記録は同期のポートで書く
   
 
     
@@ -25906,6 +25987,57 @@
 </tbody>
 </table>
 <hr />
+<h2 id="us-17-2026-12-08-humankakimomokuri">US-17 の残りの分け方（2026-12-08 承認。human:kakimomokuri）<a class="headerlink" href="#us-17-2026-12-08-humankakimomokuri" title="Permanent link">&para;</a></h2>
+<p>US-17（3 SP、#30）の残り。記録するのは重要操作（承認・変更・訂正）に絞り、有人対応・連携停止・復旧照合・KPI の基準値の記録（AUD-01 の残り）は #54 に送る。方式は <a href="../../../adr/cargo-tracker/028-business-operation-recorder/">ADR-028</a>。時間は実測の根拠のない仮定で、68-1-1 の実績で見積り直す。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">順</th>
+<th style="text-align: left;">Bolt</th>
+<th style="text-align: left;">内容</th>
+<th style="text-align: right;">見積り</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;"><a href="../bolt_68-1-1_plan/">68-1-1</a></td>
+<td style="text-align: left;">記録のポート、見積依頼の審査の承認・差戻し、見積りの提示</td>
+<td style="text-align: right;">3.5 時間</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">68-1-2</td>
+<td style="text-align: left;">荷主の承認・辞退・取下げ・条件の変更、経路の確定</td>
+<td style="text-align: right;">2.5 時間</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">68-1-3</td>
+<td style="text-align: left;">予約の確定、変更・取消しの申請と判断、追跡の実績の登録・採用、訂正の登録・承認・却下</td>
+<td style="text-align: right;">3.5 時間</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">68-3</td>
+<td style="text-align: left;">ページ送り（1 ページ 200 件、古い順）、対象の絞り込みに参照許可、内部の ID とコードを名前に（M-13）、終了日の表示（M-17）、照会のポートの分離</td>
+<td style="text-align: right;">3 時間</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">68-2-1</td>
+<td style="text-align: left;">欠落の突き合わせと S-21 の「調査が必要」の欄。見積りと経路</td>
+<td style="text-align: right;">3.5 時間</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">68-2-2</td>
+<td style="text-align: left;">予約と追跡、AC3 の受入シナリオ、RB-08、US-17 を締める</td>
+<td style="text-align: right;">3 時間</td>
+</tr>
+</tbody>
+</table>
+<p>欠落は「点検の開始時刻の後の業務データにある重要操作に、同じ（操作、対象の種類、対象の番号、版）の監査記録がない」こと。開始時刻は設定値 1 つで、68-1 がそろって配備した時点にし、後ろにずらさない。業務の判断は台帳の D-187〜D-190（仮）。</p>
 <h2 id="id">引継ぎ ID の台帳<a class="headerlink" href="#id" title="Permanent link">&para;</a></h2>
 <p>各設計書の「後続工程への引継ぎ」のうち、設計書の中で受け止め済みのものを除き、どこで扱うかを決める（レビュー R-31）。</p>
 <table>
@@ -27040,6 +27172,42 @@
 <td style="text-align: left;"><a href="../bolt_79_plan/">Bolt 79 計画</a>の CP-79-1〜CP-79-4</td>
 <td style="text-align: left;">パイロットの前</td>
 <td style="text-align: left;">仮（2026-12-02、推奨のとおり。human:kakimomokuri）。データ責任者の確認はまだ</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-187</td>
+<td style="text-align: left;">監査記録に残す業務の操作（US-17 AC1）</td>
+<td style="text-align: left;">人が成功させた重要操作（承認・変更・訂正）だけを残し、状態はコードだけを持つ。拒否された試行と、システムが続けて行う変更は残さない</td>
+<td style="text-align: left;">ADR-028、domain_model</td>
+<td style="text-align: left;">US-17 の残りの計画（2026-12-08）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">人が推奨を承認した（2026-12-08。human:kakimomokuri。責任者の確認は未）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-188</td>
+<td style="text-align: left;">証跡の欠落の定義（US-17 AC3）</td>
+<td style="text-align: left;">点検の開始時刻の後の業務データにある重要操作に、対応する監査記録がないこと。監査担当者は、企業をまたいで業務データの根拠を読む</td>
+<td style="text-align: left;">domain_model、ui_design（S-21）</td>
+<td style="text-align: left;">US-17 の残りの計画（2026-12-08）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">人が推奨を承認した（2026-12-08。human:kakimomokuri。責任者の確認は未）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-189</td>
+<td style="text-align: left;">欠落を「調査対象になる」にする方法（US-17 AC3）</td>
+<td style="text-align: left;">S-21 の「調査が必要」の欄に出し、RB-08 で人が引き継ぐ。日次の突き合わせと警告（AUD-04・OBS-08）は後にする</td>
+<td style="text-align: left;">non_functional、runbooks</td>
+<td style="text-align: left;">US-17 の残りの計画（2026-12-08）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">人が推奨を承認した（2026-12-08。human:kakimomokuri。責任者の確認は未）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-190</td>
+<td style="text-align: left;">監査担当者の照会そのものの記録（UC-17 の手順 5）</td>
+<td style="text-align: left;">記録しない（Bolt 68 の決定を保つ）。ユースケースの手順 5 は、確認が取れたら直す。確認が取れるまで US-17 は締めない</td>
+<td style="text-align: left;">system_usecase（UC-17）</td>
+<td style="text-align: left;">US-17 の残りの計画（2026-12-08）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">人が推奨を承認した（2026-12-08。human:kakimomokuri。責任者の確認は未）</td>
 </tr>
 </tbody>
 </table>
@@ -29872,6 +30040,11 @@
 <tr>
 <td style="text-align: left;">2026-12-07</td>
 <td style="text-align: left;">Release 1.0 のマイルストーンを閉じ、必須 B をパイロット開始の条件に移した（仕分けに無かった本番の脆弱性スキャンも足した）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5、承認 human:kakimomokuri</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-08</td>
+<td style="text-align: left;">US-17 の残りを 6 つの Bolt に分け、台帳に D-187〜D-190（仮）を足した</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5、承認 human:kakimomokuri</td>
 </tr>
 </tbody>

@@ -14595,6 +14595,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-1-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-1-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -19708,6 +19743,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../028-business-operation-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-028 業務の重要操作の監査記録は同期のポートで書く
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -22269,6 +22339,7 @@
 <h1 id="adr-019-identity">ADR-019: 担当範囲の外の試行の記録のポートを共有カーネルに置き、identity が実装する<a class="headerlink" href="#adr-019-identity" title="Permanent link">&para;</a></h1>
 <p>業務担当者（営業担当者など）が担当企業の外の業務の対象を確定しようとした試行を、業務のコンテキストの画面の層から同期に監査記録へ書く。
 記録のポート <code>OutOfScopeAttemptRecorder</code> を共有カーネル（<code>shared.domain</code>）に置き、identity が実装する。共有カーネルに置く振る舞いの型は、このポート 1 つだけの例外とする。</p>
+<p>注（2026-12-08。Bolt 68-1-1）: 例外は <a href="../028-business-operation-recorder/">ADR-028</a> の <code>BusinessOperationRecorder</code> を加えた 2 つになった。</p>
 <p>日付: 2026-10-28</p>
 <h2 id="_1">ステータス<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>採用（方針は 2026-10-28 に human:kakimomokuri が Bolt 38f の開始準備で決めた（決定 (3)・(4)・(9)・(10)）。文面は Bolt 38f の終了報告の承認で確かめる）</p>
