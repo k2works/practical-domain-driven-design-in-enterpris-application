@@ -52,7 +52,11 @@ class TrackingRecordDraftRevisionCommandTest {
     private final InMemoryTrackingRecordRepository repository = new InMemoryTrackingRecordRepository();
     private final List<Object> published = new ArrayList<>();
     private final TrackingRecordCommandService service = new TrackingRecordCommandService(
-            repository, Clock.fixed(NOW, ZoneOffset.UTC), new TrackingRecordScope(repository), published::add);
+            repository,
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            new TrackingRecordScope(repository),
+            published::add,
+            entry -> {});
 
     @BeforeEach
     void 外部原本の下書きを受けた追跡記録がある() {

@@ -14,6 +14,7 @@ import com.example.cargotracker.identity.domain.model.aggregates.Company;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
 import com.example.cargotracker.identity.domain.model.valueobjects.CompanyKind;
 import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
@@ -33,6 +34,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -130,11 +132,24 @@ public class AuditTrailSteps {
                             "操作", entry.auditRecord().action().name(),
                             "対象", target.type() + " " + target.id(),
                             "版", target.version(),
-                            "前", target.beforeState(),
+                            "前", Objects.requireNonNullElse(target.beforeState(), "なし"),
                             "後", target.afterState(),
                             "結果", entry.auditRecord().result().name().equals("SUCCESS") ? "成功" : "失敗");
                 })
                 .containsExactlyElementsOf(table.asMaps());
+    }
+
+    @ならば("監査証跡に本予約の確定が追跡番号を対象に版 {int} の前の状態なしで示される")
+    public void 本予約の確定が示される(int version) {
+        assertThat(entries()).singleElement().satisfies(entry -> {
+            AuditTarget target = entry.auditRecord().target();
+            assertThat(entry.auditRecord().action()).isEqualTo(AuditAction.BOOKING_CONFIRMED);
+            assertThat(target.type()).isEqualTo("BOOKING");
+            assertThat(target.id()).matches("CT[0-9A-Z]{12}");
+            assertThat(target.version()).isEqualTo(String.valueOf(version));
+            assertThat(target.beforeState()).isNull();
+            assertThat(target.afterState()).isEqualTo("CONFIRMED");
+        });
     }
 
     @ならば("監査証跡は {int} 件である")

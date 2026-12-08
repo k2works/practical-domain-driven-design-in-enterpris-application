@@ -1,6 +1,9 @@
 package com.example.cargotracker.tracking.application.internal.commandservices;
 
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.application.internal.commands.RegisterCorrectionCommand;
@@ -21,6 +24,7 @@ import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecordRepository;
 import com.example.cargotracker.tracking.domain.model.entities.Milestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.AdoptionRejectionReason;
+import com.example.cargotracker.tracking.domain.model.valueobjects.CorrectionStatus;
 import com.example.cargotracker.tracking.domain.model.valueobjects.MilestoneState;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingNumber;
 import java.time.Clock;
@@ -47,16 +51,19 @@ public class TrackingRecordCommandService {
     private final Clock clock;
     private final TrackingRecordScope scope;
     private final ApplicationEventPublisher eventPublisher;
+    private final BusinessOperationRecorder recorder;
 
     public TrackingRecordCommandService(
             TrackingRecordRepository repository,
             Clock clock,
             TrackingRecordScope scope,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            BusinessOperationRecorder recorder) {
         this.repository = repository;
         this.clock = clock;
         this.scope = scope;
         this.eventPublisher = eventPublisher;
+        this.recorder = recorder;
     }
 
     /**
@@ -103,6 +110,13 @@ public class TrackingRecordCommandService {
         registration.placedUnderReview().ifPresent(eventPublisher::publishEvent);
         registration.pickupAdopted().ifPresent(eventPublisher::publishEvent);
         registration.deliveryConfirmed().ifPresent(eventPublisher::publishEvent);
+        record(
+                BusinessOperation.MILESTONE_REGISTERED,
+                operator,
+                command.trackingNumber(),
+                registration.milestone().milestoneNo(),
+                null,
+                registration.milestone().state().name());
         return new MilestoneRegistrationOutcome.Registered(
                 registration.milestone().milestoneNo(),
                 registration.milestone().state(),
@@ -143,7 +157,8 @@ public class TrackingRecordCommandService {
             RegisterCorrectionCommand command, AuthenticatedActor operator) {
         return switch (judgeCorrection(command, operator)) {
             case CorrectionJudgement.Stopped(CorrectionRegistrationOutcome stopped) -> stopped;
-            case CorrectionJudgement.Accepted(CorrectionRegistration.Registered registered) -> save(registered);
+            case CorrectionJudgement.Accepted(CorrectionRegistration.Registered registered) ->
+                save(registered, operator);
         };
     }
 
@@ -190,12 +205,12 @@ public class TrackingRecordCommandService {
     private CorrectionApprovalOutcome approve(
             TrackingRecord trackingRecord, int correctionNo, AuthenticatedActor operator) {
         return switch (trackingRecord.approveCorrection(correctionNo, operator.userId(), now())) {
-            case CorrectionApproval.Approved approved -> save(approved);
+            case CorrectionApproval.Approved approved -> save(approved, operator);
             case CorrectionApproval.Rejected(var reason) -> new CorrectionApprovalOutcome.Rejected(reason);
         };
     }
 
-    private CorrectionApprovalOutcome save(CorrectionApproval.Approved approved) {
+    private CorrectionApprovalOutcome save(CorrectionApproval.Approved approved, AuthenticatedActor operator) {
         try {
             repository.update(approved.trackingRecord());
         } catch (ConcurrentTrackingRecordUpdateException _) {
@@ -204,6 +219,13 @@ public class TrackingRecordCommandService {
         approved.placedUnderReview().ifPresent(eventPublisher::publishEvent);
         approved.pickupAdopted().ifPresent(eventPublisher::publishEvent);
         approved.deliveryConfirmed().ifPresent(eventPublisher::publishEvent);
+        record(
+                BusinessOperation.CORRECTION_APPROVED,
+                operator,
+                approved.trackingRecord().trackingNumber(),
+                approved.correction().correctionNo(),
+                CorrectionStatus.PENDING_APPROVAL.name(),
+                approved.correction().status().name());
         return new CorrectionApprovalOutcome.Approved(
                 approved.correction().correctionNo(),
                 approved.correction().milestoneNo(),
@@ -242,17 +264,25 @@ public class TrackingRecordCommandService {
     private CorrectionDismissalOutcome dismiss(
             TrackingRecord trackingRecord, int correctionNo, String reason, AuthenticatedActor operator) {
         return switch (trackingRecord.dismissCorrection(correctionNo, operator.userId(), reason, now())) {
-            case CorrectionDismissalResult.Dismissed dismissed -> save(dismissed);
+            case CorrectionDismissalResult.Dismissed dismissed -> save(dismissed, operator);
             case CorrectionDismissalResult.Refused(var refusal) -> new CorrectionDismissalOutcome.Refused(refusal);
         };
     }
 
-    private CorrectionDismissalOutcome save(CorrectionDismissalResult.Dismissed dismissed) {
+    private CorrectionDismissalOutcome save(
+            CorrectionDismissalResult.Dismissed dismissed, AuthenticatedActor operator) {
         try {
             repository.update(dismissed.trackingRecord());
         } catch (ConcurrentTrackingRecordUpdateException _) {
             return new CorrectionDismissalOutcome.Conflict();
         }
+        record(
+                BusinessOperation.CORRECTION_DISMISSED,
+                operator,
+                dismissed.trackingRecord().trackingNumber(),
+                dismissed.correction().correctionNo(),
+                CorrectionStatus.PENDING_APPROVAL.name(),
+                dismissed.correction().status().name());
         return new CorrectionDismissalOutcome.Dismissed(
                 dismissed.correction().correctionNo(), dismissed.correction().milestoneNo());
     }
@@ -328,12 +358,20 @@ public class TrackingRecordCommandService {
         return new CorrectionJudgement.Stopped(outcome);
     }
 
-    private CorrectionRegistrationOutcome save(CorrectionRegistration.Registered registered) {
+    private CorrectionRegistrationOutcome save(
+            CorrectionRegistration.Registered registered, AuthenticatedActor operator) {
         try {
             repository.update(registered.trackingRecord());
         } catch (ConcurrentTrackingRecordUpdateException _) {
             return new CorrectionRegistrationOutcome.Conflict();
         }
+        record(
+                BusinessOperation.CORRECTION_REGISTERED,
+                operator,
+                registered.trackingRecord().trackingNumber(),
+                registered.correction().correctionNo(),
+                null,
+                registered.correction().status().name());
         return new CorrectionRegistrationOutcome.Registered(
                 registered.correction().correctionNo(), registered.correction().milestoneNo());
     }
@@ -349,7 +387,7 @@ public class TrackingRecordCommandService {
     private MilestoneAdoptionOutcome adopt(
             TrackingRecord trackingRecord, int milestoneNo, AuthenticatedActor operator) {
         return switch (trackingRecord.adoptCandidate(milestoneNo, operator.userId(), now())) {
-            case MilestoneAdoption.Adopted adopted -> save(adopted);
+            case MilestoneAdoption.Adopted adopted -> save(adopted, operator);
             case MilestoneAdoption.SameAsAdopted(Milestone decided) ->
                 decided.state() == MilestoneState.UNDER_REVIEW
                         ? new MilestoneAdoptionOutcome.SameAsUnderReview(decided.milestoneNo())
@@ -385,6 +423,18 @@ public class TrackingRecordCommandService {
                 : new Locked.Stale();
     }
 
+    /** 保存できた操作だけを残す。訂正の値と理由は写さない（ADR-028）。 */
+    private void record(
+            BusinessOperation operation,
+            AuthenticatedActor operator,
+            TrackingNumber trackingNumber,
+            int number,
+            String before,
+            String after) {
+        recorder.record(
+                new BusinessOperationEntry(operation, operator, trackingNumber.value(), number, before, after, now()));
+    }
+
     private UtcInstant now() {
         return new UtcInstant(clock.instant());
     }
@@ -401,7 +451,7 @@ public class TrackingRecordCommandService {
         record Stale() implements Locked {}
     }
 
-    private MilestoneAdoptionOutcome save(MilestoneAdoption.Adopted adopted) {
+    private MilestoneAdoptionOutcome save(MilestoneAdoption.Adopted adopted, AuthenticatedActor operator) {
         try {
             repository.update(adopted.trackingRecord());
         } catch (ConcurrentTrackingRecordUpdateException _) {
@@ -410,6 +460,14 @@ public class TrackingRecordCommandService {
         adopted.placedUnderReview().ifPresent(eventPublisher::publishEvent);
         adopted.pickupAdopted().ifPresent(eventPublisher::publishEvent);
         adopted.deliveryConfirmed().ifPresent(eventPublisher::publishEvent);
+        // 採用できるのは下書きだけ
+        record(
+                BusinessOperation.MILESTONE_ADOPTED,
+                operator,
+                adopted.trackingRecord().trackingNumber(),
+                adopted.milestone().milestoneNo(),
+                MilestoneState.DRAFT.name(),
+                adopted.milestone().state().name());
         return new MilestoneAdoptionOutcome.Adopted(
                 adopted.milestone().milestoneNo(),
                 adopted.milestone().state(),

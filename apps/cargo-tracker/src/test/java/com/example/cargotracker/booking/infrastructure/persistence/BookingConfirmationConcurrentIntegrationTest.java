@@ -1,6 +1,7 @@
 package com.example.cargotracker.booking.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.booking.application.internal.commands.ConfirmBookingCommand;
@@ -15,6 +16,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationResult;
 import com.example.cargotracker.quotation.interfaces.api.BookingNotificationReceipt;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
@@ -68,6 +70,9 @@ class BookingConfirmationConcurrentIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    BusinessOperationRecorder recorder;
+
     private final Random random = new Random();
 
     @Test
@@ -85,6 +90,7 @@ class BookingConfirmationConcurrentIntegrationTest {
         assertThat(countBookings(terms)).isEqualTo(1);
         assertThat(countProcessedCommands(commandId)).isEqualTo(1);
         assertThat(countVersionsAndSagas(terms)).as("負けた側の予約版と予約サガはセーブポイントで戻る").containsExactly(1, 1);
+        assertThat(countAuditRecords(sales)).as("確定の監査記録は勝った側の 1 件（US-17）").isEqualTo(1);
     }
 
     @Test
@@ -125,6 +131,57 @@ class BookingConfirmationConcurrentIntegrationTest {
         assertThat(countVersionsAndSagas(terms)).containsExactly(1, 1);
     }
 
+    @Test
+    void 見積りを予約確定済みにできずに戻る確定は監査記録を残さない_US17() {
+        BookingTerms terms = uniqueTerms();
+        UUID sales = UUID.randomUUID();
+        BookingCommandService service = serviceWith(
+                terms,
+                new BookingNotificationReceipt.NotBooked(BookingNotificationReceipt.NotBooked.NOT_READY_TO_BOOK),
+                recorder);
+        ConfirmBookingCommand command = command(CommandId.random(), terms, sales);
+
+        assertThatThrownBy(() -> transactionTemplate.execute(status -> service.confirm(command)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(countBookings(terms)).isZero();
+        assertThat(countAuditRecords(sales)).isZero();
+    }
+
+    @Test
+    void 監査記録を書けなければ本予約の確定ごと戻る_US17() {
+        BookingTerms terms = uniqueTerms();
+        CommandId commandId = CommandId.random();
+        BookingCommandService service = serviceWith(terms, new BookingNotificationReceipt.Booked(), entry -> {
+            throw new IllegalStateException("監査記録を書けない");
+        });
+        ConfirmBookingCommand command = command(commandId, terms, UUID.randomUUID());
+
+        assertThatThrownBy(() -> transactionTemplate.execute(status -> service.confirm(command)))
+                .hasMessage("監査記録を書けない");
+        assertThat(countBookings(terms)).isZero();
+        assertThat(countProcessedCommands(commandId)).isZero();
+    }
+
+    private BookingCommandService serviceWith(
+            BookingTerms terms, BookingNotificationReceipt receipt, BusinessOperationRecorder operations) {
+        return new BookingCommandService(
+                repository,
+                sagaRepository,
+                () -> TrackingNumber.generate(random),
+                new QuotationBookability(new RecordingBookableQuotationQuery(request -> bookable(terms))),
+                new QuotationBookingNotifications(request -> receipt),
+                event -> {},
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                operations);
+    }
+
+    private int countAuditRecords(UUID actor) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM identity.audit_record WHERE actor_user_id = ? AND action = 'BOOKING_CONFIRMED'",
+                Integer.class,
+                actor);
+    }
+
     /** 2 つの確定を別々のスレッドとトランザクションで、見積りの照会の中でそろえてから進める。 */
     private List<BookingConfirmationOutcome> confirmConcurrently(
             BookingTerms terms, List<ConfirmBookingCommand> commands) {
@@ -146,7 +203,8 @@ class BookingConfirmationConcurrentIntegrationTest {
                 })),
                 new QuotationBookingNotifications(request -> new BookingNotificationReceipt.Booked()),
                 event -> {},
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                recorder);
         ExecutorService executor = Executors.newFixedThreadPool(commands.size());
         try {
             List<CompletableFuture<BookingConfirmationOutcome>> futures = commands.stream()

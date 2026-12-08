@@ -29,6 +29,8 @@ import com.example.cargotracker.quotation.interfaces.api.BookableQuotationResult
 import com.example.cargotracker.quotation.interfaces.api.BookingNotificationReceipt;
 import com.example.cargotracker.quotation.interfaces.api.BookingNotificationRequest;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
@@ -55,6 +57,8 @@ import org.slf4j.LoggerFactory;
  * 差し替えて、受入テストで通らない分岐（見つからない・置換済み・貨物の要約が空・権限の先行・判定の順序・同時の確定の負け）を確かめる。
  */
 class BookingCommandServiceTest {
+
+    private final List<BusinessOperationEntry> operations = new ArrayList<>();
 
     private static final Instant NOW = Instant.parse("2026-10-08T09:00:00.123456Z");
     private static final CompanyId A_COMPANY = new CompanyId(UUID.randomUUID());
@@ -98,7 +102,8 @@ class BookingCommandServiceTest {
                     return receipt;
                 }),
                 published::add,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                operations::add);
     }
 
     @Test
@@ -457,5 +462,48 @@ class BookingCommandServiceTest {
                 terms.shipperApproverId(),
                 new UtcInstant(NOW.minusSeconds(3600)),
                 new UtcInstant(NOW.plusSeconds(3600)));
+    }
+
+    @Test
+    void 確定したら追跡番号と見積り番号で1件残す_US17() {
+        var salesCommand = command(Role.SALES, true);
+
+        service.confirm(salesCommand);
+
+        assertThat(operations)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.BOOKING_CONFIRMED,
+                        salesCommand.operator(),
+                        BookingFixture.TRACKING_NUMBER.value(),
+                        1,
+                        null,
+                        "CONFIRMED",
+                        new UtcInstant(NOW)));
+    }
+
+    @Test
+    void 再送と別の確定には記録を足さない_US17() {
+        CommandId commandId = CommandId.random();
+        service.confirm(command(commandId, BookingFixture.SALES, Role.SALES, true));
+
+        service.confirm(command(commandId, BookingFixture.SALES, Role.SALES, true));
+        service.confirm(command(commandId, UUID.randomUUID(), Role.SALES, true));
+        service.confirm(command(CommandId.random(), BookingFixture.SALES, Role.SALES, true));
+
+        assertThat(operations).hasSize(1);
+    }
+
+    @Test
+    void 拒否した確定と戻る確定は残さない_US17() {
+        service.confirm(command(Role.SHIPPER, true));
+        service.confirm(command(Role.SALES, false));
+        quotation = new BookableQuotationResult.NotBookable(BookableQuotationResult.NotBookable.VOIDED);
+        service.confirm(command(Role.SALES, true));
+        quotation = bookable(BookingFixture.terms().cargoSummary());
+        receipt = new BookingNotificationReceipt.NotBooked(BookingNotificationReceipt.NotBooked.NOT_READY_TO_BOOK);
+        var salesCommand = command(Role.SALES, true);
+
+        assertThatThrownBy(() -> service.confirm(salesCommand)).isInstanceOf(IllegalStateException.class);
+        assertThat(operations).isEmpty();
     }
 }

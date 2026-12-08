@@ -441,7 +441,8 @@ public class AcceptanceTestConfiguration {
                 InMemoryBookingSagaRepository bookingSagaRepository,
                 InMemoryTrackingRecordRepository trackingRecordRepository,
                 TrackingAmendmentEscalations escalations,
-                MutableClock clock) {
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
             // 追跡の確かめは、本番と同じ追跡の実装を通す（ADR-024）
             return new AmendmentCommandService(
                     bookingRepository,
@@ -449,7 +450,8 @@ public class AcceptanceTestConfiguration {
                     new TrackingCargoMovements(
                             new CargoMovementGateAdapter(new TrackingCancellationService(trackingRecordRepository))),
                     escalations,
-                    clock);
+                    clock,
+                    businessOperationRecorder);
         }
 
         /** 予約は見積りの公開 API（予約確定に使える見積りの照会）越しに予約条件を得る（ADR-016。Bolt 23）。 */
@@ -460,7 +462,8 @@ public class AcceptanceTestConfiguration {
                 InMemoryQuotationRepository quotationRepository,
                 InMemoryTransportRequestRepository transportRequestRepository,
                 DeferredEventDelivery eventDelivery,
-                MutableClock clock) {
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
             return new BookingCommandService(
                     bookingRepository,
                     bookingSagaRepository,
@@ -472,7 +475,8 @@ public class AcceptanceTestConfiguration {
                     new QuotationBookingNotifications(
                             new BookingNotificationAdapter(new BookingNotificationService(transportRequestRepository))),
                     eventDelivery,
-                    clock);
+                    clock,
+                    businessOperationRecorder);
         }
 
         /** 予約は DE-07 を受けて見積りの公開 API（予約確定済みの通知）を呼ぶ（ADR-014。Bolt 23）。 */
@@ -634,9 +638,12 @@ public class AcceptanceTestConfiguration {
         /** 追跡管理者が主要実績を登録する（US-12。Bolt 26b）。 */
         @Bean
         TrackingRecordCommandService trackingRecordCommandService(
-                InMemoryTrackingRecordRepository repository, MutableClock clock, DeferredEventDelivery eventDelivery) {
+                InMemoryTrackingRecordRepository repository,
+                MutableClock clock,
+                DeferredEventDelivery eventDelivery,
+                BusinessOperationRecorder businessOperationRecorder) {
             return new TrackingRecordCommandService(
-                    repository, clock, new TrackingRecordScope(repository), eventDelivery);
+                    repository, clock, new TrackingRecordScope(repository), eventDelivery, businessOperationRecorder);
         }
 
         /** 追跡は DE-22 を受けて予約の公開 API で予約サガを完了にする（ADR-014・015。Bolt 25）。 */

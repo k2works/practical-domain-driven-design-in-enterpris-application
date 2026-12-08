@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 業務の重要操作の監査記録の漏れの守り（US-17 AC1、ADR-028。Bolt 68-1-1 の CP-68-1-1-2）。見積り・経路・予約・追跡の書き込みのコマンドは、
- * 下の 3 つの閉じた一覧のどれかに載せる。コマンドを足すと落ちるので、監査に残すかどうかをそのときに決める。
+ * 下の 2 つの閉じた一覧のどちらかに載せる。コマンドを足すと落ちるので、監査に残すかどうかをそのときに決める。
  */
 class BusinessOperationAuditCoverageTest {
 
@@ -30,11 +30,7 @@ class BusinessOperationAuditCoverageTest {
             "TransportRequestCommandService.withdraw",
             "QuotationResponseService.approve",
             "QuotationResponseService.decline",
-            "RoutingCaseCommandService.confirm");
-
-    /** 重要操作で、後の Bolt（68-1-3）で記録するコマンド。記録したら上の一覧に移す。 */
-    private static final Set<String> TO_BE_RECORDED = Set.of(
-            // 68-1-3: 予約の確定、変更・取消しの申請と判断、追跡の実績の登録・採用、訂正の登録・承認・却下
+            "RoutingCaseCommandService.confirm",
             "BookingCommandService.confirm",
             "AmendmentCommandService.request",
             "AmendmentCommandService.decide",
@@ -90,7 +86,7 @@ class BusinessOperationAuditCoverageTest {
                     "com.example.cargotracker.tracking.application.internal.commandservices");
 
     @Test
-    void 業務の書き込みのコマンドはどれかの一覧に載っている() {
+    void 業務の書き込みのコマンドはどちらかの一覧に載っている() {
         Set<String> writeCommands = COMMAND_SERVICES.stream()
                 .flatMap(javaClass -> javaClass.getMethods().stream())
                 .filter(method -> method.getModifiers().contains(JavaModifier.PUBLIC))
@@ -99,9 +95,8 @@ class BusinessOperationAuditCoverageTest {
                 .collect(Collectors.toSet());
 
         assertThat(writeCommands)
-                .containsExactlyInAnyOrderElementsOf(Stream.of(RECORDED, TO_BE_RECORDED, NOT_RECORDED)
-                        .flatMap(Set::stream)
-                        .toList());
+                .containsExactlyInAnyOrderElementsOf(
+                        Stream.of(RECORDED, NOT_RECORDED).flatMap(Set::stream).toList());
     }
 
     @Test

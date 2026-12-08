@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.infrastructure.config;
 import com.example.cargotracker.booking.interfaces.api.TrackingStartNotification;
 import com.example.cargotracker.booking.interfaces.api.TransportPhaseNotification;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.tracking.application.internal.commandservices.AmendmentCaseOpener;
 import com.example.cargotracker.tracking.application.internal.commandservices.InquiryRecordingService;
 import com.example.cargotracker.tracking.application.internal.commandservices.RejectedMilestoneCaseOpener;
@@ -246,8 +247,10 @@ public class TrackingConfiguration {
             TrackingRecordRepository repository,
             Clock clock,
             TrackingRecordScope trackingRecordScope,
-            ApplicationEventPublisher eventPublisher) {
-        return new TrackingRecordCommandService(repository, clock, trackingRecordScope, eventPublisher);
+            ApplicationEventPublisher eventPublisher,
+            BusinessOperationRecorder businessOperationRecorder) {
+        return new TrackingRecordCommandService(
+                repository, clock, trackingRecordScope, eventPublisher, businessOperationRecorder);
     }
 
     /** 追跡記録の照会（S-11 追跡一覧、S-12 追跡の詳細。Bolt 26）。鮮度の判定の判定の時刻は時計から得る（Bolt 39g4）。 */

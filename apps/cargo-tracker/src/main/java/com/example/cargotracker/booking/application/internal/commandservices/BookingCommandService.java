@@ -19,6 +19,9 @@ import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.ProcessedCommand;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
@@ -57,6 +60,7 @@ public class BookingCommandService {
     private final QuotationBookingNotifications bookingNotifications;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+    private final BusinessOperationRecorder recorder;
 
     public BookingCommandService(
             BookingRepository repository,
@@ -65,7 +69,8 @@ public class BookingCommandService {
             QuotationBookability quotations,
             QuotationBookingNotifications bookingNotifications,
             ApplicationEventPublisher eventPublisher,
-            Clock clock) {
+            Clock clock,
+            BusinessOperationRecorder recorder) {
         this.repository = repository;
         this.sagaRepository = sagaRepository;
         this.trackingNumberIssuer = trackingNumberIssuer;
@@ -73,6 +78,7 @@ public class BookingCommandService {
         this.bookingNotifications = bookingNotifications;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
+        this.recorder = recorder;
     }
 
     /** 本予約を確定する（US-04 AC1〜AC5、BR-01、BR-03、BR-10、B-INV-01・03・04・10・11）。 */
@@ -140,6 +146,14 @@ public class BookingCommandService {
         sagaRepository.save(BookingSaga.start(confirmation.booking().id(), trackingNumber, committedAt));
         markTransportRequestBooked(terms, bookingId);
         eventPublisher.publishEvent(confirmation.event());
+        recorder.record(new BusinessOperationEntry(
+                BusinessOperation.BOOKING_CONFIRMED,
+                command.operator(),
+                trackingNumber.value(),
+                command.quotationNo(),
+                null,
+                confirmation.booking().status().name(),
+                committedAt));
         return new BookingConfirmationOutcome.Confirmed(trackingNumber);
     }
 

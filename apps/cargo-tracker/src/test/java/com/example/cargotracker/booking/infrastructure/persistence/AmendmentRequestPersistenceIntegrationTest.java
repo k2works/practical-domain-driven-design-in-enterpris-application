@@ -238,7 +238,8 @@ class AmendmentRequestPersistenceIntegrationTest {
                 new TrackingCargoMovements(org.mockito.Mockito.mock(
                         com.example.cargotracker.booking.interfaces.api.CargoMovementGate.class)),
                 handover,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                entry -> {});
     }
 
     /** いまコミットされている版を期待版にする（画面を開いたときの版にあたる）。 */

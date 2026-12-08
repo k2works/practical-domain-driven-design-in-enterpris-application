@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.shared.domain.Source;
@@ -42,6 +44,8 @@ import org.junit.jupiter.api.Test;
 /** 実績の訂正の登録と確かめの入力ポート（US-13 AC2・AC3。Bolt 73）。 */
 class TrackingRecordCorrectionCommandTest {
 
+    private final List<BusinessOperationEntry> operations = new ArrayList<>();
+
     private static final UserId OPERATOR = new UserId(UUID.fromString("00000000-0000-0000-0000-000000073002"));
     private static final Instant NOW = Instant.parse("2026-11-01T03:00:00Z");
     private static final AuthenticatedActor MANAGER =
@@ -54,7 +58,11 @@ class TrackingRecordCorrectionCommandTest {
     private final InMemoryTrackingRecordRepository repository = new InMemoryTrackingRecordRepository();
     private final List<Object> published = new ArrayList<>();
     private final TrackingRecordCommandService service = new TrackingRecordCommandService(
-            repository, Clock.fixed(NOW, ZoneOffset.UTC), new TrackingRecordScope(repository), published::add);
+            repository,
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            new TrackingRecordScope(repository),
+            published::add,
+            operations::add);
 
     @BeforeEach
     void 集荷の実績を登録した追跡記録がある() {
@@ -72,6 +80,7 @@ class TrackingRecordCorrectionCommandTest {
                 MANAGER);
         // 準備の集荷の実績が出した DE-09 は、訂正の登録の発行と分ける
         published.clear();
+        operations.clear();
     }
 
     @Test
@@ -258,5 +267,57 @@ class TrackingRecordCorrectionCommandTest {
 
     private static RegisterCorrectionCommand command(long expectedVersion, String reason) {
         return new RegisterCorrectionCommand(TRACKING_NUMBER, expectedVersion, 1, corrected(), reason);
+    }
+
+    @Test
+    void 訂正の登録と承認を訂正番号で1件ずつ残す_US17() {
+        service.registerCorrection(command(1, "時刻の誤り"), MANAGER);
+        service.approveCorrection(TRACKING_NUMBER, 1, 2, ANOTHER);
+
+        assertThat(operations)
+                .containsExactly(
+                        entry(BusinessOperation.CORRECTION_REGISTERED, MANAGER, null, "PENDING_APPROVAL"),
+                        entry(BusinessOperation.CORRECTION_APPROVED, ANOTHER, "PENDING_APPROVAL", "APPLIED"));
+    }
+
+    @Test
+    void 却下を1件残す_US17() {
+        service.registerCorrection(command(1, "時刻の誤り"), MANAGER);
+        operations.clear();
+
+        service.dismissCorrection(TRACKING_NUMBER, 1, 2, "元の記録が正しい", ANOTHER);
+
+        assertThat(operations)
+                .containsExactly(
+                        entry(BusinessOperation.CORRECTION_DISMISSED, ANOTHER, "PENDING_APPROVAL", "REJECTED"));
+    }
+
+    @Test
+    void 確かめと競合と権限のない訂正は残さない_US17() {
+        service.checkCorrection(command(1, "時刻の誤り"), MANAGER);
+        service.registerCorrection(command(0, "時刻の誤り"), MANAGER);
+        service.registerCorrection(command(1, "時刻の誤り"), SUPPORT);
+        service.registerCorrection(command(1, ""), MANAGER);
+        service.approveCorrection(TRACKING_NUMBER, 1, 1, ANOTHER);
+        service.dismissCorrection(TRACKING_NUMBER, 1, 1, "理由", ANOTHER);
+
+        assertThat(operations).isEmpty();
+    }
+
+    @Test
+    void 本人の承認と理由のない却下は残さない_US17() {
+        service.registerCorrection(command(1, "時刻の誤り"), MANAGER);
+        operations.clear();
+
+        service.approveCorrection(TRACKING_NUMBER, 1, 2, MANAGER);
+        service.dismissCorrection(TRACKING_NUMBER, 1, 2, "", ANOTHER);
+
+        assertThat(operations).isEmpty();
+    }
+
+    private static BusinessOperationEntry entry(
+            BusinessOperation operation, AuthenticatedActor operator, String before, String after) {
+        return new BusinessOperationEntry(
+                operation, operator, TRACKING_NUMBER.value(), 1, before, after, new UtcInstant(NOW));
     }
 }

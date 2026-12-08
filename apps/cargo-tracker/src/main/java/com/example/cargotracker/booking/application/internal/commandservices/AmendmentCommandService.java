@@ -18,6 +18,10 @@ import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
+import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
@@ -38,18 +42,21 @@ public class AmendmentCommandService {
     private final TrackingCargoMovements cargoMovements;
     private final TrackingAmendmentEscalations escalations;
     private final Clock clock;
+    private final BusinessOperationRecorder recorder;
 
     public AmendmentCommandService(
             BookingRepository repository,
             BookingSagaRepository sagaRepository,
             TrackingCargoMovements cargoMovements,
             TrackingAmendmentEscalations escalations,
-            Clock clock) {
+            Clock clock,
+            BusinessOperationRecorder recorder) {
         this.repository = repository;
         this.sagaRepository = sagaRepository;
         this.cargoMovements = cargoMovements;
         this.escalations = escalations;
         this.clock = clock;
+        this.recorder = recorder;
     }
 
     @Transactional
@@ -75,27 +82,71 @@ public class AmendmentCommandService {
                 command.detail(),
                 command.operator().userId().value(),
                 new UtcInstant(clock.instant()))) {
-            case AmendmentRequestResult.Accepted accepted ->
-                save(accepted, command.operator().userId().value());
+            case AmendmentRequestResult.Accepted accepted -> save(accepted, command.operator());
             case AmendmentRequestResult.Refused(var rejection) -> new AmendmentRequestOutcome.Rejected(rejection);
         };
     }
 
     /** 受け付けた申請を保存する。集荷の実績があれば、承認を待たせず有人対応へ引き継いで保存する（US-05 AC6。B-INV-07）。 */
-    private AmendmentRequestOutcome save(AmendmentRequestResult.Accepted accepted, UUID operator) {
+    private AmendmentRequestOutcome save(AmendmentRequestResult.Accepted accepted, AuthenticatedActor actor) {
+        UUID operator = actor.userId().value();
         int requestNo = accepted.request().requestNo();
         if (!cargoMoved(accepted.booking())) {
             repository.saveAmendmentRequest(accepted.booking(), accepted.request(), operator);
+            recordRequest(accepted.booking(), accepted.request(), actor);
             return new AmendmentRequestOutcome.Requested(requestNo);
         }
         AmendmentHandoverResult handedOver = AmendmentHandovers.handOver(
                 escalations, accepted.booking(), accepted.request(), new UtcInstant(clock.instant()));
         repository.saveAmendmentRequest(handedOver.booking(), handedOver.request(), operator);
+        recordRequest(handedOver.booking(), handedOver.request(), actor);
         return new AmendmentRequestOutcome.HandedOver(
                 requestNo, handedOver.request().handover().orElseThrow().caseNumber());
     }
 
     /** 予約が集荷の後か、予約への通知が届く前でも追跡に実績があるか。追跡の開始の前の予約は、追跡に確かめない。 */
+    /** 受け付けた申請を残す。申請の内容は写さない（ADR-028）。 */
+    private void recordRequest(Booking booking, AmendmentRequest request, AuthenticatedActor operator) {
+        BusinessOperation operation =
+                switch (request.kind()) {
+                    case CHANGE -> BusinessOperation.BOOKING_CHANGE_REQUESTED;
+                    case CANCELLATION -> BusinessOperation.BOOKING_CANCELLATION_REQUESTED;
+                };
+        record(operation, operator, booking, request, null);
+    }
+
+    /** 成立した承認と却下を残す。有人対応に引き継いだだけの判断は残さない（CP-68-1-3-2）。 */
+    private void recordDecision(Booking booking, AmendmentRequest request, DecideAmendmentCommand command) {
+        BusinessOperation operation =
+                switch (request.kind()) {
+                    case CHANGE ->
+                        command.approve()
+                                ? BusinessOperation.BOOKING_CHANGE_APPROVED
+                                : BusinessOperation.BOOKING_CHANGE_REJECTED;
+                    case CANCELLATION ->
+                        command.approve()
+                                ? BusinessOperation.BOOKING_CANCELLATION_APPROVED
+                                : BusinessOperation.BOOKING_CANCELLATION_REJECTED;
+                };
+        record(operation, command.operator(), booking, request, AmendmentStatus.PENDING.name());
+    }
+
+    private void record(
+            BusinessOperation operation,
+            AuthenticatedActor operator,
+            Booking booking,
+            AmendmentRequest request,
+            String before) {
+        recorder.record(new BusinessOperationEntry(
+                operation,
+                operator,
+                booking.trackingNumber().value(),
+                request.requestNo(),
+                before,
+                request.status().name(),
+                new UtcInstant(clock.instant())));
+    }
+
     private boolean cargoMoved(Booking booking) {
         return booking.afterPickup()
                 || (trackingStarted(booking)
@@ -171,6 +222,7 @@ public class AmendmentCommandService {
             return new AmendmentDecisionOutcome.Rejected(refused.get());
         }
         repository.saveAmendmentDecision(decided.booking(), decided.request(), operator);
+        recordDecision(decided.booking(), decided.request(), command);
         return new AmendmentDecisionOutcome.Decided(decided.booking().status());
     }
 

@@ -21,6 +21,7 @@ import com.example.cargotracker.booking.interfaces.api.AmendmentEscalation;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.BookingNotification;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import java.security.SecureRandom;
 import java.time.Clock;
 import org.springframework.context.ApplicationEventPublisher;
@@ -65,7 +66,8 @@ public class BookingConfiguration {
             TrackingNumberIssuer trackingNumberIssuer,
             QuotationBookability quotationBookability,
             ApplicationEventPublisher eventPublisher,
-            Clock clock) {
+            Clock clock,
+            BusinessOperationRecorder businessOperationRecorder) {
         return new BookingCommandService(
                 repository,
                 sagaRepository,
@@ -73,7 +75,8 @@ public class BookingConfiguration {
                 quotationBookability,
                 quotationBookingNotifications,
                 eventPublisher,
-                clock);
+                clock,
+                businessOperationRecorder);
     }
 
     /** 本予約の後の変更・取消しの申請の入力ポート（US-05 AC3。Bolt 64）。 */
@@ -83,9 +86,15 @@ public class BookingConfiguration {
             BookingSagaRepository sagaRepository,
             TrackingCargoMovements trackingCargoMovements,
             TrackingAmendmentEscalations trackingAmendmentEscalations,
-            Clock clock) {
+            Clock clock,
+            BusinessOperationRecorder businessOperationRecorder) {
         return new AmendmentCommandService(
-                repository, sagaRepository, trackingCargoMovements, trackingAmendmentEscalations, clock);
+                repository,
+                sagaRepository,
+                trackingCargoMovements,
+                trackingAmendmentEscalations,
+                clock,
+                businessOperationRecorder);
     }
 
     /** 追跡が実装する予約の公開 API（集荷の後の申請の有人対応への引き継ぎ）を呼ぶ腐敗防止層（ADR-025。Bolt 66）。 */

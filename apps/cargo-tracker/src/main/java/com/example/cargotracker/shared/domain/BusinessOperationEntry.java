@@ -11,7 +11,7 @@ import java.util.Objects;
  * @param actor 操作者
  * @param targetId 対象の ID（業務番号。{@code target_id} の {@code VARCHAR(100)} に収まる形）
  * @param targetVersion 対象の版や番号
- * @param beforeState 操作の前の状態のコード
+ * @param beforeState 操作の前の状態のコード。新しく作る操作は {@code null}
  * @param afterState 操作の後の状態のコード
  * @param occurredAt 業務の判断の時刻
  */
@@ -29,7 +29,6 @@ public record BusinessOperationEntry(
         Objects.requireNonNull(operation, "operation");
         Objects.requireNonNull(actor, "actor");
         Objects.requireNonNull(targetId, "targetId");
-        Objects.requireNonNull(beforeState, "beforeState");
         Objects.requireNonNull(afterState, "afterState");
         Objects.requireNonNull(occurredAt, "occurredAt");
     }

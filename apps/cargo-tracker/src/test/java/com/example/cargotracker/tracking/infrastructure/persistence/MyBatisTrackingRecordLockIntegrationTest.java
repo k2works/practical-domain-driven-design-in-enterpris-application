@@ -337,7 +337,7 @@ class MyBatisTrackingRecordLockIntegrationTest {
             UserId manager = new UserId(UUID.randomUUID());
             UtcInstant at = new UtcInstant(Instant.parse("2026-01-01T00:00:00Z"));
             TrackingRecordCommandService service = new TrackingRecordCommandService(
-                    f.repository(), f.clock(), new TrackingRecordScope(f.repository()), published -> {});
+                    f.repository(), f.clock(), new TrackingRecordScope(f.repository()), published -> {}, entry -> {});
 
             f.transaction()
                     .executeWithoutResult(status ->
@@ -427,9 +427,10 @@ class MyBatisTrackingRecordLockIntegrationTest {
                     f.pausingAfterUpdate(written, release),
                     f.clock(),
                     new TrackingRecordScope(f.repository()),
-                    published::add);
+                    published::add,
+                    entry -> {});
             TrackingRecordCommandService other = new TrackingRecordCommandService(
-                    f.repository(), f.clock(), new TrackingRecordScope(f.repository()), published::add);
+                    f.repository(), f.clock(), new TrackingRecordScope(f.repository()), published::add, entry -> {});
             AuthenticatedActor actor =
                     AuthenticatedActorFixture.trackingManagerHandling(manager, saved.shipperCompanyId());
 
@@ -744,7 +745,11 @@ class MyBatisTrackingRecordLockIntegrationTest {
         TrackingRecordRepository pausing = f.pausingAfterUpdate(written, release);
         TrackingRecordRepository registrationRepository = externalFirst ? f.repository() : pausing;
         TrackingRecordCommandService service = new TrackingRecordCommandService(
-                registrationRepository, f.clock(), new TrackingRecordScope(f.repository()), published -> {});
+                registrationRepository,
+                f.clock(),
+                new TrackingRecordScope(f.repository()),
+                published -> {},
+                entry -> {});
         Callable<MilestoneRegistrationOutcome> register = () -> f.transaction()
                 .execute(status -> service.registerMilestone(
                         command, AuthenticatedActorFixture.trackingManagerHandling(manager, saved.shipperCompanyId())));

@@ -20,7 +20,19 @@ public enum BusinessOperation {
     /** 荷主の見積りの辞退（版は見積り番号）。 */
     QUOTATION_DECLINED(ScopedResourceKind.QUOTATION),
     /** 経路の確定（ID は案件番号、版は経路版番号）。 */
-    ROUTE_CONFIRMED(ScopedResourceKind.ROUTING_CASE);
+    ROUTE_CONFIRMED(ScopedResourceKind.ROUTING_CASE),
+    BOOKING_CONFIRMED(ScopedResourceKind.BOOKING),
+    BOOKING_CHANGE_REQUESTED(ScopedResourceKind.BOOKING),
+    BOOKING_CANCELLATION_REQUESTED(ScopedResourceKind.BOOKING),
+    BOOKING_CHANGE_APPROVED(ScopedResourceKind.BOOKING),
+    BOOKING_CHANGE_REJECTED(ScopedResourceKind.BOOKING),
+    BOOKING_CANCELLATION_APPROVED(ScopedResourceKind.BOOKING),
+    BOOKING_CANCELLATION_REJECTED(ScopedResourceKind.BOOKING),
+    MILESTONE_REGISTERED(ScopedResourceKind.TRACKING_RECORD),
+    MILESTONE_ADOPTED(ScopedResourceKind.TRACKING_RECORD),
+    CORRECTION_REGISTERED(ScopedResourceKind.TRACKING_RECORD),
+    CORRECTION_APPROVED(ScopedResourceKind.TRACKING_RECORD),
+    CORRECTION_DISMISSED(ScopedResourceKind.TRACKING_RECORD);
 
     private final ScopedResourceKind targetKind;
 

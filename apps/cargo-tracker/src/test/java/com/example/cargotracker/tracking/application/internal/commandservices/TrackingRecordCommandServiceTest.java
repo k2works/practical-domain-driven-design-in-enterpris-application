@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.shared.domain.Source;
@@ -46,6 +48,8 @@ import org.junit.jupiter.api.Test;
 /** 主要実績の登録の入力ポート（US-12 AC1・AC2。Bolt 26b）。 */
 class TrackingRecordCommandServiceTest {
 
+    private final List<BusinessOperationEntry> operations = new ArrayList<>();
+
     private static final UserId REGISTRANT = new UserId(UUID.fromString("00000000-0000-0000-0000-000000026b01"));
     private static final Instant NOW = Instant.parse("2026-11-01T03:00:00Z");
 
@@ -61,7 +65,11 @@ class TrackingRecordCommandServiceTest {
     private final List<Object> published = new ArrayList<>();
 
     private final TrackingRecordCommandService service = new TrackingRecordCommandService(
-            repository, Clock.fixed(NOW, ZoneOffset.UTC), new TrackingRecordScope(repository), published::add);
+            repository,
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            new TrackingRecordScope(repository),
+            published::add,
+            operations::add);
 
     @BeforeEach
     void 追跡を開始した追跡記録がある() {
@@ -136,7 +144,11 @@ class TrackingRecordCommandServiceTest {
             }
         };
         TrackingRecordCommandService conflicting = new TrackingRecordCommandService(
-                failing, Clock.fixed(NOW, ZoneOffset.UTC), new TrackingRecordScope(failing), published::add);
+                failing,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                new TrackingRecordScope(failing),
+                published::add,
+                operations::add);
 
         assertThat(conflicting.registerMilestone(command(0, "F-118", "2026-11-01T02:30:00Z"), MANAGER))
                 .isEqualTo(new MilestoneRegistrationOutcome.Conflict());
@@ -286,7 +298,11 @@ class TrackingRecordCommandServiceTest {
                             started.receiveExternalMilestone(external, at("2026-11-01T02:00:00Z")))
                     .trackingRecord());
             TrackingRecordCommandService failingService = new TrackingRecordCommandService(
-                    failing, Clock.fixed(NOW, ZoneOffset.UTC), new TrackingRecordScope(failing), published::add);
+                    failing,
+                    Clock.fixed(NOW, ZoneOffset.UTC),
+                    new TrackingRecordScope(failing),
+                    published::add,
+                    operations::add);
 
             assertThat(failingService.adoptCandidate(TRACKING_NUMBER, 1, 0, MANAGER))
                     .isEqualTo(new MilestoneAdoptionOutcome.Conflict());
@@ -410,7 +426,11 @@ class TrackingRecordCommandServiceTest {
                             new UtcInstant(NOW))
                     .trackingRecord());
             TrackingRecordCommandService failingService = new TrackingRecordCommandService(
-                    failing, Clock.fixed(NOW, ZoneOffset.UTC), new TrackingRecordScope(failing), published::add);
+                    failing,
+                    Clock.fixed(NOW, ZoneOffset.UTC),
+                    new TrackingRecordScope(failing),
+                    published::add,
+                    operations::add);
 
             assertThat(failingService.registerMilestone(
                             command(0, MilestoneKind.PICKUP, "F-2", "2026-11-01T02:30:00Z"), MANAGER))
@@ -546,7 +566,11 @@ class TrackingRecordCommandServiceTest {
             failing.save(TrackingRecord.start(TRACKING_NUMBER, BOOKING_ID, SHIPPER, CONSIGNEE, schedule(), STARTED_AT)
                     .trackingRecord());
             TrackingRecordCommandService failingService = new TrackingRecordCommandService(
-                    failing, Clock.fixed(NOW, ZoneOffset.UTC), new TrackingRecordScope(failing), published::add);
+                    failing,
+                    Clock.fixed(NOW, ZoneOffset.UTC),
+                    new TrackingRecordScope(failing),
+                    published::add,
+                    operations::add);
 
             assertThat(failingService.registerMilestone(
                             command(0, MilestoneKind.DELIVERY, "F-1", "2026-11-01T02:30:00Z"), MANAGER))
@@ -602,5 +626,72 @@ class TrackingRecordCommandServiceTest {
                 at(occurredAt),
                 new Source(SourceKind.FIELD_RECORD, reference, new UtcInstant(NOW)),
                 REGISTRANT);
+    }
+
+    @org.junit.jupiter.api.Nested
+    class Bolt68_1_3_監査記録 {
+
+        @Test
+        void 登録した実績を1件残し二重送信と競合と範囲外は残さない() {
+            service.registerMilestone(command(7, "F-118", "2026-11-01T02:30:00Z"), MANAGER);
+            service.registerMilestone(command(0, "F-118", "2026-11-01T02:30:00Z"), OUTSIDER);
+            service.registerMilestone(command(0, "F-118", "2026-11-01T02:30:00Z"), MANAGER);
+            service.registerMilestone(command(0, "F-118", "2026-11-01T02:30:00Z"), MANAGER);
+
+            assertThat(operations).containsExactly(entry(BusinessOperation.MILESTONE_REGISTERED, null, "ADOPTED"));
+        }
+
+        @Test
+        void 候補の採用は下書きから採用の後の状態を残し競合は残さない() {
+            TrackingRecord current =
+                    repository.findByTrackingNumber(TRACKING_NUMBER).orElseThrow();
+            ExternalMilestone external = new ExternalMilestone(
+                    TRACKING_NUMBER,
+                    MilestoneKind.PICKUP,
+                    new Location("JPTYO"),
+                    at("2026-11-01T02:30:00Z"),
+                    new Source(SourceKind.EXTERNAL_RECORD, "r-1", at("2026-11-01T02:40:00Z")),
+                    new ExternalOrigin(
+                            UUID.fromString("00000000-0000-0000-0000-000000068131"),
+                            "MS-0001",
+                            at("2026-11-01T02:40:00Z")),
+                    REGISTRANT);
+            repository.update(((ExternalMilestoneReceipt.Received)
+                            current.receiveExternalMilestone(external, at("2026-11-01T02:40:00Z")))
+                    .trackingRecord());
+
+            service.adoptCandidate(TRACKING_NUMBER, 1, 0, MANAGER);
+            service.adoptCandidate(TRACKING_NUMBER, 1, 1, MANAGER);
+
+            assertThat(operations).containsExactly(entry(BusinessOperation.MILESTONE_ADOPTED, "DRAFT", "ADOPTED"));
+        }
+
+        @Test
+        void 拒否した登録とない追跡番号の採用と保存の競合は残さない() {
+            service.registerMilestone(command(0, "F-901", "2026-11-02T00:00:00Z"), MANAGER);
+            service.adoptCandidate(new TrackingNumber("CTZZZZZZZZZZZZ"), 1, 0, MANAGER);
+            var conflicting = new InMemoryTrackingRecordRepository() {
+                @Override
+                public void update(TrackingRecord trackingRecord) {
+                    throw new ConcurrentTrackingRecordUpdateException(
+                            trackingRecord.trackingNumber(), trackingRecord.aggregateVersion());
+                }
+            };
+            conflicting.save(repository.findByTrackingNumber(TRACKING_NUMBER).orElseThrow());
+            new TrackingRecordCommandService(
+                            conflicting,
+                            Clock.fixed(NOW, ZoneOffset.UTC),
+                            new TrackingRecordScope(conflicting),
+                            published::add,
+                            operations::add)
+                    .registerMilestone(command(0, "F-902", "2026-11-01T02:30:00Z"), MANAGER);
+
+            assertThat(operations).isEmpty();
+        }
+
+        private BusinessOperationEntry entry(BusinessOperation operation, String before, String after) {
+            return new BusinessOperationEntry(
+                    operation, MANAGER, TRACKING_NUMBER.value(), 1, before, after, new UtcInstant(NOW));
+        }
     }
 }
