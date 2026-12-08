@@ -15497,6 +15497,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-3_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-3 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -24004,8 +24039,8 @@
 </tr>
 <tr>
 <td style="text-align: left;">S-21 監査証跡の照会</td>
-<td style="text-align: left;"><code>GET /staff/audit-records</code>（<code>from</code>・<code>to</code>・<code>targetType</code>・<code>targetId</code>）</td>
-<td style="text-align: left;">Bolt 68（US-17 の AC2 と AC1 の今ある記録の分）。監査担当者だけが、すべての企業の記録を照会する（仮。台帳 D-175）。条件を指定するまで照会しない。期間（日本時間の日付。終了日を含み最長 31 日）は必須、対象の種類と ID は任意（ID は種類を指定したとき）。表は発生時刻の古い順で、時刻・操作・主体（表示名と企業名。いなければ「なし」。メールアドレスは示さない）・対象・結果・理由・変更前後。200 件を超えたら 200 件を示して絞り込みを案内する。画面の先頭に記録の範囲（業務の操作は、記録しているものと、まだ記録していないもの。Bolt 68-1-1 から順に足す。ADR-028）と、記録がないことは操作がなかったことを意味しないことを示す。監査担当者でない利用者の要求は 403 にして記録する（<code>AUDIT_ACCESS_DENIED</code>）。ナビの「監査証跡」は監査担当者にだけ出す</td>
+<td style="text-align: left;"><code>GET /staff/audit-records</code>（<code>from</code>・<code>to</code>・<code>targetType</code>・<code>targetId</code>・<code>page</code>）</td>
+<td style="text-align: left;">Bolt 68（US-17 の AC2 と AC1 の今ある記録の分）。監査担当者だけが、すべての企業の記録を照会する（仮。台帳 D-175）。条件を指定するまで照会しない。期間（日本時間の日付。終了日を含み最長 31 日）は必須、対象の種類（参照許可を含む。Bolt 68-3）と ID は任意（ID は種類を指定したとき）。表は発生時刻の古い順で、時刻・操作・主体（表示名と企業名。いなければ「なし」。メールアドレスは示さない）・対象・結果・理由・変更前後。1 ページは 200 件で、続きは「前の 200 件」「次の 200 件」で読み、何ページ目の何件目かを示す（<code>page</code>。1 始まり。Bolt 68-3）。対象が利用者か企業なら今の名前に ID を添え、担当企業の変更の前後は企業名にする。理由と状態は「名前（コード）」で示し、表にないコードはそのまま示す。版の欄は、業務の操作では番号の意味（版・見積り番号・経路版・申請・実績・訂正）で示す（Bolt 68-3。M-13）。画面の先頭に記録の範囲（業務の操作は、記録しているものと、まだ記録していないもの。Bolt 68-1-1 から順に足す。ADR-028）と、記録がないことは操作がなかったことを意味しないことを示す。監査担当者でない利用者の要求は 403 にして記録する（<code>AUDIT_ACCESS_DENIED</code>）。ナビの「監査証跡」は監査担当者にだけ出す</td>
 </tr>
 <tr>
 <td style="text-align: left;">S-22 KPI の照会</td>
