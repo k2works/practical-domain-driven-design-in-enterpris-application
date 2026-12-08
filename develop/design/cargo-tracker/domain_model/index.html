@@ -15119,6 +15119,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-1-2_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-1-2 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -24459,7 +24494,7 @@
 <tr>
 <td style="text-align: left;">業務の操作の記録のポート</td>
 <td style="text-align: left;">BusinessOperationRecorder</td>
-<td style="text-align: left;">業務のコンテキストのコマンドサービスが、成功した重要操作を監査記録に残すポート（ADR-028。Bolt 68-1-1）。業務の操作のトランザクションの中で呼び、書けなければ業務の操作も戻る。identity の <code>interfaces.api.internal</code> のアダプターが実装する</td>
+<td style="text-align: left;">業務のコンテキストのコマンドサービスが、成功した重要操作を監査記録に残すポート（ADR-028。Bolt 68-1-1）。業務の操作のトランザクションの中で呼び、書けなければ業務の操作も戻る。identity の <code>interfaces.api.internal</code> のアダプターが実装する。操作の値は <code>BusinessOperation</code>（見積依頼の承認・差戻し・条件の変更・取下げ、見積りの提示・承認・辞退、経路の確定。Bolt 68-1-2 まで）。荷主の承認の版は承認した経路版番号（経路の差し替えの後の再承認を別の記録にする）</td>
 <td style="text-align: left;">共有カーネル</td>
 </tr>
 <tr>

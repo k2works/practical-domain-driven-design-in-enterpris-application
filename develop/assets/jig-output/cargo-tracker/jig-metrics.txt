@@ -4,35 +4,35 @@ jig_analysis_class_count_total 1818.0
 # HELP jig_analysis_time_seconds  
 # TYPE jig_analysis_time_seconds summary
 jig_analysis_time_seconds_count{phase="class_file_parsing"} 1
-jig_analysis_time_seconds_sum{phase="class_file_parsing"} 0.53527488
+jig_analysis_time_seconds_sum{phase="class_file_parsing"} 0.635419279
 jig_analysis_time_seconds_count{phase="code_analysis_total"} 1
-jig_analysis_time_seconds_sum{phase="code_analysis_total"} 4.250324341
+jig_analysis_time_seconds_sum{phase="code_analysis_total"} 4.622037976
 jig_analysis_time_seconds_count{phase="java_source_parsing"} 1
-jig_analysis_time_seconds_sum{phase="java_source_parsing"} 2.803259657
+jig_analysis_time_seconds_sum{phase="java_source_parsing"} 2.957926484
 jig_analysis_time_seconds_count{phase="jig_repository_creation"} 1
-jig_analysis_time_seconds_sum{phase="jig_repository_creation"} 5.00701E-4
+jig_analysis_time_seconds_sum{phase="jig_repository_creation"} 4.02251E-4
 jig_analysis_time_seconds_count{phase="mybatis_reading"} 1
-jig_analysis_time_seconds_sum{phase="mybatis_reading"} 0.560448346
+jig_analysis_time_seconds_sum{phase="mybatis_reading"} 0.675660116
 jig_analysis_time_seconds_count{phase="package_info_parsing"} 1
-jig_analysis_time_seconds_sum{phase="package_info_parsing"} 0.178617015
+jig_analysis_time_seconds_sum{phase="package_info_parsing"} 0.18475817
 jig_analysis_time_seconds_count{phase="repository_creation"} 1
-jig_analysis_time_seconds_sum{phase="repository_creation"} 4.286283793
+jig_analysis_time_seconds_sum{phase="repository_creation"} 4.663114704
 # HELP jig_analysis_time_seconds_max  
 # TYPE jig_analysis_time_seconds_max gauge
-jig_analysis_time_seconds_max{phase="class_file_parsing"} 0.53527488
-jig_analysis_time_seconds_max{phase="code_analysis_total"} 4.250324341
-jig_analysis_time_seconds_max{phase="java_source_parsing"} 2.803259657
-jig_analysis_time_seconds_max{phase="jig_repository_creation"} 5.00701E-4
-jig_analysis_time_seconds_max{phase="mybatis_reading"} 0.560448346
-jig_analysis_time_seconds_max{phase="package_info_parsing"} 0.178617015
-jig_analysis_time_seconds_max{phase="repository_creation"} 4.286283793
+jig_analysis_time_seconds_max{phase="class_file_parsing"} 0.635419279
+jig_analysis_time_seconds_max{phase="code_analysis_total"} 4.622037976
+jig_analysis_time_seconds_max{phase="java_source_parsing"} 2.957926484
+jig_analysis_time_seconds_max{phase="jig_repository_creation"} 4.02251E-4
+jig_analysis_time_seconds_max{phase="mybatis_reading"} 0.675660116
+jig_analysis_time_seconds_max{phase="package_info_parsing"} 0.18475817
+jig_analysis_time_seconds_max{phase="repository_creation"} 4.663114704
 # HELP jig_execution_time_seconds  
 # TYPE jig_execution_time_seconds summary
 jig_execution_time_seconds_count{phase="total_execution"} 1
-jig_execution_time_seconds_sum{phase="total_execution"} 10.770807578
+jig_execution_time_seconds_sum{phase="total_execution"} 10.853961358
 # HELP jig_execution_time_seconds_max  
 # TYPE jig_execution_time_seconds_max gauge
-jig_execution_time_seconds_max{phase="total_execution"} 10.770807578
+jig_execution_time_seconds_max{phase="total_execution"} 10.853961358
 # HELP jvm_buffer_count_buffers An estimate of the number of buffers in the pool
 # TYPE jvm_buffer_count_buffers gauge
 jvm_buffer_count_buffers{id="direct"} 2.0
@@ -50,43 +50,43 @@ jvm_buffer_total_capacity_bytes{id="mapped"} 0.0
 jvm_buffer_total_capacity_bytes{id="mapped - 'non-volatile memory'"} 0.0
 # HELP jvm_gc_concurrent_phase_time_seconds Time spent in concurrent phase
 # TYPE jvm_gc_concurrent_phase_time_seconds summary
-jvm_gc_concurrent_phase_time_seconds_count{action="end of concurrent GC pause",cause="No GC",gc="G1 Concurrent GC"} 10
-jvm_gc_concurrent_phase_time_seconds_sum{action="end of concurrent GC pause",cause="No GC",gc="G1 Concurrent GC"} 0.103
+jvm_gc_concurrent_phase_time_seconds_count{action="end of concurrent GC pause",cause="No GC",gc="G1 Concurrent GC"} 9
+jvm_gc_concurrent_phase_time_seconds_sum{action="end of concurrent GC pause",cause="No GC",gc="G1 Concurrent GC"} 0.084
 # HELP jvm_gc_concurrent_phase_time_seconds_max Time spent in concurrent phase
 # TYPE jvm_gc_concurrent_phase_time_seconds_max gauge
-jvm_gc_concurrent_phase_time_seconds_max{action="end of concurrent GC pause",cause="No GC",gc="G1 Concurrent GC"} 0.033
+jvm_gc_concurrent_phase_time_seconds_max{action="end of concurrent GC pause",cause="No GC",gc="G1 Concurrent GC"} 0.032
 # HELP jvm_gc_live_data_size_bytes Size of long-lived heap memory pool after reclamation
 # TYPE jvm_gc_live_data_size_bytes gauge
-jvm_gc_live_data_size_bytes 2.02743808E8
+jvm_gc_live_data_size_bytes 2.10939168E8
 # HELP jvm_gc_max_data_size_bytes Max size of long-lived heap memory pool
 # TYPE jvm_gc_max_data_size_bytes gauge
 jvm_gc_max_data_size_bytes 5.36870912E8
 # HELP jvm_gc_memory_allocated_bytes_total Incremented for an increase in the size of the (young) heap memory pool after one GC to before the next
 # TYPE jvm_gc_memory_allocated_bytes_total counter
-jvm_gc_memory_allocated_bytes_total 3.363831808E9
+jvm_gc_memory_allocated_bytes_total 3.311403E9
 # HELP jvm_gc_memory_promoted_bytes_total Count of positive increases in the size of the old generation memory pool before GC to after GC
 # TYPE jvm_gc_memory_promoted_bytes_total counter
-jvm_gc_memory_promoted_bytes_total 3.849816E7
+jvm_gc_memory_promoted_bytes_total 4.0609352E7
 # HELP jvm_gc_pause_seconds Time spent in GC pause
 # TYPE jvm_gc_pause_seconds summary
 jvm_gc_pause_seconds_count{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation"} 15
-jvm_gc_pause_seconds_sum{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation"} 0.266
+jvm_gc_pause_seconds_sum{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation"} 0.182
 jvm_gc_pause_seconds_count{action="end of minor GC",cause="G1 Humongous Allocation",gc="G1 Young Generation"} 2
-jvm_gc_pause_seconds_sum{action="end of minor GC",cause="G1 Humongous Allocation",gc="G1 Young Generation"} 0.014
+jvm_gc_pause_seconds_sum{action="end of minor GC",cause="G1 Humongous Allocation",gc="G1 Young Generation"} 0.042
 # HELP jvm_gc_pause_seconds_max Time spent in GC pause
 # TYPE jvm_gc_pause_seconds_max gauge
-jvm_gc_pause_seconds_max{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation"} 0.067
-jvm_gc_pause_seconds_max{action="end of minor GC",cause="G1 Humongous Allocation",gc="G1 Young Generation"} 0.007
+jvm_gc_pause_seconds_max{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation"} 0.033
+jvm_gc_pause_seconds_max{action="end of minor GC",cause="G1 Humongous Allocation",gc="G1 Young Generation"} 0.032
 # HELP jvm_memory_committed_bytes The amount of memory in bytes that is committed for the Java virtual machine to use
 # TYPE jvm_memory_committed_bytes gauge
-jvm_memory_committed_bytes{area="heap",id="G1 Eden Space"} 2.48512512E8
-jvm_memory_committed_bytes{area="heap",id="G1 Old Gen"} 2.28589568E8
-jvm_memory_committed_bytes{area="heap",id="G1 Survivor Space"} 9437184.0
-jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'non-nmethods'"} 2818048.0
-jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'non-profiled nmethods'"} 1.6187392E7
-jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'profiled nmethods'"} 3.5454976E7
+jvm_memory_committed_bytes{area="heap",id="G1 Eden Space"} 2.4641536E8
+jvm_memory_committed_bytes{area="heap",id="G1 Old Gen"} 2.36978176E8
+jvm_memory_committed_bytes{area="heap",id="G1 Survivor Space"} 4194304.0
+jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'non-nmethods'"} 2752512.0
+jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'non-profiled nmethods'"} 1.605632E7
+jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'profiled nmethods'"} 3.5651584E7
 jvm_memory_committed_bytes{area="nonheap",id="Compressed Class Space"} 1.7498112E7
-jvm_memory_committed_bytes{area="nonheap",id="Metaspace"} 1.20324096E8
+jvm_memory_committed_bytes{area="nonheap",id="Metaspace"} 1.20389632E8
 # HELP jvm_memory_max_bytes The maximum amount of memory in bytes that can be used for memory management
 # TYPE jvm_memory_max_bytes gauge
 jvm_memory_max_bytes{area="heap",id="G1 Eden Space"} -1.0
@@ -99,17 +99,17 @@ jvm_memory_max_bytes{area="nonheap",id="Compressed Class Space"} 3.3554432E8
 jvm_memory_max_bytes{area="nonheap",id="Metaspace"} 4.02653184E8
 # HELP jvm_memory_used_bytes The amount of used memory
 # TYPE jvm_memory_used_bytes gauge
-jvm_memory_used_bytes{area="heap",id="G1 Eden Space"} 9.6468992E7
-jvm_memory_used_bytes{area="heap",id="G1 Old Gen"} 2.02743808E8
-jvm_memory_used_bytes{area="heap",id="G1 Survivor Space"} 9437184.0
-jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'non-nmethods'"} 2318336.0
-jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'non-profiled nmethods'"} 1.4105216E7
-jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'profiled nmethods'"} 2.8900608E7
-jvm_memory_used_bytes{area="nonheap",id="Compressed Class Space"} 1.6184272E7
-jvm_memory_used_bytes{area="nonheap",id="Metaspace"} 1.17652128E8
+jvm_memory_used_bytes{area="heap",id="G1 Eden Space"} 9.8566144E7
+jvm_memory_used_bytes{area="heap",id="G1 Old Gen"} 2.10939168E8
+jvm_memory_used_bytes{area="heap",id="G1 Survivor Space"} 4194304.0
+jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'non-nmethods'"} 2319872.0
+jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'non-profiled nmethods'"} 1.5492992E7
+jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'profiled nmethods'"} 3.4294016E7
+jvm_memory_used_bytes{area="nonheap",id="Compressed Class Space"} 1.6190112E7
+jvm_memory_used_bytes{area="nonheap",id="Metaspace"} 1.17753984E8
 # HELP jvm_threads_daemon_threads The current number of live daemon threads
 # TYPE jvm_threads_daemon_threads gauge
-jvm_threads_daemon_threads 11.0
+jvm_threads_daemon_threads 14.0
 # HELP jvm_threads_live_threads The current number of live threads including both daemon and non-daemon threads
 # TYPE jvm_threads_live_threads gauge
 jvm_threads_live_threads 115.0
@@ -129,7 +129,7 @@ jvm_threads_states_threads{state="timed-waiting"} 12.0
 jvm_threads_states_threads{state="waiting"} 95.0
 # HELP process_start_time_seconds Start time of the process since unix epoch.
 # TYPE process_start_time_seconds gauge
-process_start_time_seconds 1.796707550395E9
+process_start_time_seconds 1.796718049078E9
 # HELP process_uptime_seconds The uptime of the Java virtual machine
 # TYPE process_uptime_seconds gauge
-process_uptime_seconds 65.968
+process_uptime_seconds 71.173

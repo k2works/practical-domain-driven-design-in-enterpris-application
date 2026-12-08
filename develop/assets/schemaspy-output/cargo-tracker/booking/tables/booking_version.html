@@ -412,20 +412,20 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_booking_version_confirmation</td>
-                                    <td>(((confirmed_by IS NULL) AND (committed_at IS NULL)) OR ((confirmed_by IS NOT NULL) AND (committed_at IS NOT NULL)))</td>
-                                </tr>
-                                <tr>
-                                    <td>ck_booking_version_request_version_no</td>
-                                    <td>(transport_request_version_no &gt;&#61; 1)</td>
-                                </tr>
-                                <tr>
                                     <td>ck_booking_version_route_version_no</td>
                                     <td>(route_version_no &gt;&#61; 1)</td>
                                 </tr>
                                 <tr>
                                     <td>ck_booking_version_no</td>
                                     <td>(booking_version_no &gt;&#61; 1)</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_booking_version_request_version_no</td>
+                                    <td>(transport_request_version_no &gt;&#61; 1)</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_booking_version_confirmation</td>
+                                    <td>(((confirmed_by IS NULL) AND (committed_at IS NULL)) OR ((confirmed_by IS NOT NULL) AND (committed_at IS NOT NULL)))</td>
                                 </tr>
                                 </tbody>
                             </table>
