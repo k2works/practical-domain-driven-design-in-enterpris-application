@@ -480,14 +480,6 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_correction_approver</td>
-                                    <td>((approved_by IS NULL) OR (approved_by &lt;&gt; registered_by))</td>
-                                </tr>
-                                <tr>
-                                    <td>ck_correction_decision</td>
-                                    <td>((((status)::text &#61; &#39;PENDING_APPROVAL&#39;::text) AND (approved_by IS NULL) AND (approved_at IS NULL) AND (rejected_by IS NULL) AND (rejected_at IS NULL) AND (rejection_reason IS NULL)) OR (((status)::text &#61; &#39;APPLIED&#39;::text) AND (approved_by IS NOT NULL) AND (approved_at IS NOT NULL) AND (rejected_by IS NULL) AND (rejected_at IS NULL) AND (rejection_reason IS NULL)) OR (((status)::text &#61; &#39;REJECTED&#39;::text) AND (approved_by IS NULL) AND (approved_at IS NULL) AND (rejected_by IS NOT NULL) AND (rejected_at IS NOT NULL) AND (rejection_reason IS NOT NULL)))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_correction_no</td>
                                     <td>(correction_no &gt;&#61; 1)</td>
                                 </tr>
@@ -498,6 +490,14 @@
                                 <tr>
                                     <td>ck_correction_status</td>
                                     <td>((status)::text &#61; ANY ((ARRAY[&#39;PENDING_APPROVAL&#39;::character varying, &#39;APPLIED&#39;::character varying, &#39;REJECTED&#39;::character varying])::text[]))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_correction_approver</td>
+                                    <td>((approved_by IS NULL) OR (approved_by &lt;&gt; registered_by))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_correction_decision</td>
+                                    <td>((((status)::text &#61; &#39;PENDING_APPROVAL&#39;::text) AND (approved_by IS NULL) AND (approved_at IS NULL) AND (rejected_by IS NULL) AND (rejected_at IS NULL) AND (rejection_reason IS NULL)) OR (((status)::text &#61; &#39;APPLIED&#39;::text) AND (approved_by IS NOT NULL) AND (approved_at IS NOT NULL) AND (rejected_by IS NULL) AND (rejected_at IS NULL) AND (rejection_reason IS NULL)) OR (((status)::text &#61; &#39;REJECTED&#39;::text) AND (approved_by IS NULL) AND (approved_at IS NULL) AND (rejected_by IS NOT NULL) AND (rejected_at IS NOT NULL) AND (rejection_reason IS NOT NULL)))</td>
                                 </tr>
                                 </tbody>
                             </table>
