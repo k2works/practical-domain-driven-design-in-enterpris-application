@@ -485,6 +485,7 @@ nav:
           - Bolt 66 計画: development/cargo-tracker/bolt_66_plan.md
           - Bolt 67 計画: development/cargo-tracker/bolt_67_plan.md
           - Bolt 68 計画: development/cargo-tracker/bolt_68_plan.md
+          - Bolt 68-1-1 計画: development/cargo-tracker/bolt_68-1-1_plan.md
           - Bolt 69 計画: development/cargo-tracker/bolt_69_plan.md
           - Bolt 69-1 計画: development/cargo-tracker/bolt_69-1_plan.md
           - Bolt 70 計画: development/cargo-tracker/bolt_70_plan.md
@@ -629,6 +630,7 @@ nav:
           - ADR-025 有人対応への引き継ぎの起票と依存の逆転: adr/cargo-tracker/025-booking-opens-case-by-inverted-interface.md
           - ADR-026 反映した訂正は効く値として重ねる: adr/cargo-tracker/026-applied-correction-overlays-recorded-milestone.md
           - ADR-027 ステージング・本番かの判定は 1 か所にまとめる: adr/cargo-tracker/027-staging-production-judgment-in-one-place.md
+          - ADR-028 業務の重要操作の監査記録は同期のポートで書く: adr/cargo-tracker/028-business-operation-recorder.md
   - 記事:
       - 概要: article/index.md
       - 第 1 章 ドメイン駆動設計: article/01-ddd-fundamentals.md
