@@ -85,7 +85,7 @@ public class QuotationApprovalController {
             RedirectAttributes redirectAttributes) {
         TransportRequestNumber parsed = parse(number);
         ShipperApprovalOutcome outcome = responseService.approve(
-                new ApproveQuotationCommand(parsed, quotationNo, actor.companyId(), actor.userId()));
+                new ApproveQuotationCommand(parsed, quotationNo, actor.companyId(), actor.userId()), actor);
         return switch (outcome) {
             case ShipperApprovalOutcome.Approved(TransportRequestNumber approvedNumber, int approvedNo) ->
                 redirectToDetail(

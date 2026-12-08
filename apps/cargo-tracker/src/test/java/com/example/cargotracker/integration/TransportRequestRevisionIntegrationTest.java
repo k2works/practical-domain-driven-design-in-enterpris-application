@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.booking.application.internal.commands.ConfirmBookingCommand;
@@ -13,6 +14,9 @@ import com.example.cargotracker.booking.application.internal.commandservices.Boo
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationUnavailability;
+import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
+import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
+import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.quotation.application.internal.commands.ApproveQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.commands.ApproveTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.CalculateQuotationCommand;
@@ -30,6 +34,7 @@ import com.example.cargotracker.quotation.application.internal.commandservices.S
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestReviewService;
 import com.example.cargotracker.quotation.application.internal.commandservices.WithdrawalOutcome;
+import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentTransportRequestUpdateException;
 import com.example.cargotracker.quotation.domain.model.aggregates.Quotation;
 import com.example.cargotracker.quotation.domain.model.aggregates.QuotationRepository;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
@@ -42,6 +47,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.TransportReq
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
 import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
@@ -118,8 +124,11 @@ class TransportRequestRevisionIntegrationTest {
     @Autowired
     BookingCommandService bookings;
 
-    @Autowired
+    @MockitoSpyBean
     TransportRequestRepository transportRequestRepository;
+
+    @Autowired
+    AuditRecordRepository auditRecords;
 
     @Autowired
     QuotationRepository quotationRepository;
@@ -141,11 +150,26 @@ class TransportRequestRevisionIntegrationTest {
                         submitted.id().value()))
                 .as("旧版を残す")
                 .isEqualTo(2);
+        assertThat(changesRecordedFor(submitted)).containsExactly(AuditAction.TRANSPORT_REQUEST_REVISED);
         reviews.approve(
                 new ApproveTransportRequestCommand(submitted.number(), 2, SALES.userId(), "変更した条件を確認した"), SALES);
         assertThat(quotations.calculate(
                         new CalculateQuotationCommand(submitted.number(), QuotationFixture.completeInput()), SALES))
                 .isInstanceOf(CalculationOutcome.Calculated.class);
+    }
+
+    @Test
+    void 輸送要求の行の競合で変更が戻るときは監査記録を残さない() {
+        // US-17 AC1（Bolt 68-1-2）。見積りを無効にした後の競合は例外でトランザクションごと戻る
+        Submitted submitted = approvedByShipper();
+        doThrow(new ConcurrentTransportRequestUpdateException(submitted.id(), 0L))
+                .when(transportRequestRepository)
+                .update(any());
+
+        assertThatThrownBy(() -> revise(submitted)).isInstanceOf(ConcurrentTransportRequestUpdateException.class);
+
+        assertThat(changesRecordedFor(submitted)).isEmpty();
+        assertThat(quotationOf(submitted, 1).status()).isEqualTo(QuotationStatus.APPROVED);
     }
 
     @Test
@@ -233,6 +257,14 @@ class TransportRequestRevisionIntegrationTest {
         assertThat(requestOf(submitted).status()).isEqualTo(TransportRequestStatus.READY_TO_BOOK);
     }
 
+    /** その見積依頼の変更と取下げの監査記録の操作。 */
+    private List<AuditAction> changesRecordedFor(Submitted submitted) {
+        return auditRecords.findByActorUserId(SHIPPER_USER).stream()
+                .filter(record -> record.target().id().equals(submitted.number().text()))
+                .map(AuditRecord::action)
+                .toList();
+    }
+
     private int bookingRowsOf(Submitted submitted) {
         return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM booking.booking WHERE transport_request_number = ?",
@@ -280,11 +312,13 @@ class TransportRequestRevisionIntegrationTest {
         assertThat(requestOf(submitted).status()).isEqualTo(TransportRequestStatus.BOOKED);
         assertThat(requestOf(submitted).currentVersion().versionNo()).isEqualTo(1);
         assertThat(quotationOf(submitted, 1).status()).isEqualTo(QuotationStatus.APPROVED);
+        assertThat(changesRecordedFor(submitted)).isEmpty();
     }
 
     private WithdrawalOutcome withdraw(Submitted submitted) {
         return transportRequests.withdraw(
-                new WithdrawTransportRequestCommand(submitted.number(), SHIPPER, SHIPPER_USER, 1, "出荷を取りやめた"));
+                new WithdrawTransportRequestCommand(submitted.number(), SHIPPER, SHIPPER_USER, 1, "出荷を取りやめた"),
+                AuthenticatedActorFixture.shipper(SHIPPER_USER, SHIPPER));
     }
 
     private BookingConfirmationOutcome confirm(Submitted submitted) {
@@ -318,14 +352,18 @@ class TransportRequestRevisionIntegrationTest {
         awaitStatus(submitted, TransportRequestStatus.ROUTING);
         routes.assign(quotationOf(submitted, 1).id().value(), QuotationFixture.assignedRoute());
         awaitStatus(submitted, TransportRequestStatus.AWAITING_APPROVAL);
-        responses.approve(new ApproveQuotationCommand(submitted.number(), 1, SHIPPER, SHIPPER_USER));
+        responses.approve(
+                new ApproveQuotationCommand(submitted.number(), 1, SHIPPER, SHIPPER_USER),
+                AuthenticatedActorFixture.shipper(SHIPPER_USER, SHIPPER));
         awaitStatus(submitted, TransportRequestStatus.READY_TO_BOOK);
         return submitted;
     }
 
     private RevisionOutcome revise(Submitted submitted) {
-        return transportRequests.revise(new ReviseTransportRequestCommand(
-                submitted.number(), SHIPPER, SHIPPER_USER, 1, ShipmentTermsFixture.completeInput(), List.of()));
+        return transportRequests.revise(
+                new ReviseTransportRequestCommand(
+                        submitted.number(), SHIPPER, SHIPPER_USER, 1, ShipmentTermsFixture.completeInput(), List.of()),
+                AuthenticatedActorFixture.shipper(SHIPPER_USER, SHIPPER));
     }
 
     private TransportRequest requestOf(Submitted submitted) {

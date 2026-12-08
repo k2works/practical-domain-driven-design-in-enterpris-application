@@ -10,7 +10,17 @@ public enum BusinessOperation {
     /** 見積依頼の差戻し（版は審査した版番号）。 */
     TRANSPORT_REQUEST_SENT_BACK(ScopedResourceKind.TRANSPORT_REQUEST),
     /** 見積りの提示（ID は {@code 業務番号/見積り番号}、版は見積り番号）。 */
-    QUOTATION_PRESENTED(ScopedResourceKind.QUOTATION);
+    QUOTATION_PRESENTED(ScopedResourceKind.QUOTATION),
+    /** 荷主の条件の変更と、差戻しの後の出し直し（版は新しい版番号）。 */
+    TRANSPORT_REQUEST_REVISED(ScopedResourceKind.TRANSPORT_REQUEST),
+    /** 荷主の取下げ（版は取り下げた版番号）。 */
+    TRANSPORT_REQUEST_WITHDRAWN(ScopedResourceKind.TRANSPORT_REQUEST),
+    /** 荷主の見積りと経路の承認（版は承認した経路版番号。経路の差し替えの後の再承認を別の記録にする）。 */
+    QUOTATION_APPROVED(ScopedResourceKind.QUOTATION),
+    /** 荷主の見積りの辞退（版は見積り番号）。 */
+    QUOTATION_DECLINED(ScopedResourceKind.QUOTATION),
+    /** 経路の確定（ID は案件番号、版は経路版番号）。 */
+    ROUTE_CONFIRMED(ScopedResourceKind.ROUTING_CASE);
 
     private final ScopedResourceKind targetKind;
 

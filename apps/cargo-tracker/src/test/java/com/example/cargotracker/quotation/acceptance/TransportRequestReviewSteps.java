@@ -123,7 +123,8 @@ public class TransportRequestReviewSteps {
                 terms.cargo().grossWeightKg(),
                 terms.cargo().volumeM3());
         lastResubmission = commandService.resubmit(
-                new ResubmitTransportRequestCommand(current().number(), SHIPPER, SUBMITTER, input));
+                new ResubmitTransportRequestCommand(current().number(), SHIPPER, SUBMITTER, input),
+                AuthenticatedActorFixture.shipper(SUBMITTER, SHIPPER));
     }
 
     @ならば("審査は受け付けられる")

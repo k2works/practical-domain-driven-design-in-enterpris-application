@@ -3,6 +3,7 @@ package com.example.cargotracker.quotation.interfaces.web;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -170,7 +171,7 @@ class QuotationResponseControllerTest {
 
     @Test
     void 理由を付けて辞退すると詳細へリダイレクトして結果を示す() throws Exception {
-        given(responseService.decline(new DeclineQuotationCommand(NUMBER, 1, SHIPPER, USER, "他社で進めるため")))
+        given(responseService.decline(eq(new DeclineQuotationCommand(NUMBER, 1, SHIPPER, USER, "他社で進めるため")), any()))
                 .willReturn(new DeclineOutcome.Declined(NUMBER, 1));
 
         mockMvc.perform(post(DECLINE).param("reason", "他社で進めるため").param("confirm", "yes"))
@@ -181,7 +182,7 @@ class QuotationResponseControllerTest {
     @Test
     void 理由の誤りの辞退は回答の画面に戻して入力した理由を残す() throws Exception {
         given(quotationQueryService.findVisible(NUMBER, SHIPPER)).willReturn(List.of(presented()));
-        given(responseService.decline(any())).willReturn(new DeclineOutcome.InvalidReason("辞退の理由を入力してください"));
+        given(responseService.decline(any(), any())).willReturn(new DeclineOutcome.InvalidReason("辞退の理由を入力してください"));
 
         mockMvc.perform(post(DECLINE).param("reason", " ").param("confirm", "yes"))
                 .andExpect(status().isOk())
@@ -191,7 +192,7 @@ class QuotationResponseControllerTest {
 
     @Test
     void 辞退を受け付けないときと競合したときは詳細に戻して理由を示しない番号は見つからない() throws Exception {
-        given(responseService.decline(any()))
+        given(responseService.decline(any(), any()))
                 .willReturn(
                         new DeclineOutcome.Rejected(QuotationRejection.EXPIRED),
                         new DeclineOutcome.Rejected(QuotationRejection.ROUTING_REQUESTED),
@@ -217,7 +218,7 @@ class QuotationResponseControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("取り消せないことを確かめて、チェックを入れてください")))
                 .andExpect(content().string(containsString("他社で進めるため")));
-        verify(responseService, never()).decline(any());
+        verify(responseService, never()).decline(any(), any());
     }
 
     @Test
@@ -225,7 +226,8 @@ class QuotationResponseControllerTest {
         Quotation declined = presented();
         declined.decline(USER, "他社で進めるため", new UtcInstant(Instant.parse("2026-10-06T00:00:00Z")));
         given(quotationQueryService.findVisible(NUMBER, SHIPPER)).willReturn(List.of(declined));
-        given(responseService.decline(any())).willReturn(new DeclineOutcome.Rejected(QuotationRejection.EXPIRED));
+        given(responseService.decline(any(), any()))
+                .willReturn(new DeclineOutcome.Rejected(QuotationRejection.EXPIRED));
 
         mockMvc.perform(post(DECLINE).param("reason", "理由").param("confirm", "yes"))
                 .andExpect(redirectedUrl(DETAIL))
@@ -237,7 +239,7 @@ class QuotationResponseControllerTest {
         mockMvc.perform(post("/customer/transport-requests/XX/quotations/1/response/decline")
                         .param("reason", "理由"))
                 .andExpect(status().isNotFound());
-        verify(responseService, never()).decline(any());
+        verify(responseService, never()).decline(any(), any());
     }
 
     // 相談（US-24 AC3。W9 の Bolt 46-1）

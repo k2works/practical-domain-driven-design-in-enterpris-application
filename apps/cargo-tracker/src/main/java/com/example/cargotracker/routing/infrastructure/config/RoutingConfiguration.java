@@ -27,6 +27,7 @@ import com.example.cargotracker.routing.domain.model.aggregates.VoyageRepository
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
 import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNumber;
 import com.example.cargotracker.routing.infrastructure.persistence.MyBatisRoutingCaseNumberIssuer;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.time.Duration;
@@ -149,7 +150,8 @@ public class RoutingConfiguration {
             ApplicationEventPublisher eventPublisher,
             Clock clock,
             InfoFreshnessPolicy infoFreshnessPolicy,
-            RoutingCaseScope routingCaseScope) {
+            RoutingCaseScope routingCaseScope,
+            BusinessOperationRecorder businessOperationRecorder) {
         return new RoutingCaseCommandService(
                 routeConditions,
                 repository,
@@ -158,7 +160,8 @@ public class RoutingConfiguration {
                 eventPublisher,
                 clock,
                 infoFreshnessPolicy,
-                routingCaseScope);
+                routingCaseScope,
+                businessOperationRecorder);
     }
 
     @Bean

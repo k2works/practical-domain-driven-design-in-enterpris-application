@@ -141,7 +141,7 @@ public class QuotationCommandService {
         recorder.record(new BusinessOperationEntry(
                 BusinessOperation.QUOTATION_PRESENTED,
                 operator,
-                command.number().text() + "/" + command.quotationNo(),
+                command.number().quotationReference(command.quotationNo()),
                 command.quotationNo(),
                 before.name(),
                 quotation.status().name(),

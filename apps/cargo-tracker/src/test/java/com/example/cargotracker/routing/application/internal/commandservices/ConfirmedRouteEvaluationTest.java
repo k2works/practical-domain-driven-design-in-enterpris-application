@@ -154,7 +154,8 @@ class ConfirmedRouteEvaluationTest {
                             published::add,
                             Clock.fixed(EVALUATED_AT, ZoneOffset.UTC),
                             new InfoFreshnessPolicy(Duration.ofHours(24)),
-                            new RoutingCaseScope(repository))
+                            new RoutingCaseScope(repository),
+                            entry -> {})
                     .evaluateConfirmedRoute(command());
 
             Mockito.verify(recordingVoyages).findByVoyageNumbers(confirmed.confirmedVoyageNumbers());
@@ -172,7 +173,8 @@ class ConfirmedRouteEvaluationTest {
                 published::add,
                 Clock.fixed(EVALUATED_AT, ZoneOffset.UTC),
                 new InfoFreshnessPolicy(Duration.ofHours(24)),
-                new RoutingCaseScope(repository));
+                new RoutingCaseScope(repository),
+                entry -> {});
     }
 
     private EvaluateConfirmedRouteCommand command() {

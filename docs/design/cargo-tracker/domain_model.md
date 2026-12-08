@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T03:46:16Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T08:16:44Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -348,7 +348,7 @@ quadrantChart
 | 担当範囲の外の試行の記録のサービス | AssignedScopeDenialService | 業務担当者の担当企業の外への状態を変える POST の試行を監査記録 `ASSIGNED_SCOPE_DENIED`（`FAILURE`・`OUT_OF_SCOPE`）に書くアプリケーションのサービス（`commandservices`。Bolt 38f）。自分のトランザクションで書き、外側のトランザクションの中では拒む。ポート `OutOfScopeAttemptRecorder` のアダプターだけが呼ぶ | アクセス・監査 |
 | 監査証跡の照会のサービス | AuditTrailQueryService・AuditAccessDenialService | 監査担当者の照会（期間と対象。古い順に 200 件まで。主体と企業の今の名前を添える）と、権限のない照会の試行の記録（認可の拒否の処理 `AuditAccessDenialHandler` が同じ request の中で呼ぶ。IA-INV-08。Bolt 68） | アクセス・監査 |
 | 担当範囲の外の試行の記録のポート | OutOfScopeAttemptRecorder | 業務のコンテキストの画面の層が担当範囲の外の試行を記録するポート（共有カーネル `shared.domain`。ADR-019。Bolt 38f）。identity の `interfaces.api.internal` のアダプターが実装する。共有カーネルに置く振る舞いの型は、これと業務の操作の記録のポートの 2 つだけ | 共有カーネル |
-| 業務の操作の記録のポート | BusinessOperationRecorder | 業務のコンテキストのコマンドサービスが、成功した重要操作を監査記録に残すポート（ADR-028。Bolt 68-1-1）。業務の操作のトランザクションの中で呼び、書けなければ業務の操作も戻る。identity の `interfaces.api.internal` のアダプターが実装する | 共有カーネル |
+| 業務の操作の記録のポート | BusinessOperationRecorder | 業務のコンテキストのコマンドサービスが、成功した重要操作を監査記録に残すポート（ADR-028。Bolt 68-1-1）。業務の操作のトランザクションの中で呼び、書けなければ業務の操作も戻る。identity の `interfaces.api.internal` のアダプターが実装する。操作の値は `BusinessOperation`（見積依頼の承認・差戻し・条件の変更・取下げ、見積りの提示・承認・辞退、経路の確定。Bolt 68-1-2 まで）。荷主の承認の版は承認した経路版番号（経路の差し替えの後の再承認を別の記録にする） | 共有カーネル |
 | 業務の操作 | BusinessOperation | 監査記録に残す業務の重要操作の種類と、その対象の種類。今は見積依頼の承認・差戻しと見積りの提示 | 共有カーネル |
 | 業務の操作の記録の内容 | BusinessOperationEntry | 操作、操作者、対象の番号と版、前後の状態のコード、判断の時刻。理由の自由記述と個人情報は持たない | 共有カーネル |
 | 業務の操作の記録のサービス | BusinessOperationAuditService | 業務の操作 1 件を監査記録（結果は成功）に追記するアプリケーションのサービス。トランザクションがなければ呼べない | アクセス・監査 |

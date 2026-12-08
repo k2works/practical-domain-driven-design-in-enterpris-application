@@ -1,19 +1,25 @@
 package com.example.cargotracker.routing.application.internal.commandservices;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.example.cargotracker.routing.acceptance.InMemoryConnectionRuleRepository;
 import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseRepository;
 import com.example.cargotracker.routing.acceptance.InMemoryVoyageRepository;
 import com.example.cargotracker.routing.application.internal.commands.CalculateCandidatesCommand;
 import com.example.cargotracker.routing.application.internal.commands.ConfirmRouteCommand;
+import com.example.cargotracker.routing.application.internal.commands.StartRedesignCommand;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseFixture;
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignReasonCode;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignRecord;
 import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNumber;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -39,6 +45,7 @@ class RoutingCaseCommandServiceScopeTest {
     private static final UserId DESIGNER = new UserId(UUID.randomUUID());
 
     private final List<Object> published = new ArrayList<>();
+    private final List<BusinessOperationEntry> recorded = new ArrayList<>();
     private final InMemoryRoutingCaseRepository repository = new InMemoryRoutingCaseRepository();
     private final RoutingCaseCommandService service = new RoutingCaseCommandService(
             CurrentRouteConditions.always(),
@@ -48,7 +55,8 @@ class RoutingCaseCommandServiceScopeTest {
             published::add,
             Clock.fixed(Instant.parse("2026-10-07T06:00:00Z"), ZoneOffset.UTC),
             new InfoFreshnessPolicy(Duration.ofHours(24)),
-            new RoutingCaseScope(repository));
+            new RoutingCaseScope(repository),
+            recorded::add);
 
     @Test
     void 範囲の外の案件の候補は算出せずに範囲外を返す() {
@@ -80,6 +88,7 @@ class RoutingCaseCommandServiceScopeTest {
         assertThat(service.confirm(confirm(routingCase.number(), 0), designer()))
                 .isEqualTo(new RouteConfirmationOutcome.OutOfScope());
         assertThat(published).isEmpty();
+        assertThat(recorded).isEmpty();
     }
 
     @Test
@@ -102,6 +111,79 @@ class RoutingCaseCommandServiceScopeTest {
         assertThat(service.confirm(confirm(missing, 0), designer())).isEqualTo(new RouteConfirmationOutcome.NotFound());
     }
 
+    @Test
+    void 確定した経路は経路版を監査記録に残し受け付けなかった確定は残さない() {
+        // US-17 AC1（Bolt 68-1-2）
+        InMemoryVoyageRepository voyages = new InMemoryVoyageRepository();
+        voyages.add(RoutingCaseFixture.directVoyage());
+        RoutingCaseCommandService confirming = new RoutingCaseCommandService(
+                CurrentRouteConditions.always(),
+                repository,
+                voyages,
+                new InMemoryConnectionRuleRepository(),
+                published::add,
+                Clock.fixed(Instant.parse("2026-10-07T06:00:00Z"), ZoneOffset.UTC),
+                new InfoFreshnessPolicy(Duration.ofHours(24)),
+                new RoutingCaseScope(repository),
+                recorded::add);
+        RoutingCase routingCase = RoutingCaseFixture.openFor(SHIPPER);
+        RoutingCaseFixture.calculateDirect(routingCase);
+        repository.save(routingCase);
+        long version =
+                repository.findByNumber(routingCase.number()).orElseThrow().aggregateVersion();
+        AuthenticatedActor operator = designer(SHIPPER);
+
+        confirming.confirm(confirm(routingCase.number(), version + 7), operator);
+        assertThat(recorded).isEmpty();
+        assertThat(confirming.confirm(confirm(routingCase.number(), version), operator))
+                .isInstanceOf(RouteConfirmationOutcome.Confirmed.class);
+
+        assertThat(recorded)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.ROUTE_CONFIRMED,
+                        operator,
+                        routingCase.number().text(),
+                        1,
+                        "CANDIDATES_PRESENTED",
+                        "CONFIRMED",
+                        new UtcInstant(Instant.parse("2026-10-07T06:00:00Z"))));
+    }
+
+    @Test
+    void 再設計の版の確定も新しい経路版を監査記録に残す() {
+        // US-17 AC1（Bolt 68-1-2）
+        InMemoryVoyageRepository voyages = new InMemoryVoyageRepository();
+        voyages.add(RoutingCaseFixture.directVoyage());
+        RoutingCaseCommandService confirming = new RoutingCaseCommandService(
+                CurrentRouteConditions.always(),
+                repository,
+                voyages,
+                new InMemoryConnectionRuleRepository(),
+                published::add,
+                Clock.fixed(Instant.parse("2026-10-07T06:00:00Z"), ZoneOffset.UTC),
+                new InfoFreshnessPolicy(Duration.ofHours(24)),
+                new RoutingCaseScope(repository),
+                recorded::add);
+        RoutingCase redesign = RoutingCaseFixture.redesignRequired(new RedesignRecord(
+                new UtcInstant(Instant.parse("2026-10-07T05:00:00Z")), List.of(RedesignReasonCode.DEADLINE_EXCEEDED)));
+        repository.save(redesign);
+        RoutingCaseNumber number = redesign.number();
+        AuthenticatedActor operator = designer(redesign.shipperCompanyId());
+
+        confirming.startRedesign(new StartRedesignCommand(number, versionOf(number), DESIGNER, true), operator);
+        confirming.calculateCandidates(calculate(number, versionOf(number)), operator);
+        assertThat(confirming.confirm(confirm(number, versionOf(number)), operator))
+                .isInstanceOf(RouteConfirmationOutcome.Confirmed.class);
+
+        assertThat(recorded)
+                .extracting(BusinessOperationEntry::operation, BusinessOperationEntry::targetVersion)
+                .containsExactly(tuple(BusinessOperation.ROUTE_CONFIRMED, 2));
+    }
+
+    private long versionOf(RoutingCaseNumber number) {
+        return repository.findByNumber(number).orElseThrow().aggregateVersion();
+    }
+
     @Nested
     class Bolt39e_航海の読み方 {
 
@@ -114,7 +196,8 @@ class RoutingCaseCommandServiceScopeTest {
                 published::add,
                 Clock.fixed(Instant.parse("2026-10-07T06:00:00Z"), ZoneOffset.UTC),
                 new InfoFreshnessPolicy(Duration.ofHours(24)),
-                new RoutingCaseScope(repository));
+                new RoutingCaseScope(repository),
+                recorded::add);
 
         @Test
         void 行34_算出はfindCandidateVoyagesだけを判定時刻で呼びfindByVoyageNumbersを呼ばない() {

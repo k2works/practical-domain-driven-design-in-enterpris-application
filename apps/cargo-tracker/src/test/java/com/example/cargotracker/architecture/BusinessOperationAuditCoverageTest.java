@@ -24,16 +24,16 @@ class BusinessOperationAuditCoverageTest {
     private static final Set<String> RECORDED = Set.of(
             "TransportRequestReviewService.approve",
             "TransportRequestReviewService.sendBack",
-            "QuotationCommandService.present");
-
-    /** 重要操作で、後の Bolt（68-1-2、68-1-3）で記録するコマンド。記録したら上の一覧に移す。 */
-    private static final Set<String> TO_BE_RECORDED = Set.of(
-            // 68-1-2: 荷主の承認・辞退・取下げ・条件の変更、経路の確定
+            "QuotationCommandService.present",
+            "TransportRequestCommandService.revise",
+            "TransportRequestCommandService.resubmit",
+            "TransportRequestCommandService.withdraw",
             "QuotationResponseService.approve",
             "QuotationResponseService.decline",
-            "TransportRequestCommandService.withdraw",
-            "TransportRequestCommandService.revise",
-            "RoutingCaseCommandService.confirm",
+            "RoutingCaseCommandService.confirm");
+
+    /** 重要操作で、後の Bolt（68-1-3）で記録するコマンド。記録したら上の一覧に移す。 */
+    private static final Set<String> TO_BE_RECORDED = Set.of(
             // 68-1-3: 予約の確定、変更・取消しの申請と判断、追跡の実績の登録・採用、訂正の登録・承認・却下
             "BookingCommandService.confirm",
             "AmendmentCommandService.request",
@@ -48,7 +48,6 @@ class BusinessOperationAuditCoverageTest {
     private static final Set<String> NOT_RECORDED = Set.of(
             // 提出・算出・相談・経路設計の依頼
             "TransportRequestCommandService.submit",
-            "TransportRequestCommandService.resubmit",
             "QuotationCommandService.calculate",
             "QuotationCommandService.requote",
             "QuotationResponseService.requestRouteDesign",

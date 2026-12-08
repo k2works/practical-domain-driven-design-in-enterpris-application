@@ -314,12 +314,14 @@ public class TransportRequestController {
                     RequiredDocumentViews.attachments(transportRequestForm));
             return revise(command, actor, transportRequestForm, bindingResult, model, redirectAttributes);
         }
-        ResubmissionOutcome outcome = commandService.resubmit(new ResubmitTransportRequestCommand(
-                transportRequestNumber,
-                actor.companyId(),
-                actor.userId(),
-                input.get(),
-                RequiredDocumentViews.attachments(transportRequestForm)));
+        ResubmissionOutcome outcome = commandService.resubmit(
+                new ResubmitTransportRequestCommand(
+                        transportRequestNumber,
+                        actor.companyId(),
+                        actor.userId(),
+                        input.get(),
+                        RequiredDocumentViews.attachments(transportRequestForm)),
+                actor);
         return switch (outcome) {
             case ResubmissionOutcome.Resubmitted(TransportRequestNumber resubmittedNumber, int versionNo) ->
                 redirectToDetail(
@@ -351,7 +353,7 @@ public class TransportRequestController {
         String number = command.number().text();
         RevisionOutcome outcome;
         try {
-            outcome = commandService.revise(command);
+            outcome = commandService.revise(command, actor);
         } catch (ConcurrentTransportRequestUpdateException _) {
             // 見積りを無効にした後の輸送要求の更新で競合した。トランザクションはロールバックされている
             outcome = new RevisionOutcome.Conflict();
@@ -441,8 +443,10 @@ public class TransportRequestController {
         }
         WithdrawalOutcome outcome;
         try {
-            outcome = commandService.withdraw(new WithdrawTransportRequestCommand(
-                    parsed, actor.companyId(), actor.userId(), baseVersionNo, reason));
+            outcome = commandService.withdraw(
+                    new WithdrawTransportRequestCommand(
+                            parsed, actor.companyId(), actor.userId(), baseVersionNo, reason),
+                    actor);
         } catch (ConcurrentTransportRequestUpdateException _) {
             // 見積りを無効にした後の輸送要求の更新で競合した。トランザクションはロールバックされている
             outcome = new WithdrawalOutcome.Conflict();

@@ -22,7 +22,11 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationSta
 import com.example.cargotracker.quotation.domain.model.valueobjects.ShipmentTermsFixture;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
+import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.CompanyId;
+import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
@@ -30,6 +34,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -44,9 +49,13 @@ class QuotationResponseServiceTest {
 
     private final InMemoryTransportRequestRepository transportRequests = new InMemoryTransportRequestRepository();
     private final InMemoryQuotationRepository quotations = new InMemoryQuotationRepository();
+    private static final AuthenticatedActor ACTOR =
+            new AuthenticatedActor(RESPONDENT, SHIPPER, Set.of(Role.SHIPPER), "荷主 花子", "荷主社");
+
     private final List<Object> published = new ArrayList<>();
+    private final List<BusinessOperationEntry> recorded = new ArrayList<>();
     private final QuotationResponseService service = new QuotationResponseService(
-            transportRequests, quotations, published::add, Clock.fixed(NOW, ZoneOffset.UTC));
+            transportRequests, quotations, published::add, Clock.fixed(NOW, ZoneOffset.UTC), recorded::add);
 
     private TransportRequestId quotedRequest() {
         TransportRequest request = TransportRequest.submit(
@@ -116,7 +125,8 @@ class QuotationResponseServiceTest {
                 transportRequests,
                 quotations,
                 published::add,
-                Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC));
+                Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC),
+                recorded::add);
 
         assertThat(later.requestRouteDesign(command(SHIPPER)))
                 .isEqualTo(new RouteDesignRequestOutcome.Rejected(QuotationRejection.EXPIRED));
@@ -143,7 +153,7 @@ class QuotationResponseServiceTest {
         quotation.clearDomainEvents();
         racing.save(quotation);
         QuotationResponseService racingService = new QuotationResponseService(
-                transportRequests, racing, published::add, Clock.fixed(NOW, ZoneOffset.UTC));
+                transportRequests, racing, published::add, Clock.fixed(NOW, ZoneOffset.UTC), recorded::add);
 
         assertThat(racingService.requestRouteDesign(command(SHIPPER)))
                 .isEqualTo(new RouteDesignRequestOutcome.Conflict());
@@ -161,7 +171,7 @@ class QuotationResponseServiceTest {
         TransportRequestId requestId = quotedRequest();
         saveQuotation(requestId, true);
 
-        assertThat(service.decline(declineCommand(SHIPPER, "他社で進めるため")))
+        assertThat(service.decline(declineCommand(SHIPPER, "他社で進めるため"), ACTOR))
                 .isEqualTo(new DeclineOutcome.Declined(NUMBER, 1));
 
         assertThat(quotations.findByTransportRequestIdAndNo(requestId, 1)).hasValueSatisfying(quotation -> {
@@ -179,9 +189,9 @@ class QuotationResponseServiceTest {
         TransportRequestId requestId = quotedRequest();
         saveQuotation(requestId, true);
 
-        assertThat(service.decline(declineCommand(SHIPPER, "  ")))
+        assertThat(service.decline(declineCommand(SHIPPER, "  "), ACTOR))
                 .isEqualTo(new DeclineOutcome.InvalidReason("辞退の理由を入力してください"));
-        assertThat(service.decline(declineCommand(SHIPPER, "あ".repeat(501))))
+        assertThat(service.decline(declineCommand(SHIPPER, "あ".repeat(501)), ACTOR))
                 .isEqualTo(new DeclineOutcome.InvalidReason("辞退の理由は 500 文字以内で入力してください"));
 
         assertThat(quotations
@@ -196,9 +206,9 @@ class QuotationResponseServiceTest {
         TransportRequestId requestId = quotedRequest();
         saveQuotation(requestId, false);
 
-        assertThat(service.decline(declineCommand(new CompanyId(UUID.randomUUID()), "理由")))
+        assertThat(service.decline(declineCommand(new CompanyId(UUID.randomUUID()), "理由"), ACTOR))
                 .isEqualTo(new DeclineOutcome.NotFound());
-        assertThat(service.decline(declineCommand(SHIPPER, "理由"))).isEqualTo(new DeclineOutcome.NotFound());
+        assertThat(service.decline(declineCommand(SHIPPER, "理由"), ACTOR)).isEqualTo(new DeclineOutcome.NotFound());
     }
 
     @Test
@@ -209,13 +219,14 @@ class QuotationResponseServiceTest {
                 transportRequests,
                 quotations,
                 published::add,
-                Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC));
+                Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC),
+                recorded::add);
 
-        assertThat(later.decline(declineCommand(SHIPPER, "理由")))
+        assertThat(later.decline(declineCommand(SHIPPER, "理由"), ACTOR))
                 .isEqualTo(new DeclineOutcome.Rejected(QuotationRejection.EXPIRED));
 
         service.requestRouteDesign(command(SHIPPER));
-        assertThat(service.decline(declineCommand(SHIPPER, "理由")))
+        assertThat(service.decline(declineCommand(SHIPPER, "理由"), ACTOR))
                 .isEqualTo(new DeclineOutcome.Rejected(QuotationRejection.ROUTING_REQUESTED));
     }
 
@@ -234,9 +245,11 @@ class QuotationResponseServiceTest {
         quotation.clearDomainEvents();
         racing.save(quotation);
         QuotationResponseService racingService = new QuotationResponseService(
-                transportRequests, racing, published::add, Clock.fixed(NOW, ZoneOffset.UTC));
+                transportRequests, racing, published::add, Clock.fixed(NOW, ZoneOffset.UTC), recorded::add);
 
-        assertThat(racingService.decline(declineCommand(SHIPPER, "理由"))).isEqualTo(new DeclineOutcome.Conflict());
+        assertThat(racingService.decline(declineCommand(SHIPPER, "理由"), ACTOR))
+                .isEqualTo(new DeclineOutcome.Conflict());
+        assertThat(recorded).isEmpty();
     }
 
     // 荷主の相談（US-24 AC3。W9 の Bolt 46-1）
@@ -290,7 +303,8 @@ class QuotationResponseServiceTest {
                 transportRequests,
                 quotations,
                 published::add,
-                Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC));
+                Clock.fixed(QuotationFixture.EXPIRES_AT.instant(), ZoneOffset.UTC),
+                recorded::add);
         assertThat(later.consult(consultCommand(SHIPPER, "相談")))
                 .isEqualTo(new ConsultOutcome.Rejected(QuotationRejection.EXPIRED));
         service.requestRouteDesign(command(SHIPPER));
@@ -322,7 +336,7 @@ class QuotationResponseServiceTest {
         TransportRequestId requestId = quotedRequest();
         awaitingApproval(requestId, quotations);
 
-        assertThat(service.approve(approval(SHIPPER))).isEqualTo(new ShipperApprovalOutcome.Approved(NUMBER, 1));
+        assertThat(service.approve(approval(SHIPPER), ACTOR)).isEqualTo(new ShipperApprovalOutcome.Approved(NUMBER, 1));
 
         assertThat(quotations
                         .findByTransportRequestIdAndNo(requestId, 1)
@@ -337,11 +351,11 @@ class QuotationResponseServiceTest {
         TransportRequestId requestId = quotedRequest();
         saveQuotation(requestId, true);
 
-        assertThat(service.approve(approval(new CompanyId(UUID.randomUUID()))))
+        assertThat(service.approve(approval(new CompanyId(UUID.randomUUID())), ACTOR))
                 .isEqualTo(new ShipperApprovalOutcome.NotFound());
-        assertThat(service.approve(new ApproveQuotationCommand(NUMBER, 9, SHIPPER, RESPONDENT)))
+        assertThat(service.approve(new ApproveQuotationCommand(NUMBER, 9, SHIPPER, RESPONDENT), ACTOR))
                 .isEqualTo(new ShipperApprovalOutcome.NotFound());
-        assertThat(service.approve(approval(SHIPPER)))
+        assertThat(service.approve(approval(SHIPPER), ACTOR))
                 .isEqualTo(new ShipperApprovalOutcome.Rejected(QuotationRejection.NOT_AWAITING_SHIPPER_APPROVAL));
         assertThat(published).isEmpty();
     }
@@ -357,9 +371,60 @@ class QuotationResponseServiceTest {
         };
         awaitingApproval(requestId, racing);
         QuotationResponseService racingService = new QuotationResponseService(
-                transportRequests, racing, published::add, Clock.fixed(NOW, ZoneOffset.UTC));
+                transportRequests, racing, published::add, Clock.fixed(NOW, ZoneOffset.UTC), recorded::add);
 
-        assertThat(racingService.approve(approval(SHIPPER))).isEqualTo(new ShipperApprovalOutcome.Conflict());
+        assertThat(racingService.approve(approval(SHIPPER), ACTOR)).isEqualTo(new ShipperApprovalOutcome.Conflict());
+        assertThat(recorded).isEmpty();
         assertThat(published).isEmpty();
+    }
+
+    // 監査記録（US-17 AC1、ADR-028。Bolt 68-1-2）
+
+    @Test
+    void 荷主の承認は承認した経路版を版にして監査記録に残す() {
+        TransportRequestId requestId = quotedRequest();
+        Quotation quotation = awaitingApproval(requestId, quotations);
+        int routeVersionNo = quotation.assignedRoute().orElseThrow().routeVersionNo();
+
+        service.approve(approval(SHIPPER), ACTOR);
+
+        assertThat(recorded)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.QUOTATION_APPROVED,
+                        ACTOR,
+                        "TR-2026-0001/1",
+                        routeVersionNo,
+                        "AWAITING_SHIPPER_APPROVAL",
+                        "APPROVED",
+                        new UtcInstant(NOW)));
+    }
+
+    @Test
+    void 辞退は見積り番号を版にして監査記録に残す() {
+        saveQuotation(quotedRequest(), true);
+
+        service.decline(declineCommand(SHIPPER, "他社で進めるため"), ACTOR);
+
+        assertThat(recorded)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.QUOTATION_DECLINED,
+                        ACTOR,
+                        "TR-2026-0001/1",
+                        1,
+                        "PRESENTED",
+                        "EXPIRED",
+                        new UtcInstant(NOW)));
+    }
+
+    @Test
+    void 受け付けなかった承認と辞退は監査記録に残さない() {
+        saveQuotation(quotedRequest(), true);
+
+        service.approve(approval(SHIPPER), ACTOR);
+        service.approve(approval(new CompanyId(UUID.randomUUID())), ACTOR);
+        service.decline(declineCommand(SHIPPER, " "), ACTOR);
+        service.decline(declineCommand(new CompanyId(UUID.randomUUID()), "理由"), ACTOR);
+
+        assertThat(recorded).isEmpty();
     }
 }

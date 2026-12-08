@@ -180,7 +180,9 @@ class RouteConfirmedAssignmentIntegrationTest {
                         }));
         awaitTransportRequestStatus(number, TransportRequestStatus.AWAITING_APPROVAL);
 
-        assertThat(quotationResponseService.approve(new ApproveQuotationCommand(number, 1, shipper, SHIPPER_USER)))
+        assertThat(quotationResponseService.approve(
+                        new ApproveQuotationCommand(number, 1, shipper, SHIPPER_USER),
+                        AuthenticatedActorFixture.shipper(SHIPPER_USER, shipper)))
                 .isEqualTo(new ShipperApprovalOutcome.Approved(number, 1));
 
         awaitTransportRequestStatus(number, TransportRequestStatus.READY_TO_BOOK);

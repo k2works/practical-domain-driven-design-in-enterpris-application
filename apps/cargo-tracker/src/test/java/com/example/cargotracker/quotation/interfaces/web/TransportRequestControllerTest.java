@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
@@ -1193,19 +1194,19 @@ class TransportRequestControllerTest {
     void 出し直すとログインした荷主担当者の企業で再提出し詳細へリダイレクトして新しい版を示す() throws Exception {
         ResubmitTransportRequestCommand expected =
                 new ResubmitTransportRequestCommand(NUMBER, SHIPPER, USER, COMPLETE_INPUT);
-        given(commandService.resubmit(expected)).willReturn(new ResubmissionOutcome.Resubmitted(NUMBER, 2));
+        given(commandService.resubmit(eq(expected), any())).willReturn(new ResubmissionOutcome.Resubmitted(NUMBER, 2));
 
         mockMvc.perform(resubmitForm())
                 .andExpect(redirectedUrl("/customer/transport-requests/TR-2026-0001"))
                 .andExpect(flash().attribute("result", "TR-2026-0001 版 2 を出し直しました"));
 
-        then(commandService).should().resubmit(expected);
+        then(commandService).should().resubmit(eq(expected), any());
     }
 
     @Test
     void 出し直しの不足はエラー要約で示し編集画面に入力値を残す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(sentBack()));
-        given(commandService.resubmit(any()))
+        given(commandService.resubmit(any(), any()))
                 .willReturn(new ResubmissionOutcome.Invalid(
                         new SubmissionViolations(List.of(new Violation(Item.DESTINATION, Reason.MISSING)))));
 
@@ -1220,7 +1221,7 @@ class TransportRequestControllerTest {
     @Test
     void 業務の規則の違反は編集画面にエラー要約で示す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(sentBack()));
-        given(commandService.resubmit(any()))
+        given(commandService.resubmit(any(), any()))
                 .willReturn(new ResubmissionOutcome.Invalid(
                         new SubmissionViolations(List.of(new Violation(Item.DESTINATION, Reason.SAME_AS_ORIGIN)))));
 
@@ -1233,7 +1234,7 @@ class TransportRequestControllerTest {
     @Test
     void 下書きでなくなった見積依頼の出し直しは詳細に戻して理由を示す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
-        given(commandService.resubmit(any()))
+        given(commandService.resubmit(any(), any()))
                 .willReturn(new ResubmissionOutcome.Rejected(ResubmissionRejection.NOT_DRAFT));
 
         mockMvc.perform(resubmitForm())
@@ -1244,7 +1245,7 @@ class TransportRequestControllerTest {
 
     @Test
     void 同時の更新で出し直せなかったら詳細に戻して先に更新されたことを示す() throws Exception {
-        given(commandService.resubmit(any())).willReturn(new ResubmissionOutcome.Conflict());
+        given(commandService.resubmit(any(), any())).willReturn(new ResubmissionOutcome.Conflict());
 
         mockMvc.perform(resubmitForm())
                 .andExpect(redirectedUrl("/customer/transport-requests/TR-2026-0001"))
@@ -1291,20 +1292,20 @@ class TransportRequestControllerTest {
     void Bolt62_変更を送ると荷主の企業と見ていた版で変更し詳細で新しい版を示す_US05_AC1() throws Exception {
         ReviseTransportRequestCommand expected =
                 new ReviseTransportRequestCommand(NUMBER, SHIPPER, USER, 1, COMPLETE_INPUT, List.of());
-        given(commandService.revise(expected)).willReturn(new RevisionOutcome.Revised(NUMBER, 2));
+        given(commandService.revise(eq(expected), any())).willReturn(new RevisionOutcome.Revised(NUMBER, 2));
 
         mockMvc.perform(resubmitForm("baseVersionNo", "1"))
                 .andExpect(redirectedUrl("/customer/transport-requests/TR-2026-0001"))
                 .andExpect(flash().attribute("result", "TR-2026-0001 版 2 の条件を変更しました"));
 
-        then(commandService).should().revise(expected);
-        then(commandService).should(never()).resubmit(any());
+        then(commandService).should().revise(eq(expected), any());
+        then(commandService).should(never()).resubmit(any(), any());
     }
 
     @Test
     void Bolt62_変更の不足は変更の画面にエラー要約で示し見ていた版を残す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
-        given(commandService.revise(any()))
+        given(commandService.revise(any(), any()))
                 .willReturn(new RevisionOutcome.Invalid(
                         new SubmissionViolations(List.of(new Violation(Item.DESTINATION, Reason.SAME_AS_ORIGIN)))));
 
@@ -1318,12 +1319,14 @@ class TransportRequestControllerTest {
     @Test
     void Bolt62_古い版からの変更と変更できない状態は詳細に戻して理由を示す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
-        given(commandService.revise(any())).willReturn(new RevisionOutcome.Rejected(RevisionRejection.STALE_VERSION));
+        given(commandService.revise(any(), any()))
+                .willReturn(new RevisionOutcome.Rejected(RevisionRejection.STALE_VERSION));
         mockMvc.perform(resubmitForm("baseVersionNo", "1"))
                 .andExpect(flash().attribute("problem", "TR-2026-0001 は版 1 に変わっています。内容を確かめてから条件を変更してください"));
 
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(booked()));
-        given(commandService.revise(any())).willReturn(new RevisionOutcome.Rejected(RevisionRejection.NOT_REVISABLE));
+        given(commandService.revise(any(), any()))
+                .willReturn(new RevisionOutcome.Rejected(RevisionRejection.NOT_REVISABLE));
         mockMvc.perform(resubmitForm("baseVersionNo", "1"))
                 .andExpect(flash().attribute("problem", "TR-2026-0001 版 1 は予約確定済みのため条件を変更できません"));
     }
@@ -1331,13 +1334,13 @@ class TransportRequestControllerTest {
     @Test
     void Bolt62_同時の更新で変更できなかったら詳細に戻して先に更新されたことを示す() throws Exception {
         String problem = "他の利用者が先に更新しました。内容を確かめてから条件を変更してください";
-        given(commandService.revise(any())).willReturn(new RevisionOutcome.Conflict());
+        given(commandService.revise(any(), any())).willReturn(new RevisionOutcome.Conflict());
         mockMvc.perform(resubmitForm("baseVersionNo", "1")).andExpect(flash().attribute("problem", problem));
 
         // 見積りを書いた後の輸送要求の競合は、例外のままロールバックされて届く
         org.mockito.BDDMockito.willThrow(new ConcurrentTransportRequestUpdateException(ID, 0L))
                 .given(commandService)
-                .revise(any());
+                .revise(any(), any());
         mockMvc.perform(resubmitForm("baseVersionNo", "1"))
                 .andExpect(redirectedUrl("/customer/transport-requests/TR-2026-0001"))
                 .andExpect(flash().attribute("problem", problem));
@@ -1407,32 +1410,32 @@ class TransportRequestControllerTest {
                 .andExpect(content().string(containsString("取り消せないことを確かめて、チェックを入れてください")))
                 .andExpect(content().string(containsString(">出荷を取りやめた</textarea>")));
 
-        then(commandService).should(never()).withdraw(any());
+        then(commandService).should(never()).withdraw(any(), any());
     }
 
     @Test
     void Bolt63_取下げを送ると荷主の企業と見ていた版で取り下げ詳細で結果を示す_US05_AC2() throws Exception {
         WithdrawTransportRequestCommand expected =
                 new WithdrawTransportRequestCommand(NUMBER, SHIPPER, USER, 1, "出荷を取りやめた");
-        given(commandService.withdraw(expected)).willReturn(new WithdrawalOutcome.Withdrawn(NUMBER));
+        given(commandService.withdraw(eq(expected), any())).willReturn(new WithdrawalOutcome.Withdrawn(NUMBER));
 
         mockMvc.perform(withdrawalForm("出荷を取りやめた"))
                 .andExpect(redirectedUrl("/customer/transport-requests/TR-2026-0001"))
                 .andExpect(flash().attribute("result", "TR-2026-0001 を取り下げました"));
 
-        then(commandService).should().withdraw(expected);
+        then(commandService).should().withdraw(eq(expected), any());
     }
 
     @Test
     void Bolt63_理由の誤りは確認の画面に示す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
-        given(commandService.withdraw(any()))
+        given(commandService.withdraw(any(), any()))
                 .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.REASON_REQUIRED));
         mockMvc.perform(withdrawalForm(""))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("取下げの理由を入力してください")));
 
-        given(commandService.withdraw(any()))
+        given(commandService.withdraw(any(), any()))
                 .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.REASON_TOO_LONG));
         mockMvc.perform(withdrawalForm("長い"))
                 .andExpect(content().string(containsString("取下げの理由は 4,000 文字以内で入力してください")));
@@ -1441,23 +1444,23 @@ class TransportRequestControllerTest {
     @Test
     void Bolt63_古い版と状態の変化と競合は詳細に戻して理由を示す() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(underReview()));
-        given(commandService.withdraw(any()))
+        given(commandService.withdraw(any(), any()))
                 .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.STALE_VERSION));
         mockMvc.perform(withdrawalForm("理由"))
                 .andExpect(flash().attribute("problem", "TR-2026-0001 は版 1 に変わっています。内容を確かめてから取り下げてください"));
 
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(booked()));
-        given(commandService.withdraw(any()))
+        given(commandService.withdraw(any(), any()))
                 .willReturn(new WithdrawalOutcome.Rejected(WithdrawalRejection.NOT_WITHDRAWABLE));
         mockMvc.perform(withdrawalForm("理由"))
                 .andExpect(flash().attribute("problem", "TR-2026-0001 版 1 は予約確定済みのため取り下げられません"));
 
         String conflict = "他の利用者が先に更新しました。内容を確かめてから取り下げてください";
-        given(commandService.withdraw(any())).willReturn(new WithdrawalOutcome.Conflict());
+        given(commandService.withdraw(any(), any())).willReturn(new WithdrawalOutcome.Conflict());
         mockMvc.perform(withdrawalForm("理由")).andExpect(flash().attribute("problem", conflict));
         org.mockito.BDDMockito.willThrow(new ConcurrentTransportRequestUpdateException(ID, 0L))
                 .given(commandService)
-                .withdraw(any());
+                .withdraw(any(), any());
         mockMvc.perform(withdrawalForm("理由")).andExpect(flash().attribute("problem", conflict));
     }
 
@@ -1489,7 +1492,7 @@ class TransportRequestControllerTest {
 
     @Test
     void 他社や存在しない番号の出し直しは見つからない() throws Exception {
-        given(commandService.resubmit(any())).willReturn(new ResubmissionOutcome.NotFound());
+        given(commandService.resubmit(any(), any())).willReturn(new ResubmissionOutcome.NotFound());
 
         mockMvc.perform(resubmitForm()).andExpect(status().isNotFound());
     }

@@ -24,7 +24,12 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.ShipmentTerm
 import com.example.cargotracker.quotation.domain.model.valueobjects.SubmissionViolations;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
+import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.WithdrawalRejection;
+import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -52,6 +57,7 @@ public class TransportRequestCommandService {
     private final RequiredDocumentStorage documentStorage;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+    private final BusinessOperationRecorder recorder;
 
     public TransportRequestCommandService(
             TransportRequestRepository repository,
@@ -61,7 +67,8 @@ public class TransportRequestCommandService {
             RequiredDocumentPolicy documentPolicy,
             RequiredDocumentStorage documentStorage,
             ApplicationEventPublisher eventPublisher,
-            Clock clock) {
+            Clock clock,
+            BusinessOperationRecorder recorder) {
         this.repository = repository;
         this.quotationRepository = quotationRepository;
         this.numberIssuer = numberIssuer;
@@ -70,6 +77,7 @@ public class TransportRequestCommandService {
         this.documentStorage = documentStorage;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
+        this.recorder = recorder;
     }
 
     /**
@@ -93,7 +101,7 @@ public class TransportRequestCommandService {
      * （Q-INV-16、D-25）。業務番号は変えず、新しい版を審査中にして DE-01 を発行する。下書きでなければ、書類を保存する前に拒否する。
      */
     @Transactional
-    public ResubmissionOutcome resubmit(ResubmitTransportRequestCommand command) {
+    public ResubmissionOutcome resubmit(ResubmitTransportRequestCommand command, AuthenticatedActor operator) {
         Optional<TransportRequest> found = repository.findByNumber(command.number(), command.shipperCompanyId());
         if (found.isEmpty()) {
             return new ResubmissionOutcome.NotFound();
@@ -111,7 +119,11 @@ public class TransportRequestCommandService {
                 new ResubmissionOutcome.Invalid(violations);
             case ShipmentTermsInput.Valid(ShipmentTerms terms) ->
                 resubmitValid(
-                        request, terms.withDocuments(storeDocuments(request.id(), documents)), command, submittedAt);
+                        request,
+                        terms.withDocuments(storeDocuments(request.id(), documents)),
+                        command,
+                        operator,
+                        submittedAt);
         };
     }
 
@@ -124,7 +136,7 @@ public class TransportRequestCommandService {
      * 競合したら {@link ConcurrentTransportRequestUpdateException} をそのまま投げ、見積りの無効化ごとロールバックする。
      */
     @Transactional
-    public RevisionOutcome revise(ReviseTransportRequestCommand command) {
+    public RevisionOutcome revise(ReviseTransportRequestCommand command, AuthenticatedActor operator) {
         Optional<TransportRequest> found = repository.findByNumber(command.number(), command.shipperCompanyId());
         if (found.isEmpty()) {
             return new RevisionOutcome.NotFound();
@@ -141,7 +153,11 @@ public class TransportRequestCommandService {
             case ShipmentTermsInput.Invalid(SubmissionViolations violations) -> new RevisionOutcome.Invalid(violations);
             case ShipmentTermsInput.Valid(ShipmentTerms terms) ->
                 reviseValid(
-                        request, terms.withDocuments(storeDocuments(request.id(), documents)), command, submittedAt);
+                        request,
+                        terms.withDocuments(storeDocuments(request.id(), documents)),
+                        command,
+                        operator,
+                        submittedAt);
         };
     }
 
@@ -149,7 +165,9 @@ public class TransportRequestCommandService {
             TransportRequest request,
             ShipmentTerms terms,
             ReviseTransportRequestCommand command,
+            AuthenticatedActor operator,
             UtcInstant submittedAt) {
+        TransportRequestStatus before = request.status();
         Optional<RevisionRejection> rejection =
                 request.revise(command.baseVersionNo(), terms, command.submittedBy(), submittedAt);
         if (rejection.isPresent()) {
@@ -162,6 +180,7 @@ public class TransportRequestCommandService {
         }
         repository.update(request);
         publishEvents(request);
+        recordRevision(request, operator, before, submittedAt);
         return new RevisionOutcome.Revised(
                 request.number(), request.currentVersion().versionNo());
     }
@@ -171,14 +190,16 @@ public class TransportRequestCommandService {
      * トランザクションで無効にする。書き込みの順と競合の扱いは条件の変更（{@link #revise}）と同じで、本予約の確定とは見積りの行で直列になる。
      */
     @Transactional
-    public WithdrawalOutcome withdraw(WithdrawTransportRequestCommand command) {
+    public WithdrawalOutcome withdraw(WithdrawTransportRequestCommand command, AuthenticatedActor operator) {
         Optional<TransportRequest> found = repository.findByNumber(command.number(), command.shipperCompanyId());
         if (found.isEmpty()) {
             return new WithdrawalOutcome.NotFound();
         }
         TransportRequest request = found.get();
-        Optional<WithdrawalRejection> rejection = request.withdraw(
-                command.baseVersionNo(), command.withdrawnBy(), command.reason(), new UtcInstant(clock.instant()));
+        TransportRequestStatus before = request.status();
+        UtcInstant withdrawnAt = new UtcInstant(clock.instant());
+        Optional<WithdrawalRejection> rejection =
+                request.withdraw(command.baseVersionNo(), command.withdrawnBy(), command.reason(), withdrawnAt);
         if (rejection.isPresent()) {
             return new WithdrawalOutcome.Rejected(rejection.get());
         }
@@ -188,6 +209,7 @@ public class TransportRequestCommandService {
             return new WithdrawalOutcome.Conflict();
         }
         repository.update(request);
+        record(BusinessOperation.TRANSPORT_REQUEST_WITHDRAWN, request, operator, before, withdrawnAt);
         return new WithdrawalOutcome.Withdrawn(request.number());
     }
 
@@ -220,7 +242,9 @@ public class TransportRequestCommandService {
             TransportRequest request,
             ShipmentTerms terms,
             ResubmitTransportRequestCommand command,
+            AuthenticatedActor operator,
             UtcInstant submittedAt) {
+        TransportRequestStatus before = request.status();
         Optional<ResubmissionRejection> rejection = request.resubmit(terms, command.submittedBy(), submittedAt);
         if (rejection.isPresent()) {
             return new ResubmissionOutcome.Rejected(rejection.get());
@@ -231,6 +255,7 @@ public class TransportRequestCommandService {
             return new ResubmissionOutcome.Conflict();
         }
         publishEvents(request);
+        recordRevision(request, operator, before, submittedAt);
         return new ResubmissionOutcome.Resubmitted(
                 request.number(), request.currentVersion().versionNo());
     }
@@ -249,6 +274,28 @@ public class TransportRequestCommandService {
         repository.save(transportRequest);
         publishEvents(transportRequest);
         return new SubmissionOutcome.Submitted(transportRequest.id(), number);
+    }
+
+    /** 新しい版を作った操作（条件の変更と出し直し）を監査記録に残す（ADR-028）。 */
+    private void recordRevision(
+            TransportRequest request, AuthenticatedActor operator, TransportRequestStatus before, UtcInstant at) {
+        record(BusinessOperation.TRANSPORT_REQUEST_REVISED, request, operator, before, at);
+    }
+
+    private void record(
+            BusinessOperation operation,
+            TransportRequest request,
+            AuthenticatedActor operator,
+            TransportRequestStatus before,
+            UtcInstant at) {
+        recorder.record(new BusinessOperationEntry(
+                operation,
+                operator,
+                request.number().text(),
+                request.currentVersion().versionNo(),
+                before.name(),
+                request.status().name(),
+                at));
     }
 
     /** 保存した集約のイベントを、保存と同じトランザクションで発行し、集約から消す。 */

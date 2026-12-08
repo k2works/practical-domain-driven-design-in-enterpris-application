@@ -16,6 +16,11 @@ public final class AuthenticatedActorFixture {
 
     private AuthenticatedActorFixture() {}
 
+    /** 荷主企業の荷主担当者（荷主の操作の監査記録の主体。Bolt 68-1-2）。 */
+    public static AuthenticatedActor shipper(UserId userId, CompanyId company) {
+        return new AuthenticatedActor(userId, company, Set.of(Role.SHIPPER), "荷主 花子", "荷主社");
+    }
+
     /** 担当企業に {@code shippers} を持つ営業担当者。 */
     public static AuthenticatedActor salesHandling(UserId userId, CompanyId... shippers) {
         return new AuthenticatedActor(

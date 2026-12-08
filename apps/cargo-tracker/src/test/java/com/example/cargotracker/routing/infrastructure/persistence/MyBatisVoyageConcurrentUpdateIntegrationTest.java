@@ -452,7 +452,8 @@ class MyBatisVoyageConcurrentUpdateIntegrationTest {
                 published::add,
                 evaluations.clock(),
                 evaluations.freshness(),
-                evaluations.scope());
+                evaluations.scope(),
+                entry -> {});
     }
 
     @Test

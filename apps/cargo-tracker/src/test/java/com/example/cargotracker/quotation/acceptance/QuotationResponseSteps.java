@@ -151,13 +151,15 @@ public class QuotationResponseSteps {
     @もし("荷主担当者が見積り {int} を理由 {string} で辞退する")
     public void 辞退する(int quotationNo, String reason) {
         lastDecline = responseService.decline(
-                new DeclineQuotationCommand(number(), quotationNo, SHIPPER, RESPONDENT, reason));
+                new DeclineQuotationCommand(number(), quotationNo, SHIPPER, RESPONDENT, reason),
+                AuthenticatedActorFixture.shipper(RESPONDENT, SHIPPER));
     }
 
     @もし("他社の荷主担当者が見積り {int} を理由 {string} で辞退する")
     public void 他社が辞退する(int quotationNo, String reason) {
         lastDecline = responseService.decline(
-                new DeclineQuotationCommand(number(), quotationNo, OTHER_SHIPPER, RESPONDENT, reason));
+                new DeclineQuotationCommand(number(), quotationNo, OTHER_SHIPPER, RESPONDENT, reason),
+                AuthenticatedActorFixture.shipper(RESPONDENT, OTHER_SHIPPER));
     }
 
     @ならば("辞退の結果は {string} である")

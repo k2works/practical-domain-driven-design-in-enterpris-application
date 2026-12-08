@@ -57,4 +57,9 @@ public record TransportRequestNumber(int year, int sequence) {
     public String text() {
         return "TR-%d-%04d".formatted(year, sequence);
     }
+
+    /** 見積りを指す ID（{@code 業務番号/見積り番号}。監査記録の対象の ID に使う。ADR-028）。 */
+    public String quotationReference(int quotationNo) {
+        return text() + "/" + quotationNo;
+    }
 }

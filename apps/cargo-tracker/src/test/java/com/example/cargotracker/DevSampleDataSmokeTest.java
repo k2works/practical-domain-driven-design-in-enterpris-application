@@ -53,6 +53,7 @@ import com.example.cargotracker.routing.domain.model.valueobjects.RouteVersionSt
 import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNumber;
 import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseSummary;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
 import com.example.cargotracker.shared.domain.CommandId;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Location;
@@ -273,7 +274,9 @@ class DevSampleDataSmokeTest {
         assertThat(presented.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
         assertThat(presented.isPresentedForReapproval()).isTrue();
 
-        assertThat(quotationResponseService.approve(new ApproveQuotationCommand(number, 2, SHIPPER_A, SHIPPER_A_USER)))
+        assertThat(quotationResponseService.approve(
+                        new ApproveQuotationCommand(number, 2, SHIPPER_A, SHIPPER_A_USER),
+                        AuthenticatedActorFixture.shipper(SHIPPER_A_USER, SHIPPER_A)))
                 .isInstanceOf(ShipperApprovalOutcome.Approved.class);
         assertThat(expiredAfterApprovalQuotation(2).status()).isEqualTo(QuotationStatus.APPROVED);
 

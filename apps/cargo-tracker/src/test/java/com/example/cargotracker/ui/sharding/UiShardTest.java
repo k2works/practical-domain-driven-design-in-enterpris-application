@@ -89,7 +89,7 @@ class UiShardTest {
     void Featureの重みはシナリオとシナリオアウトラインの数で撮影用は数えない() {
         Map<String, Integer> weights = UiFeatureWeights.read(FEATURES);
 
-        assertThat(weights).containsEntry("audit_trail_ui.feature", 3).containsKey("manual_screenshots.feature");
+        assertThat(weights).containsEntry("audit_trail_ui.feature", 4).containsKey("manual_screenshots.feature");
     }
 
     @ParameterizedTest

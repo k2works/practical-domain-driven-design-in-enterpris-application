@@ -109,6 +109,11 @@ public final class RoutingCaseFixture {
                         redesign)));
     }
 
+    /** {@link #calculateDirect(RoutingCase)} の直行の航海（ほかのパッケージのテストの準備。Bolt 68-1-2）。 */
+    public static Voyage directVoyage() {
+        return RoutingCaseTest.direct("V-EARLY", "2026-10-29T00:00:00Z");
+    }
+
     public static Confirmed confirmed() {
         RoutingCase routingCase = RoutingCaseTest.open();
         RouteConfirmed event = confirmDirect(routingCase, RoutingCaseConfirmationTest.ROUTE_DESIGNER);

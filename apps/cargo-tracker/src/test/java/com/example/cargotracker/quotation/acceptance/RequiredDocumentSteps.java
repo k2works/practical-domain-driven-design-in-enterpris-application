@@ -159,8 +159,10 @@ public class RequiredDocumentSteps {
                 terms.cargo().packageCount(),
                 terms.cargo().grossWeightKg(),
                 terms.cargo().volumeM3());
-        lastResubmission = commandService.resubmit(new ResubmitTransportRequestCommand(
-                current().number(), SHIPPER, SUBMITTER, input, attachments.takePending()));
+        lastResubmission = commandService.resubmit(
+                new ResubmitTransportRequestCommand(
+                        current().number(), SHIPPER, SUBMITTER, input, attachments.takePending()),
+                AuthenticatedActorFixture.shipper(SUBMITTER, SHIPPER));
     }
 
     @ならば("版 {int} の書類は {string} と {string} になる")

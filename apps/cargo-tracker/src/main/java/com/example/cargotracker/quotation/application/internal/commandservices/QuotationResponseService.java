@@ -10,6 +10,11 @@ import com.example.cargotracker.quotation.domain.model.aggregates.QuotationRepos
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequestRepository;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationRejection;
+import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationStatus;
+import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.Optional;
@@ -32,16 +37,19 @@ public class QuotationResponseService {
     private final QuotationRepository quotationRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+    private final BusinessOperationRecorder recorder;
 
     public QuotationResponseService(
             TransportRequestRepository transportRequestRepository,
             QuotationRepository quotationRepository,
             ApplicationEventPublisher eventPublisher,
-            Clock clock) {
+            Clock clock,
+            BusinessOperationRecorder recorder) {
         this.transportRequestRepository = transportRequestRepository;
         this.quotationRepository = quotationRepository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
+        this.recorder = recorder;
     }
 
     /**
@@ -81,7 +89,7 @@ public class QuotationResponseService {
      * 荷主企業で絞った照会を通し、他社の見積りと荷主に提示していない見積りは見つからない扱いにする（Q-INV-08）。
      */
     @Transactional
-    public DeclineOutcome decline(DeclineQuotationCommand command) {
+    public DeclineOutcome decline(DeclineQuotationCommand command, AuthenticatedActor operator) {
         String reason = command.reason().strip();
         if (reason.isEmpty()) {
             return new DeclineOutcome.InvalidReason("辞退の理由を入力してください");
@@ -98,8 +106,9 @@ public class QuotationResponseService {
             return new DeclineOutcome.NotFound();
         }
         Quotation quotation = found.get();
-        Optional<QuotationRejection> rejection =
-                quotation.decline(command.respondent(), reason, new UtcInstant(clock.instant()));
+        QuotationStatus before = quotation.status();
+        UtcInstant declinedAt = new UtcInstant(clock.instant());
+        Optional<QuotationRejection> rejection = quotation.decline(command.respondent(), reason, declinedAt);
         if (rejection.isPresent()) {
             return new DeclineOutcome.Rejected(rejection.get());
         }
@@ -110,6 +119,14 @@ public class QuotationResponseService {
         }
         quotation.domainEvents().forEach(eventPublisher::publishEvent);
         quotation.clearDomainEvents();
+        recorder.record(new BusinessOperationEntry(
+                BusinessOperation.QUOTATION_DECLINED,
+                operator,
+                command.number().quotationReference(command.quotationNo()),
+                command.quotationNo(),
+                before.name(),
+                quotation.status().name(),
+                declinedAt));
         return new DeclineOutcome.Declined(command.number(), command.quotationNo());
     }
 
@@ -155,7 +172,7 @@ public class QuotationResponseService {
      * 保存と同じトランザクションで DE-04 を発行する。荷主企業で絞った照会を通し、他社の見積りは見つからない扱いにする（Q-INV-08）。
      */
     @Transactional
-    public ShipperApprovalOutcome approve(ApproveQuotationCommand command) {
+    public ShipperApprovalOutcome approve(ApproveQuotationCommand command, AuthenticatedActor operator) {
         Optional<Quotation> found = transportRequestRepository
                 .findByNumber(command.number(), command.shipperCompanyId())
                 .flatMap(request ->
@@ -165,8 +182,9 @@ public class QuotationResponseService {
             return new ShipperApprovalOutcome.NotFound();
         }
         Quotation quotation = found.get();
-        Optional<QuotationRejection> rejection =
-                quotation.approveByShipper(command.approver(), new UtcInstant(clock.instant()));
+        QuotationStatus before = quotation.status();
+        UtcInstant approvedAt = new UtcInstant(clock.instant());
+        Optional<QuotationRejection> rejection = quotation.approveByShipper(command.approver(), approvedAt);
         if (rejection.isPresent()) {
             return new ShipperApprovalOutcome.Rejected(rejection.get());
         }
@@ -177,6 +195,14 @@ public class QuotationResponseService {
         }
         quotation.domainEvents().forEach(eventPublisher::publishEvent);
         quotation.clearDomainEvents();
+        recorder.record(new BusinessOperationEntry(
+                BusinessOperation.QUOTATION_APPROVED,
+                operator,
+                command.number().quotationReference(command.quotationNo()),
+                quotation.assignedRoute().orElseThrow().routeVersionNo(),
+                before.name(),
+                quotation.status().name(),
+                approvedAt));
         return new ShipperApprovalOutcome.Approved(command.number(), command.quotationNo());
     }
 }

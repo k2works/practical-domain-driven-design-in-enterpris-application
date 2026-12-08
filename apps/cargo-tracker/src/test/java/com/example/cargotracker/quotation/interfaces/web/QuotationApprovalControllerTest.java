@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -190,7 +191,7 @@ class QuotationApprovalControllerTest {
 
     @Test
     void 承認するとログインした荷主担当者で承認し詳細へリダイレクトして結果を示す() throws Exception {
-        given(responseService.approve(new ApproveQuotationCommand(NUMBER, 1, SHIPPER, USER)))
+        given(responseService.approve(eq(new ApproveQuotationCommand(NUMBER, 1, SHIPPER, USER)), any()))
                 .willReturn(new ShipperApprovalOutcome.Approved(NUMBER, 1));
 
         mockMvc.perform(post(APPROVAL))
@@ -201,7 +202,7 @@ class QuotationApprovalControllerTest {
     @Test
     void 最初の航海が出発したら社内の語を使わずに理由を示して詳細に戻す() throws Exception {
         // Bolt 37e4 の状態の組み合わせの行 11
-        given(responseService.approve(any()))
+        given(responseService.approve(any(), any()))
                 .willReturn(new ShipperApprovalOutcome.Rejected(QuotationRejection.ROUTE_ALREADY_DEPARTED));
 
         mockMvc.perform(post(APPROVAL))
@@ -213,7 +214,7 @@ class QuotationApprovalControllerTest {
     @Test
     void 割り当てた経路が再設計要なら社内の語を使わずに見直しが必要と示して詳細に戻す() throws Exception {
         // Bolt 37e3 の状態の組み合わせの行 4
-        given(responseService.approve(any()))
+        given(responseService.approve(any(), any()))
                 .willReturn(new ShipperApprovalOutcome.Rejected(QuotationRejection.ROUTE_REDESIGN_REQUIRED));
 
         mockMvc.perform(post(APPROVAL))
@@ -223,7 +224,7 @@ class QuotationApprovalControllerTest {
 
     @Test
     void 承認できないときと競合したときは詳細に戻して理由を示しない番号は見つからない() throws Exception {
-        given(responseService.approve(any()))
+        given(responseService.approve(any(), any()))
                 .willReturn(
                         new ShipperApprovalOutcome.Rejected(QuotationRejection.EXPIRED),
                         new ShipperApprovalOutcome.Rejected(QuotationRejection.REPLACED),
@@ -249,6 +250,6 @@ class QuotationApprovalControllerTest {
     void 業務番号の形でない番号への承認は承認しない() throws Exception {
         mockMvc.perform(post("/customer/transport-requests/XX/quotations/1/approval"))
                 .andExpect(status().isNotFound());
-        verify(responseService, never()).approve(any());
+        verify(responseService, never()).approve(any(), any());
     }
 }

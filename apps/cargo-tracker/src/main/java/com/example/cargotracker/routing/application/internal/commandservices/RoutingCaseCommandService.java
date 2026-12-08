@@ -24,7 +24,11 @@ import com.example.cargotracker.routing.domain.model.rules.RouteCandidateFinder;
 import com.example.cargotracker.routing.domain.model.valueobjects.CandidateCalculation;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteApprover;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteConfirmationRejectionReason;
+import com.example.cargotracker.routing.domain.model.valueobjects.RouteVersionStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.BusinessOperation;
+import com.example.cargotracker.shared.domain.BusinessOperationEntry;
+import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.Optional;
@@ -57,6 +61,7 @@ public class RoutingCaseCommandService {
     private final RoutingCaseScope scope;
 
     private final QuotationRouteConditions routeConditions;
+    private final BusinessOperationRecorder recorder;
 
     @SuppressWarnings("java:S107") // リポジトリ・時計・判定の部品をすべて組み立てから受け取る
     public RoutingCaseCommandService(
@@ -67,7 +72,8 @@ public class RoutingCaseCommandService {
             ApplicationEventPublisher eventPublisher,
             Clock clock,
             InfoFreshnessPolicy freshness,
-            RoutingCaseScope scope) {
+            RoutingCaseScope scope,
+            BusinessOperationRecorder recorder) {
         this.routeConditions = routeConditions;
         this.repository = repository;
         this.voyageRepository = voyageRepository;
@@ -76,6 +82,7 @@ public class RoutingCaseCommandService {
         this.clock = clock;
         this.freshness = freshness;
         this.scope = scope;
+        this.recorder = recorder;
     }
 
     /** 経路候補を算出・再算出する（US-06 AC1〜AC4。情報不足は Bolt 37b2）。 */
@@ -135,6 +142,7 @@ public class RoutingCaseCommandService {
         if (notCurrentVersion(routingCase)) {
             return new RouteConfirmationOutcome.Rejected(RouteConfirmationRejectionReason.CONDITIONS_CHANGED);
         }
+        RouteVersionStatus before = routingCase.routeVersion().status();
         RouteConfirmed confirmed;
         try {
             confirmed = routingCase.confirm(
@@ -162,6 +170,14 @@ public class RoutingCaseCommandService {
             eventPublisher.publishEvent(
                     redesignConfirmed(confirmed, superseded.get().routeVersionNo()));
         }
+        recorder.record(new BusinessOperationEntry(
+                BusinessOperation.ROUTE_CONFIRMED,
+                operator,
+                routingCase.number().text(),
+                confirmed.routeVersionNo(),
+                before.name(),
+                routingCase.routeVersion().status().name(),
+                confirmed.approvedAt()));
         return new RouteConfirmationOutcome.Confirmed(
                 routingCase.number(), confirmed.routeVersionNo(), command.candidateNo());
     }

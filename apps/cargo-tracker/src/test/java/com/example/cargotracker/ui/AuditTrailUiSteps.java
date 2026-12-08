@@ -64,7 +64,7 @@ public class AuditTrailUiSteps {
     public void 範囲を示す() {
         assertThat(page().locator("#audit-scope"))
                 .containsText(
-                        "業務の操作は、見積依頼の承認と差戻し、見積りの提示を記録しています。ほかの業務の操作（経路、予約、追跡、有人案件など）はまだ記録していません。記録がないことは、操作がなかったことを意味しません。");
+                        "業務の操作は、見積依頼の承認・差戻し・条件の変更・取下げ、見積りの提示・承認・辞退、経路の確定を記録しています。ほかの業務の操作（予約、追跡、有人案件など）はまだ記録していません。記録がないことは、操作がなかったことを意味しません。");
         assertThat(page().locator("table")).hasCount(0);
         browser.checkAccessibility();
     }
@@ -86,6 +86,17 @@ public class AuditTrailUiSteps {
     @もし("監査担当者が今日の監査証跡を照会する")
     public void 今日の監査証跡を照会する() {
         browser.navigate(baseUrl + PATH + "?from=" + today() + "&to=" + today());
+        browser.checkAccessibility();
+    }
+
+    @ならば("監査証跡に {string} が版 {int} の結果 {string} で示される")
+    public void 操作が示される(String action, int version, String result) {
+        // ほかのシナリオの記録も今日の表に並ぶので、最後の行（このシナリオの操作）を見る
+        Locator row = page().locator("tbody tr")
+                .filter(new Locator.FilterOptions().setHasText(action))
+                .last();
+        assertThat(row.locator("td").nth(3)).containsText("（版 " + version + "）");
+        assertThat(row.locator("td").nth(4)).hasText(result);
         browser.checkAccessibility();
     }
 

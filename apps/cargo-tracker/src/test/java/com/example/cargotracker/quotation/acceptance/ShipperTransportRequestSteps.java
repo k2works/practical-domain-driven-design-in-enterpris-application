@@ -195,8 +195,10 @@ public class ShipperTransportRequestSteps {
 
     private WithdrawalOutcome withdraw(
             CompanyId shipper, UserId submitter, String number, int baseVersionNo, String reason) {
-        return commandService.withdraw(new WithdrawTransportRequestCommand(
-                TransportRequestNumber.parse(number), shipper, submitter, baseVersionNo, reason));
+        return commandService.withdraw(
+                new WithdrawTransportRequestCommand(
+                        TransportRequestNumber.parse(number), shipper, submitter, baseVersionNo, reason),
+                AuthenticatedActorFixture.shipper(submitter, shipper));
     }
 
     @もし("荷主が {string} の版 {int} を見て目的地を {string} に変更する")
@@ -227,13 +229,15 @@ public class ShipperTransportRequestSteps {
 
     private RevisionOutcome revise(
             CompanyId shipper, UserId submitter, String number, int baseVersionNo, String destination) {
-        return commandService.revise(new ReviseTransportRequestCommand(
-                TransportRequestNumber.parse(number),
-                shipper,
-                submitter,
-                baseVersionNo,
-                termsTo(destination),
-                List.of()));
+        return commandService.revise(
+                new ReviseTransportRequestCommand(
+                        TransportRequestNumber.parse(number),
+                        shipper,
+                        submitter,
+                        baseVersionNo,
+                        termsTo(destination),
+                        List.of()),
+                AuthenticatedActorFixture.shipper(submitter, shipper));
     }
 
     private static ShipmentTermsInput termsTo(String destination) {
@@ -252,8 +256,10 @@ public class ShipperTransportRequestSteps {
 
     @もし("荷主が {string} の目的地を {string} に直して出し直す")
     public void 目的地を直して出し直す(String number, String destination) {
-        lastResubmission = commandService.resubmit(new ResubmitTransportRequestCommand(
-                TransportRequestNumber.parse(number), SHIPPER, SUBMITTER, termsTo(destination)));
+        lastResubmission = commandService.resubmit(
+                new ResubmitTransportRequestCommand(
+                        TransportRequestNumber.parse(number), SHIPPER, SUBMITTER, termsTo(destination)),
+                AuthenticatedActorFixture.shipper(SUBMITTER, SHIPPER));
     }
 
     @ならば("出し直しは受け付けられ、業務番号 {string} の版 {int} になる")

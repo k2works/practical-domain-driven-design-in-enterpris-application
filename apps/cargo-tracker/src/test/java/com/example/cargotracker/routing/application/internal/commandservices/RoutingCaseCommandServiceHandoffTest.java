@@ -41,7 +41,8 @@ class RoutingCaseCommandServiceHandoffTest {
             published::add,
             Clock.fixed(Instant.parse("2026-10-07T06:00:00Z"), ZoneOffset.UTC),
             new InfoFreshnessPolicy(Duration.ofHours(24)),
-            new RoutingCaseScope(repository));
+            new RoutingCaseScope(repository),
+            entry -> {});
 
     private AuthenticatedActor designer() {
         return AuthenticatedActorFixture.routeDesignerHandling(DESIGNER, SHIPPER);

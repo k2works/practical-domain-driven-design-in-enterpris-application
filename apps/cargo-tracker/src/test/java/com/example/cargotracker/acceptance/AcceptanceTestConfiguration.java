@@ -382,7 +382,8 @@ public class AcceptanceTestConfiguration {
                 InMemoryVoyageRepository voyageRepository,
                 InMemoryConnectionRuleRepository connectionRuleRepository,
                 DeferredEventDelivery eventDelivery,
-                MutableClock clock) {
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
             return new RoutingCaseCommandService(
                     new QuotationRouteConditions(
                             new RouteConditionQueryAdapter(new RouteConditionQueryService(transportRequestRepository))),
@@ -393,7 +394,8 @@ public class AcceptanceTestConfiguration {
                     clock,
                     // 受入シナリオの境界（24 時間）は D-89 の仮の値で書いた仕様なので、設定の既定値を読まずに固定する
                     new InfoFreshnessPolicy(Duration.ofHours(24)),
-                    new RoutingCaseScope(repository));
+                    new RoutingCaseScope(repository),
+                    businessOperationRecorder);
         }
 
         @Bean
@@ -910,8 +912,10 @@ public class AcceptanceTestConfiguration {
                 InMemoryTransportRequestRepository transportRequestRepository,
                 InMemoryQuotationRepository quotationRepository,
                 DeferredEventDelivery eventDelivery,
-                MutableClock clock) {
-            return new QuotationResponseService(transportRequestRepository, quotationRepository, eventDelivery, clock);
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
+            return new QuotationResponseService(
+                    transportRequestRepository, quotationRepository, eventDelivery, clock, businessOperationRecorder);
         }
 
         @Bean
@@ -1038,7 +1042,8 @@ public class AcceptanceTestConfiguration {
                 InMemoryTransportRequestNumberIssuer numberIssuer,
                 InMemoryRequiredDocumentStorage documentStorage,
                 DeferredEventDelivery eventDelivery,
-                MutableClock clock) {
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
             return new TransportRequestCommandService(
                     repository,
                     quotationRepository,
@@ -1047,7 +1052,8 @@ public class AcceptanceTestConfiguration {
                     new RequiredDocumentPolicy(),
                     documentStorage,
                     eventDelivery,
-                    clock);
+                    clock,
+                    businessOperationRecorder);
         }
 
         @Bean

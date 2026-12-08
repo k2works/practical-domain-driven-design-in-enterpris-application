@@ -60,7 +60,8 @@ public class QuotationConfiguration {
             TransportRequestNumberIssuer numberIssuer,
             RequiredDocumentStorage documentStorage,
             ApplicationEventPublisher eventPublisher,
-            Clock clock) {
+            Clock clock,
+            BusinessOperationRecorder businessOperationRecorder) {
         return new TransportRequestCommandService(
                 repository,
                 quotationRepository,
@@ -69,7 +70,8 @@ public class QuotationConfiguration {
                 new RequiredDocumentPolicy(),
                 documentStorage,
                 eventPublisher,
-                clock);
+                clock,
+                businessOperationRecorder);
     }
 
     /** 書類の保存。開発環境はローカルのファイルシステム（ADR-007）。S3 の実装は運用準備（W10、#28）で差し替える。 */
@@ -135,8 +137,10 @@ public class QuotationConfiguration {
             TransportRequestRepository transportRequestRepository,
             QuotationRepository quotationRepository,
             ApplicationEventPublisher eventPublisher,
-            Clock clock) {
-        return new QuotationResponseService(transportRequestRepository, quotationRepository, eventPublisher, clock);
+            Clock clock,
+            BusinessOperationRecorder businessOperationRecorder) {
+        return new QuotationResponseService(
+                transportRequestRepository, quotationRepository, eventPublisher, clock, businessOperationRecorder);
     }
 
     /** DE-16 を受けて輸送要求を経路設計中にする（Spring Modulith のイベントの記録を経て、別のトランザクションで動く。Bolt 12）。 */

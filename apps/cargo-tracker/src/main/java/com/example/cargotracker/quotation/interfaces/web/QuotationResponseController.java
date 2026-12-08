@@ -108,7 +108,7 @@ public class QuotationResponseController {
             return redisplay(parsed, quotationNo, actor, model);
         }
         DeclineOutcome outcome = responseService.decline(
-                new DeclineQuotationCommand(parsed, quotationNo, actor.companyId(), actor.userId(), reason));
+                new DeclineQuotationCommand(parsed, quotationNo, actor.companyId(), actor.userId(), reason), actor);
         return switch (outcome) {
             case DeclineOutcome.Declined(TransportRequestNumber declinedNumber, int declinedNo) ->
                 redirectToDetail(

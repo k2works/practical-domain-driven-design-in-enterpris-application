@@ -79,13 +79,16 @@ public class ShipperApprovalSteps {
 
     @もし("荷主担当者が見積り {int} の見積りと経路を承認する")
     public void 見積りと経路を承認する(int quotationNo) {
-        lastOutcome = responseService.approve(new ApproveQuotationCommand(number(), quotationNo, SHIPPER, APPROVER));
+        lastOutcome = responseService.approve(
+                new ApproveQuotationCommand(number(), quotationNo, SHIPPER, APPROVER),
+                AuthenticatedActorFixture.shipper(APPROVER, SHIPPER));
     }
 
     @もし("他社の荷主担当者が見積り {int} の見積りと経路を承認する")
     public void 他社が見積りと経路を承認する(int quotationNo) {
-        lastOutcome =
-                responseService.approve(new ApproveQuotationCommand(number(), quotationNo, OTHER_SHIPPER, APPROVER));
+        lastOutcome = responseService.approve(
+                new ApproveQuotationCommand(number(), quotationNo, OTHER_SHIPPER, APPROVER),
+                AuthenticatedActorFixture.shipper(APPROVER, OTHER_SHIPPER));
     }
 
     @ならば("承認の結果は {string} である")
