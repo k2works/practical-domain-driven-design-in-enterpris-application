@@ -21,7 +21,7 @@
             <input type="date" id="audit-from" name="from" class="form-control w-auto" required th:value="${from}">
         </div>
         <div class="mb-2">
-            <label for="audit-to" class="form-label">終了日（必須。開始日から 31 日以内）</label>
+            <label for="audit-to" class="form-label">終了日（必須。開始日を含めて 31 日まで）</label>
             <input type="date" id="audit-to" name="to" class="form-control w-auto" required th:value="${to}">
         </div>
         <div class="mb-2">
@@ -39,8 +39,10 @@
         <button type="submit" class="btn btn-primary">照会する</button>
     </form>
     <th:block th:if="${entries != null}">
-        <p th:if="${#lists.isEmpty(entries)}" role="status">条件に合う監査記録はありません。</p>
-        <p th:if="${truncated}" role="status" th:text="|古い方から ${limit} 件だけを示しています。条件を絞ってください。|">古い方から 200 件だけを示しています。条件を絞ってください。</p>
+        <p th:if="${#lists.isEmpty(entries) and page == 1}" role="status">条件に合う監査記録はありません。</p>
+        <p th:if="${#lists.isEmpty(entries) and page > 1}" role="status">このページに記録はありません。</p>
+        <p th:if="${!#lists.isEmpty(entries) and (page > 1 or hasNext)}" role="status"
+           th:text="|${page} ページ目（${first}〜${first + #lists.size(entries) - 1} 件目）|">2 ページ目（201〜400 件目）</p>
         <div th:unless="${#lists.isEmpty(entries)}" class="table-scroll" tabindex="0" role="region"
              aria-labelledby="audit-caption">
             <table class="table">
@@ -69,6 +71,14 @@
                 </tbody>
             </table>
         </div>
+        <nav th:if="${page > 1 or hasNext}" aria-label="監査記録のページ" class="d-flex gap-3 mb-4">
+            <a th:if="${page > 1}"
+               th:href="@{/staff/audit-records(from=${from},to=${to},targetType=${targetType},targetId=${targetId},page=${page - 1})}"
+               th:text="|前の ${limit} 件|">前の 200 件</a>
+            <a th:if="${hasNext}"
+               th:href="@{/staff/audit-records(from=${from},to=${to},targetType=${targetType},targetId=${targetId},page=${page + 1})}"
+               th:text="|次の ${limit} 件|">次の 200 件</a>
+        </nav>
     </th:block>
 </main>
 </body>

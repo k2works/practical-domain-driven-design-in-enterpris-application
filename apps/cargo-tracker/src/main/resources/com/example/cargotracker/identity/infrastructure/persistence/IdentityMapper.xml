@@ -281,7 +281,7 @@
         <if test="targetType != null">AND target_type = #{targetType}</if>
         <if test="targetId != null">AND target_id = #{targetId}</if>
          ORDER BY occurred_at, id
-         LIMIT #{limit}
+         LIMIT #{limit} OFFSET #{offset}
     </select>
 
     <select id="selectAuditRecordsByActor" resultMap="auditRecordRow">

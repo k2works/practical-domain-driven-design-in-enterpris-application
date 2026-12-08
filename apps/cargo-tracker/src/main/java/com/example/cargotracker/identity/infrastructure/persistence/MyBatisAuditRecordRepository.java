@@ -2,6 +2,7 @@ package com.example.cargotracker.identity.infrastructure.persistence;
 
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordSearch;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditResult;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Repository;
  * 監査記録のリポジトリの MyBatis 実装。追記と照会だけを持ち、更新と削除はしない（IA-INV-07）。
  */
 @Repository
-public class MyBatisAuditRecordRepository implements AuditRecordRepository {
+public class MyBatisAuditRecordRepository implements AuditRecordRepository, AuditRecordSearch {
 
     private final IdentityMapper mapper;
 
@@ -76,13 +77,14 @@ public class MyBatisAuditRecordRepository implements AuditRecordRepository {
     }
 
     @Override
-    public List<AuditRecord> search(AuditSearchCriteria criteria, int limit) {
+    public List<AuditRecord> search(AuditSearchCriteria criteria, int offset, int limit) {
         return mapper
                 .searchAuditRecords(
                         criteria.from().instant().atOffset(ZoneOffset.UTC),
                         criteria.until().instant().atOffset(ZoneOffset.UTC),
                         criteria.targetType().orElse(null),
                         criteria.targetId().orElse(null),
+                        offset,
                         limit)
                 .stream()
                 .map(MyBatisAuditRecordRepository::toAggregate)

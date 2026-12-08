@@ -92,6 +92,7 @@ public interface IdentityMapper {
             @Param("until") java.time.OffsetDateTime until,
             @Param("targetType") String targetType,
             @Param("targetId") String targetId,
+            @Param("offset") int offset,
             @Param("limit") int limit);
 
     List<AuditRecordRow> selectAuditRecordsByActor(UUID actorUserId);

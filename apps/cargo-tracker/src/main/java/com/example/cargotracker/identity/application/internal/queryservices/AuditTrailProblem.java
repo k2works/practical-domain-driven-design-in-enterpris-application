@@ -7,5 +7,7 @@ public enum AuditTrailProblem {
     /** 期間が 31 日を超える。 */
     PERIOD_TOO_LONG,
     /** 対象の ID だけを指定した。 */
-    TARGET_TYPE_REQUIRED
+    TARGET_TYPE_REQUIRED,
+    /** ページが 1 未満か、読めない。 */
+    PAGE_OUT_OF_RANGE
 }

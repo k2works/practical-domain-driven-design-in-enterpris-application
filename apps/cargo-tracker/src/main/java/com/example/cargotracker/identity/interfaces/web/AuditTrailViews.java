@@ -108,8 +108,9 @@ final class AuditTrailViews {
     static String message(AuditTrailProblem problem) {
         return switch (problem) {
             case PERIOD_REVERSED -> "終了日は開始日以後にしてください";
-            case PERIOD_TOO_LONG -> "期間は 31 日以内にしてください";
+            case PERIOD_TOO_LONG -> "期間は開始日を含めて 31 日までにしてください";
             case TARGET_TYPE_REQUIRED -> "対象の ID を指定するときは、対象の種類を選んでください";
+            case PAGE_OUT_OF_RANGE -> "ページは 1 以上の数で指定してください";
         };
     }
 
@@ -121,11 +122,17 @@ final class AuditTrailViews {
                 ACTION_NAMES.getOrDefault(
                         auditRecord.action(), auditRecord.action().name()),
                 actor(entry),
-                target.map(AuditTrailViews::target).orElse(NONE),
+                target.map(each -> target(entry, each)).orElse(NONE),
                 auditRecord.result() == AuditResult.SUCCESS ? "成功" : "失敗",
-                Optional.ofNullable(auditRecord.reason()).orElse(""),
-                target.map(AuditTarget::beforeState).orElse(null),
-                target.map(AuditTarget::afterState).orElse(null));
+                Optional.ofNullable(auditRecord.reason())
+                        .map(AuditValueNames::reason)
+                        .orElse(""),
+                target.map(AuditTarget::beforeState)
+                        .map(value -> state(entry, value))
+                        .orElse(null),
+                target.map(AuditTarget::afterState)
+                        .map(value -> state(entry, value))
+                        .orElse(null));
     }
 
     private static String actor(AuditTrailEntry entry) {
@@ -138,9 +145,22 @@ final class AuditTrailViews {
         return entry.companyName().map(company -> name + "（" + company + "）").orElse(name);
     }
 
-    private static String target(AuditTarget target) {
-        String text = TARGET_TYPES.getOrDefault(target.type(), target.type()) + " " + target.id();
-        return target.version() == null ? text : text + "（版 " + target.version() + "）";
+    private static String state(AuditTrailEntry entry, String value) {
+        AuditRecord auditRecord = entry.auditRecord();
+        return AuditValueNames.state(
+                auditRecord.action(), auditRecord.target().type(), value, entry.referencedCompanies());
+    }
+
+    private static String target(AuditTrailEntry entry, AuditTarget target) {
+        // 利用者と企業は名前を添え、絞り込みに使えるよう ID も残す
+        String subject = entry.targetName()
+                .map(name -> name + "（ID " + target.id() + "）")
+                .orElse(target.id());
+        String text = TARGET_TYPES.getOrDefault(target.type(), target.type()) + " " + subject;
+        if (target.version() == null) {
+            return text;
+        }
+        return text + "（" + AuditValueNames.versionLabel(entry.auditRecord().action()) + " " + target.version() + "）";
     }
 
     private static Map<String, String> targetTypeNames() {
@@ -153,6 +173,7 @@ final class AuditTrailViews {
         names.put("BOOKING", "予約");
         names.put("TRACKING_RECORD", "追跡記録");
         names.put("SERVICE_CASE", "有人案件");
+        names.put("ACCESS_GRANT", "参照許可");
         names.put("RECEIVED_RECORD", "受信記録");
         names.put("DATA_SOURCE", "情報源");
         names.put("AUDIT_TRAIL", "監査証跡");

@@ -4,7 +4,7 @@ title: "Bolt 68-1-3 計画 - 業務の重要操作の監査記録（予約の確
 description: "US-17 の残りの 3 つ目の Bolt。予約と追跡の 8 つのコマンドを監査記録に残し、業務の操作の記録をそろえる。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T09:30:54Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T10:56:25Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-08T08:44:45Z }
   - { by: human:kakimomokuri, at: 2026-12-08T09:30:55Z }
@@ -95,6 +95,7 @@ S-21 の注意書きは次の文にします。「業務の操作は、見積依
 | マニュアル | 10.2 の範囲の文と版の番号の表、画像 `10-audit-records.png` を直し、`manual:build` が成功 |
 | 品質ゲート | 成功（11 分 33 秒） |
 | `okf:check` | ERROR 0 / WARN 11 |
+| push の CI（`c1c2bcb0bb`） | `cargo-tracker CI`（48030211402）の `check`・`ui`・`deploy-demo` と `Deploy MkDocs`（48030211479）が成功。`performance` はスキップ |
 
 計画との違い:
 
@@ -144,3 +145,4 @@ S-21 の注意書きは次の文にします。「業務の操作は、見積依
 | 2026-12-08 | 初版（draft。CP-68-1-3-1〜3 は承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-08 | 人の承認（CP-68-1-3-1〜3 は推奨のまま）を記録した | anthropic/claude-sonnet-5-5 |
 | 2026-12-08 | 実行の記録を足し、人の承認を受けて完了にした | anthropic/claude-sonnet-5-5 |
+| 2026-12-08 | push の後の CI の結果を足した | anthropic/claude-sonnet-5-5 |

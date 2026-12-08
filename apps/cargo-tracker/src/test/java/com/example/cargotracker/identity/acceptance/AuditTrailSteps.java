@@ -20,6 +20,7 @@ import com.example.cargotracker.identity.domain.model.valueobjects.CompanyKind;
 import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
 import com.example.cargotracker.identity.domain.model.valueobjects.UserStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
+import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UserId;
@@ -152,6 +153,40 @@ public class AuditTrailSteps {
         });
     }
 
+    @前提("利用者 {string} が参照許可 {string} を {string} に招待し {string} に受諾した")
+    public void 参照許可を招待して受諾した(String name, String grant, String invitedAt, String acceptedAt) {
+        auditRecords.append(AuditRecord.accessGrantInvited(SALES, COMPANY, UUID.fromString(grant), instant(invitedAt)));
+        auditRecords.append(
+                AuditRecord.accessGrantAccepted(SALES, COMPANY, UUID.fromString(grant), instant(acceptedAt)));
+    }
+
+    @前提("利用者 {string} が {string} から 1 秒おきに {int} 回ログアウトした")
+    public void 繰り返しログアウトした(String name, String from, int count) {
+        for (int i = 0; i < count; i++) {
+            auditRecords.append(AuditRecord.logout(
+                    SALES, COMPANY, new UtcInstant(instant(from).instant().plusSeconds(i))));
+        }
+    }
+
+    @もし("監査担当者が {string} から {string} までの監査証跡の {int} ページ目を照会する")
+    public void ページを指定して照会する(String from, String to, int page) {
+        lastResult = queryService.search(
+                AuthenticatedActorFixture.auditor(SALES, COMPANY),
+                new AuditTrailQuery(LocalDate.parse(from), LocalDate.parse(to), "", "", page));
+    }
+
+    @ならば("監査証跡は {int} 件で次のページがある")
+    public void 次のページがある(int count) {
+        assertThat(entries()).hasSize(count);
+        assertThat(((AuditTrailResult.Found) lastResult).hasNext()).isTrue();
+    }
+
+    @ならば("監査証跡は {int} 件で次のページがない")
+    public void 次のページがない(int count) {
+        assertThat(entries()).hasSize(count);
+        assertThat(((AuditTrailResult.Found) lastResult).hasNext()).isFalse();
+    }
+
     @ならば("監査証跡は {int} 件である")
     public void 件数(int count) {
         assertThat(entries()).hasSize(count);
@@ -168,8 +203,8 @@ public class AuditTrailSteps {
 
     private void search(Role role, String from, String to, String type, String id) {
         AuthenticatedActor actor = new AuthenticatedActor(SALES, COMPANY, Set.of(role), "担当", "A 社", Set.of());
-        lastResult =
-                queryService.search(actor, new AuditTrailQuery(LocalDate.parse(from), LocalDate.parse(to), type, id));
+        lastResult = queryService.search(
+                actor, new AuditTrailQuery(LocalDate.parse(from), LocalDate.parse(to), type, id, 1));
     }
 
     private static UtcInstant instant(String text) {

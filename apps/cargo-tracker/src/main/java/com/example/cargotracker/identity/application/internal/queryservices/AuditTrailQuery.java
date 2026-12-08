@@ -11,7 +11,7 @@ import java.util.Objects;
  * @param targetType 対象の種類（指定しなければ空の文字列）
  * @param targetId 対象の ID（指定しなければ空の文字列。前後の空白は除く）
  */
-public record AuditTrailQuery(LocalDate from, LocalDate to, String targetType, String targetId) {
+public record AuditTrailQuery(LocalDate from, LocalDate to, String targetType, String targetId, int page) {
 
     public AuditTrailQuery {
         Objects.requireNonNull(from, "from");

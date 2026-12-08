@@ -5,15 +5,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordSearch;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +35,9 @@ class AuditRecordSearchIntegrationTest {
     @Autowired
     AuditRecordRepository auditRecords;
 
+    @Autowired
+    AuditRecordSearch recordSearch;
+
     private static UtcInstant at(String text) {
         return new UtcInstant(Instant.parse(text));
     }
@@ -43,8 +49,8 @@ class AuditRecordSearchIntegrationTest {
     }
 
     private List<AuditRecord> search(Optional<String> type, Optional<String> id, int limit) {
-        return auditRecords.search(
-                new AuditSearchCriteria(at("2091-01-01T00:00:00Z"), at("2091-01-02T00:00:00Z"), type, id), limit);
+        return recordSearch.search(
+                new AuditSearchCriteria(at("2091-01-01T00:00:00Z"), at("2091-01-02T00:00:00Z"), type, id), 0, limit);
     }
 
     @Test
@@ -93,5 +99,27 @@ class AuditRecordSearchIntegrationTest {
                     assertThat(found.actorUserId()).isEqualTo(USER);
                     assertThat(found.occurredAt()).isEqualTo(denial.occurredAt());
                 });
+    }
+
+    @Test
+    void 飛ばした件数の後から同じ時刻はIDの順で重なりも抜けもなく返す() {
+        List<UUID> appended = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            appended.add(denied("2091-01-01T01:00:00Z", "BOOKING", "same-" + i).id());
+        }
+        AuditSearchCriteria criteria = new AuditSearchCriteria(
+                at("2091-01-01T00:00:00Z"), at("2091-01-02T00:00:00Z"), Optional.empty(), Optional.empty());
+
+        List<UUID> paged = Stream.of(0, 2, 4)
+                .flatMap(offset -> recordSearch.search(criteria, offset, 2).stream())
+                .map(AuditRecord::id)
+                .toList();
+
+        assertThat(paged).containsExactlyInAnyOrderElementsOf(appended).doesNotHaveDuplicates();
+        assertThat(paged)
+                .containsExactlyElementsOf(recordSearch.search(criteria, 0, 10).stream()
+                        .map(AuditRecord::id)
+                        .toList());
+        assertThat(recordSearch.search(criteria, 5, 2)).isEmpty();
     }
 }

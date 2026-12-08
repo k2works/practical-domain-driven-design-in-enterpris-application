@@ -25,6 +25,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -69,7 +70,7 @@ class AuditRecordControllerTest {
 
     private void found(boolean truncated, AuditTrailEntry... entries) {
         given(queryService.search(any(), any()))
-                .willReturn(new AuditTrailResult.Found(List.of(entries), truncated, 200));
+                .willReturn(new AuditTrailResult.Found(List.of(entries), 1, truncated, 200));
     }
 
     private static AuditTrailEntry entry(
@@ -85,7 +86,9 @@ class AuditRecordControllerTest {
                         reason,
                         target),
                 actorName,
-                actorName.map(name -> "A 社"));
+                actorName.map(name -> "A 社"),
+                Optional.empty(),
+                Map.of());
     }
 
     @Test
@@ -94,7 +97,8 @@ class AuditRecordControllerTest {
                 .contains("<h1>監査証跡の照会</h1>")
                 .contains(SCOPE_NOTICE)
                 .contains("開始日（必須）")
-                .contains("終了日（必須。開始日から 31 日以内）")
+                .contains("終了日（必須。開始日を含めて 31 日まで）")
+                .contains(">参照許可</option>")
                 .contains("対象の種類")
                 .contains(">見積依頼</option>")
                 .contains(">受信記録</option>")
@@ -122,15 +126,15 @@ class AuditRecordControllerTest {
                 .contains(">管理 花子（A 社）</td>")
                 .contains(">利用者 u-1（版 3）</td>")
                 .contains(">失敗</td>")
-                .contains("前: SALES")
-                .contains("後: SALES,AUDITOR")
+                .contains("前: 営業担当者（SALES）")
+                .contains("後: 営業担当者（SALES）・監査担当者（AUDITOR）")
                 .contains(SCOPE_NOTICE)
                 .doesNotContain("@example.com");
         ArgumentCaptor<AuditTrailQuery> captured = ArgumentCaptor.forClass(AuditTrailQuery.class);
         verify(queryService).search(any(), captured.capture());
         assertThat(captured.getValue())
                 .isEqualTo(new AuditTrailQuery(
-                        LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-07"), "USER", "u-1"));
+                        LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-07"), "USER", "u-1", 1));
     }
 
     @Test
@@ -139,7 +143,7 @@ class AuditRecordControllerTest {
 
         assertThat(body(query()))
                 .contains(">ログインの失敗</td>")
-                .contains(">UNKNOWN_USER</td>")
+                .contains(">登録のない利用者（UNKNOWN_USER）</td>")
                 .containsPattern(">なし</td>\\s*<td[^>]*>なし</td>");
     }
 
@@ -159,14 +163,86 @@ class AuditRecordControllerTest {
                 .doesNotContain("<table")
                 .doesNotContain("条件を絞ってください");
 
-        found(true, entry(AuditAction.LOGOUT, Optional.of("営業 一郎"), null, null));
-        assertThat(body(query())).contains("古い方から 200 件だけを示しています。条件を絞ってください。");
+        given(queryService.search(any(), any()))
+                .willReturn(new AuditTrailResult.Found(
+                        List.of(entry(AuditAction.LOGOUT, Optional.of("営業 一郎"), null, null)), 2, true, 200));
+        assertThat(body(query().param("targetType", "USER").param("page", "2")))
+                .contains("2 ページ目（201〜201 件目）")
+                .contains("targetType=USER&amp;targetId=&amp;page=1\"")
+                .contains(">前の 200 件</a>")
+                .contains("targetType=USER&amp;targetId=&amp;page=3\"")
+                .contains(">次の 200 件</a>")
+                .doesNotContain("条件を絞ってください");
+    }
+
+    @Test
+    void 一ページだけならページのリンクを出さず二ページ目以後の空は前へ戻れる() throws Exception {
+        found(false, entry(AuditAction.LOGOUT, Optional.of("営業 一郎"), null, null));
+        assertThat(body(query())).doesNotContain("前の 200 件").doesNotContain("次の 200 件");
+
+        given(queryService.search(any(), any())).willReturn(new AuditTrailResult.Found(List.of(), 3, false, 200));
+        assertThat(body(query().param("page", "3")))
+                .contains("このページに記録はありません。")
+                .contains(">前の 200 件</a>")
+                .doesNotContain("条件に合う監査記録はありません。");
+    }
+
+    @Test
+    void 読めないページは照会せず理由を示す() throws Exception {
+        assertThat(body(query().param("page", "x"))).contains("ページは 1 以上の数で指定してください");
+
+        verify(queryService, never()).search(any(), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "ROUTE_CONFIRMED, ROUTING_CASE, CONFIRMED, 経路版 2, 確定済み（CONFIRMED）",
+        "QUOTATION_APPROVED, QUOTATION, APPROVED, 経路版 2, 荷主承認済み（予約待ち）（APPROVED）",
+        "QUOTATION_PRESENTED, QUOTATION, PRESENTED, 見積り番号 2, 提示済み（PRESENTED）",
+        "BOOKING_CONFIRMED, BOOKING, CONFIRMED, 見積り番号 2, 確定済み（CONFIRMED）",
+        "BOOKING_CHANGE_APPROVED, BOOKING, APPROVED, 申請 2, 承認（APPROVED）",
+        "MILESTONE_ADOPTED, TRACKING_RECORD, UNDER_REVIEW, 実績 2, 確認中（UNDER_REVIEW）",
+        "CORRECTION_APPROVED, TRACKING_RECORD, APPLIED, 訂正 2, 反映済み（APPLIED）",
+        "TRANSPORT_REQUEST_APPROVED, TRANSPORT_REQUEST, QUOTING, 版 2, 見積り作成中（QUOTING）",
+        "ACCESS_GRANT_REVOKED, ACCESS_GRANT, REVOKED, 版 2, 取消済み（REVOKED）"
+    })
+    void 版の欄は番号の意味で示し状態は名前とコードで示す(AuditAction action, String type, String after, String version, String state)
+            throws Exception {
+        found(false, entry(action, Optional.empty(), new AuditTarget(type, "X-1", "2", null, after), null));
+
+        assertThat(body(query())).contains("（" + version + "）</td>").contains("後: " + state);
+    }
+
+    @Test
+    void 利用者の対象と担当企業は名前で示し知らないコードはそのまま示す() throws Exception {
+        found(
+                false,
+                new AuditTrailEntry(
+                        AuditRecord.reconstitute(
+                                UUID.randomUUID(),
+                                new UtcInstant(Instant.parse("2026-11-01T01:00:00Z")),
+                                null,
+                                null,
+                                AuditAction.ASSIGNMENTS_CHANGED,
+                                AuditResult.SUCCESS,
+                                "SOMETHING_NEW",
+                                new AuditTarget("USER", "u-1", "3", "", "c-1,c-2")),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.of("営業 次郎"),
+                        Map.of("c-1", "B 商事")));
+
+        assertThat(body(query()))
+                .contains(">利用者 営業 次郎（ID u-1）（版 3）</td>")
+                .contains(">SOMETHING_NEW</td>")
+                .contains("前: なし")
+                .contains("後: B 商事、c-2");
     }
 
     @ParameterizedTest
     @CsvSource({
         "PERIOD_REVERSED, 終了日は開始日以後にしてください",
-        "PERIOD_TOO_LONG, 期間は 31 日以内にしてください",
+        "PERIOD_TOO_LONG, 期間は開始日を含めて 31 日までにしてください",
         "TARGET_TYPE_REQUIRED, 対象の ID を指定するときは、対象の種類を選んでください"
     })
     void 条件の誤りは理由を示して入力を残す(AuditTrailProblem problem, String message) throws Exception {

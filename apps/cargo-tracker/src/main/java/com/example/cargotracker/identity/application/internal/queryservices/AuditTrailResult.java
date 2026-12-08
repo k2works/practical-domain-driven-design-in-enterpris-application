@@ -13,7 +13,7 @@ public sealed interface AuditTrailResult {
      * @param truncated 上限を超える記録があったか
      * @param limit 上限の件数
      */
-    record Found(List<AuditTrailEntry> entries, boolean truncated, int limit) implements AuditTrailResult {
+    record Found(List<AuditTrailEntry> entries, int page, boolean hasNext, int limit) implements AuditTrailResult {
 
         public Found {
             entries = List.copyOf(Objects.requireNonNull(entries, "entries"));

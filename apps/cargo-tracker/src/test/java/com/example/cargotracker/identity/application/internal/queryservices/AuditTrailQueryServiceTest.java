@@ -9,8 +9,14 @@ import static org.mockito.Mockito.verify;
 
 import com.example.cargotracker.identity.acceptance.InMemoryAuditRecordRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
+import com.example.cargotracker.identity.domain.model.aggregates.Company;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
+import com.example.cargotracker.identity.domain.model.valueobjects.AssignedCompanies;
+import com.example.cargotracker.identity.domain.model.valueobjects.CompanyKind;
+import com.example.cargotracker.identity.domain.model.valueobjects.EmailAddress;
+import com.example.cargotracker.identity.domain.model.valueobjects.UserStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
@@ -25,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** 監査証跡の照会の入力の確かめ、期間の端、上限、権限（US-17。Bolt 68。CP-68-1・CP-68-3）。 */
 class AuditTrailQueryServiceTest {
@@ -48,7 +55,7 @@ class AuditTrailQueryServiceTest {
 
     private AuditTrailResult search(String from, String to, String type, String id) {
         return service.search(
-                actor(Role.AUDITOR), new AuditTrailQuery(LocalDate.parse(from), LocalDate.parse(to), type, id));
+                actor(Role.AUDITOR), new AuditTrailQuery(LocalDate.parse(from), LocalDate.parse(to), type, id, 1));
     }
 
     private void recordAt(String instant) {
@@ -62,7 +69,7 @@ class AuditTrailQueryServiceTest {
 
         assertThat(service.search(
                         actor(role),
-                        new AuditTrailQuery(LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-01"), "", "")))
+                        new AuditTrailQuery(LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-01"), "", "", 1)))
                 .isEqualTo(new AuditTrailResult.Forbidden());
     }
 
@@ -109,7 +116,7 @@ class AuditTrailQueryServiceTest {
         assertThat(search("2026-11-01", "2026-11-01", "", ""))
                 .isInstanceOfSatisfying(AuditTrailResult.Found.class, found -> {
                     assertThat(found.entries()).hasSize(200);
-                    assertThat(found.truncated()).isEqualTo(truncated);
+                    assertThat(found.hasNext()).isEqualTo(truncated);
                     assertThat(found.limit()).isEqualTo(200);
                 });
     }
@@ -128,5 +135,82 @@ class AuditTrailQueryServiceTest {
                         }));
         verify(users, times(1)).findById(USER);
         verify(companies, times(1)).findById(COMPANY);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"201, 2, 1, false", "400, 2, 200, false", "401, 2, 200, true", "401, 3, 1, false", "200, 2, 0, false"})
+    void 二ページ目からは二百件ずつ飛ばして古い順に返す(int count, int page, int size, boolean hasNext) {
+        for (int i = 0; i < count; i++) {
+            recordAt(Instant.parse("2026-11-01T00:00:00Z").plusSeconds(i).toString());
+        }
+
+        assertThat(page(page)).isInstanceOfSatisfying(AuditTrailResult.Found.class, found -> {
+            assertThat(found.entries()).hasSize(size);
+            assertThat(found.page()).isEqualTo(page);
+            assertThat(found.hasNext()).isEqualTo(hasNext);
+            if (size > 0) {
+                assertThat(found.entries().getFirst().auditRecord().occurredAt().instant())
+                        .isEqualTo(Instant.parse("2026-11-01T00:00:00Z").plusSeconds((page - 1) * 200L));
+            }
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1, Integer.MAX_VALUE})
+    void 一未満と大きすぎるページは照会しない(int page) {
+        assertThat(page(page)).isEqualTo(new AuditTrailResult.Invalid(AuditTrailProblem.PAGE_OUT_OF_RANGE));
+    }
+
+    @Test
+    void 対象の利用者と担当企業の今の名前を添える() {
+        UserId target = new UserId(UUID.fromString("00000000-0000-0000-0000-000000068103"));
+        CompanyId assigned = new CompanyId(UUID.fromString("00000000-0000-0000-0000-000000068104"));
+        given(users.findById(target))
+                .willReturn(Optional.of(User.of(
+                        target,
+                        COMPANY,
+                        EmailAddress.of("target@example.com"),
+                        "営業 次郎",
+                        "{noop}x",
+                        UserStatus.ACTIVE,
+                        Set.of(Role.SALES))));
+        given(companies.findById(assigned))
+                .willReturn(Optional.of(Company.of(assigned, "B 商事", CompanyKind.SHIPPER, true)));
+        auditRecords.append(AuditRecord.assignmentsChanged(
+                USER,
+                COMPANY,
+                target,
+                1,
+                AssignedCompanies.none(),
+                new AssignedCompanies(Set.of(assigned)),
+                new UtcInstant(Instant.parse("2026-11-01T01:00:00Z"))));
+
+        assertThat(page(1)).isInstanceOfSatisfying(AuditTrailResult.Found.class, found -> {
+            AuditTrailEntry entry = found.entries().getFirst();
+            assertThat(entry.targetName()).contains("営業 次郎");
+            assertThat(entry.referencedCompanies())
+                    .containsEntry(assigned.value().toString(), "B 商事");
+        });
+    }
+
+    @Test
+    void 対象の企業の今の名前を添える() {
+        CompanyId target = new CompanyId(UUID.fromString("00000000-0000-0000-0000-000000068105"));
+        given(companies.findById(target))
+                .willReturn(Optional.of(Company.of(target, "C 物産", CompanyKind.SHIPPER, true)));
+        auditRecords.append(AuditRecord.adminScopeDeniedCompany(
+                USER, COMPANY, target, new UtcInstant(Instant.parse("2026-11-01T01:00:00Z"))));
+
+        assertThat(page(1))
+                .isInstanceOfSatisfying(
+                        AuditTrailResult.Found.class,
+                        found -> assertThat(found.entries().getFirst().targetName())
+                                .contains("C 物産"));
+    }
+
+    private AuditTrailResult page(int page) {
+        return service.search(
+                actor(Role.AUDITOR),
+                new AuditTrailQuery(LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-01"), "", "", page));
     }
 }

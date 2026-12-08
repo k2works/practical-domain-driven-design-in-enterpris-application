@@ -2,6 +2,7 @@ package com.example.cargotracker.identity.acceptance;
 
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordSearch;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditSearchCriteria;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditTarget;
@@ -13,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** 監査記録のメモリ上の代役（業務ルール層の受入シナリオと照会のサービスの単体テスト。Bolt 68）。検索は MyBatis の実装と同じ条件と順。 */
-public final class InMemoryAuditRecordRepository implements AuditRecordRepository {
+public final class InMemoryAuditRecordRepository implements AuditRecordRepository, AuditRecordSearch {
 
     private final List<AuditRecord> records = new ArrayList<>();
 
@@ -38,7 +39,7 @@ public final class InMemoryAuditRecordRepository implements AuditRecordRepositor
     }
 
     @Override
-    public List<AuditRecord> search(AuditSearchCriteria criteria, int limit) {
+    public List<AuditRecord> search(AuditSearchCriteria criteria, int offset, int limit) {
         return records.stream()
                 .filter(each ->
                         !each.occurredAt().instant().isBefore(criteria.from().instant()))
@@ -52,6 +53,7 @@ public final class InMemoryAuditRecordRepository implements AuditRecordRepositor
                 .sorted(Comparator.comparing(
                                 (AuditRecord each) -> each.occurredAt().instant())
                         .thenComparing(each -> each.id().toString()))
+                .skip(offset)
                 .limit(limit)
                 .toList();
     }

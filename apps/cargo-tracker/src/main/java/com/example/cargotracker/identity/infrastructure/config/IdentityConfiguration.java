@@ -52,6 +52,7 @@ import com.example.cargotracker.identity.application.internal.queryservices.User
 import com.example.cargotracker.identity.application.internal.session.SessionPaths;
 import com.example.cargotracker.identity.domain.model.aggregates.AccessGrantRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordSearch;
 import com.example.cargotracker.identity.domain.model.aggregates.CommonPasswordList;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyUserDirectory;
@@ -313,7 +314,7 @@ public class IdentityConfiguration {
     /** 監査証跡の照会（S-21。US-17。Bolt 68）。 */
     @Bean
     AuditTrailQueryService auditTrailQueryService(
-            AuditRecordRepository auditRecords, UserRepository users, CompanyRepository companies) {
+            AuditRecordSearch auditRecords, UserRepository users, CompanyRepository companies) {
         return new AuditTrailQueryService(auditRecords, users, companies);
     }
 

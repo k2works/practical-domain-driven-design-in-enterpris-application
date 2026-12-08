@@ -1,5 +1,6 @@
 package com.example.cargotracker.identity.interfaces.web;
 
+import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailProblem;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQuery;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailResult;
@@ -37,6 +38,7 @@ public class AuditRecordController {
             @RequestParam(required = false) String to,
             @RequestParam(defaultValue = "") String targetType,
             @RequestParam(defaultValue = "") String targetId,
+            @RequestParam(defaultValue = "1") String page,
             AuthenticatedActor actor,
             Model model) {
         model.addAttribute("targetTypes", AuditTrailViews.targetTypes());
@@ -46,7 +48,7 @@ public class AuditRecordController {
         model.addAttribute("targetId", targetId);
         // 期間を指定するまでは、照会せずに入力の欄だけを示す
         if (from != null || to != null) {
-            search(new Input(from, to, targetType, targetId), actor, model);
+            search(new Input(from, to, targetType, targetId, page), actor, model);
         }
         return VIEW;
     }
@@ -58,24 +60,41 @@ public class AuditRecordController {
             model.addAttribute(PROBLEM, DATE_PROBLEM);
             return;
         }
+        Optional<Integer> page = number(input.page());
+        if (page.isEmpty()) {
+            model.addAttribute(PROBLEM, AuditTrailViews.message(AuditTrailProblem.PAGE_OUT_OF_RANGE));
+            return;
+        }
         show(
                 queryService.search(
-                        actor, new AuditTrailQuery(start.get(), end.get(), input.targetType(), input.targetId())),
+                        actor,
+                        new AuditTrailQuery(start.get(), end.get(), input.targetType(), input.targetId(), page.get())),
                 model);
     }
 
     /** 画面に入れられた照会の条件。 */
-    private record Input(String from, String to, String targetType, String targetId) {}
+    private record Input(String from, String to, String targetType, String targetId, String page) {}
 
     private static void show(AuditTrailResult result, Model model) {
         switch (result) {
-            case AuditTrailResult.Found(var entries, var truncated, var limit) -> {
+            case AuditTrailResult.Found(var entries, var page, var hasNext, var limit) -> {
                 model.addAttribute("entries", AuditTrailViews.rows(entries));
-                model.addAttribute("truncated", truncated);
+                model.addAttribute("page", page);
+                model.addAttribute("hasNext", hasNext);
                 model.addAttribute("limit", limit);
+                // このページの先頭が、条件に合う記録の何件目か
+                model.addAttribute("first", (long) (page - 1) * limit + 1);
             }
             case AuditTrailResult.Invalid(var problem) -> model.addAttribute(PROBLEM, AuditTrailViews.message(problem));
             case AuditTrailResult.Forbidden _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private static Optional<Integer> number(String text) {
+        try {
+            return Optional.of(Integer.parseInt(text));
+        } catch (NumberFormatException _) {
+            return Optional.empty();
         }
     }
 

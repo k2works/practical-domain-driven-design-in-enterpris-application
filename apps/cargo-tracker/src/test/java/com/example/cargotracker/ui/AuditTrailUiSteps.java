@@ -73,7 +73,7 @@ public class AuditTrailUiSteps {
     public void キー操作で照会する(String targetType) {
         // 日付の欄のキー入力の並びはブラウザの言語で変わるので、日付と選択の値は直接入れ、送るのはキー操作にする
         page().getByLabel("開始日（必須）").fill(today());
-        page().getByLabel("終了日（必須。開始日から 31 日以内）").fill(today());
+        page().getByLabel("終了日（必須。開始日を含めて 31 日まで）").fill(today());
         // 「対象の ID（対象の種類を選んだとき）」の欄にも部分一致するので、完全一致で引く
         page().getByLabel("対象の種類", new Page.GetByLabelOptions().setExact(true))
                 .selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(targetType));
@@ -89,13 +89,41 @@ public class AuditTrailUiSteps {
         browser.checkAccessibility();
     }
 
-    @ならば("監査証跡に {string} が版 {int} の結果 {string} で示される")
-    public void 操作が示される(String action, int version, String result) {
+    @もし("監査担当者が今日の監査証跡の対象の種類 {string} の 2 ページ目を開く")
+    public void 二ページ目を開く(String targetType) {
+        // 対象の種類の値は画面の選択肢から引く
+        String value = page().getByLabel("対象の種類", new Page.GetByLabelOptions().setExact(true))
+                .locator("option")
+                .filter(new Locator.FilterOptions().setHasText(targetType))
+                .getAttribute("value");
+        browser.navigate(baseUrl + PATH + "?from=" + today() + "&to=" + today() + "&targetType=" + value + "&page=2");
+    }
+
+    @ならば("このページに記録はないと示され、前の 200 件で 1 ページ目に戻れる")
+    public void 前のページに戻れる() {
+        assertThat(page().getByRole(AriaRole.STATUS)).containsText("このページに記録はありません。");
+        browser.checkAccessibility();
+        page().getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("前の 200 件"))
+                .click();
+        page().waitForURL("**page=1");
+        assertThat(page().locator("tbody tr").first()).isVisible();
+    }
+
+    @ならば("監査証跡の {string} の変更の後は {string} である")
+    public void 変更の後(String action, String state) {
+        Locator row = page().locator("tbody tr")
+                .filter(new Locator.FilterOptions().setHasText(action))
+                .last();
+        assertThat(row.locator("td").nth(6)).containsText("後: " + state);
+    }
+
+    @ならば("監査証跡に {string} が {string} の結果 {string} で示される")
+    public void 操作が示される(String action, String version, String result) {
         // ほかのシナリオの記録も今日の表に並ぶので、最後の行（このシナリオの操作）を見る
         Locator row = page().locator("tbody tr")
                 .filter(new Locator.FilterOptions().setHasText(action))
                 .last();
-        assertThat(row.locator("td").nth(3)).containsText("（版 " + version + "）");
+        assertThat(row.locator("td").nth(3)).containsText("（" + version + "）");
         assertThat(row.locator("td").nth(4)).hasText(result);
         browser.checkAccessibility();
     }
