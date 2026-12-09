@@ -22913,7 +22913,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">初動</td>
-<td style="text-align: left;">監査担当者から、欠落の時刻・操作・対象の番号と版を受け取る。照会の期間を変えて、ほかの欠落がないかを確かめてもらう。画面の点検は重要操作（承認・変更・訂正）と点検の開始時刻（<code>cargotracker.audit.completeness-start</code>）以後だけなので、それより前や認証などの記録の欠落は、ログと業務の記録から特定する</td>
+<td style="text-align: left;">監査担当者から、欠落の時刻・操作・対象の番号と版を受け取る。照会の期間を変えて、ほかの欠落がないかを確かめてもらう。画面の点検は重要操作（承認・変更・訂正）と点検の開始時刻（<code>cargotracker.audit.completeness-start</code>）以後だけなので、それより前や認証などの記録の欠落は、ログと業務の記録から特定する（開発とデモの環境だけは、開始時刻がアプリの起動の時刻になる。サンプルの業務データに監査記録がないため）</td>
 </tr>
 <tr>
 <td style="text-align: left;">復旧</td>
