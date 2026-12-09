@@ -100,15 +100,36 @@ class DevLoginPrefillDevProfileTest {
         mvc.perform(get("/staff/audit-records").cookie(session)).andExpect(status().isOk());
     }
 
+    @Test
+    void 荷受人の開発用の利用者を選ぶと招待の一覧へ移りサンプルの荷受人の企業に属する() throws Exception {
+        mvc.perform(get("/login"))
+                .andExpect(content().string(containsString("荷受人でログイン（consignee@dev.cargo-tracker.example）")));
+        Cookie session = signIn("consignee@dev.cargo-tracker.example", "dev-password-shipper");
+
+        mvc.perform(get("/").cookie(session)).andExpect(redirectedUrl("/consignee/invitations"));
+        mvc.perform(get("/consignee/invitations").cookie(session)).andExpect(status().isOk());
+        // サンプルの見積依頼の荷受人の企業（db/dev-data）。荷主が予約の荷受人として招待できる
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM identity.app_user WHERE email = ? AND company_id = ?",
+                        Integer.class,
+                        "consignee@dev.cargo-tracker.example",
+                        java.util.UUID.fromString("00000000-0000-0000-0000-000000000201")))
+                .isEqualTo(1);
+    }
+
+    private Cookie signIn(String email) throws Exception {
+        return signIn(email, "dev-password-staff");
+    }
+
     /**
      * 開発用の利用者のボタンと同じ送信（password の段）の後に、A-02 が入力済みであることを確かめ、そのコードを送る（Bolt 31）。
      * 同じ利用者のテストの間で同じ刻みのコードを使い回さないよう、使った刻みを戻す（テストの準備。確認ポイント 7）。
      */
-    private Cookie signIn(String email) throws Exception {
+    private Cookie signIn(String email, String devPassword) throws Exception {
         AuthenticationFactorFixtures.resetTotpStep(jdbc, email);
         MvcResult password = mvc.perform(post("/login")
                         .param("username", email)
-                        .param("password", "dev-password-staff")
+                        .param("password", devPassword)
                         .with(csrf()))
                 .andExpect(redirectedUrl("/login/totp"))
                 .andReturn();
