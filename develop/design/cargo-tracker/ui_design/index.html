@@ -15532,6 +15532,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-2_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-2 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -20372,6 +20442,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/019-out-of-scope-attempt-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-019 担当範囲の外の試行の記録のポート
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../adr/cargo-tracker/020-aws-account-region-environments/" class="md-nav__link">
         
   
@@ -24040,7 +24145,7 @@
 <tr>
 <td style="text-align: left;">S-21 監査証跡の照会</td>
 <td style="text-align: left;"><code>GET /staff/audit-records</code>（<code>from</code>・<code>to</code>・<code>targetType</code>・<code>targetId</code>・<code>page</code>）</td>
-<td style="text-align: left;">Bolt 68（US-17 の AC2 と AC1 の今ある記録の分）。監査担当者だけが、すべての企業の記録を照会する（仮。台帳 D-175）。条件を指定するまで照会しない。期間（日本時間の日付。終了日を含み最長 31 日）は必須、対象の種類（参照許可を含む。Bolt 68-3）と ID は任意（ID は種類を指定したとき）。表は発生時刻の古い順で、時刻・操作・主体（表示名と企業名。いなければ「なし」。メールアドレスは示さない）・対象・結果・理由・変更前後。1 ページは 200 件で、続きは「前の 200 件」「次の 200 件」で読み、何ページ目の何件目かを示す（<code>page</code>。1 始まり。Bolt 68-3）。対象が利用者か企業なら今の名前に ID を添え、担当企業の変更の前後は企業名にする。理由と状態は「名前（コード）」で示し、表にないコードはそのまま示す。版の欄は、業務の操作では番号の意味（版・見積り番号・経路版・申請・実績・訂正）で示す（Bolt 68-3。M-13）。画面の先頭に記録の範囲（業務の操作は、記録しているものと、まだ記録していないもの。Bolt 68-1-1 から順に足す。ADR-028）と、記録がないことは操作がなかったことを意味しないことを示す。監査担当者でない利用者の要求は 403 にして記録する（<code>AUDIT_ACCESS_DENIED</code>）。ナビの「監査証跡」は監査担当者にだけ出す</td>
+<td style="text-align: left;">Bolt 68（US-17 の AC2 と AC1 の今ある記録の分）。監査担当者だけが、すべての企業の記録を照会する（仮。台帳 D-175）。条件を指定するまで照会しない。期間（日本時間の日付。終了日を含み最長 31 日）は必須、対象の種類（参照許可を含む。Bolt 68-3）と ID は任意（ID は種類を指定したとき）。表は発生時刻の古い順で、時刻・操作・主体（表示名と企業名。いなければ「なし」。メールアドレスは示さない）・対象・結果・理由・変更前後。1 ページは 200 件で、続きは「前の 200 件」「次の 200 件」で読み、何ページ目の何件目かを示す（<code>page</code>。1 始まり。Bolt 68-3）。対象が利用者か企業なら今の名前に ID を添え、担当企業の変更の前後は企業名にする。理由と状態は「名前（コード）」で示し、表にないコードはそのまま示す。版の欄は、業務の操作では番号の意味（版・見積り番号・経路版・申請・実績・訂正）で示す（Bolt 68-3。M-13）。画面の先頭に記録の範囲（業務の操作は、記録しているものと、まだ記録していないもの。Bolt 68-1-1 から順に足す。ADR-028）と、記録がないことは操作がなかったことを意味しないことを示す。監査担当者でない利用者の要求は 403 にして記録する（<code>AUDIT_ACCESS_DENIED</code>）。監査記録の欠落の点検の欄を表の上に出す（Bolt 68-2-1。US-17 AC3）。照会の期間と対象の条件に合う重要操作のうち、監査記録がないものを「調査が必要（監査記録のない操作 N 件）」の表（時刻・操作・対象と版、古い順、最大 100 件と残りの件数）で示し、ページを送っても出し続ける。欠落がなければそう示し、点検の開始時刻（設定 <code>cargotracker.audit.completeness-start</code>）より前の期間と点検できない対象の種類は「対象外」と示す。点検するのは記録する 20 の重要操作すべて（見積依頼・見積り・経路・予約・追跡。予約と追跡は Bolt 68-2-2）で、外部原本から届いただけの実績は対象にしない。ナビの「監査証跡」は監査担当者にだけ出す</td>
 </tr>
 <tr>
 <td style="text-align: left;">S-22 KPI の照会</td>

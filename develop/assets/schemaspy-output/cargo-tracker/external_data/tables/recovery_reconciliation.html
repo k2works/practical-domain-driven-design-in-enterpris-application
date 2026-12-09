@@ -440,12 +440,12 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_recovery_reconciliation_status</td>
-                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;IN_PROGRESS&#39;::character varying, &#39;COMPLETED&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_recovery_reconciliation_completed</td>
                                     <td>(((status)::text &#61; &#39;COMPLETED&#39;::text) &#61; ((completed_at IS NOT NULL) AND (confirmed_by IS NOT NULL)))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_recovery_reconciliation_status</td>
+                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;IN_PROGRESS&#39;::character varying, &#39;COMPLETED&#39;::character varying])::text[]))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_recovery_reconciliation_counts</td>

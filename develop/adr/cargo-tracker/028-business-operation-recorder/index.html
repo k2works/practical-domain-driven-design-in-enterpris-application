@@ -14741,6 +14741,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-2_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-2 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -19588,6 +19658,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../019-out-of-scope-attempt-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-019 担当範囲の外の試行の記録のポート
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../020-aws-account-region-environments/" class="md-nav__link">
         
   
@@ -20029,6 +20134,17 @@
     <span class="md-ellipsis">
       
         コンプライアンス
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08bolt-68-2-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        追記: 欠落の突き合わせの根拠のポート（2026-12-08、Bolt 68-2-1）
       
     </span>
   </a>
@@ -22702,6 +22818,35 @@
 <li>記録とロールバックの統合テスト、ArchUnit の規則、書き込みのコマンドの一覧のテスト（Bolt 68-1-1）</li>
 <li>設計の「全イベントを購読する」の記述は、Bolt 68-1-1 で直した</li>
 </ul>
+<h2 id="2026-12-08bolt-68-2-1">追記: 欠落の突き合わせの根拠のポート（2026-12-08、Bolt 68-2-1）<a class="headerlink" href="#2026-12-08bolt-68-2-1" title="Permanent link">&para;</a></h2>
+<p>承認: 2026-12-08、human:kakimomokuri（CP-68-2-1-1）。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">要素</th>
+<th style="text-align: left;">決定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">ポート</td>
+<td style="text-align: left;"><code>shared.domain.BusinessOperationEvidenceSource</code>。点検できる操作の種類と、期間の重要操作の根拠（操作、対象の番号、版、時刻）を返す</td>
+</tr>
+<tr>
+<td style="text-align: left;">実装</td>
+<td style="text-align: left;">業務のコンテキストの <code>infrastructure</code> が、自分のスキーマの表から返す。業務の内容は返さない</td>
+</tr>
+<tr>
+<td style="text-align: left;">使う側</td>
+<td style="text-align: left;">identity の照会のサービスが、監査記録の（操作、対象の番号、版）と突き合わせる</td>
+</tr>
+<tr>
+<td style="text-align: left;">共有カーネルの例外</td>
+<td style="text-align: left;">振る舞いのある型を、監査の 3 つのポートに改める。ArchUnit の規則も合わせた。モジュールの依存は増えない</td>
+</tr>
+</tbody>
+</table>
+<p>記録の呼び出しと根拠は、別の経路で同じ操作を数えます。両方の番号と版の形がそろうことは、操作を実際のサービスで行って欠落が 0 件になる結合テスト（<code>AuditCompletenessRoundTripIntegrationTest</code>）で守ります。</p>
 
 
 

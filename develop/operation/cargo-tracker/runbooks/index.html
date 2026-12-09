@@ -14741,6 +14741,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-2_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-2 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -19752,6 +19822,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/019-out-of-scope-attempt-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-019 担当範囲の外の試行の記録のポート
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../adr/cargo-tracker/020-aws-account-region-environments/" class="md-nav__link">
         
   
@@ -22804,11 +22909,11 @@
 <tbody>
 <tr>
 <td style="text-align: left;">検知</td>
-<td style="text-align: left;"><strong>欠落を自動で検知する仕組みはない</strong>（OBS-08 と <code>audit:export:verify</code> は未実装・未作成）。<code>poison-event</code> の警告、監査担当者の指摘</td>
+<td style="text-align: left;">監査担当者が監査証跡の照会（S-21。<a href="../../../manual/10-KPI%E8%A8%88%E6%B8%AC%E8%A8%98%E9%8C%B2/">マニュアル 10.2</a>）で「調査が必要（監査記録のない操作 N 件）」を見つける。<strong>日次の照合と自動の警告はない</strong>（OBS-08 と <code>audit:export:verify</code> は未実装・未作成。台帳 D-189）。ほかに <code>poison-event</code> の警告</td>
 </tr>
 <tr>
 <td style="text-align: left;">初動</td>
-<td style="text-align: left;">欠落した対象と期間を、ログと業務の記録から特定する</td>
+<td style="text-align: left;">監査担当者から、欠落の時刻・操作・対象の番号と版を受け取る。照会の期間を変えて、ほかの欠落がないかを確かめてもらう。画面の点検は重要操作（承認・変更・訂正）と点検の開始時刻（<code>cargotracker.audit.completeness-start</code>）以後だけなので、それより前や認証などの記録の欠落は、ログと業務の記録から特定する</td>
 </tr>
 <tr>
 <td style="text-align: left;">復旧</td>

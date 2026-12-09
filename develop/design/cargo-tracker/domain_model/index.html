@@ -15224,6 +15224,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_68-2-2_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 68-2-2 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/bolt_69_plan/" class="md-nav__link">
         
   
@@ -20049,6 +20119,41 @@
     
   </span>
   
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/019-out-of-scope-attempt-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-019 担当範囲の外の試行の記録のポート
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
   
 
       </a>
@@ -26487,7 +26592,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">IA-INV-07</td>
-<td style="text-align: left;">監査記録は追記だけを許し、更新・削除しない。関連する記録の欠落は異常として示す。注（Bolt 68）: 欠落を異常として示すのはまだ作っていない（業務の操作の監査記録が先。Bolt 68-1・68-2）</td>
+<td style="text-align: left;">監査記録は追記だけを許し、更新・削除しない。関連する記録の欠落は異常として示す。欠落は、点検の開始時刻の後の業務データにある重要操作に、同じ（操作、対象の番号、版）の監査記録がないこと。根拠は見積り・経路・予約・追跡が <code>BusinessOperationEvidenceSource</code> で返し、S-21 の照会で示す（Bolt 68-2-1・68-2-2）。記録は業務の時刻より後に書くので、照会の期間より前後 1 日広く読んで突き合わせる。日次の照合と通知は後（台帳 D-189）</td>
 <td style="text-align: left;">NFR-AUDIT-01、US-17</td>
 </tr>
 <tr>
