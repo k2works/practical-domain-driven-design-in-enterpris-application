@@ -633,11 +633,11 @@ class AuthenticationSecurityIntegrationTest {
     }
 
     @Test
-    void ホームのまだない役割の利用者はログインできてもホームは権限なしになり行き先が循環しない() throws Exception {
-        // 経路設計者は Bolt 17、追跡管理者は Bolt 26、データ責任者は Bolt 39c、監査担当者は W9 の Bolt 44-1 でホームを持った。ホームのまだない役割の例をカスタマーサポートにした
+    void カスタマーサポートはログインすると有人案件の一覧へ移り営業と経路設計の画面は開けない() throws Exception {
+        // どの役割もホームを持つ（RoleHomeSecurityIntegrationTest）
         Cookie session = logins().login(user(staffCompany(), Role.CUSTOMER_SUPPORT, UserStatus.ACTIVE));
 
-        mvc.perform(get("/").cookie(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/").cookie(session)).andExpect(redirectedUrl("/staff/service-cases"));
         mvc.perform(get("/staff/transport-requests").cookie(session)).andExpect(status().isForbidden());
         mvc.perform(get("/staff/routing-cases").cookie(session)).andExpect(status().isForbidden());
         // カスタマーサポートは追跡一覧を照会できる（Bolt 40-10）ので、追跡の画面は確かめない

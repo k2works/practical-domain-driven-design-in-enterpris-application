@@ -494,4 +494,11 @@ public class RoutingUiSteps {
         assertThat(page().locator("main")).containsText("この画面を表示する権限がありません");
         browser.checkAccessibility();
     }
+
+    @ならば("権限なしの画面からログアウトできる")
+    public void 権限なしの画面からログアウトできる() {
+        page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("ログアウト"))
+                .click();
+        assertThat(page().locator("main")).containsText("ログアウトしました。");
+    }
 }

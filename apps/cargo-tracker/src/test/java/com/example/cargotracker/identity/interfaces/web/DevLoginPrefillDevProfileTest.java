@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.cargotracker.identity.AuthenticationFactorFixtures;
 import jakarta.servlet.http.Cookie;
@@ -80,6 +81,23 @@ class DevLoginPrefillDevProfileTest {
         Cookie session = signIn("data-steward@dev.cargo-tracker.example");
 
         mvc.perform(get("/").cookie(session)).andExpect(redirectedUrl("/staff/external-data/ingestions/new"));
+    }
+
+    @Test
+    void カスタマーサポートの開発用の利用者を選ぶと有人案件の一覧へ移る() throws Exception {
+        Cookie session = signIn("support@dev.cargo-tracker.example");
+
+        mvc.perform(get("/").cookie(session)).andExpect(redirectedUrl("/staff/service-cases"));
+    }
+
+    @Test
+    void 監査担当者の開発用の利用者を選ぶとKPIの画面へ移り監査証跡も開ける() throws Exception {
+        mvc.perform(get("/login"))
+                .andExpect(content().string(containsString("監査担当者でログイン（auditor@dev.cargo-tracker.example）")));
+        Cookie session = signIn("auditor@dev.cargo-tracker.example");
+
+        mvc.perform(get("/").cookie(session)).andExpect(redirectedUrl("/staff/kpi-observations"));
+        mvc.perform(get("/staff/audit-records").cookie(session)).andExpect(status().isOk());
     }
 
     /**

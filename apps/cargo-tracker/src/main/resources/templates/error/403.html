@@ -14,6 +14,10 @@
     <p>この画面を表示する権限がありません。</p>
     <p>荷主の方は担当営業に、社内の方はシステム管理者にお問い合わせください。</p>
     <p><a th:href="@{/}">ホームへ戻る</a></p>
+    <!--/* この画面はナビを持たないので、別の利用者で入り直せるようにログイン中はログアウトを置く */-->
+    <form th:if="${currentActor != null}" th:action="@{/logout}" method="post">
+        <button type="submit" class="btn btn-outline-secondary btn-sm">ログアウト</button>
+    </form>
 </main>
 </body>
 </html>
