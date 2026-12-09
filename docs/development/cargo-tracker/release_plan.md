@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T12:03:28Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-09T00:01:00Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -1331,7 +1331,7 @@ xychart-beta
 | 項目 | 内容 |
 | :--- | :--- |
 | Project | [CargoTracker practical-ddd/take-1（#42）](https://github.com/users/k2works/projects/42)。フィールド: Status、リリース、優先度、Unit、SP、週（W1〜W15） |
-| Milestone | Release 0.1 最初の縦の流れ（18 件、閉じた）、Release 1.0 パイロット準備完了（24 件。open 4・closed 20）、Release 1.1 本格展開前（10 件。open 9・closed 1）（2026-12-01 に GitHub で確認） |
+| Milestone | Release 0.1 最初の縦の流れ（18 件、閉じた）、Release 1.0 パイロット準備完了（21 件、閉じた）、Release 1.1 本格展開前（10 件。open 4（#30・#52・#54・#56）・closed 6）（2026-12-09 に GitHub で確認） |
 | Issue | #1〜#56 のうち 53 件（#42・#51・#55 は Issue の一覧にない。#40 はマイルストーンなし。#50 は 2026-11-28 に仕分けて閉じ、#53（パイロットの前に要るもの。担当と期限は未定）と #54（内部の返済）に分け、一部は #29・#33 のコメントに移した。#29（US-05）は 2026-12-01 に閉じ、支援技術の手動確認を #53 に、内部の返済の残りを #54 に移した。#56 は変更中の予約を確定済みに戻す作業（Release 1.1。SP と週は未定）。2026-12-01 に #53・#54・#56 を Project に追加し、53 件すべてが Project にある。同じ日に、#30 と #28 を In Progress に、#30 の週を空に、#52 の週を W12 に、重複で閉じた #17 の SP を 0 にした（Project の SP の合計は Release 1.0 が 54、Release 1.1 が 37）。#38 以降は Bolt と週の締め・開始準備で起票した技術タスクと分けたストーリー）。Release 0.1 と 1.0 にまたがる 9 ストーリーは受入条件の範囲ごとに 2 件に分けた。技術タスクは #1（開発基盤とウォーキングスケルトン、2026-10-02 にクローズ）、#36（UI の骨格と見積依頼の段階入力のプロトタイプ、#1 から分けた）、#28（運用準備）、#37（Bolt 6〜8 レビューの返済、W2） |
 | Label | `user-story`、`technical` |
 
