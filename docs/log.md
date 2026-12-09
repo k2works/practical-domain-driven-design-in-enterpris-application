@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-09
+* **Update**: [runbooks](/operation/cargo-tracker/runbooks.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [02-ログインと共通の画面](/manual/02-ログインと共通の画面.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
