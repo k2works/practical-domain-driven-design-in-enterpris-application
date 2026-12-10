@@ -211,6 +211,24 @@ class UserRegistrationIntegrationTest {
     }
 
     @Test
+    void 既にいる利用者の行が読めないときも使用済みとして拒み何も書かない() {
+        // 行 8b（#53。データの不整合は 500 にせず、メールアドレスを使用済みとして拒む）
+        EmailAddress email = newEmail();
+        UserId existing = ((UserRegistrationOutcome.Registered)
+                        service.register(admin, operator.id(), email, "先の 人", Set.of(Role.SALES)))
+                .userId();
+        jdbc.update("DELETE FROM identity.user_role WHERE user_id = ?", existing.value());
+        int audits = auditsBy(admin.userId());
+
+        assertThat(service.register(admin, operator.id(), email, "後の 人", Set.of(Role.SALES)))
+                .isEqualTo(new UserRegistrationOutcome.Refused(new UserRegistrationRefusal.DuplicateEmail()));
+        assertThat(service.check(admin, operator.id(), email, "後の 人", Set.of(Role.SALES)))
+                .isEqualTo(new UserRegistrationCheck.Refused(new UserRegistrationRefusal.DuplicateEmail()));
+        assertThat(usersWith(email)).isOne();
+        assertThat(auditsBy(admin.userId())).isEqualTo(audits);
+    }
+
+    @Test
     void 同じメールアドレスの同時の2つの登録は1つだけが通る() {
         // 行 9。先の登録は補助の都合で外側のトランザクションの中で呼ぶ（本番と違う。登録できた道は外側を rollback-only にしないので
         // 害はない）。後の登録は本番と同じく外側のトランザクションの外で呼ぶ

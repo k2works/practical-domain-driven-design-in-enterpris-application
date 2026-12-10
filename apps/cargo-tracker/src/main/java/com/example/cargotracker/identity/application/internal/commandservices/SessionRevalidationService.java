@@ -2,6 +2,7 @@ package com.example.cargotracker.identity.application.internal.commandservices;
 
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.UnreadableUserRecordException;
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserStanding;
 import com.example.cargotracker.identity.domain.model.aggregates.UserStandingRepository;
@@ -12,6 +13,8 @@ import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -22,9 +25,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  * （担当企業は Bolt 38f。割り当てを変えると次の request から効く）。
  * 役割が変わっただけのときは記録しない。認証の入口のフィルターから呼ぶので、層の規則 D-5 の認証の例外の範囲（入口から
  * 呼べるのは commandservices）に置く。読み出し・監査の誤りは投げ、入口が session を捨てて 500 にする（fail-closed）。
+ * 読めない利用者の行（データの不整合。{@link UnreadableUserRecordException}）は 500 にせず、見つからない利用者と同じに
+ * {@code UNKNOWN_USER} で取り消し、原因を ERROR で残す（#53）。
  */
 @Service
 public class SessionRevalidationService {
+
+    private static final Logger log = LoggerFactory.getLogger(SessionRevalidationService.class);
 
     private final UserStandingRepository standings;
     private final AuditRecordRepository auditRecords;
@@ -49,7 +56,14 @@ public class SessionRevalidationService {
      * @param companyId session の主体の企業（取消しの監査記録の操作者）
      */
     public SessionStanding revalidate(UserId userId, CompanyId companyId) {
-        Optional<UserStanding> found = standings.findById(userId);
+        Optional<UserStanding> found;
+        try {
+            found = standings.findById(userId);
+        } catch (UnreadableUserRecordException e) {
+            // データの不整合（役割 0 件など）。500 にせず、見つからない利用者と同じに session を捨てて拒否へ倒す。原因は ERROR で残す（#53）
+            log.error("読めない利用者の行のため session を捨てる（利用者 {}）", userId.value(), e);
+            return revoke(userId, companyId, AuthenticationRejection.UNKNOWN_USER);
+        }
         if (found.isEmpty()) {
             return revoke(userId, companyId, AuthenticationRejection.UNKNOWN_USER);
         }

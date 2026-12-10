@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.cargotracker.identity.IdentityLogins;
+import com.example.cargotracker.identity.LogCapture;
 import com.example.cargotracker.identity.SpringSessionRows;
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
 import com.example.cargotracker.identity.domain.model.aggregates.RecoveryCode;
@@ -396,17 +397,22 @@ class SessionRevalidationSecurityIntegrationTest extends IdentitySpyIntegrationT
     }
 
     @Test
-    void 役割が0件の利用者はsessionを捨てて500にする() throws Exception {
+    void 役割が0件の利用者はsessionを捨てて期限切れの画面へ移りERRORを残し不明な利用者として記録する() throws Exception {
         String email = user(Set.of(Role.SALES));
         Cookie session = logins().login(email);
-        jdbc.update(
-                "DELETE FROM identity.user_role WHERE user_id = ?",
-                logins().userIdOf(email).value());
-        RequestBuilder request = get(SALES_URL).cookie(session);
+        UUID userId = logins().userIdOf(email).value();
+        jdbc.update("DELETE FROM identity.user_role WHERE user_id = ?", userId);
+        String logs;
 
-        // 利用者の不変条件の例外（Bolt 38b。#50）。応答は今までどおり 500 で session を捨てる
-        assertFailsWithContext(request, email, IllegalArgumentException.class);
+        // 読めない利用者の行（データの不整合。Bolt 38b、#53）。500 にせず session を捨てて拒否へ倒す
+        try (LogCapture capture = LogCapture.start()) {
+            mvc.perform(get(SALES_URL).cookie(session)).andExpect(redirectedUrl(EXPIRED_URL));
+            logs = capture.text();
+        }
+
         assertThat(sessions().exists(session)).isFalse();
+        assertThat(actions(email)).containsOnlyOnce("SESSION_REVOKED");
+        assertThat(logs).as("原因の利用者を ERROR で残す").contains(userId.toString());
     }
 
     // --- 補助 ---

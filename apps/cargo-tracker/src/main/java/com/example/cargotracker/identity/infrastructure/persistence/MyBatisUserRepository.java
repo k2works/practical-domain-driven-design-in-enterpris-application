@@ -1,6 +1,7 @@
 package com.example.cargotracker.identity.infrastructure.persistence;
 
 import com.example.cargotracker.identity.domain.model.aggregates.DuplicateEmailException;
+import com.example.cargotracker.identity.domain.model.aggregates.UnreadableUserRecordException;
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
 import com.example.cargotracker.identity.domain.model.rules.RoleAssignmentPolicy;
@@ -206,14 +207,20 @@ public class MyBatisUserRepository implements UserRepository {
     }
 
     private User toAggregate(UserRow row) {
-        return User.of(
-                new UserId(row.id()),
-                new CompanyId(row.companyId()),
-                new EmailAddress(row.email()),
-                row.displayName(),
-                row.passwordHash(),
-                UserStatus.valueOf(row.status()),
-                mapper.selectUserRoles(row.id()).stream().map(Role::valueOf).collect(Collectors.toSet()),
-                row.version());
+        List<String> roleNames = mapper.selectUserRoles(row.id());
+        try {
+            return User.of(
+                    new UserId(row.id()),
+                    new CompanyId(row.companyId()),
+                    new EmailAddress(row.email()),
+                    row.displayName(),
+                    row.passwordHash(),
+                    UserStatus.valueOf(row.status()),
+                    roleNames.stream().map(Role::valueOf).collect(Collectors.toSet()),
+                    row.version());
+        } catch (IllegalArgumentException e) {
+            // 行が利用者の不変条件に合わない（役割 0 件・知らない名前など）。DB の誤りは包まない（#53）
+            throw new UnreadableUserRecordException(new UserId(row.id()), e);
+        }
     }
 }

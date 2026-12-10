@@ -6,6 +6,7 @@ import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepo
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.DuplicateEmailException;
+import com.example.cargotracker.identity.domain.model.aggregates.UnreadableUserRecordException;
 import com.example.cargotracker.identity.domain.model.aggregates.UnusablePasswordHashIssuer;
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserAssignmentRepository;
@@ -22,6 +23,8 @@ import java.time.Clock;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -41,6 +44,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service // JIG がユースケースとして読む印（組み立ては IdentityConfiguration）
 public class UserRegistrationService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserRegistrationService.class);
 
     private final UserRepository users;
     private final CompanyRepository companies;
@@ -195,10 +200,20 @@ public class UserRegistrationService {
             case User.UserRegistrationDecision.Refused(UserRegistrationRejection rejection) ->
                 refused(new UserRegistrationRefusal.Rejected(rejection));
             case User.UserRegistrationDecision.Approved(User.UserRegistrationApproval approval) ->
-                users.findByEmail(email).isPresent()
+                emailTaken(email)
                         ? refused(new UserRegistrationRefusal.DuplicateEmail())
                         : new Judgement.Accepted(approval, name);
         };
+    }
+
+    /** そのメールアドレスの利用者が既にいるか。行が読めない利用者（データの不整合）もいるものとして扱い、500 にしない（#53）。 */
+    private boolean emailTaken(EmailAddress email) {
+        try {
+            return users.findByEmail(email).isPresent();
+        } catch (UnreadableUserRecordException e) {
+            log.error("読めない利用者の行があるメールアドレスは使用済みとして断る（利用者 {}）", e.userId().value(), e);
+            return true;
+        }
     }
 
     private static Judgement refused(UserRegistrationRefusal refusal) {

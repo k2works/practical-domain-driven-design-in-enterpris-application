@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
 import com.example.cargotracker.identity.domain.model.aggregates.CompanyRepository;
+import com.example.cargotracker.identity.domain.model.aggregates.UnreadableUserRecordException;
 import com.example.cargotracker.identity.domain.model.aggregates.User;
 import com.example.cargotracker.identity.domain.model.aggregates.UserRepository;
 import com.example.cargotracker.identity.domain.model.aggregates.UserStandingRepository;
@@ -176,8 +177,8 @@ abstract class UserStandingRepositoryContract {
     }
 
     @Test
-    void 役割が0件の利用者は利用者の不変条件の例外で利用者IDを示す() {
-        // 行 11（Bolt 38b。#50 の役割 0 件の検査の二重を、利用者のコンストラクターの 1 か所にした）
+    void 役割が0件の利用者は読めない利用者の行の例外で利用者IDを示す() {
+        // 行 11（Bolt 38b。#50 の役割 0 件の検査の二重を、利用者のコンストラクターの 1 か所にした。#53 で読めない行の例外に包む）
         User user = newUser(newCompany(), Set.of(Role.SHIPPER));
         jdbc().update(
                         "DELETE FROM identity.user_role WHERE user_id = ?",
@@ -186,8 +187,11 @@ abstract class UserStandingRepositoryContract {
         UserStandingRepository repository = standings();
 
         assertThatThrownBy(() -> repository.findById(id))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(UnreadableUserRecordException.class)
                 .hasMessageContaining("役割")
-                .hasMessageContaining(id.value().toString());
+                .hasMessageContaining(id.value().toString())
+                .hasCauseInstanceOf(IllegalArgumentException.class)
+                .extracting(e -> ((UnreadableUserRecordException) e).userId())
+                .isEqualTo(id);
     }
 }
