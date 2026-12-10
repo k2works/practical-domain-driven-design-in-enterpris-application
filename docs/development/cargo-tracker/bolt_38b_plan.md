@@ -3,7 +3,7 @@ type: Plan
 title: "Bolt 38b 計画 - 利用者の登録の判定と、招待のトークンの用途（ドメインと永続化）"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-opus-5-5, at: 2026-10-25T04:20:56Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-10T05:09:19Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-25T04:20:56Z }
 ---
@@ -95,7 +95,7 @@ verified:
 | 8 | 再設定の発行の直後（1 分以内）に再設定を依頼する | 発行しない（今のまま） | `PasswordResetRequestIntegrationTest:240`（既存） |
 | 9 | 用途を保存して読み戻す | 用途と期限が保たれる（PostgreSQL）。`purpose` を省いた INSERT は `RESET` になる。H2 ではマイグレーションが流れる（`H2DevProfileSmokeTest`）ことだけを確かめる | `MyBatisPasswordResetTokenRepositoryIntegrationTest` |
 | 10 | 再設定の発行が未使用の招待のトークンを無効にする | 招待のトークンも無効（用途をまたぐ） | 同上 |
-| 11 | 役割のない利用者の行を読む（データの不整合） | `User` のコンストラクターの `IllegalArgumentException` で、文に利用者 ID がある。request ごとの確かめでは今までどおり 500 で session を捨てる | `UserStandingRepositoryContract:135-146`（H2 と PostgreSQL。名前と期待する型を直す）、`SessionRevalidationSecurityIntegrationTest:394-403`（原因の型を直す） |
+| 11 | 役割のない利用者の行を読む（データの不整合） | `User` のコンストラクターの `IllegalArgumentException` で、文に利用者 ID がある。request ごとの確かめでは当時は 500 で session を捨てた（#53 で変更: 読み出しが `UnreadableUserRecordException` に包み、確かめは `UNKNOWN_USER` で取り消して期限切れの画面へ移し、ERROR を残す） | `UserStandingRepositoryContract:135-146`（H2 と PostgreSQL。名前と期待する型を直す）、`SessionRevalidationSecurityIntegrationTest:394-403`（原因の型を直す） |
 
 ## スコープ
 
