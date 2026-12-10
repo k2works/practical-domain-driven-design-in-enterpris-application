@@ -22985,7 +22985,7 @@
 <tr>
 <td style="text-align: left;">低</td>
 <td style="text-align: left;">既にいる利用者の行が読めないと登録の判定が 500 になる</td>
-<td style="text-align: left;">残した（データの不整合を外へ出す方針。既知の課題）</td>
+<td style="text-align: left;">残した（データの不整合を外へ出す方針。既知の課題）。#53 で直した（使用済みのメールアドレスとして断り、ERROR を残す）</td>
 </tr>
 <tr>
 <td style="text-align: left;">低</td>
@@ -23014,7 +23014,7 @@
 <li>「書き手は 1 か所」を守る規則がない（議題 2 の決定で、Bolt 38b2b で規則を足す）</li>
 <li>書式文字や NBSP だけの表示名（38b3 の開始準備で諮る）</li>
 <li>外側のトランザクションに合流したときの rollback-only（38b3 の画面は <code>@Transactional</code> の外で呼ぶ）</li>
-<li>既にいる利用者の行が読めないと登録の判定が 500 になる（データの不整合を外へ出す方針）</li>
+<li>既にいる利用者の行が読めないと登録の判定が 500 になる（データの不整合を外へ出す方針。#53 で直した）</li>
 <li>範囲外のときだけ記録で応答時間が違う（Bolt 34b の既知の課題。#50、38e）</li>
 </ul>
 <h2 id="bolt">次の Bolt<a class="headerlink" href="#bolt" title="Permanent link">&para;</a></h2>

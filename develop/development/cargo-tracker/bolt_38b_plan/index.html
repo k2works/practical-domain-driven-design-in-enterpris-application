@@ -22993,7 +22993,7 @@
 <tr>
 <td style="text-align: left;">11</td>
 <td style="text-align: left;">役割のない利用者の行を読む（データの不整合）</td>
-<td style="text-align: left;"><code>User</code> のコンストラクターの <code>IllegalArgumentException</code> で、文に利用者 ID がある。request ごとの確かめでは今までどおり 500 で session を捨てる</td>
+<td style="text-align: left;"><code>User</code> のコンストラクターの <code>IllegalArgumentException</code> で、文に利用者 ID がある。request ごとの確かめでは当時は 500 で session を捨てた（#53 で変更: 読み出しが <code>UnreadableUserRecordException</code> に包み、確かめは <code>UNKNOWN_USER</code> で取り消して期限切れの画面へ移し、ERROR を残す）</td>
 <td style="text-align: left;"><code>UserStandingRepositoryContract:135-146</code>（H2 と PostgreSQL。名前と期待する型を直す）、<code>SessionRevalidationSecurityIntegrationTest:394-403</code>（原因の型を直す）</td>
 </tr>
 </tbody>
