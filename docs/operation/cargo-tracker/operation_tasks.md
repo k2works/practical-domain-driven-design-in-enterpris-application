@@ -4,7 +4,7 @@ title: "運用タスク手順書 - cargo-tracker のステージング・本番�
 description: "ステージング・本番の DB 利用者の作成、権限の確認、配備前の確認、配備、戻しの運用タスク（Gulp）の使い方。未実行のコードであること、まだ作っていない運用タスクと、その理由を明記する。"
 tags: [operation, runbook]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-07T04:42:46Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-11T10:06:49Z }
 ---
 
 # 運用タスク手順書 - cargo-tracker のステージング・本番
@@ -146,17 +146,39 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 
 **設計との差（Terraform）**: 設計は DB の自動バックアップと外部原本・監査記録の書き出しを大阪リージョンへ複製するとあるが、`ops/terraform/` にはまだ複製の設定がない（持ち越し H-9）。時点復旧の訓練の前に足す。
 
-## 負荷テスト（k6。草案。未実行）
+## 負荷テスト（k6。手元で基準値を取った。ステージングでは未実行）
 
-画面の応答時間を、非機能要件の PERF-01（p95 1.0 秒・p99 2.0 秒）と PERF-08（同時利用者 50 名）に対して測る。スクリプトは `ops/loadtest/screens.js`（k6）。**まだ一度も実行していない**（手元に k6 がなく、ステージングもない）。
+画面の応答時間を、非機能要件の PERF-01（p95 1.0 秒・p99 2.0 秒）と PERF-08（同時利用者 50 名）に対して測る。スクリプトは `ops/loadtest/screens.js`（k6）。
 
-1. 人がブラウザでステージングにログインし、Cookie `SESSION` の値を控える（ログインは TOTP を含むので、スクリプトではしない）。
-2. 少ない VU で試す: `k6 run --vus 2 --duration 30s -e BASE_URL=https://<ステージング> -e SESSION_COOKIE=<値> ops/loadtest/screens.js`（`--vus`・`--duration` は `stages` を上書きする）。
-3. 結果（p95・p99・失敗率）を残してから、既定の 50 VU の設定で流す。
+### 手元の基準値（2026-12-11。判定ではない）
+
+ステージングがないので、手元の Docker で測った。**この値は「ステージングで PERF-01・08 を満たした」根拠にならない**（機械、ネットワーク、データの形が違う）。
+
+- 環境: PostgreSQL 18.6（Docker）、`dev` プロファイルのアプリ、k6（Docker。ホストと同じ機械）。dev のマイグレーションは H2 専用の関数 `formatdatetime` を使うので、PostgreSQL では `pg_catalog` に同名の関数を作って通した（リポジトリは変えていない）。
+- データ: `ops/loadtest/seed_scl04.sql`（SCL-04 の量。運送依頼 25,000 件［荷主 A に 10,009 件、荷主 B に 15,003 件］、追跡記録 25,000 件、主要実績 500,000 件、予定区間 50,000 件、通知 5,000 件、照会記録 3,000 件）。アプリを通さずに SQL で入れたので、監査記録・イベントはない。
+- 対象: 荷主担当者（`shipper@dev.cargo-tracker.example`）の画面。全 VU が 1 つの session を共有し、読み取りだけを行う。
+
+| 条件 | 画面 | p95 | p99 | 失敗率 |
+| :--- | :--- | ---: | ---: | ---: |
+| 開発データ、50 VU・4.5 分 | 運送依頼の一覧・通知・照会（3 画面） | 38 ms | 45 ms | 0 % |
+| SCL-04、50 VU・4.5 分 | 通知・照会・追跡の一覧と詳細・運送依頼の詳細（5 画面） | 225 ms | 480 ms | 0 % |
+| SCL-04、5 VU・60 秒 | **運送依頼の一覧 `/customer/transport-requests`** | **14.8 秒** | 15.6 秒 | 16.7 %（4 / 24） |
+
+**運送依頼の一覧は目標を大きく超える**。荷主 A の 10,009 件をページ分割せずに全件描画し、1 回のレスポンスが約 3 MB になる（1 回だけの測定で 9〜10 秒）。失敗した 4 件は原因を特定していない（ログに `spring_session_attributes_pk` の一意制約違反があり、同じ session への並列の書き込みの競合が疑わしい。実際の利用では 1 利用者が 1 session なので起きない可能性がある）。直し方（ページ分割）は別の Bolt で計画する。
+
+### 手順
+
+1. `SESSION` の値を取る。手元の dev 利用者は `node ops/loadtest/session.mjs <BASE_URL> <メール> <password> <TOTP の秘密>`（password と TOTP でログインして値だけを出す。同じ 30 秒の窓のコードは再利用できないので、続けて取ると次の窓まで待つ）。ステージングは、人がブラウザでログインして Cookie `SESSION` の値を控える（実在の利用者の秘密をコマンドラインに載せない）。
+2. 少ない VU で試す: `k6 run --vus 2 --duration 30s -e BASE_URL=https://<ステージング> -e SESSION_COOKIE=<値> ops/loadtest/screens.js`（`--vus`・`--duration` は `stages` を上書きする。手元で Docker の k6 を使うときは `docker run --rm -v "<ops/loadtest>:/scripts:ro" grafana/k6 run ... /scripts/screens.js`、`BASE_URL` は `http://host.docker.internal:<port>`）。
+3. 結果（p95・p99・失敗率）を残してから、既定の 50 VU の設定で流す。対象の画面は環境変数 `PATHS`（カンマ区切り）で変える。
 4. 読み取りだけを行う。**本番には向けない**（スクリプトは URL に `production` を含むと拒否する）。
 
-測れていないもの（持ち越し H-5）: 同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ、経路候補の算出（PERF-03）、取込（PERF-06 は `performanceTest` が別にある）。
+### 測れていないもの（持ち越し H-5）
 
+- PERF-02（部分更新）: 今の画面には htmx などの部分更新も一覧の絞り込みもない。状態の更新は POST（PRG）で、スクリプトは読み取り専用。測るなら書き込みのシナリオ（CSRF と session の扱いを含む）を足す。
+- PERF-03（経路候補の算出。航海 500 件）: 既存の測定がない。Testcontainers の `performanceTest` に足すのが確実（別の Bolt）。
+- PERF-04・05・07、同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ。取込（PERF-06）は `performanceTest` が別にある。
+- 社内の画面（`/staff`）。別の役割の session で、`PATHS` を変えて測る。
 ## 障害のとき
 
 障害の対応は[ランブック](runbooks.md)を読む（RB-01・03〜09）。時点復旧（RB-02）は上の手順を使う。
@@ -177,3 +199,4 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 | :--- | :--- | :--- |
 | 2026-11-16 | 初版（draft。未実行のコード） | anthropic/claude-sonnet-5-5 |
 | 2026-11-28 | 「リリース」の節を足した（Bolt 71） | anthropic/claude-sonnet-5-5 |
+| 2026-12-11 | 「負荷テスト」の節を、手元で取った基準値（SCL-04 の量、k6）に書き換えた | anthropic/claude-sonnet-5-5 |

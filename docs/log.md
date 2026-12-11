@@ -1,5 +1,9 @@
 # Docs Update Log
 
+## 2026-12-11
+* **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
+
 ## 2026-12-10
 * **Update**: [bolt_38b_plan](/development/cargo-tracker/bolt_38b_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_38b2_report](/development/cargo-tracker/bolt_38b2_report.md) を更新（anthropic/claude-sonnet-5-5）
