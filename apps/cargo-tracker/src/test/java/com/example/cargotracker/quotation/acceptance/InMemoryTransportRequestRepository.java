@@ -75,12 +75,21 @@ public class InMemoryTransportRequestRepository implements TransportRequestRepos
     }
 
     @Override
-    public List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId) {
+    public List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId, int offset, int limit) {
         return store.values().stream()
                 .filter(request -> request.shipperCompanyId().equals(shipperCompanyId))
                 .map(this::toSummary)
                 .sorted(byFirstSubmittedAt().reversed())
+                .skip(offset)
+                .limit(limit)
                 .toList();
+    }
+
+    @Override
+    public int countByShipper(CompanyId shipperCompanyId) {
+        return (int) store.values().stream()
+                .filter(request -> request.shipperCompanyId().equals(shipperCompanyId))
+                .count();
     }
 
     @Override

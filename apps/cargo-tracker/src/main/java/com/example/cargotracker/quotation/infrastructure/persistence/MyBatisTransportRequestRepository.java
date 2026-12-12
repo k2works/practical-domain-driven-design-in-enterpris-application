@@ -105,10 +105,15 @@ public class MyBatisTransportRequestRepository implements TransportRequestReposi
     }
 
     @Override
-    public List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId) {
-        return mapper.selectSummariesByShipper(shipperCompanyId.value()).stream()
+    public List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId, int offset, int limit) {
+        return mapper.selectSummariesByShipper(shipperCompanyId.value(), offset, limit).stream()
                 .map(MyBatisTransportRequestRepository::toSummary)
                 .toList();
+    }
+
+    @Override
+    public int countByShipper(CompanyId shipperCompanyId) {
+        return mapper.countByShipper(shipperCompanyId.value());
     }
 
     @Override

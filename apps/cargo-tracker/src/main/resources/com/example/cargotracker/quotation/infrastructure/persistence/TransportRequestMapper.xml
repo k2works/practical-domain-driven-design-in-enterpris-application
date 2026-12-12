@@ -184,11 +184,16 @@
          ORDER BY first_version.submitted_at, r.request_number
     </select>
 
-    <!-- 荷主の見積依頼の一覧: 自社だけを、最初の提出時刻（版 1）の新しい順に。荷主企業で必ず絞る（Q-INV-08） -->
+    <!-- 荷主の見積依頼の一覧の 1 ページ分: 自社だけを、最初の提出時刻（版 1）の新しい順に offset 件目から limit 件。荷主企業で必ず絞る（Q-INV-08。#57） -->
     <select id="selectSummariesByShipper" resultMap="transportRequestSummaryRow">
         <include refid="selectSummary"/>
          WHERE r.shipper_company_id = #{shipperCompanyId}
          ORDER BY first_version.submitted_at DESC, r.request_number DESC
+         LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByShipper" resultType="int">
+        SELECT COUNT(*) FROM quotation.transport_request WHERE shipper_company_id = #{shipperCompanyId}
     </select>
 
     <select id="selectByNumber" resultMap="transportRequestRow">

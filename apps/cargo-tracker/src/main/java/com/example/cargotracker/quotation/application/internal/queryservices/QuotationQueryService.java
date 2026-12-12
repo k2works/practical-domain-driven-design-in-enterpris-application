@@ -6,6 +6,7 @@ import com.example.cargotracker.quotation.domain.model.aggregates.TransportReque
 import com.example.cargotracker.quotation.domain.model.valueobjects.ShipperLatestQuotationSummary;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.shared.domain.CompanyId;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -50,7 +51,8 @@ public class QuotationQueryService {
      * 含めない。
      */
     @Transactional(readOnly = true)
-    public List<ShipperLatestQuotationSummary> findLatestVisibleSummaries(CompanyId shipperCompanyId) {
-        return quotationRepository.findLatestVisibleForShipper(shipperCompanyId);
+    public List<ShipperLatestQuotationSummary> findLatestVisibleSummaries(
+            CompanyId shipperCompanyId, Collection<TransportRequestNumber> numbers) {
+        return quotationRepository.findLatestVisibleForShipper(shipperCompanyId, numbers);
     }
 }

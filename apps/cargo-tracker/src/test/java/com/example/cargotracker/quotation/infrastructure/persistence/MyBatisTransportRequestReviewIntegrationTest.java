@@ -219,7 +219,7 @@ class MyBatisTransportRequestReviewIntegrationTest {
         draft.resubmit(draft.currentVersion().terms(), new UserId(UUID.randomUUID()), DECIDED_AT);
         repository.update(draft);
 
-        assertThat(repository.findSummariesByShipper(shipper))
+        assertThat(repository.findSummariesByShipper(shipper, 0, 50))
                 .extracting(
                         TransportRequestSummary::number,
                         TransportRequestSummary::versionNo,
@@ -232,7 +232,7 @@ class MyBatisTransportRequestReviewIntegrationTest {
                                 TransportRequestStatus.DRAFT,
                                 new UtcInstant(Instant.parse("2085-02-01T01:00:00Z"))),
                         tuple(older.number(), 2, TransportRequestStatus.UNDER_REVIEW, DECIDED_AT));
-        assertThat(repository.findSummariesByShipper(shipper))
+        assertThat(repository.findSummariesByShipper(shipper, 0, 50))
                 .extracting(TransportRequestSummary::number)
                 .doesNotContain(otherCompany.number());
     }
@@ -243,10 +243,28 @@ class MyBatisTransportRequestReviewIntegrationTest {
         TransportRequest first = savedFor(shipper, 41, "2085-03-01T00:00:00Z");
         TransportRequest second = savedFor(shipper, 42, "2085-03-01T00:00:00Z");
 
-        assertThat(repository.findSummariesByShipper(shipper))
+        assertThat(repository.findSummariesByShipper(shipper, 0, 50))
                 .extracting(TransportRequestSummary::number)
                 .as("同じ時刻の並びを SQL で固定する（Bolt 6〜8 レビュー R-31）")
                 .containsExactly(second.number(), first.number());
+    }
+
+    @Test
+    void 荷主の一覧は新しい順の窓だけを切り出し荷主ごとの総件数を数える() {
+        CompanyId shipper = new CompanyId(UUID.randomUUID());
+        TransportRequest oldest = savedFor(shipper, 51, "2085-04-01T00:00:00Z");
+        TransportRequest middle = savedFor(shipper, 52, "2085-04-02T00:00:00Z");
+        TransportRequest newest = savedFor(shipper, 53, "2085-04-03T00:00:00Z");
+        savedFor(new CompanyId(UUID.randomUUID()), 54, "2085-04-04T00:00:00Z");
+
+        assertThat(repository.countByShipper(shipper)).as("他社の依頼は数えない").isEqualTo(3);
+        assertThat(repository.findSummariesByShipper(shipper, 0, 2))
+                .extracting(TransportRequestSummary::number)
+                .containsExactly(newest.number(), middle.number());
+        assertThat(repository.findSummariesByShipper(shipper, 2, 2))
+                .extracting(TransportRequestSummary::number)
+                .containsExactly(oldest.number());
+        assertThat(repository.findSummariesByShipper(shipper, 3, 2)).isEmpty();
     }
 
     private TransportRequest savedFor(CompanyId shipper, int sequence, String submittedAt) {

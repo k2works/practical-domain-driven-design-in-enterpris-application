@@ -60,5 +60,6 @@ public interface QuotationMapper {
     List<AwaitingBookingSummaryRow> selectAwaitingBooking(@Param("shipperCompanyIds") List<UUID> shipperCompanyIds);
 
     /** 荷主企業の荷主承認待ち・予約待ちの見積依頼ごとの、荷主に見える最新の見積り（荷主の見積依頼の一覧 C-02。Bolt 35d）。 */
-    List<ShipperLatestQuotationSummaryRow> selectLatestVisibleForShipper(UUID shipperCompanyId);
+    List<ShipperLatestQuotationSummaryRow> selectLatestVisibleForShipper(
+            @Param("shipperCompanyId") UUID shipperCompanyId, @Param("requestNumbers") List<String> requestNumbers);
 }

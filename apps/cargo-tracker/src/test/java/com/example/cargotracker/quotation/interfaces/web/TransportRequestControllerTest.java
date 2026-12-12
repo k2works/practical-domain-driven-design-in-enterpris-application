@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -37,6 +38,7 @@ import com.example.cargotracker.quotation.application.internal.commandservices.W
 import com.example.cargotracker.quotation.application.internal.queryservices.DocumentFile;
 import com.example.cargotracker.quotation.application.internal.queryservices.DocumentOpening;
 import com.example.cargotracker.quotation.application.internal.queryservices.QuotationQueryService;
+import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestPage;
 import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestQueryService;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentTransportRequestUpdateException;
 import com.example.cargotracker.quotation.domain.model.aggregates.Quotation;
@@ -337,6 +339,10 @@ class TransportRequestControllerTest {
         return request;
     }
 
+    private static TransportRequestPage pageOf(TransportRequestSummary... items) {
+        return new TransportRequestPage(List.of(items), 1, 1, items.length);
+    }
+
     private static TransportRequestSummary summary(TransportRequestStatus status) {
         return new TransportRequestSummary(
                 NUMBER,
@@ -357,7 +363,7 @@ class TransportRequestControllerTest {
 
     @Test
     void 見積依頼の一覧はログインした荷主担当者の企業の輸送要求を状態といま誰の対応待ちかとともに示す() throws Exception {
-        given(queryService.findSummaries(SHIPPER)).willReturn(List.of(summary(TransportRequestStatus.DRAFT)));
+        given(queryService.findPage(SHIPPER, 1)).willReturn(pageOf(summary(TransportRequestStatus.DRAFT)));
 
         mockMvc.perform(get("/customer/transport-requests"))
                 .andExpect(status().isOk())
@@ -368,12 +374,54 @@ class TransportRequestControllerTest {
                 .andExpect(content().string(containsString("2026-10-05 10:00 Asia/Tokyo（UTC+09:00）")))
                 .andExpect(content().string(not(containsString(ID.value().toString()))));
 
-        then(queryService).should().findSummaries(SHIPPER);
+        then(queryService).should().findPage(SHIPPER, 1);
+    }
+
+    @Test
+    void 見積依頼の一覧は頁の指定を照会に渡し頁の送りと現在の頁を示す() throws Exception {
+        given(queryService.findPage(SHIPPER, 2))
+                .willReturn(new TransportRequestPage(List.of(summary(TransportRequestStatus.DRAFT)), 2, 3, 120));
+
+        mockMvc.perform(get("/customer/transport-requests").param("page", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("120 件中 51〜51 件")))
+                .andExpect(content().string(containsString("2 / 3 頁")))
+                .andExpect(content().string(containsString("/customer/transport-requests?page=1")))
+                .andExpect(content().string(containsString("/customer/transport-requests?page=3")));
+    }
+
+    @Test
+    void 見積依頼の一覧は頁が1つなら頁の送りを出さない() throws Exception {
+        given(queryService.findPage(SHIPPER, 1)).willReturn(pageOf(summary(TransportRequestStatus.DRAFT)));
+
+        mockMvc.perform(get("/customer/transport-requests"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("頁"))));
+    }
+
+    @Test
+    void 見積依頼の一覧は数字でない頁の指定を1頁目として扱う() throws Exception {
+        given(queryService.findPage(SHIPPER, 1)).willReturn(pageOf(summary(TransportRequestStatus.DRAFT)));
+
+        mockMvc.perform(get("/customer/transport-requests").param("page", "abc"))
+                .andExpect(status().isOk());
+
+        then(queryService).should().findPage(SHIPPER, 1);
+    }
+
+    @Test
+    void 見積依頼の一覧は照会が丸めた頁の番号を示す() throws Exception {
+        given(queryService.findPage(SHIPPER, 99))
+                .willReturn(new TransportRequestPage(List.of(summary(TransportRequestStatus.DRAFT)), 3, 3, 120));
+
+        mockMvc.perform(get("/customer/transport-requests").param("page", "99"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("3 / 3 頁")));
     }
 
     @Test
     void 見積依頼の一覧は荷主のホームなので入口の一覧へ戻るリンクを出さない() throws Exception {
-        given(queryService.findSummaries(SHIPPER)).willReturn(List.of(summary(TransportRequestStatus.DRAFT)));
+        given(queryService.findPage(SHIPPER, 1)).willReturn(pageOf(summary(TransportRequestStatus.DRAFT)));
 
         mockMvc.perform(get("/customer/transport-requests"))
                 .andExpect(status().isOk())
@@ -855,15 +903,15 @@ class TransportRequestControllerTest {
         TransportRequestNumber second = new TransportRequestNumber(2026, 2);
         TransportRequestNumber third = new TransportRequestNumber(2026, 3);
         TransportRequestNumber fourth = new TransportRequestNumber(2026, 4);
-        given(queryService.findSummaries(SHIPPER))
-                .willReturn(List.of(
+        given(queryService.findPage(SHIPPER, 1))
+                .willReturn(pageOf(
                         summary(NUMBER, TransportRequestStatus.READY_TO_BOOK),
                         summary(second, TransportRequestStatus.AWAITING_APPROVAL),
                         summary(third, TransportRequestStatus.READY_TO_BOOK),
                         summary(fourth, TransportRequestStatus.ROUTING)));
         UtcInstant presented = new UtcInstant(Instant.parse("2026-10-05T04:00:00Z"));
         UtcInstant responded = new UtcInstant(Instant.parse("2026-10-05T05:00:00Z"));
-        given(quotationQueryService.findLatestVisibleSummaries(SHIPPER))
+        given(quotationQueryService.findLatestVisibleSummaries(eq(SHIPPER), anyCollection()))
                 .willReturn(List.of(
                         // 再承認の見積り（提示の前に回答した＝回答を引き継いだ）。輸送要求は DE-24 の受け取りの前で予約待ち
                         new ShipperLatestQuotationSummary(
@@ -1005,7 +1053,7 @@ class TransportRequestControllerTest {
     @Test
     void 経路設計中の見積依頼は詳細と一覧でA社の対応待ちと示し連絡は担当営業からと案内する() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(routing()));
-        given(queryService.findSummaries(SHIPPER)).willReturn(List.of(summary(TransportRequestStatus.ROUTING)));
+        given(queryService.findPage(SHIPPER, 1)).willReturn(pageOf(summary(TransportRequestStatus.ROUTING)));
 
         mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
                 .andExpect(content().string(containsString("<dd>経路設計中（A 社の対応待ち）</dd>")))
@@ -1017,7 +1065,7 @@ class TransportRequestControllerTest {
     @Test
     void 予約確定済みの見積依頼は詳細と一覧で予約確定済みと示し追跡の状況は予約一覧へ案内する() throws Exception {
         given(queryService.findByNumber(NUMBER, SHIPPER)).willReturn(Optional.of(booked()));
-        given(queryService.findSummaries(SHIPPER)).willReturn(List.of(summary(TransportRequestStatus.BOOKED)));
+        given(queryService.findPage(SHIPPER, 1)).willReturn(pageOf(summary(TransportRequestStatus.BOOKED)));
 
         mockMvc.perform(get("/customer/transport-requests/TR-2026-0001"))
                 .andExpect(status().isOk())

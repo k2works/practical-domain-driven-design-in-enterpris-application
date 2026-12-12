@@ -11,8 +11,10 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.QuotedReques
 import com.example.cargotracker.quotation.domain.model.valueobjects.RoutingRequestedSummary;
 import com.example.cargotracker.quotation.domain.model.valueobjects.ShipperLatestQuotationSummary;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
+import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -129,7 +131,8 @@ public class InMemoryQuotationRepository implements QuotationRepository {
     }
 
     @Override
-    public List<ShipperLatestQuotationSummary> findLatestVisibleForShipper(CompanyId shipperCompanyId) {
+    public List<ShipperLatestQuotationSummary> findLatestVisibleForShipper(
+            CompanyId shipperCompanyId, Collection<TransportRequestNumber> numbers) {
         throw new UnsupportedOperationException("荷主の見積依頼の一覧の状態は業務ルール層で使わない");
     }
 

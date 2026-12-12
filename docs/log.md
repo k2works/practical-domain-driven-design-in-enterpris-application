@@ -1,6 +1,16 @@
 # Docs Update Log
 
 ## 2026-12-11
+* **Update**: [bolt_97_plan](/development/cargo-tracker/bolt_97_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [03-見積依頼](/manual/03-見積依頼.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_97_plan](/development/cargo-tracker/bolt_97_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [03-見積依頼](/manual/03-見積依頼.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [non_functional](/design/cargo-tracker/non_functional.md) を更新（anthropic/claude-sonnet-5-5）
 

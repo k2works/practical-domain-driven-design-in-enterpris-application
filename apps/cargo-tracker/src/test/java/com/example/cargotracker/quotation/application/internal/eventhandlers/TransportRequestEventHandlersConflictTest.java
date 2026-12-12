@@ -211,8 +211,13 @@ class TransportRequestEventHandlersConflictTest {
         }
 
         @Override
-        public List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId) {
-            return delegate.findSummariesByShipper(shipperCompanyId);
+        public List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId, int offset, int limit) {
+            return delegate.findSummariesByShipper(shipperCompanyId, offset, limit);
+        }
+
+        @Override
+        public int countByShipper(CompanyId shipperCompanyId) {
+            return delegate.countByShipper(shipperCompanyId);
         }
 
         @Override

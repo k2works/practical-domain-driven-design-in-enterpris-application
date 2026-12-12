@@ -6,8 +6,10 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.QuotedReques
 import com.example.cargotracker.quotation.domain.model.valueobjects.RoutingRequestedSummary;
 import com.example.cargotracker.quotation.domain.model.valueobjects.ShipperLatestQuotationSummary;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestId;
+import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -63,8 +65,10 @@ public interface QuotationRepository {
     /**
      * 荷主企業の見積依頼ごとに、荷主に見える最新の見積り（提示済みで見積り番号の最大）を返す（荷主の見積依頼の一覧 C-02 の状態の
      * 選び方。どの輸送要求の状態で使うかは画面が決める。D-85。Bolt 35d）。荷主企業で必ず絞る（Q-INV-08）。
+     * 渡した業務番号の見積依頼だけを対象にする（一覧の 1 ページ分。#57。空なら何も返さない）。
      */
-    List<ShipperLatestQuotationSummary> findLatestVisibleForShipper(CompanyId shipperCompanyId);
+    List<ShipperLatestQuotationSummary> findLatestVisibleForShipper(
+            CompanyId shipperCompanyId, Collection<TransportRequestNumber> numbers);
 
     /**
      * 荷主の回答か承認を待つ見積り（提示済み・荷主承認待ち）のうち、有効期限が指定の時刻より後で、もう一方の時刻以前のものを返す（有効期限の 24 時間前の

@@ -196,7 +196,7 @@ class TransportRequestRevisionIntegrationTest {
             assertThat(withdrawal.withdrawnBy()).isEqualTo(SHIPPER_USER);
         });
         assertThat(quotationOf(submitted, 1).status()).isEqualTo(QuotationStatus.VOIDED);
-        assertThat(transportRequestRepository.findSummariesByShipper(SHIPPER))
+        assertThat(transportRequestRepository.findSummariesByShipper(SHIPPER, 0, 1000))
                 .filteredOn(row -> row.number().equals(submitted.number()))
                 .singleElement()
                 .satisfies(row -> assertThat(row.cancelledByShipper()).isTrue());

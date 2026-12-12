@@ -277,6 +277,8 @@
           FROM quotation.transport_request r
           JOIN quotation.quotation q ON q.transport_request_id = r.id
          WHERE r.shipper_company_id = #{shipperCompanyId}
+           AND r.request_number IN
+               <foreach collection="requestNumbers" item="requestNumber" open="(" separator="," close=")">#{requestNumber}</foreach>
            AND q.quotation_no = (SELECT MAX(v.quotation_no)
                                    FROM quotation.quotation v
                                   WHERE v.transport_request_id = r.id

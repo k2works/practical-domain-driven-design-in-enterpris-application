@@ -46,7 +46,10 @@ public interface TransportRequestMapper {
 
     List<TransportRequestSummaryRow> selectQuotingSummaries(@Param("shipperCompanyIds") List<UUID> shipperCompanyIds);
 
-    List<TransportRequestSummaryRow> selectSummariesByShipper(UUID shipperCompanyId);
+    List<TransportRequestSummaryRow> selectSummariesByShipper(
+            @Param("shipperCompanyId") UUID shipperCompanyId, @Param("offset") int offset, @Param("limit") int limit);
+
+    int countByShipper(UUID shipperCompanyId);
 
     Optional<TransportRequestRow> selectById(UUID id);
 

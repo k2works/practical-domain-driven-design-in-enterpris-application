@@ -27,6 +27,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -164,8 +165,14 @@ public class MyBatisQuotationRepository implements QuotationRepository {
     }
 
     @Override
-    public List<ShipperLatestQuotationSummary> findLatestVisibleForShipper(CompanyId shipperCompanyId) {
-        return mapper.selectLatestVisibleForShipper(shipperCompanyId.value()).stream()
+    public List<ShipperLatestQuotationSummary> findLatestVisibleForShipper(
+            CompanyId shipperCompanyId, Collection<TransportRequestNumber> numbers) {
+        if (numbers.isEmpty()) {
+            return List.of();
+        }
+        List<String> requestNumbers =
+                numbers.stream().map(TransportRequestNumber::text).toList();
+        return mapper.selectLatestVisibleForShipper(shipperCompanyId.value(), requestNumbers).stream()
                 .map(row -> new ShipperLatestQuotationSummary(
                         TransportRequestNumber.parse(row.requestNumber()),
                         QuotationStatus.valueOf(row.status()),

@@ -10,6 +10,7 @@ import com.example.cargotracker.quotation.application.internal.commandservices.S
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.WithdrawalOutcome;
 import com.example.cargotracker.quotation.application.internal.queryservices.QuotationQueryService;
+import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestPage;
 import com.example.cargotracker.quotation.application.internal.queryservices.TransportRequestQueryService;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentTransportRequestUpdateException;
 import com.example.cargotracker.quotation.domain.model.aggregates.Quotation;
@@ -95,21 +96,41 @@ public class TransportRequestController {
         model.addAttribute("fieldLabels", SubmissionViolationMessages.FIELD_LABELS);
     }
 
-    /** C-02 見積依頼の一覧。自社の輸送要求を、最初の提出時刻の新しい順に示す。 */
+    /**
+     * C-02 見積依頼の一覧。自社の輸送要求を、最初の提出時刻の新しい順に 1 ページ（{@link TransportRequestQueryService#PAGE_SIZE} 件）ずつ
+     * 示す。{@code page} は 1 始まりで、数字でない指定は 1 頁目、範囲外の指定は端の頁に丸める（#57）。
+     */
     @GetMapping
-    public String list(AuthenticatedActor actor, Model model) {
-        // 荷主承認待ち・予約待ちの見積依頼の状態は、荷主に見える最新の見積りから選ぶ（詳細 C-04 と同じ。D-85。Bolt 35d）
+    public String list(
+            @RequestParam(name = "page", defaultValue = "1") String page, AuthenticatedActor actor, Model model) {
+        TransportRequestPage requestPage = queryService.findPage(actor.companyId(), pageNumber(page));
+        // 荷主承認待ち・予約待ちの見積依頼の状態は、荷主に見える最新の見積りから選ぶ（詳細 C-04 と同じ。D-85。Bolt 35d）。この頁の依頼だけを引く
         UtcInstant now = new UtcInstant(clock.instant());
-        Map<TransportRequestNumber, TransportRequestLabels.LatestQuotation> latest =
-                quotationQueryService.findLatestVisibleSummaries(actor.companyId()).stream()
-                        .collect(Collectors.toMap(
-                                ShipperLatestQuotationSummary::number, summary -> latestQuotation(summary, now)));
+        Map<TransportRequestNumber, TransportRequestLabels.LatestQuotation> latest = quotationQueryService
+                .findLatestVisibleSummaries(
+                        actor.companyId(),
+                        requestPage.items().stream()
+                                .map(TransportRequestSummary::number)
+                                .toList())
+                .stream()
+                .collect(Collectors.toMap(
+                        ShipperLatestQuotationSummary::number, summary -> latestQuotation(summary, now)));
         model.addAttribute(
                 "requests",
-                queryService.findSummaries(actor.companyId()).stream()
+                requestPage.items().stream()
                         .map(summary -> row(summary, Optional.ofNullable(latest.get(summary.number()))))
                         .toList());
+        model.addAttribute("requestPage", requestPage);
         return LIST_VIEW;
+    }
+
+    /** 頁の指定を数にする。数字でない指定（空、文字、桁あふれ）は 1 頁目。範囲の丸めは照会が行う。 */
+    private static int pageNumber(String page) {
+        try {
+            return Integer.parseInt(page.trim());
+        } catch (NumberFormatException e) {
+            return 1;
+        }
     }
 
     /**

@@ -120,7 +120,7 @@ public class ShipperTransportRequestSteps {
 
     @もし("荷主が自社の見積依頼の一覧を開く")
     public void 荷主が自社の見積依頼の一覧を開く() {
-        shipperList = queryService.findSummaries(SHIPPER);
+        shipperList = queryService.findPage(SHIPPER, 1).items();
     }
 
     @ならば("一覧に {string} が版 {int} の {string} で出る")

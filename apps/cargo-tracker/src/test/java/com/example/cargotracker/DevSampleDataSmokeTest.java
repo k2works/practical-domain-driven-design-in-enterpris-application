@@ -176,7 +176,7 @@ class DevSampleDataSmokeTest {
 
     @Test
     void 荷主は自社のサンプルの見積依頼だけを見る() {
-        assertThat(transportRequests.findSummariesByShipper(SHIPPER_A))
+        assertThat(transportRequests.findSummariesByShipper(SHIPPER_A, 0, 50))
                 .extracting(summary -> summary.number().text())
                 .contains(
                         "TR-2026-0902",
@@ -188,7 +188,7 @@ class DevSampleDataSmokeTest {
                         "TR-2026-0911",
                         "TR-2026-0912")
                 .doesNotContain("TR-2026-0901", "TR-2026-0904");
-        assertThat(transportRequests.findSummariesByShipper(SHIPPER_B))
+        assertThat(transportRequests.findSummariesByShipper(SHIPPER_B, 0, 50))
                 .extracting(summary -> summary.number().text())
                 .contains("TR-2026-0901", "TR-2026-0904")
                 .doesNotContain("TR-2026-0902", "TR-2026-0903", "TR-2026-0905", "TR-2026-0908");
@@ -223,7 +223,7 @@ class DevSampleDataSmokeTest {
 
     @Test
     void 承認の後に失効した見本は荷主に見える最新の見積りが荷主承認済みで失効した見積り1() {
-        assertThat(quotations.findLatestVisibleForShipper(SHIPPER_A))
+        assertThat(quotations.findLatestVisibleForShipper(SHIPPER_A, List.of(number(908))))
                 .filteredOn(summary -> summary.number().equals(number(908)))
                 .singleElement()
                 .satisfies(summary -> {

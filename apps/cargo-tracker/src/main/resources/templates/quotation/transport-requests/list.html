@@ -9,7 +9,7 @@
 <body>
 <main>
     <h1>見積依頼の一覧</h1>
-    <!-- C-02（Bolt 6）。自社の見積依頼だけを、最初の提出時刻（版 1）の新しい順に示す。状態の絞り込みとページ分けは後の Bolt -->
+    <!-- C-02（Bolt 6）。自社の見積依頼だけを、最初の提出時刻（版 1）の新しい順に 1 ページ 50 件ずつ示す（#57）。状態の絞り込みは後の Bolt -->
     <p th:if="${#lists.isEmpty(requests)}">見積依頼はまだありません。</p>
     <!-- 狭い画面では表だけを横にスクロールさせ、ページ全体を横にスクロールさせない（WCAG 1.4.10 の表の例外）。
          キー操作でもスクロールできるよう、囲みをフォーカスできるようにして名前を付ける -->
@@ -37,6 +37,16 @@
         </tbody>
     </table>
     </div>
+    <nav th:if="${requestPage.pageCount() > 1}" aria-label="見積依頼の一覧の頁の送り" class="mt-3">
+        <p>
+            <span th:text="${requestPage.total()} + ' 件中 ' + ${requestPage.firstNumber()} + '〜' + ${requestPage.lastNumber()} + ' 件'">120 件中 51〜100 件</span>
+            （<span aria-current="page" th:text="${requestPage.page()} + ' / ' + ${requestPage.pageCount()} + ' 頁'">2 / 3 頁</span>）
+        </p>
+        <a th:if="${requestPage.hasPrevious()}" rel="prev" class="me-3"
+           th:href="@{/customer/transport-requests(page=${requestPage.page() - 1})}">前の頁</a>
+        <a th:if="${requestPage.hasNext()}" rel="next"
+           th:href="@{/customer/transport-requests(page=${requestPage.page() + 1})}">次の頁</a>
+    </nav>
     <p><a th:href="@{/customer/transport-requests/new}">見積依頼を作成する</a></p>
 </main>
 </body>

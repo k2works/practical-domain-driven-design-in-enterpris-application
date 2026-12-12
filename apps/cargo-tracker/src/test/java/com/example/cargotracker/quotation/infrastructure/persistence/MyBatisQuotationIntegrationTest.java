@@ -38,6 +38,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -1146,7 +1147,11 @@ class MyBatisQuotationIntegrationTest {
         UtcInstant nextExpires =
                 new UtcInstant(QuotationFixture.EXPIRES_AT.instant().plusSeconds(86_400));
 
-        assertThat(repository.findLatestVisibleForShipper(shipper))
+        List<TransportRequestNumber> allNumbers = IntStream.rangeClosed(41, 46)
+                .mapToObj(sequence -> new TransportRequestNumber(2082, sequence))
+                .toList();
+
+        assertThat(repository.findLatestVisibleForShipper(shipper, allNumbers))
                 .as("提示の前の見積り 2 は荷主に見えないので数えない。見積りを提示していない見積依頼と他社の見積依頼は出さない。" + "輸送要求の状態では絞らない（選び方は画面。D-85。Bolt 35d）")
                 .containsExactly(
                         new ShipperLatestQuotationSummary(
@@ -1177,10 +1182,18 @@ class MyBatisQuotationIntegrationTest {
                                 null,
                                 APPROVED_AT,
                                 APPROVED_AT));
-        assertThat(repository.findLatestVisibleForShipper(shipper))
+        assertThat(repository.findLatestVisibleForShipper(shipper, allNumbers))
                 .as("回答を引き継いだ見積り 2 だけが再承認の見積り（通常の流れは提示と回答が同時刻か回答が後）")
                 .extracting(ShipperLatestQuotationSummary::isPresentedForReapproval)
                 .containsExactly(false, false, true, false);
+        assertThat(repository.findLatestVisibleForShipper(
+                        shipper, List.of(new TransportRequestNumber(2082, 42), new TransportRequestNumber(2082, 44))))
+                .as("渡した業務番号の見積依頼だけに絞る（一覧の 1 ページ分。#57）")
+                .extracting(summary -> summary.number().sequence())
+                .containsExactly(42, 44);
+        assertThat(repository.findLatestVisibleForShipper(shipper, List.of()))
+                .as("業務番号が空なら何も返さない")
+                .isEmpty();
     }
 
     private TransportRequestId transportRequest(int sequence, CompanyId shipper) {

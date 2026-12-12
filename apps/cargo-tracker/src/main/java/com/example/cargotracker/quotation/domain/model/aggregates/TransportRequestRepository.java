@@ -31,10 +31,14 @@ public interface TransportRequestRepository {
     Optional<TransportRequest> findByNumber(TransportRequestNumber number, CompanyId shipperCompanyId);
 
     /**
-     * 荷主企業の輸送要求を、最初の提出時刻（版 1）の新しい順に一覧する（見積依頼の一覧 C-02。荷主は最近の依頼から探す）。
+     * 荷主企業の輸送要求を、最初の提出時刻（版 1）の新しい順（同時刻は業務番号の新しい順）に、{@code offset} 件目から最大 {@code limit} 件
+     * 返す（見積依頼の一覧 C-02 の 1 ページ分。荷主は最近の依頼から探す。全件を描画すると SCL-04 の量で p95 14.8 秒になった。#57）。
      * 必ず荷主企業で絞る（Q-INV-08）。集約を組み立てない読み取りモデルを返す。
      */
-    List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId);
+    List<TransportRequestSummary> findSummariesByShipper(CompanyId shipperCompanyId, int offset, int limit);
+
+    /** 荷主企業の輸送要求の総件数（見積依頼の一覧 C-02 の頁の数）。必ず荷主企業で絞る（Q-INV-08）。 */
+    int countByShipper(CompanyId shipperCompanyId);
 
     /**
      * 社内用: 業務番号で輸送要求を探す。荷主企業で絞らずに読み、担当範囲の判定は社内の照会のサービスの側の 1 か所で行う（Bolt 38f）。
