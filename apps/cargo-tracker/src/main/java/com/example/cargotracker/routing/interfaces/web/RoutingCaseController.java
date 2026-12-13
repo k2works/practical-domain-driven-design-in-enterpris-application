@@ -7,6 +7,7 @@ import com.example.cargotracker.routing.application.internal.commandservices.Can
 import com.example.cargotracker.routing.application.internal.commandservices.RedesignStartOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RouteConfirmationOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
+import com.example.cargotracker.routing.application.internal.queryservices.RoutingCasePage;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.entities.RouteCandidate;
@@ -89,19 +90,33 @@ public class RoutingCaseController {
         this.outOfScope = outOfScope;
     }
 
-    /** S-05。担当企業の案件を見積有効期限の近い順に示す（Bolt 19・38g）。期限を過ぎた案件は期限切れと示す。 */
+    /**
+     * S-05。担当企業の案件を見積有効期限の近い順に 1 頁 50 件で示す（Bolt 19・38g。ページ分割は #57）。期限を過ぎた案件は期限切れと示す。
+     * {@code page} は 1 始まりで、省略・数字でない指定は 1 頁目、範囲外は端の頁に丸める。
+     */
     @GetMapping
-    public String list(AuthenticatedActor actor, Model model) {
+    public String list(
+            @RequestParam(name = "page", defaultValue = "1") String page, AuthenticatedActor actor, Model model) {
         Instant now = clock.instant();
+        RoutingCasePage casePage = queryService.listPage(actor, pageNumber(page));
         model.addAttribute(
                 "cases",
-                queryService.listCases(actor).stream()
+                casePage.items().stream()
                         .map(summary -> RoutingCaseViews.row(summary, now))
                         .toList());
+        model.addAttribute("casePage", casePage);
         model.addAttribute("noAssignedCompanies", actor.hasNoAssignedCompanies());
         return LIST_VIEW;
     }
 
+    /** 頁の指定を数にする。数字でない指定（空、文字、桁あふれ）は 1 頁目。範囲の丸めは照会が行う。 */
+    private static int pageNumber(String page) {
+        try {
+            return Integer.parseInt(page.trim());
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
     /**
      * S-06。算出の前は候補の算出の操作を、算出の後は候補と再算出の操作を示す。範囲の外は 404（記録しない）。担当範囲を確かめた案件にだけ、開いた時刻の航海で古くなった候補を判定する
      * （UC-06 4a。Bolt 39f2。判定と表示に同じ時刻を渡す。T-229）。

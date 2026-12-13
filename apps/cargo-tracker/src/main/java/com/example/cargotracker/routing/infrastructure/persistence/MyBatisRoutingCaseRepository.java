@@ -176,13 +176,13 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
     }
 
     @Override
-    public List<RoutingCaseSummary> findSummaries(Set<CompanyId> shipperCompanyIds) {
+    public List<RoutingCaseSummary> findSummaries(Set<CompanyId> shipperCompanyIds, int offset, int limit) {
         if (shipperCompanyIds.isEmpty()) {
             // IN () は書けない。判定の部品も空の集合では呼ばない（Bolt 38g。38f2 の前例）
             return List.of();
         }
         List<UUID> ids = shipperCompanyIds.stream().map(CompanyId::value).toList();
-        return mapper.selectSummaries(ids).stream()
+        return mapper.selectSummaries(ids, offset, limit).stream()
                 .map(row -> new RoutingCaseSummary(
                         RoutingCaseNumber.parse(row.caseNumber()),
                         row.transportRequestNumber(),
@@ -194,6 +194,15 @@ public class MyBatisRoutingCaseRepository implements RoutingCaseRepository {
                         RouteVersionStatus.valueOf(row.status()),
                         row.quotationExpiresAt() == null ? null : toUtc(row.quotationExpiresAt())))
                 .toList();
+    }
+
+    @Override
+    public int countSummaries(Set<CompanyId> shipperCompanyIds) {
+        if (shipperCompanyIds.isEmpty()) {
+            return 0;
+        }
+        return mapper.countSummaries(
+                shipperCompanyIds.stream().map(CompanyId::value).toList());
     }
 
     private void insertCandidates(UUID routingCaseId, RouteVersion version) {

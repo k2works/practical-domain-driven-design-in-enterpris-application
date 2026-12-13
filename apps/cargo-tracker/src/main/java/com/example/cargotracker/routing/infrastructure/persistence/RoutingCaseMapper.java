@@ -72,5 +72,10 @@ public interface RoutingCaseMapper {
     /** 最新の経路版が確定で、確定の候補の区間にその航海がある案件番号（Bolt 39f）。 */
     List<String> selectCaseNumbersConfirmedOnVoyage(String voyageNumber);
 
-    List<RoutingCaseSummaryRow> selectSummaries(@Param("shipperCompanyIds") Collection<UUID> shipperCompanyIds);
+    List<RoutingCaseSummaryRow> selectSummaries(
+            @Param("shipperCompanyIds") Collection<UUID> shipperCompanyIds,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    int countSummaries(@Param("shipperCompanyIds") Collection<UUID> shipperCompanyIds);
 }

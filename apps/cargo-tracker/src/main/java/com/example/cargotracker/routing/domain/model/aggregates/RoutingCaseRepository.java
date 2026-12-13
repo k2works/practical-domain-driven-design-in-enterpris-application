@@ -55,8 +55,11 @@ public interface RoutingCaseRepository {
     boolean existsForTransportRequestVersion(UUID transportRequestId, int transportRequestVersionNo);
 
     /**
-     * 荷主企業の集合の案件一覧（S-05）を、見積有効期限の近い順（期限のない案件は後ろ）、同じなら依頼の古い順に返す（Bolt 19）。
+     * 荷主企業の集合の案件一覧（S-05）を、見積有効期限の近い順（期限のない案件は後ろ）、同じなら依頼の古い順に、offset 件目から limit 件を返す（頁の窓。#57。Bolt 19）。
      * 社内の画面は担当企業の集合で絞る（Bolt 38g。全件の口は置かない）。集合が空なら問い合わせずに空を返す。
      */
-    List<RoutingCaseSummary> findSummaries(Set<CompanyId> shipperCompanyIds);
+    List<RoutingCaseSummary> findSummaries(Set<CompanyId> shipperCompanyIds, int offset, int limit);
+
+    /** 荷主企業の集合の案件の総件数（{@link #findSummaries} と同じ範囲。一覧の頁の数に使う。#57）。集合が空なら 0。 */
+    int countSummaries(Set<CompanyId> shipperCompanyIds);
 }

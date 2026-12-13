@@ -88,7 +88,7 @@ public class InMemoryRoutingCaseRepository implements RoutingCaseRepository {
     }
 
     @Override
-    public List<RoutingCaseSummary> findSummaries(Set<CompanyId> shipperCompanyIds) {
+    public List<RoutingCaseSummary> findSummaries(Set<CompanyId> shipperCompanyIds, int offset, int limit) {
         return store.values().stream()
                 .filter(found -> shipperCompanyIds.contains(found.shipperCompanyId()))
                 .sorted(Comparator.comparing((RoutingCase found) -> found.quotationExpiresAt()
@@ -96,6 +96,8 @@ public class InMemoryRoutingCaseRepository implements RoutingCaseRepository {
                                 .orElse(Instant.MAX))
                         .thenComparing(found -> found.requestedAt().instant())
                         .thenComparing(found -> found.number().text()))
+                .skip(offset)
+                .limit(limit)
                 .map(found -> new RoutingCaseSummary(
                         found.number(),
                         found.transportRequestNumber(),
@@ -107,6 +109,13 @@ public class InMemoryRoutingCaseRepository implements RoutingCaseRepository {
                         found.routeVersion().status(),
                         found.quotationExpiresAt().orElse(null)))
                 .toList();
+    }
+
+    @Override
+    public int countSummaries(Set<CompanyId> shipperCompanyIds) {
+        return (int) store.values().stream()
+                .filter(found -> shipperCompanyIds.contains(found.shipperCompanyId()))
+                .count();
     }
 
     /** 保存した案件の数。 */

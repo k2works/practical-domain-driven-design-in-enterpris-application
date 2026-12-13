@@ -285,5 +285,11 @@
                                           WHERE m.routing_case_id = c.id)
          WHERE c.shipper_company_id IN <include refid="shipperCompanyIn"/>
          ORDER BY c.quotation_expires_at ASC NULLS LAST, c.requested_at ASC, c.case_number ASC
+         LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countSummaries" resultType="int">
+        SELECT COUNT(*) FROM routing.routing_case c
+         WHERE c.shipper_company_id IN <include refid="shipperCompanyIn"/>
     </select>
 </mapper>

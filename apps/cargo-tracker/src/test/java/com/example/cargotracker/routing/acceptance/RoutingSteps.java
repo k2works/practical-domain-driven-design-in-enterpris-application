@@ -219,12 +219,13 @@ public class RoutingSteps {
      */
     @ならば("経路設計案件はない")
     public void 経路設計案件はない() {
-        assertThat(queryService.listCases(SCENARIO_DESIGNER)).isEmpty();
+        assertThat(queryService.listPage(SCENARIO_DESIGNER, 1).items()).isEmpty();
     }
 
     @ならば("経路設計案件が {int} 件あり、条件は {string} から {string}、希望到着期限は {string} である")
     public void 経路設計案件がある(int count, String origin, String destination, String deadline) {
-        List<RoutingCaseSummary> cases = queryService.listCases(SCENARIO_DESIGNER);
+        List<RoutingCaseSummary> cases =
+                queryService.listPage(SCENARIO_DESIGNER, 1).items();
         assertThat(cases).hasSize(count);
         assertThat(cases.getFirst().origin()).isEqualTo(new Location(origin));
         assertThat(cases.getFirst().destination()).isEqualTo(new Location(destination));
@@ -370,7 +371,8 @@ public class RoutingSteps {
     }
 
     private RoutingCaseSummary onlyCase() {
-        List<RoutingCaseSummary> cases = queryService.listCases(SCENARIO_DESIGNER);
+        List<RoutingCaseSummary> cases =
+                queryService.listPage(SCENARIO_DESIGNER, 1).items();
         assertThat(cases).hasSize(1);
         return cases.getFirst();
     }

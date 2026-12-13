@@ -200,7 +200,8 @@ public class RouteConfirmationSteps {
     }
 
     private RoutingCaseSummary onlyCase() {
-        List<RoutingCaseSummary> cases = queryService.listCases(RoutingSteps.SCENARIO_DESIGNER);
+        List<RoutingCaseSummary> cases =
+                queryService.listPage(RoutingSteps.SCENARIO_DESIGNER, 1).items();
         assertThat(cases).hasSize(1);
         return cases.getFirst();
     }

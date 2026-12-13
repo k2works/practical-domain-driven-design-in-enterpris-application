@@ -2,6 +2,7 @@ package com.example.cargotracker.routing.application.internal.queryservices;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -66,11 +67,12 @@ class RoutingCaseScopeTest {
     @Test
     void 一覧は担当企業の集合で読む() {
         RoutingCaseRepository mocked = mock(RoutingCaseRepository.class);
-        when(mocked.findSummaries(any())).thenReturn(List.of());
+        when(mocked.findSummaries(any(), anyInt(), anyInt())).thenReturn(List.of());
 
-        new RoutingCaseScope(mocked).listWithin(designer(SHIPPER, OTHER), mocked::findSummaries);
+        new RoutingCaseScope(mocked)
+                .within(designer(SHIPPER, OTHER), List.of(), companies -> mocked.findSummaries(companies, 0, 50));
 
-        verify(mocked).findSummaries(Set.of(SHIPPER, OTHER));
+        verify(mocked).findSummaries(Set.of(SHIPPER, OTHER), 0, 50);
     }
 
     @Test
@@ -78,9 +80,10 @@ class RoutingCaseScopeTest {
         // 行 6（空の守り。IN () は書けない）
         RoutingCaseRepository mocked = mock(RoutingCaseRepository.class);
 
-        assertThat(new RoutingCaseScope(mocked).listWithin(designer(), mocked::findSummaries))
+        assertThat(new RoutingCaseScope(mocked)
+                        .within(designer(), List.of(), companies -> mocked.findSummaries(companies, 0, 50)))
                 .isEmpty();
-        verify(mocked, never()).findSummaries(any());
+        verify(mocked, never()).findSummaries(any(), anyInt(), anyInt());
     }
 
     private RoutingCase saved(CompanyId shipper) {

@@ -7,7 +7,6 @@ import com.example.cargotracker.routing.domain.model.entities.RouteCandidate;
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
 import com.example.cargotracker.routing.domain.model.valueobjects.Leg;
 import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNumber;
-import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseSummary;
 import com.example.cargotracker.routing.domain.model.valueobjects.StaleLeg;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -26,6 +25,9 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class RoutingCaseQueryService {
+
+    /** 案件一覧の 1 ページの件数（#57）。 */
+    public static final int PAGE_SIZE = 50;
 
     private final RoutingCaseRepository repository;
     private final RoutingCaseScope scope;
@@ -59,9 +61,19 @@ public class RoutingCaseQueryService {
         return routingCase.staleLegs(voyages.findByVoyageNumbers(voyageNumbers), freshness, new UtcInstant(now));
     }
 
-    /** 案件一覧（S-05）。操作者の担当企業の案件だけを、見積有効期限の近い順に返す（担当企業がなければ空）。 */
-    public List<RoutingCaseSummary> listCases(AuthenticatedActor actor) {
-        return scope.listWithin(actor, repository::findSummaries);
+    /**
+     * 案件一覧（S-05）の 1 ページ分（{@link #PAGE_SIZE} 件）。操作者の担当企業の案件だけを、見積有効期限の近い順に返す（担当企業がなければ空の頁）。
+     * 範囲外の頁（0 以下、頁の数より大きい）は端の頁に丸める。件数も担当企業の範囲だけで数える。全件を描画すると SCL-04 の量（25,000 件）で
+     * 1 回の表示に 20 秒、13 MB かかった（#57）。
+     */
+    public RoutingCasePage listPage(AuthenticatedActor actor, int requestedPage) {
+        return scope.within(actor, RoutingCasePage.empty(), companies -> {
+            int total = repository.countSummaries(companies);
+            int pageCount = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
+            int page = Math.min(Math.max(requestedPage, 1), pageCount);
+            return new RoutingCasePage(
+                    repository.findSummaries(companies, (page - 1) * PAGE_SIZE, PAGE_SIZE), page, pageCount, total);
+        });
     }
 
     /** 担当範囲の中の案件と、いまの経路版の候補（S-06・S-07）。ない・範囲の外は空（どちらも 404。記録しない）。 */

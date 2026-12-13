@@ -442,7 +442,7 @@ class AuditCompletenessRoundTripIntegrationTest {
         responses.requestRouteDesign(new RequestRouteDesignCommand(number, 1, SHIPPER, SHIPPER_USER));
         RoutingCaseNumber caseNumber = await().atMost(TIMEOUT)
                 .until(
-                        () -> routingQuery.listCases(DESIGNER).stream()
+                        () -> routingQuery.listPage(DESIGNER, 1).items().stream()
                                 .filter(summary ->
                                         summary.transportRequestNumber().equals(number.text()))
                                 .map(RoutingCaseSummary::number)

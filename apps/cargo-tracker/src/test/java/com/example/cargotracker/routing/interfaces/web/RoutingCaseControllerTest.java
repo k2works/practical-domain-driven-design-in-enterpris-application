@@ -2,6 +2,7 @@ package com.example.cargotracker.routing.interfaces.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -23,6 +24,7 @@ import com.example.cargotracker.routing.application.internal.commandservices.Can
 import com.example.cargotracker.routing.application.internal.commandservices.RedesignStartOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RouteConfirmationOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
+import com.example.cargotracker.routing.application.internal.queryservices.RoutingCasePage;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.domain.model.aggregates.ConnectionRule;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
@@ -113,10 +115,60 @@ class RoutingCaseControllerTest {
     @MockitoBean
     RoutingOutOfScopeResponder outOfScope;
 
+    private static RoutingCasePage pageOf(List<RoutingCaseSummary> items) {
+        return new RoutingCasePage(items, 1, 1, items.size());
+    }
+
+    private static RoutingCaseSummary summaryNo(int sequence) {
+        return new RoutingCaseSummary(
+                new RoutingCaseNumber(2026, sequence),
+                "TR-2026-0001",
+                1,
+                TOKYO,
+                ROTTERDAM,
+                DEADLINE,
+                at("2026-10-06T02:00:00Z"),
+                RouteVersionStatus.DRAFT,
+                at("2026-10-08T09:00:00Z"));
+    }
+
+    @Test
+    void 案件一覧は頁の指定を照会に渡し頁の送りを示す() throws Exception {
+        when(queryService.listPage(any(), eq(2)))
+                .thenReturn(new RoutingCasePage(List.of(summaryNo(51), summaryNo(52)), 2, 3, 120));
+
+        mockMvc.perform(get("/staff/routing-cases").param("page", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("120 件中 51〜52 件")))
+                .andExpect(content().string(Matchers.containsString("aria-current=\"page\"")))
+                .andExpect(content().string(Matchers.containsString("2 / 3 頁")))
+                .andExpect(content().string(Matchers.containsString("page=1\"")))
+                .andExpect(content().string(Matchers.containsString("page=3\"")));
+    }
+
+    @Test
+    void 案件が1頁に収まるときは頁の送りを示さない() throws Exception {
+        when(queryService.listPage(any(), anyInt())).thenReturn(pageOf(List.of(summaryNo(1))));
+
+        mockMvc.perform(get("/staff/routing-cases"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.not(Matchers.containsString("頁の送り"))));
+    }
+
+    @Test
+    void 頁の指定がなければ1頁目で数字でない指定も1頁目にする() throws Exception {
+        when(queryService.listPage(any(), anyInt())).thenReturn(pageOf(List.of()));
+
+        mockMvc.perform(get("/staff/routing-cases")).andExpect(status().isOk());
+        mockMvc.perform(get("/staff/routing-cases").param("page", "abc")).andExpect(status().isOk());
+
+        verify(queryService, org.mockito.Mockito.times(2)).listPage(any(), eq(1));
+    }
+
     @Test
     void 案件一覧は案件番号と見積依頼と条件と依頼の日時と状態を示し案件を開ける() throws Exception {
-        when(queryService.listCases(any()))
-                .thenReturn(List.of(new RoutingCaseSummary(
+        when(queryService.listPage(any(), anyInt()))
+                .thenReturn(pageOf(List.of(new RoutingCaseSummary(
                         NUMBER,
                         "TR-2026-0001",
                         1,
@@ -125,7 +177,7 @@ class RoutingCaseControllerTest {
                         DEADLINE,
                         at("2026-10-06T02:00:00Z"),
                         RouteVersionStatus.DRAFT,
-                        at("2026-10-08T09:00:00Z"))));
+                        at("2026-10-08T09:00:00Z")))));
 
         mockMvc.perform(get("/staff/routing-cases"))
                 .andExpect(status().isOk())
@@ -145,8 +197,8 @@ class RoutingCaseControllerTest {
 
     @Test
     void 候補を算出した案件の状態は確定待ちと示す() throws Exception {
-        when(queryService.listCases(any()))
-                .thenReturn(List.of(new RoutingCaseSummary(
+        when(queryService.listPage(any(), anyInt()))
+                .thenReturn(pageOf(List.of(new RoutingCaseSummary(
                         NUMBER,
                         "TR-2026-0001",
                         1,
@@ -155,7 +207,7 @@ class RoutingCaseControllerTest {
                         DEADLINE,
                         at("2026-10-06T02:00:00Z"),
                         RouteVersionStatus.CANDIDATES_PRESENTED,
-                        at("2026-10-08T09:00:00Z"))));
+                        at("2026-10-08T09:00:00Z")))));
 
         mockMvc.perform(get("/staff/routing-cases"))
                 .andExpect(content().string(Matchers.containsString("候補算出済み（確定待ち）")));
@@ -163,7 +215,7 @@ class RoutingCaseControllerTest {
 
     @Test
     void 案件がなければその旨を示す() throws Exception {
-        when(queryService.listCases(any())).thenReturn(List.of());
+        when(queryService.listPage(any(), anyInt())).thenReturn(pageOf(List.of()));
 
         mockMvc.perform(get("/staff/routing-cases"))
                 .andExpect(status().isOk())
@@ -349,8 +401,8 @@ class RoutingCaseControllerTest {
 
     @Test
     void 案件一覧は見積有効期限を示し期限を過ぎた案件は期限切れと示し確定済みの状態を示す() throws Exception {
-        when(queryService.listCases(any()))
-                .thenReturn(List.of(
+        when(queryService.listPage(any(), anyInt()))
+                .thenReturn(pageOf(List.of(
                         new RoutingCaseSummary(
                                 NUMBER,
                                 "TR-2026-0001",
@@ -370,7 +422,7 @@ class RoutingCaseControllerTest {
                                 DEADLINE,
                                 at("2026-10-06T02:00:00Z"),
                                 RouteVersionStatus.CANDIDATES_PRESENTED,
-                                null)));
+                                null))));
 
         mockMvc.perform(get("/staff/routing-cases"))
                 .andExpect(status().isOk())

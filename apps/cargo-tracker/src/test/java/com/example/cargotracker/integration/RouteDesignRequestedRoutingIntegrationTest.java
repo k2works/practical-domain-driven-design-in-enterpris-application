@@ -99,7 +99,8 @@ class RouteDesignRequestedRoutingIntegrationTest {
                 .isEqualTo(new RouteDesignRequestOutcome.Requested(number, 1));
 
         await().atMost(TIMEOUT)
-                .untilAsserted(() -> assertThat(routingCaseQueryService.listCases(DESIGNER))
+                .untilAsserted(() -> assertThat(
+                                routingCaseQueryService.listPage(DESIGNER, 1).items())
                         .filteredOn(summary -> summary.transportRequestNumber().equals(number.text()))
                         .singleElement()
                         .satisfies(summary -> {
@@ -117,7 +118,7 @@ class RouteDesignRequestedRoutingIntegrationTest {
                                         .transportRequestId()
                                         .equals(submitted.transportRequestId().value()))
                         .hasSize(2));
-        assertThat(routingCaseQueryService.listCases(DESIGNER))
+        assertThat(routingCaseQueryService.listPage(DESIGNER, 1).items())
                 .extracting(RoutingCaseSummary::transportRequestNumber)
                 .containsOnlyOnce(number.text());
         assertThat(jdbc.queryForObject(

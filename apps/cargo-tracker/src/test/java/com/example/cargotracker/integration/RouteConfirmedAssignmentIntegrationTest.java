@@ -140,7 +140,7 @@ class RouteConfirmedAssignmentIntegrationTest {
         quotationResponseService.requestRouteDesign(new RequestRouteDesignCommand(number, 1, shipper, SHIPPER_USER));
         RoutingCaseNumber caseNumber = await().atMost(TIMEOUT)
                 .until(
-                        () -> routingCaseQueryService.listCases(DESIGNER).stream()
+                        () -> routingCaseQueryService.listPage(DESIGNER, 1).items().stream()
                                 .filter(summary ->
                                         summary.transportRequestNumber().equals(number.text()))
                                 .map(RoutingCaseSummary::number)

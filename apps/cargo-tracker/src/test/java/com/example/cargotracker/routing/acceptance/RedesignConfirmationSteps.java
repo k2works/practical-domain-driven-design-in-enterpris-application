@@ -72,7 +72,8 @@ public class RedesignConfirmationSteps {
     }
 
     private RoutingCase currentCase() {
-        List<RoutingCaseSummary> cases = queryService.listCases(RoutingSteps.SCENARIO_DESIGNER);
+        List<RoutingCaseSummary> cases =
+                queryService.listPage(RoutingSteps.SCENARIO_DESIGNER, 1).items();
         assertThat(cases).hasSize(1);
         return queryService
                 .findByNumber(cases.getFirst().number(), RoutingSteps.SCENARIO_DESIGNER)

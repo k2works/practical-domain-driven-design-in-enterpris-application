@@ -338,7 +338,7 @@ class DevSampleDataSmokeTest {
 
     @Test
     void 経路設計者の案件一覧に算出待ちと算出済みの案件が出る() {
-        assertThat(routingCases.findSummaries(routingCaseShippers()))
+        assertThat(routingCases.findSummaries(routingCaseShippers(), 0, 1000))
                 .filteredOn(summary -> summary.number().sequence() >= 901)
                 .extracting(
                         RoutingCaseSummary::number,
@@ -370,7 +370,7 @@ class DevSampleDataSmokeTest {
                         org.assertj.core.groups.Tuple.tuple(
                                 new RoutingCaseNumber(2026, 909), "TR-2026-0912", RouteVersionStatus.CONFIRMED));
         // DE-16 の写しの見積有効期限が入り、一覧は期限の近い順（Bolt 19）
-        assertThat(routingCases.findSummaries(routingCaseShippers()))
+        assertThat(routingCases.findSummaries(routingCaseShippers(), 0, 1000))
                 .filteredOn(summary -> summary.number().sequence() >= 901)
                 .hasSize(9)
                 .allSatisfy(summary -> assertThat(summary.expiresAt()).isPresent());
@@ -379,7 +379,7 @@ class DevSampleDataSmokeTest {
     @Test
     void 承認の後に失効した見本の案件は見積有効期限を過ぎて案件一覧の先頭に出る() {
         // DE-16 の時点の見積有効期限の写しなので、見積りの失効の後は過ぎて見える（現実の流れと同じ。Bolt 35e）
-        assertThat(routingCases.findSummaries(routingCaseShippers()))
+        assertThat(routingCases.findSummaries(routingCaseShippers(), 0, 1000))
                 .filteredOn(summary -> summary.number().sequence() >= 901)
                 .first()
                 .satisfies(summary -> {

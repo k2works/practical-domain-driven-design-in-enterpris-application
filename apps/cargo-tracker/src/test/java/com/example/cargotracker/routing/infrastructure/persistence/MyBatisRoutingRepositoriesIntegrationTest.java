@@ -242,7 +242,7 @@ class MyBatisRoutingRepositoriesIntegrationTest {
                 "UPDATE routing.routing_case SET quotation_expires_at = NULL WHERE id = ?",
                 withoutExpiry.id().value());
 
-        List<RoutingCaseSummary> summaries = repository.findSummaries(Set.of(SHIPPER)).stream()
+        List<RoutingCaseSummary> summaries = repository.findSummaries(Set.of(SHIPPER), 0, 1000).stream()
                 .filter(summary -> summary.number().year() == 2083)
                 .toList();
 
@@ -269,6 +269,36 @@ class MyBatisRoutingRepositoriesIntegrationTest {
     }
 
     @Test
+    void 案件一覧は窓と総件数を担当企業の範囲で返す() {
+        // 一覧のページ分割（#57）。窓は同じ並びの続きで、件数は範囲の外の案件を含めない
+        CompanyId lone = new CompanyId(UUID.randomUUID());
+        CompanyId bystander = new CompanyId(UUID.randomUUID());
+        for (int hour = 1; hour <= 5; hour++) {
+            repository.save(open(UUID.randomUUID(), "2083-10-06T0" + hour + ":00:00Z", EXPIRES_AT, lone));
+        }
+        repository.save(open(UUID.randomUUID(), "2083-10-06T07:00:00Z", EXPIRES_AT, bystander));
+
+        List<RoutingCaseSummary> all = repository.findSummaries(Set.of(lone), 0, 50);
+        List<RoutingCaseSummary> first = repository.findSummaries(Set.of(lone), 0, 2);
+        List<RoutingCaseSummary> second = repository.findSummaries(Set.of(lone), 2, 2);
+        List<RoutingCaseSummary> third = repository.findSummaries(Set.of(lone), 4, 2);
+
+        assertThat(repository.countSummaries(Set.of(lone))).isEqualTo(5);
+        assertThat(repository.countSummaries(Set.of(lone, bystander))).isEqualTo(6);
+        assertThat(repository.countSummaries(Set.of())).isZero();
+        assertThat(all).hasSize(5);
+        assertThat(first).hasSize(2);
+        assertThat(second).hasSize(2);
+        assertThat(third).hasSize(1);
+        assertThat(java.util.stream.Stream.of(first, second, third)
+                        .flatMap(List::stream)
+                        .toList())
+                .as("窓をつなぐと全件の並びになる")
+                .isEqualTo(all);
+        assertThat(repository.findSummaries(Set.of(lone), 5, 2)).isEmpty();
+    }
+
+    @Test
     void 案件一覧は荷主企業の集合の案件だけを返し空の集合なら何も返さない() {
         // 行 1a・1b（社内の一覧は担当企業の集合で絞る。Bolt 38g）
         CompanyId other = new CompanyId(UUID.randomUUID());
@@ -280,13 +310,13 @@ class MyBatisRoutingRepositoriesIntegrationTest {
         repository.save(ofOther);
         repository.save(ofThird);
 
-        assertThat(repository.findSummaries(Set.of(SHIPPER, other)))
+        assertThat(repository.findSummaries(Set.of(SHIPPER, other), 0, 1000))
                 .extracting(RoutingCaseSummary::number)
                 .contains(ofShipper.number(), ofOther.number())
                 .doesNotContain(ofThird.number());
-        assertThat(repository.findSummaries(Set.of(new CompanyId(UUID.randomUUID()))))
+        assertThat(repository.findSummaries(Set.of(new CompanyId(UUID.randomUUID())), 0, 50))
                 .isEmpty();
-        assertThat(repository.findSummaries(Set.of())).isEmpty();
+        assertThat(repository.findSummaries(Set.of(), 0, 50)).isEmpty();
     }
 
     @Test
@@ -423,7 +453,7 @@ class MyBatisRoutingRepositoriesIntegrationTest {
         assertThat(found.routeVersions().getFirst().candidates())
                 .hasSize(routingCase.routeVersion().candidates().size());
         assertThat(found.routeVersions().getLast().candidates()).isEmpty();
-        assertThat(repository.findSummaries(Set.of(SHIPPER)))
+        assertThat(repository.findSummaries(Set.of(SHIPPER), 0, 1000))
                 .filteredOn(summary -> summary.number().equals(routingCase.number()))
                 .singleElement()
                 .satisfies(summary -> assertThat(summary.status()).isEqualTo(RouteVersionStatus.CANDIDATES_PRESENTED));
@@ -591,7 +621,7 @@ class MyBatisRoutingRepositoriesIntegrationTest {
             loaded.startRedesign(APPROVER);
             repository.update(loaded, APPROVER.userId());
 
-            assertThat(repository.findSummaries(Set.of(SHIPPER)).stream()
+            assertThat(repository.findSummaries(Set.of(SHIPPER), 0, 1000).stream()
                             .filter(summary -> summary.number().equals(redesigned.number()))
                             .map(RoutingCaseSummary::status))
                     .containsExactly(RouteVersionStatus.DRAFT);

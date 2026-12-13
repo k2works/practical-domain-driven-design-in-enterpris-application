@@ -4,7 +4,6 @@ import com.example.cargotracker.routing.domain.model.aggregates.RoutingCaseRepos
 import com.example.cargotracker.routing.domain.model.valueobjects.RoutingCaseNumber;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.CompanyId;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import org.springframework.stereotype.Service;
@@ -38,13 +37,14 @@ public class RoutingCaseScope {
     }
 
     /**
-     * 担当企業で絞った一覧を読む。担当企業がなければ読まずに空を返す。
+     * 担当企業で絞って読む。担当企業がなければ読まずに {@code whenNone} を返す。
      *
+     * @param whenNone 担当企業がないときの結果（空の一覧・空の頁）
      * @param query 担当企業（空でない）で絞って読む照会
      */
-    public <T> List<T> listWithin(AuthenticatedActor actor, Function<Set<CompanyId>, List<T>> query) {
+    public <T> T within(AuthenticatedActor actor, T whenNone, Function<Set<CompanyId>, T> query) {
         if (actor.hasNoAssignedCompanies()) {
-            return List.of();
+            return whenNone;
         }
         return query.apply(actor.assignedCompanies());
     }
