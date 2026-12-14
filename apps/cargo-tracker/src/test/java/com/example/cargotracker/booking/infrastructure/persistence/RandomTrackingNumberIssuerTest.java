@@ -123,6 +123,11 @@ class RandomTrackingNumberIssuerTest {
         }
 
         @Override
+        public Optional<Booking> findByTransportRequestIdForUpdate(UUID transportRequestId) {
+            return Optional.empty();
+        }
+
+        @Override
         public void saveRouteReassignment(Booking booking, UUID operator) {
             // この確かめでは使わない
         }

@@ -6,9 +6,11 @@ import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository
 import com.example.cargotracker.quotation.acceptance.InMemoryTransportRequestRepository;
 import com.example.cargotracker.quotation.application.internal.commands.CalculateQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.commands.PresentQuotationCommand;
+import com.example.cargotracker.quotation.application.internal.commands.RequoteForAmendmentCommand;
 import com.example.cargotracker.quotation.application.internal.commands.RequoteQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffTransportRequestScope;
 import com.example.cargotracker.quotation.domain.events.QuotationPresented;
+import com.example.cargotracker.quotation.domain.events.QuotationPresentedForReapproval;
 import com.example.cargotracker.quotation.domain.model.aggregates.ConcurrentQuotationUpdateException;
 import com.example.cargotracker.quotation.domain.model.aggregates.DuplicateQuotationException;
 import com.example.cargotracker.quotation.domain.model.aggregates.Quotation;
@@ -412,6 +414,90 @@ class QuotationCommandServiceTest {
 
         assertThat(atExpiry().requote(new RequoteQuotationCommand(NUMBER, 1, laterInput()), OPERATOR))
                 .isEqualTo(new RequotationOutcome.Calculated(NUMBER, 2, QuotationStatus.EXPIRED));
+    }
+
+    private RequoteForAmendmentCommand amendmentRequote(int quotationNo, QuotationInput input) {
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        return new RequoteForAmendmentCommand(
+                NUMBER,
+                quotations
+                        .findByTransportRequestIdAndNo(id, quotationNo)
+                        .orElseThrow()
+                        .id(),
+                input);
+    }
+
+    // 予約の変更（料金に影響する）の再見積り（US-05 AC4。Bolt 100-1）
+
+    @Test
+    void 予約確定済みの承認済みの見積りを予約の変更で再見積りすると置換済みにして提示し輸送要求は予約確定済みのまま() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+
+        assertThat(service.requoteForAmendment(amendmentRequote(1, QuotationFixture.completeInput()), OPERATOR))
+                .isEqualTo(new RequotationOutcome.Calculated(NUMBER, 2, QuotationStatus.REPLACED));
+
+        Quotation replacement = quotations.findByTransportRequestIdAndNo(id, 2).orElseThrow();
+        assertThat(replacement.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+        assertThat(replacement.isPresentedForReapproval()).isTrue();
+        assertThat(replacement.assignedRoute()).contains(QuotationFixture.assignedRoute());
+        assertThat(quotations.findByTransportRequestIdAndNo(id, 1)).hasValueSatisfying(old -> {
+            assertThat(old.status()).isEqualTo(QuotationStatus.REPLACED);
+            assertThat(old.shipperApproval()).isPresent();
+        });
+        assertThat(transportRequests.findById(id).orElseThrow().status()).isEqualTo(TransportRequestStatus.BOOKED);
+        assertThat(published)
+                .hasAtLeastOneElementOfType(QuotationPresented.class)
+                .hasAtLeastOneElementOfType(QuotationPresentedForReapproval.class);
+        assertThat(recorded.getLast()).satisfies(entry -> {
+            assertThat(entry.operation()).isEqualTo(BusinessOperation.QUOTATION_PRESENTED);
+            assertThat(entry.targetVersion()).isEqualTo(2);
+            assertThat(entry.afterState()).isEqualTo("AWAITING_SHIPPER_APPROVAL");
+        });
+    }
+
+    @Test
+    void 予約確定済みでない見積依頼は予約の変更の再見積りを断り何も保存しない() {
+        approvedQuotation1(TransportRequestStatus.READY_TO_BOOK);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+
+        assertThat(service.requoteForAmendment(amendmentRequote(1, QuotationFixture.completeInput()), OPERATOR))
+                .isEqualTo(new RequotationOutcome.Rejected(QuotationRejection.TRANSPORT_REQUEST_NOT_QUOTING));
+
+        assertThat(quotations.findByTransportRequestIdAndNo(id, 2)).isEmpty();
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void 予約の変更の再見積りの入力に誤りがあれば何も変えずに違反を返す() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        QuotationInput empty = new QuotationInput(List.of(), null, null, List.of(), null, null);
+
+        assertThat(service.requoteForAmendment(amendmentRequote(1, empty), OPERATOR))
+                .isInstanceOf(RequotationOutcome.Invalid.class);
+
+        assertThat(quotations.findByTransportRequestIdAndNo(id, 2)).isEmpty();
+        assertThat(quotations.findByTransportRequestIdAndNo(id, 1).orElseThrow().status())
+                .isEqualTo(QuotationStatus.APPROVED);
+    }
+
+    @Test
+    void すでに置き換えた見積りと見つからない見積りは予約の変更の再見積りを断る() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        service.requoteForAmendment(amendmentRequote(1, QuotationFixture.completeInput()), OPERATOR);
+
+        assertThat(service.requoteForAmendment(amendmentRequote(1, QuotationFixture.completeInput()), OPERATOR))
+                .isEqualTo(new RequotationOutcome.Rejected(QuotationRejection.NOT_APPROVED));
+        assertThat(service.requoteForAmendment(
+                        new RequoteForAmendmentCommand(
+                                NUMBER, new QuotationId(UUID.randomUUID()), QuotationFixture.completeInput()),
+                        OPERATOR))
+                .isEqualTo(new RequotationOutcome.NotFound());
     }
 
     @Test

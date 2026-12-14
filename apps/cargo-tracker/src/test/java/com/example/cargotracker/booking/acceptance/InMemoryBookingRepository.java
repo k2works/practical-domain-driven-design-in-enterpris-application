@@ -93,6 +93,15 @@ public class InMemoryBookingRepository implements BookingRepository {
                 .findFirst();
     }
 
+    /** 行のロックはない。輸送要求 ID で引く（Bolt 100-2）。 */
+    @Override
+    public synchronized Optional<Booking> findByTransportRequestIdForUpdate(UUID transportRequestId) {
+        return byTrackingNumber.values().stream()
+                .filter(booking ->
+                        booking.currentVersion().terms().transportRequestId().equals(transportRequestId))
+                .findFirst();
+    }
+
     /** 期待版で版を 1 進め、予約版を足した予約を保存する（Bolt 84-2）。 */
     @Override
     public synchronized void saveRouteReassignment(Booking booking, UUID operator) {

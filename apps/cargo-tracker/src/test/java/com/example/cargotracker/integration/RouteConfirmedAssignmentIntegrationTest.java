@@ -187,7 +187,7 @@ class RouteConfirmedAssignmentIntegrationTest {
 
         awaitTransportRequestStatus(number, TransportRequestStatus.READY_TO_BOOK);
         // DE-05（経路設計の listener）・DE-21・DE-04 の配信は、どれも完了する。発行記録は listener ごとに 1 件なので、DE-21 は見積りの listener と identity の
-        // 荷主への通知の listener（Bolt 43-1）の 2 件で、合わせて 4 件
+        // 荷主への通知の listener（Bolt 43-1）の 2 件。DE-04 は見積りの listener と、予約の再承認の割当ての listener（Bolt 100-2）の 2 件で、合わせて 5 件
         await().atMost(TIMEOUT)
                 .untilAsserted(() -> assertThat(completedEventPublications.findAll())
                         .filteredOn(publication -> switch (publication.getEvent()) {
@@ -203,7 +203,7 @@ class RouteConfirmedAssignmentIntegrationTest {
                                         .equals(submitted.transportRequestId().value());
                             default -> false;
                         })
-                        .hasSize(4));
+                        .hasSize(5));
 
         confirmBookingAndAwaitBooked(number, submitted.transportRequestId().value(), voyageNumber);
     }

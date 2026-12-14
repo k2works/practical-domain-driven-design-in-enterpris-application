@@ -50,6 +50,38 @@
             <p>確定するには、次の対応が済んでいる必要があります。</p>
             <ul id="confirmation-outstanding"><li th:each="need : ${booking.confirmation().outstanding()}" th:text="${need}">経路の再設計の確定</li></ul>
         </th:block>
+        <!--/* 料金に影響する変更の再見積り（US-05 AC4。Bolt 100-2）。経路の対応が先に済んでいるときだけ出す。経路方針は旧版から引き継ぐ */-->
+        <form id="requote-form" th:if="${booking.confirmation().requotable()}"
+              th:action="@{/staff/bookings/{trackingNumber}/amendment-requote(trackingNumber=${booking.trackingNumber()})}"
+              method="post">
+            <h3 class="h5">料金の再見積り</h3>
+            <p>新しい料金明細・通貨・有効期限を入力すると、合意している見積りを置き換える見積りを作って荷主に提示します。経路は引き継ぎます。荷主が再承認した後に、変更を確定できます。</p>
+            <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
+            <fieldset>
+                <legend>料金根拠（料金明細。10 行まで。空の行は無視します）</legend>
+                <div th:each="row : ${#numbers.sequence(1, 3)}">
+                    <label th:for="|requote-description-${row}|" th:text="|明細 ${row} の内容|">明細 1 の内容</label>
+                    <input class="form-control" type="text" maxlength="200" name="description" th:id="|requote-description-${row}|">
+                    <label th:for="|requote-amount-${row}|" th:text="|明細 ${row} の金額|">明細 1 の金額</label>
+                    <input class="form-control" type="text" inputmode="decimal" name="amount" th:id="|requote-amount-${row}|">
+                    <label th:for="|requote-reference-${row}|" th:text="|明細 ${row} の参照した契約条件（任意）|">明細 1 の参照した契約条件（任意）</label>
+                    <input class="form-control" type="text" maxlength="200" name="contractReference" th:id="|requote-reference-${row}|">
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>通貨</legend>
+                <div class="form-check" th:each="code : ${ {'USD', 'EUR', 'JPY'} }">
+                    <input class="form-check-input" type="radio" name="currency" th:id="|requote-currency-${code}|" th:value="${code}">
+                    <label class="form-check-label" th:for="|requote-currency-${code}|" th:text="${code}">USD</label>
+                </div>
+            </fieldset>
+            <div>
+                <label for="requote-expires-at">有効期限（日本時間）</label>
+                <p id="requote-expires-at-hint">2026-11-02 09:00 の形</p>
+                <input class="form-control" id="requote-expires-at" name="expiresAt" type="text" aria-describedby="requote-expires-at-hint">
+            </div>
+            <button type="submit" class="btn btn-primary">再見積りして荷主に提示する</button>
+        </form>
         <form th:if="${booking.confirmation().confirmable()}"
               th:action="@{/staff/bookings/{trackingNumber}/amendment-confirmation(trackingNumber=${booking.trackingNumber()})}"
               method="post">

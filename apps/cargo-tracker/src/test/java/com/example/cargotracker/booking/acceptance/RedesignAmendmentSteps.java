@@ -46,6 +46,12 @@ public class RedesignAmendmentSteps {
         変更中にする(true, false);
     }
 
+    /** 料金と経路の両方に影響する変更は、経路の再設計の確定と料金の再承認の両方がそろうまで確定できない（Bolt 100-2）。 */
+    @もし("荷主担当者が予約の変更を申請し、営業担当者が料金と経路の両方に影響ありとして承認して予約が変更中になる")
+    public void 予約を料金と経路で変更中にする() {
+        変更中にする(true, true);
+    }
+
     private void 変更中にする(boolean priceAffected, boolean routeAffected) {
         Booking booking = bookings.findAll().getFirst();
         CompanyId shipper = booking.currentVersion().terms().shipperCompanyId();

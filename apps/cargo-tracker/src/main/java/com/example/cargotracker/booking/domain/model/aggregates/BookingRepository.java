@@ -96,6 +96,27 @@ public interface BookingRepository {
     Optional<Booking> findByQuotationIdForUpdate(UUID quotationId);
 
     /**
+     * 輸送要求 ID の予約の行を押さえてから組み立てる（料金の再見積りを荷主が再承認した DE-04 の割当てが、集荷・引渡しの通知と同じ予約に
+     * 重なっても直列にする。US-05 AC4。Bolt 100-2）。呼び手のトランザクションの中で呼ぶ。輸送要求の予約は 1 件（B-INV-11）。
+     *
+     * @param transportRequestId 輸送要求 ID
+     * @return 押さえた予約。その輸送要求の予約がなければ空
+     */
+    Optional<Booking> findByTransportRequestIdForUpdate(UUID transportRequestId);
+
+    /**
+     * 再承認された見積りを指す予約版を足した予約を保存する（US-05 AC4。Bolt 100-2）。足した版は確定していない版で、書き方は
+     * {@link #saveRouteReassignment} と同じ（予約の版を期待版で 1 進め、足した予約版を書き、現在の予約版の番号を進める）。
+     *
+     * @param booking 予約版を足した予約（{@link Booking#assignReapprovedQuotation} の結果）
+     * @param operator 再承認した荷主担当者の利用者 ID（予約の更新者に書く）
+     * @throws org.springframework.dao.OptimisticLockingFailureException 期待版が保存されている版と違うとき
+     */
+    default void saveQuotationReassignment(Booking booking, UUID operator) {
+        saveRouteReassignment(booking, operator);
+    }
+
+    /**
      * 新しい経路版を指す予約版を足した予約を保存し、予約の版を期待版で 1 進める（US-08 AC1、B-INV-08。Bolt 84-2）。予約の状態は
      * 変えない。足した予約版（確定済み）は書き、現在の予約版の番号を進める。
      *

@@ -839,7 +839,7 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString("変更の確定")))
                 .andExpect(content().string(containsString("確定するには、次の対応が済んでいる必要があります。")))
                 .andExpect(content().string(containsString(">経路の再設計の確定</li>")))
-                .andExpect(content().string(containsString("料金の再見積りと荷主の再承認（今は確定できません）")))
+                .andExpect(content().string(containsString(">料金の再見積りと荷主の再承認</li>")))
                 .andExpect(content().string(not(containsString("変更を確定する"))));
     }
 

@@ -517,6 +517,81 @@ class QuotationShipperApprovalTest {
         assertThat(Quotation.isReapprovalPresentation(respondedAt, null)).isFalse();
     }
 
+    // 予約の変更（料金に影響する）の承認を受けた再見積り（US-05 AC4。Bolt 100-1）
+
+    @Test
+    void 予約の変更の再見積りは期限内の承認済みの見積りも置換済みにして経路と回答と経路方針を引き継ぐ() {
+        Quotation approved = approved();
+        Quotation next = calculatedNext(transportRequestId);
+
+        assertThat(approved.requoteForAmendmentInto(next, now)).isEmpty();
+
+        assertThat(approved.status()).isEqualTo(QuotationStatus.REPLACED);
+        assertThat(approved.replacedBy()).contains(next.id());
+        assertThat(approved.shipperApproval()).as("旧版の承認の記録は残る").isPresent();
+        assertThat(next.status()).isEqualTo(QuotationStatus.PENDING_APPROVAL);
+        assertThat(next.assignedRoute()).contains(route);
+        assertThat(next.respondedBy()).contains(shipperUser);
+        assertThat(next.routePolicy()).contains(OLD_POLICY);
+    }
+
+    @Test
+    void 通常の再見積りは期限内の承認済みを断るが予約の変更の再見積りは断らない() {
+        Quotation approved = approved();
+
+        assertThat(approved.requoteRejectionAt(now)).contains(QuotationRejection.APPROVED_AND_STILL_VALID);
+        assertThat(approved.requoteForAmendmentInto(calculatedNext(transportRequestId), now))
+                .isEmpty();
+    }
+
+    @Test
+    void 予約の変更の再見積りは承認済みでない見積りを断り何も変えない() {
+        Quotation presented = presented();
+        Quotation awaiting = awaitingApproval();
+        Quotation next = calculatedNext(transportRequestId);
+
+        assertThat(presented.requoteForAmendmentInto(next, now)).contains(QuotationRejection.NOT_APPROVED);
+        assertThat(awaiting.requoteForAmendmentInto(next, now)).contains(QuotationRejection.NOT_APPROVED);
+        assertThat(presented.status()).isEqualTo(QuotationStatus.PRESENTED);
+        assertThat(awaiting.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+        assertThat(next.assignedRoute()).as("拒んだら引き継がない").isEmpty();
+    }
+
+    @Test
+    void 予約の変更の再見積りは経路が再設計要なら断る() {
+        Quotation approved = approved();
+        approved.markRouteRedesignRequired("RC-2026-0001", 1, at("2026-10-09T00:00:00Z"));
+        Quotation next = calculatedNext(transportRequestId);
+
+        assertThat(approved.requoteForAmendmentInto(next, now)).contains(QuotationRejection.ROUTE_REDESIGN_REQUIRED);
+
+        assertThat(approved.status()).isEqualTo(QuotationStatus.APPROVED);
+        assertThat(next.assignedRoute()).isEmpty();
+    }
+
+    @Test
+    void 予約の変更の再見積りの見積りは提示すると荷主承認待ちに直行し荷主が承認すると承認済みになる() {
+        Quotation approved = approved();
+        Quotation next = calculatedNext(transportRequestId);
+        approved.requoteForAmendmentInto(next, now);
+
+        next.presentInternally(salesRep, at("2026-10-09T01:00:00Z"));
+        assertThat(next.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+        assertThat(next.isPresentedForReapproval()).isTrue();
+        next.clearDomainEvents();
+
+        assertThat(next.approveByShipper(shipperUser, at("2026-10-09T02:00:00Z")))
+                .isEmpty();
+
+        assertThat(next.status()).isEqualTo(QuotationStatus.APPROVED);
+        assertThat(next.domainEvents())
+                .singleElement()
+                .isInstanceOfSatisfying(QuotationApprovedByShipper.class, event -> {
+                    assertThat(event.quotationNo()).isEqualTo(2);
+                    assertThat(event.approvedBy()).isEqualTo(shipperUser.value());
+                });
+    }
+
     private Quotation approved() {
         Quotation quotation = awaitingApproval();
         quotation.approveByShipper(shipperUser, now);

@@ -2,6 +2,7 @@ package com.example.cargotracker.quotation.application.internal.commandservices;
 
 import com.example.cargotracker.quotation.application.internal.commands.CalculateQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.commands.PresentQuotationCommand;
+import com.example.cargotracker.quotation.application.internal.commands.RequoteForAmendmentCommand;
 import com.example.cargotracker.quotation.application.internal.commands.RequoteQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffTransportRequestLookup;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffTransportRequestScope;
@@ -12,6 +13,7 @@ import com.example.cargotracker.quotation.domain.model.aggregates.QuotationRepos
 import com.example.cargotracker.quotation.domain.model.aggregates.TransportRequest;
 import com.example.cargotracker.quotation.domain.model.rules.RequotePolicy;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationId;
+import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationInput;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationRejection;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationViolations;
@@ -205,6 +207,90 @@ public class QuotationCommandService {
         // 一意制約に触れるのは壊れた前提として例外のまま返し、旧版の更新ごとロールバックする
         quotationRepository.save(replacement);
         return new RequotationOutcome.Calculated(command.number(), quotationNo, old.status());
+    }
+
+    /**
+     * 予約の変更（料金に影響する）の承認を受けて、予約確定済みの輸送要求の承認済みの見積りを再見積りし、そのまま社内承認して提示する
+     * （US-05 AC4。Bolt 100-1。呼び手は予約の公開 API の入力ポートで、同じトランザクションで呼ぶ）。輸送要求が予約確定済みで、対象が
+     * 荷主の承認済みの見積りで、割り当てた経路が再設計要でないときだけ受け付ける。旧版は置換済み（有効期限を過ぎていれば失効）にして、
+     * 経路・荷主の回答・経路方針を新しい見積りに引き継ぐ（経路方針の入力は使わない）。提示すると荷主承認待ちに直行し、荷主の再承認を待つ。
+     * 輸送要求の状態は動かさない（予約確定済みのまま。DE-03・DE-24 は先へだけ進める・戻す操作が予約確定済みに効かない）。入力に違反があれば
+     * 何も保存せずに違反を返す。
+     */
+    @Transactional
+    public RequotationOutcome requoteForAmendment(RequoteForAmendmentCommand command, AuthenticatedActor operator) {
+        TransportRequest request;
+        switch (scope.find(command.number(), operator)) {
+            case StaffTransportRequestLookup.Found(TransportRequest found) -> request = found;
+            case StaffTransportRequestLookup.NotFound _ -> {
+                return new RequotationOutcome.NotFound();
+            }
+            case StaffTransportRequestLookup.OutOfScope _ -> {
+                return new RequotationOutcome.OutOfScope();
+            }
+        }
+        if (request.status() != TransportRequestStatus.BOOKED) {
+            return new RequotationOutcome.Rejected(QuotationRejection.TRANSPORT_REQUEST_NOT_QUOTING);
+        }
+        List<Quotation> existing = quotationRepository.findByTransportRequestId(request.id());
+        Optional<Quotation> previous = existing.stream()
+                .filter(quotation -> quotation.id().equals(command.quotationId()))
+                .findFirst();
+        if (previous.isEmpty()) {
+            return new RequotationOutcome.NotFound();
+        }
+        Quotation old = previous.get();
+        UtcInstant now = new UtcInstant(clock.instant());
+        int quotationNo = nextQuotationNo(existing);
+        Quotation replacement = Quotation.create(
+                new QuotationId(UUID.randomUUID()),
+                request.id(),
+                request.currentVersion().versionNo(),
+                quotationNo);
+        Optional<QuotationViolations> violations =
+                replacement.calculate(withInheritedRoutePolicy(command.input(), old), now);
+        if (violations.isPresent()) {
+            return new RequotationOutcome.Invalid(violations.get());
+        }
+        Optional<QuotationRejection> rejection = old.requoteForAmendmentInto(replacement, now);
+        if (rejection.isPresent()) {
+            return new RequotationOutcome.Rejected(rejection.get());
+        }
+        replacement.notifying(request.shipperCompanyId(), request.number().text());
+        Optional<QuotationRejection> notPresented = replacement.presentInternally(operator.userId(), now);
+        if (notPresented.isPresent()) {
+            throw new IllegalStateException("再見積りの見積りを提示できません: " + notPresented.get());
+        }
+        try {
+            quotationRepository.update(old);
+        } catch (ConcurrentQuotationUpdateException _) {
+            return new RequotationOutcome.Conflict();
+        }
+        quotationRepository.save(replacement);
+        replacement.domainEvents().forEach(eventPublisher::publishEvent);
+        replacement.clearDomainEvents();
+        recorder.record(new BusinessOperationEntry(
+                BusinessOperation.QUOTATION_PRESENTED,
+                operator,
+                command.number().quotationReference(quotationNo),
+                quotationNo,
+                QuotationStatus.PENDING_APPROVAL.name(),
+                replacement.status().name(),
+                now));
+        return new RequotationOutcome.Calculated(command.number(), quotationNo, old.status());
+    }
+
+    /** 予約の変更の再見積りは経路方針を入力に持たないので、旧版の経路方針を入力に入れて検証を通す（引き継ぐ値の正は集約の操作）。 */
+    private static QuotationInput withInheritedRoutePolicy(QuotationInput input, Quotation old) {
+        return old.routePolicy()
+                .map(policy -> new QuotationInput(
+                        input.lines(),
+                        input.currency(),
+                        input.expiresAt(),
+                        policy.via(),
+                        policy.departureAt(),
+                        policy.arrivalAt()))
+                .orElse(input);
     }
 
     /** 次の見積り番号（輸送要求の見積りの番号の最大 + 1。同時の作成は UK と部分一意インデックスで止める。R-02・R-08）。 */

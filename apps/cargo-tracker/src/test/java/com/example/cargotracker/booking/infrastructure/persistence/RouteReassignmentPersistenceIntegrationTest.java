@@ -9,6 +9,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.AmendmentConfirm
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.aggregates.QuotationReassignmentChange;
 import com.example.cargotracker.booking.domain.model.aggregates.RouteReassignmentChange;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
@@ -166,6 +167,77 @@ class RouteReassignmentPersistenceIntegrationTest {
                         .map(each -> each.operation() + ":" + each.targetVersion()))
                 .contains("BOOKING_AMENDMENT_CONFIRMED:4")
                 .doesNotContain("BOOKING_AMENDMENT_CONFIRMED:2", "BOOKING_AMENDMENT_CONFIRMED:3");
+    }
+
+    /**
+     * 料金に影響する変更中の予約の通し（Bolt 100-2）: 変更の承認 → 荷主が再承認した見積りの割当て（確定していない版）→ 営業の確定（確定した版）。
+     * 予約版は見積り番号の列を持たないので、見積り ID と荷主承認者の違いで読み戻す。輸送要求 ID・新しい見積り ID のどちらでも、同じ予約の行を押さえて読める。
+     */
+    @Test
+    void 料金に影響する変更中の予約は再承認された見積りを確定していない版で足し確定して確定済みに戻る() {
+        Booking saved = savedBooking();
+        Booking requested = ((AmendmentRequestResult.Accepted)
+                        saved.requestAmendment(AmendmentKind.CHANGE, "料金を変えたい", UUID.randomUUID(), new UtcInstant(NOW)))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveAmendmentRequest(
+                requested, requested.findAmendmentRequest(1).orElseThrow(), BookingFixture.SALES));
+        Booking decided = ((AmendmentDecisionResult.Decided) repository
+                        .findByTrackingNumber(saved.trackingNumber())
+                        .orElseThrow()
+                        .approveChange(
+                                1,
+                                BookingFixture.SALES,
+                                new UtcInstant(NOW.plusSeconds(60)),
+                                "受ける",
+                                new AmendmentImpact(true, false)))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveAmendmentDecision(
+                decided, decided.findAmendmentRequest(1).orElseThrow(), BookingFixture.SALES));
+        UUID transportRequestId = saved.currentVersion().terms().transportRequestId();
+        UUID newQuotation = UUID.randomUUID();
+        UUID newApprover = UUID.randomUUID();
+
+        Booking locked = transactionTemplate
+                .execute(status -> repository.findByTransportRequestIdForUpdate(transportRequestId))
+                .orElseThrow();
+        Booking assigned = ((QuotationReassignmentChange.Changed)
+                        locked.assignReapprovedQuotation(newQuotation, newApprover))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveQuotationReassignment(assigned, newApprover));
+
+        Booking readAssigned =
+                repository.findByTrackingNumber(saved.trackingNumber()).orElseThrow();
+        assertThat(readAssigned.versions()).hasSize(3);
+        assertThat(readAssigned.currentVersion().agreed()).isFalse();
+        assertThat(readAssigned.currentVersion().terms().quotationId()).isEqualTo(newQuotation);
+        assertThat(readAssigned.currentVersion().terms().shipperApproverId()).isEqualTo(newApprover);
+        assertThat(readAssigned.agreedQuotationId()).isEqualTo(saved.agreedQuotationId());
+        assertThat(readAssigned.outstandingImpact()).contains(AmendmentImpact.NONE);
+        assertThat(transactionTemplate
+                        .execute(status -> repository.findByQuotationIdForUpdate(newQuotation))
+                        .map(Booking::id))
+                .contains(saved.id());
+        Optional<Booking> none =
+                transactionTemplate.execute(status -> repository.findByTransportRequestIdForUpdate(UUID.randomUUID()));
+        assertThat(none).isEmpty();
+
+        Booking confirmed = ((AmendmentConfirmationResult.Confirmed)
+                        readAssigned.confirmAmendment(BookingFixture.SALES, new UtcInstant(NOW.plusSeconds(120))))
+                .booking();
+        transactionTemplate.executeWithoutResult(
+                status -> repository.saveAmendmentConfirmation(confirmed, BookingFixture.SALES));
+
+        Booking read = repository.findByTrackingNumber(saved.trackingNumber()).orElseThrow();
+        assertThat(read.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(read.versions()).hasSize(4);
+        assertThat(read.agreedQuotationId()).isEqualTo(newQuotation);
+        assertThat(read.quotationNo()).as("予約が最初に確定した見積りの番号").isEqualTo(1);
+        assertThat(evidence.find(new UtcInstant(NOW.minusSeconds(3600)), new UtcInstant(NOW.plusSeconds(3600))).stream()
+                        .filter(each ->
+                                each.targetId().equals(saved.trackingNumber().value()))
+                        .map(each -> each.operation() + ":" + each.targetVersion()))
+                .contains("BOOKING_AMENDMENT_CONFIRMED:4")
+                .doesNotContain("BOOKING_AMENDMENT_CONFIRMED:3");
     }
 
     private static Booking reassigned(Booking saved) {

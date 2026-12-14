@@ -3,11 +3,14 @@ package com.example.cargotracker.acceptance;
 import com.example.cargotracker.booking.acceptance.InMemoryBookingRepository;
 import com.example.cargotracker.booking.acceptance.InMemoryBookingSagaRepository;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentPricingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingSagaCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.RouteReassignmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
+import com.example.cargotracker.booking.application.internal.eventhandlers.AmendmentQuotationReapprovalEventHandler;
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentRequotes;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
@@ -92,6 +95,7 @@ import com.example.cargotracker.quotation.domain.model.rules.MvpAcceptancePolicy
 import com.example.cargotracker.quotation.domain.model.rules.RequiredDocumentPolicy;
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.RouteRedesignNotification;
+import com.example.cargotracker.quotation.interfaces.api.internal.AmendmentRequoteAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.BookableQuotationQueryAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.BookingNotificationAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.RouteAssignmentAdapter;
@@ -810,6 +814,21 @@ public class AcceptanceTestConfiguration {
             return new QuotationApprovedByShipperEventHandler(repository, quotationRepository);
         }
 
+        /** 料金に影響する変更の再見積りと、荷主の再承認の割当て（Bolt 100-2）。見積りの公開 API をアダプターごとつなぐ。 */
+        @Bean
+        AmendmentPricingCommandService amendmentPricingCommandService(
+                InMemoryBookingRepository bookingRepository, QuotationCommandService quotationCommandService) {
+            return new AmendmentPricingCommandService(
+                    bookingRepository,
+                    new QuotationAmendmentRequotes(new AmendmentRequoteAdapter(quotationCommandService)));
+        }
+
+        @Bean
+        AmendmentQuotationReapprovalEventHandler amendmentQuotationReapprovalEventHandler(
+                AmendmentPricingCommandService amendmentPricingCommandService) {
+            return new AmendmentQuotationReapprovalEventHandler(amendmentPricingCommandService);
+        }
+
         @Bean
         QuotationPresentedForReapprovalEventHandler quotationPresentedForReapprovalEventHandler(
                 InMemoryTransportRequestRepository repository, InMemoryQuotationRepository quotationRepository) {
@@ -831,6 +850,7 @@ public class AcceptanceTestConfiguration {
                 QuotationRouteAssignedEventHandler quotationRouteAssignedEventHandler,
                 QuotationApprovedByShipperEventHandler quotationApprovedByShipperEventHandler,
                 QuotationPresentedForReapprovalEventHandler quotationPresentedForReapprovalEventHandler,
+                AmendmentQuotationReapprovalEventHandler amendmentQuotationReapprovalEventHandler,
                 BookingConfirmedEventHandler bookingConfirmedEventHandler,
                 TrackingStartEventHandler trackingStartEventHandler,
                 BookingTrackingStartNotificationEventHandler bookingTrackingStartNotificationEventHandler,
@@ -858,7 +878,8 @@ public class AcceptanceTestConfiguration {
                         deliverApprovalEvent(
                                 event,
                                 quotationApprovedByShipperEventHandler,
-                                quotationPresentedForReapprovalEventHandler);
+                                quotationPresentedForReapprovalEventHandler,
+                                amendmentQuotationReapprovalEventHandler);
                     case BookingConfirmed confirmed -> {
                         bookingConfirmedEventHandler.on(confirmed);
                         trackingStartEventHandler.on(confirmed);
@@ -894,9 +915,11 @@ public class AcceptanceTestConfiguration {
         private static void deliverApprovalEvent(
                 Object event,
                 QuotationApprovedByShipperEventHandler approval,
-                QuotationPresentedForReapprovalEventHandler reapproval) {
+                QuotationPresentedForReapprovalEventHandler reapproval,
+                AmendmentQuotationReapprovalEventHandler amendmentReapproval) {
             if (event instanceof QuotationApprovedByShipper approved) {
                 approval.on(approved);
+                amendmentReapproval.on(approved);
             } else if (event instanceof QuotationPresentedForReapproval presented) {
                 reapproval.on(presented);
             }

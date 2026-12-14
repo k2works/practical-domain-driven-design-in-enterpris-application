@@ -184,7 +184,16 @@
 
     <!-- 見積り ID の予約の行を押さえる（再設計の経路版の割当てを集荷・引渡しの通知と直列にする。Bolt 84-2。lockBookingById と同じ） -->
     <select id="lockBookingByQuotationId" resultType="java.util.UUID" flushCache="true" timeout="10">
-        SELECT id FROM booking.booking WHERE quotation_id = #{quotationId} FOR UPDATE
+        SELECT id FROM booking.booking
+         WHERE id IN (SELECT booking_id FROM booking.booking_version WHERE quotation_id = #{quotationId})
+           FOR UPDATE
+    </select>
+
+    <!-- 輸送要求 ID の予約の行を押さえる（料金の再見積りの荷主の再承認の割当てを集荷・引渡しの通知と直列にする。Bolt 100-2） -->
+    <select id="lockBookingByTransportRequestId" resultType="java.util.UUID" flushCache="true" timeout="10">
+        SELECT id FROM booking.booking
+         WHERE id IN (SELECT booking_id FROM booking.booking_version WHERE transport_request_id = #{transportRequestId})
+           FOR UPDATE
     </select>
 
     <select id="findBookingById" resultMap="bookingRow">

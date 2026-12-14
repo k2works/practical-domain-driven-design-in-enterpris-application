@@ -55,6 +55,26 @@ public record BookingTerms(
                 shipperApproverId);
     }
 
+    /**
+     * 見積りと荷主承認者だけを、料金の再見積りで荷主が再承認した見積りに変えた写し（US-05 AC4。Bolt 100-2）。予約版は見積り番号を持たない
+     * （保存の列がない）ので、見積りの識別は見積り ID で行い、{@code quotationNo} は予約が最初に確定した見積りの番号のまま。
+     */
+    public BookingTerms withReapprovedQuotation(UUID newQuotationId, UUID newShipperApproverId) {
+        return new BookingTerms(
+                transportRequestId,
+                transportRequestVersionNo,
+                transportRequestNumber,
+                newQuotationId,
+                quotationNo,
+                shipperCompanyId,
+                consigneeCompanyId,
+                routingCaseNumber,
+                routeVersionNo,
+                cargoCategory,
+                cargoSummary,
+                newShipperApproverId);
+    }
+
     public BookingTerms {
         Objects.requireNonNull(transportRequestId, "transportRequestId");
         Objects.requireNonNull(transportRequestNumber, "transportRequestNumber");

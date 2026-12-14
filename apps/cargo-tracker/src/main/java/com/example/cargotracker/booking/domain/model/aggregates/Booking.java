@@ -429,9 +429,64 @@ public final class Booking {
     }
 
     /**
-     * 変更中の予約を確定済みに戻す（US-05 AC4、B-INV-01・08。Bolt 99-1）。経路に影響する変更で、再設計で確定した経路版を受けた
+     * 変更中の予約に、料金の再見積りで荷主が再承認した見積りを割り当てる（US-05 AC4、B-INV-08。Bolt 100-2）。予約版は追記専用なので、
+     * 見積りと荷主承認者を新しい見積りに変えた、確定していない版を足す（確定は {@link #confirmAmendment} が足す）。承認した変更が料金に
+     * 影響し、最新の版がまだ現在の合意の見積りを指しているときだけ受ける。最新の版がすでに同じ見積りを指しているか、再配信が現在の合意の
+     * 見積りそのものなら何もしない（DE-04 の冪等）。経路の対応と前後しても、足す版は最新の版の写しなので互いを消さない。
+     *
+     * @param quotationId 荷主が再承認した見積りの ID
+     * @param approvedBy 再承認した荷主担当者の利用者 ID
+     * @return 割り当てた予約か、何もしなかった、割り当てない理由
+     */
+    public QuotationReassignmentChange assignReapprovedQuotation(UUID quotationId, UUID approvedBy) {
+        Objects.requireNonNull(quotationId, "quotationId");
+        Objects.requireNonNull(approvedBy, "approvedBy");
+        if (status != BookingStatus.AMENDING) {
+            return new QuotationReassignmentChange.Refused(QuotationReassignmentRefusal.NOT_UNDER_AMENDMENT);
+        }
+        if (quotationId.equals(currentVersion().terms().quotationId())
+                || quotationId.equals(agreedVersion().terms().quotationId())) {
+            return new QuotationReassignmentChange.Unchanged();
+        }
+        if (!approvedImpact().filter(AmendmentImpact::priceAffected).isPresent()) {
+            return new QuotationReassignmentChange.Refused(QuotationReassignmentRefusal.PRICE_NOT_AFFECTED);
+        }
+        BookingVersion pending = BookingVersion.underAmendment(
+                currentVersion().versionNo() + 1,
+                currentVersion().terms().withReapprovedQuotation(quotationId, approvedBy));
+        List<BookingVersion> added =
+                Stream.concat(versions.stream(), Stream.of(pending)).toList();
+        return new QuotationReassignmentChange.Changed(
+                new Booking(id, trackingNumber, status, transportPhase, added, aggregateVersion, amendmentRequests));
+    }
+
+    /**
+     * 料金に影響する変更の再見積りを依頼できない理由（できるなら空）。変更中で、料金の対応がまだ済んでいなくて、経路にも影響する変更は
+     * 経路の対応が先に済んでいるときだけ依頼できる（再見積りは割り当てた経路を引き継ぐので、経路が再設計の途中だと引き継げない）。
+     */
+    public Optional<AmendmentRequoteRefusal> requoteRefusal() {
+        Optional<AmendmentImpact> outstanding = outstandingImpact();
+        if (outstanding.isEmpty()) {
+            return Optional.of(AmendmentRequoteRefusal.NOT_UNDER_AMENDMENT);
+        }
+        if (!outstanding.get().priceAffected()) {
+            return Optional.of(AmendmentRequoteRefusal.NO_PRICE_REQUOTE_NEEDED);
+        }
+        if (outstanding.get().routeAffected()) {
+            return Optional.of(AmendmentRequoteRefusal.ROUTE_NOT_RESOLVED);
+        }
+        return Optional.empty();
+    }
+
+    /** 現在の合意の予約版が指す見積りの ID（再見積りで置き換える見積り）。 */
+    public UUID agreedQuotationId() {
+        return agreedVersion().terms().quotationId();
+    }
+
+    /**
+     * 変更中の予約を確定済みに戻す（US-05 AC4、B-INV-01・08。Bolt 99-1・100-2）。経路に影響する変更で、再設計で確定した経路版を受けた
      * （最新の版の経路版が現在の合意と違う）ときだけ、最新の版の内容を確定した版として足し、確定済みにする。料金に影響する変更は、
-     * 再見積りと荷主の再承認が済むまで確定できない（Bolt 100）。確定する営業が条件確認の担い手で、見積り・荷主の承認・貨物は変更で変わらない。
+     * 再見積りと荷主の再承認を受けた版（{@link #assignReapprovedQuotation}）が済むまで確定できない。確定する営業が条件確認の担い手で、見積り・荷主の承認・貨物は変更で変わらない。
      *
      * @param confirmedBy 確定する営業担当者の利用者 ID
      * @param committedAt 確定の時刻（commit 時刻）
@@ -465,7 +520,7 @@ public final class Booking {
     }
 
     /**
-     * 変更中の予約で、まだ済んでいない影響。経路の影響は、最新の版が新しい経路版を指したら済み（版を書き換えず、経路版番号の違いで導く）。
+     * 変更中の予約で、まだ済んでいない影響。経路の影響は、最新の版が新しい経路版を指したら済み、料金の影響は、最新の版が新しい見積りを指したら済む（版を書き換えず、経路版番号・見積り ID の違いで導く）。
      * 変更中でなければ空。
      */
     public Optional<AmendmentImpact> outstandingImpact() {
@@ -475,7 +530,12 @@ public final class Booking {
         AmendmentImpact impact = approvedImpact().orElse(AmendmentImpact.NONE);
         boolean routeResolved = currentVersion().terms().routeVersionNo()
                 != agreedVersion().terms().routeVersionNo();
-        return Optional.of(new AmendmentImpact(impact.priceAffected(), impact.routeAffected() && !routeResolved));
+        boolean priceResolved = !currentVersion()
+                .terms()
+                .quotationId()
+                .equals(agreedVersion().terms().quotationId());
+        return Optional.of(new AmendmentImpact(
+                impact.priceAffected() && !priceResolved, impact.routeAffected() && !routeResolved));
     }
 
     /** 直近に承認した変更の、影響のある示し（変更中の予約の変更）。なければ空。 */

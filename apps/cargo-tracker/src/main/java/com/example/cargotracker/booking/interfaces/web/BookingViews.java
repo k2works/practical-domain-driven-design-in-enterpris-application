@@ -137,8 +137,9 @@ final class BookingViews {
      *
      * @param outstanding まだ済んでいない対応（経路の再設計の確定、料金の再見積りと荷主の再承認）。空なら確定できる
      * @param expectedVersion 期待版（画面を開いたときの予約の版。B-INV-09）
+     * @param requotable 料金に影響する変更の再見積りの入口を出すか（US-05 AC4。Bolt 100-2）
      */
-    record AmendmentConfirmationView(List<String> outstanding, long expectedVersion) {
+    record AmendmentConfirmationView(List<String> outstanding, long expectedVersion, boolean requotable) {
 
         public boolean confirmable() {
             return outstanding.isEmpty();
@@ -168,14 +169,17 @@ final class BookingViews {
     /** 変更中の予約が、まだ済んでいない対応と確定の入口を持つ表示。変更中でなければ null。 */
     private static AmendmentConfirmationView confirmation(Booking booking) {
         return booking.outstandingImpact()
-                .map(impact -> new AmendmentConfirmationView(outstanding(impact), booking.aggregateVersion()))
+                .map(impact -> new AmendmentConfirmationView(
+                        outstanding(impact),
+                        booking.aggregateVersion(),
+                        booking.requoteRefusal().isEmpty()))
                 .orElse(null);
     }
 
     private static List<String> outstanding(AmendmentImpact impact) {
         List<String> outstanding = new ArrayList<>();
         if (impact.priceAffected()) {
-            outstanding.add("料金の再見積りと荷主の再承認（今は確定できません）");
+            outstanding.add("料金の再見積りと荷主の再承認");
         }
         if (impact.routeAffected()) {
             outstanding.add("経路の再設計の確定");

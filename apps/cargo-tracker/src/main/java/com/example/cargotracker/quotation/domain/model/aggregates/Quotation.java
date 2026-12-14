@@ -348,6 +348,40 @@ public final class Quotation {
         if (rejection.isPresent()) {
             return rejection;
         }
+        replaceInto(replacement, at);
+        return Optional.empty();
+    }
+
+    /**
+     * 予約の変更（料金に影響する）の承認を受けて、予約が合意している承認済みの見積りを再見積りする（US-05 AC4。Bolt 100-1）。通常の
+     * 再見積り（{@link #requoteInto}）と違い、有効期限内の承認済みでも受け付ける（予約はすでに確定しているので、本予約の確定へ進めるための
+     * 拒否はしない）。承認済みでなければ {@link QuotationRejection#NOT_APPROVED}、割り当てた経路に再設計要の印があれば
+     * {@link QuotationRejection#ROUTE_REDESIGN_REQUIRED}（経路の再設計の確定を待つ）で断り、どちらも変えない。受け付けたら、経路・荷主の回答・
+     * 経路方針を新しい見積りに引き継ぎ、旧版を置換済み（期限を過ぎていれば失効）にする。旧版は有効な見積りを 1 つに保つため（Q-INV-18。
+     * `ux_quotation_active`）置き換わるが、読み取り専用で残り、予約は確定時の写しを持つので動きに影響しない。
+     *
+     * @param replacement 同じ輸送要求の同じ版で算出した、承認待ちの新しい見積り
+     * @param at 再見積りの時刻
+     * @return 受け付けなかった理由（受け付けたら空）
+     * @throws IllegalArgumentException 別の輸送要求か別の版の新しい見積り（呼び手の誤り）
+     * @throws IllegalStateException 承認待ちでない新しい見積り
+     */
+    public Optional<QuotationRejection> requoteForAmendmentInto(Quotation replacement, UtcInstant at) {
+        Objects.requireNonNull(replacement, "replacement");
+        Objects.requireNonNull(at, "at");
+        if (status != QuotationStatus.APPROVED) {
+            return Optional.of(QuotationRejection.NOT_APPROVED);
+        }
+        Optional<QuotationRejection> redesign = routeRedesignRejection();
+        if (redesign.isPresent()) {
+            return redesign;
+        }
+        replaceInto(replacement, at);
+        return Optional.empty();
+    }
+
+    /** 新しい見積りに経路・荷主の回答・経路方針を引き継ぎ、旧版を置き換える（判定は呼び手が済ませる）。 */
+    private void replaceInto(Quotation replacement, UtcInstant at) {
         requireSaved();
         if (!replacement.transportRequestId.equals(transportRequestId)
                 || replacement.transportRequestVersionNo != transportRequestVersionNo) {
@@ -363,7 +397,6 @@ public final class Quotation {
             replacement.routePolicy = routePolicy;
         }
         retire(replacement.id, at);
-        return Optional.empty();
     }
 
     /**

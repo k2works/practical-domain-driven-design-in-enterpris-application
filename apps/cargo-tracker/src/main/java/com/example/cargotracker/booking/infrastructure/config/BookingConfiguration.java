@@ -1,11 +1,14 @@
 package com.example.cargotracker.booking.infrastructure.config;
 
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentPricingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingSagaCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.RouteReassignmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
+import com.example.cargotracker.booking.application.internal.eventhandlers.AmendmentQuotationReapprovalEventHandler;
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentRequotes;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
@@ -19,6 +22,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.TrackingNumberIs
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
 import com.example.cargotracker.booking.interfaces.api.AmendmentEscalation;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
+import com.example.cargotracker.quotation.interfaces.api.AmendmentRequote;
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.BookingNotification;
 import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
@@ -97,6 +101,26 @@ public class BookingConfiguration {
                 clock,
                 businessOperationRecorder,
                 eventPublisher);
+    }
+
+    /** 見積りの公開 API（予約の変更の再見積り）を呼ぶ腐敗防止層（US-05 AC4。Bolt 100-2）。 */
+    @Bean
+    QuotationAmendmentRequotes quotationAmendmentRequotes(AmendmentRequote amendmentRequote) {
+        return new QuotationAmendmentRequotes(amendmentRequote);
+    }
+
+    /** 料金に影響する変更の再見積りと、荷主の再承認の割当ての入力ポート（US-05 AC4。Bolt 100-2）。 */
+    @Bean
+    AmendmentPricingCommandService amendmentPricingCommandService(
+            BookingRepository repository, QuotationAmendmentRequotes quotationAmendmentRequotes) {
+        return new AmendmentPricingCommandService(repository, quotationAmendmentRequotes);
+    }
+
+    /** DE-04 を受けて、変更中の予約に再承認された見積りを割り当てる（別のトランザクションで動く。Bolt 100-2）。 */
+    @Bean
+    AmendmentQuotationReapprovalEventHandler amendmentQuotationReapprovalEventHandler(
+            AmendmentPricingCommandService amendmentPricingCommandService) {
+        return new AmendmentQuotationReapprovalEventHandler(amendmentPricingCommandService);
     }
 
     /** 追跡が実装する予約の公開 API（集荷の後の申請の有人対応への引き継ぎ）を呼ぶ腐敗防止層（ADR-025。Bolt 66）。 */
