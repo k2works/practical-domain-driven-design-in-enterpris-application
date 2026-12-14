@@ -32,3 +32,7 @@ npm-debug.log*
 docs/assets/schemaspy-output/
 docs/assets/jig-output/
 docs/assets/manual-output/
+
+# スキル評価の作業ディレクトリ（skill-creator が生成）
+.agents/skills/*-workspace/
+.claude/skills/*-workspace/
