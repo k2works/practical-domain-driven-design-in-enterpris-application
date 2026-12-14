@@ -23111,7 +23111,7 @@
 <td style="text-align: left;">同時利用者</td>
 <td style="text-align: left;">50 名で PERF-01〜04 を満たす</td>
 <td style="text-align: left;">提案</td>
-<td style="text-align: left;">前提とする規模</td>
+<td style="text-align: left;">前提とする規模。手元の基準値（2026-12-11。判定ではない）: SCL-04 の量で荷主の 5 画面を 50 VU・4.5 分で流し、p95 225 ms・p99 480 ms・失敗 0 %。運送依頼の一覧は、ページ分割の前は 5 VU で p95 14.8 秒（PERF-01 を超過）、1 頁 50 件にした後（Bolt 97、#57）は 5 VU・60 秒で p95 125 ms・p99 173 ms・失敗 0 %。社内の経路設計案件の一覧（S-05）は、SCL-04 の量（25,000 件）でページ分割の前は 1 回の表示に 20〜24 秒（13 MB）、1 頁 50 件にした後（Bolt 98、#57）は 5 VU・60 秒で p95 160 ms・失敗 0 %。詳細は<a href="../../../operation/cargo-tracker/operation_tasks/">運用タスク手順書</a>の「負荷テスト」。ステージングでの判定は未</td>
 </tr>
 <tr>
 <td style="text-align: left;">PERF-09</td>

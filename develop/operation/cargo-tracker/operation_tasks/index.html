@@ -17810,15 +17810,54 @@
   <a href="#k6" class="md-nav__link">
     <span class="md-ellipsis">
       
-        負荷テスト（k6。草案。未実行）
+        負荷テスト（k6。手元で基準値を取った。ステージングでは未実行）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="負荷テスト（k6。手元で基準値を取った。ステージングでは未実行）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        手元の基準値（2026-12-11。判定ではない）
       
     </span>
   </a>
   
 </li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        手順
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#h-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        測れていないもの（持ち越し H-5）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         障害のとき
@@ -17829,7 +17868,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         まだ作っていない運用タスクと理由
@@ -17840,7 +17879,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         更新履歴
@@ -23010,18 +23049,88 @@
 <li><strong>記録</strong>: 復旧した時点、所要時間（RTO と比べる）、照合の結果を残し、5 営業日以内に事後分析を行う。</li>
 </ol>
 <p><strong>設計との差（Terraform）</strong>: 設計は DB の自動バックアップと外部原本・監査記録の書き出しを大阪リージョンへ複製するとあるが、<code>ops/terraform/</code> にはまだ複製の設定がない（持ち越し H-9）。時点復旧の訓練の前に足す。</p>
-<h2 id="k6">負荷テスト（k6。草案。未実行）<a class="headerlink" href="#k6" title="Permanent link">&para;</a></h2>
-<p>画面の応答時間を、非機能要件の PERF-01（p95 1.0 秒・p99 2.0 秒）と PERF-08（同時利用者 50 名）に対して測る。スクリプトは <code>ops/loadtest/screens.js</code>（k6）。<strong>まだ一度も実行していない</strong>（手元に k6 がなく、ステージングもない）。</p>
+<h2 id="k6">負荷テスト（k6。手元で基準値を取った。ステージングでは未実行）<a class="headerlink" href="#k6" title="Permanent link">&para;</a></h2>
+<p>画面の応答時間を、非機能要件の PERF-01（p95 1.0 秒・p99 2.0 秒）と PERF-08（同時利用者 50 名）に対して測る。スクリプトは <code>ops/loadtest/screens.js</code>（k6）。</p>
+<h3 id="2026-12-11">手元の基準値（2026-12-11。判定ではない）<a class="headerlink" href="#2026-12-11" title="Permanent link">&para;</a></h3>
+<p>ステージングがないので、手元の Docker で測った。<strong>この値は「ステージングで PERF-01・08 を満たした」根拠にならない</strong>（機械、ネットワーク、データの形が違う）。</p>
+<ul>
+<li>環境: PostgreSQL 18.6（Docker）、<code>dev</code> プロファイルのアプリ、k6（Docker。ホストと同じ機械）。dev のマイグレーションは H2 専用の関数 <code>formatdatetime</code> を使うので、PostgreSQL では <code>pg_catalog</code> に同名の関数を作って通した（リポジトリは変えていない）。</li>
+<li>データ: <code>ops/loadtest/seed_scl04.sql</code>（SCL-04 の量。経路設計案件の一覧を測るときは、続けて <code>ops/loadtest/seed_scl04_routing.sql</code> で経路設計案件 25,000 件を入れる。経路設計者 <code>route-designer@dev.cargo-tracker.example</code> は荷主 A・B の両方を担当する。運送依頼 25,000 件［荷主 A に 10,009 件、荷主 B に 15,003 件］、追跡記録 25,000 件、主要実績 500,000 件、予定区間 50,000 件、通知 5,000 件、照会記録 3,000 件）。アプリを通さずに SQL で入れたので、監査記録・イベントはない。</li>
+<li>対象: 荷主担当者（<code>shipper@dev.cargo-tracker.example</code>）の画面。全 VU が 1 つの session を共有し、読み取りだけを行う。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">条件</th>
+<th style="text-align: left;">画面</th>
+<th style="text-align: right;">p95</th>
+<th style="text-align: right;">p99</th>
+<th style="text-align: right;">失敗率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">開発データ、50 VU・4.5 分</td>
+<td style="text-align: left;">運送依頼の一覧・通知・照会（3 画面）</td>
+<td style="text-align: right;">38 ms</td>
+<td style="text-align: right;">45 ms</td>
+<td style="text-align: right;">0 %</td>
+</tr>
+<tr>
+<td style="text-align: left;">SCL-04、50 VU・4.5 分</td>
+<td style="text-align: left;">通知・照会・追跡の一覧と詳細・運送依頼の詳細（5 画面）</td>
+<td style="text-align: right;">225 ms</td>
+<td style="text-align: right;">480 ms</td>
+<td style="text-align: right;">0 %</td>
+</tr>
+<tr>
+<td style="text-align: left;">SCL-04、5 VU・60 秒</td>
+<td style="text-align: left;"><strong>運送依頼の一覧 <code>/customer/transport-requests</code>（ページ分割の前）</strong></td>
+<td style="text-align: right;"><strong>14.8 秒</strong></td>
+<td style="text-align: right;">15.6 秒</td>
+<td style="text-align: right;">16.7 %（4 / 24）</td>
+</tr>
+<tr>
+<td style="text-align: left;">SCL-04、5 VU・60 秒</td>
+<td style="text-align: left;">運送依頼の一覧（1 頁 50 件にした後。Bolt 97、#57）</td>
+<td style="text-align: right;">125 ms</td>
+<td style="text-align: right;">173 ms</td>
+<td style="text-align: right;">0 %（0 / 275）</td>
+</tr>
+<tr>
+<td style="text-align: left;">SCL-04（経路設計案件 25,000 件）、1 回だけ</td>
+<td style="text-align: left;"><strong>経路設計案件の一覧 <code>/staff/routing-cases</code>（ページ分割の前）</strong></td>
+<td style="text-align: right;"><strong>20〜24 秒</strong>（4 回: 24.1・20.1・20.2・21.0 秒。13 MB）</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">SCL-04（同上）、5 VU・60 秒</td>
+<td style="text-align: left;">経路設計案件の一覧（1 頁 50 件にした後。Bolt 98、#57）</td>
+<td style="text-align: right;">160 ms</td>
+<td style="text-align: right;">177 ms 以下（最大）</td>
+<td style="text-align: right;">0 %（0 / 265）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>運送依頼の一覧は目標を大きく超える</strong>。荷主 A の 10,009 件をページ分割せずに全件描画し、1 回のレスポンスが約 3 MB になる（1 回だけの測定で 9〜10 秒）。失敗した 4 件は原因を特定していない（ログに <code>spring_session_attributes_pk</code> の一意制約違反があり、同じ session への並列の書き込みの競合が疑わしい。実際の利用では 1 利用者が 1 session なので起きない可能性がある）。切り分けでは、DB の照会は 2 本で合計 12 ms で、残りは Java の組み立てと画面の描画だった。1 頁 50 件にして（<a href="../../../development/cargo-tracker/bolt_97_plan/">Bolt 97</a>）p95 125 ms になり、失敗も出なくなった。</p>
+<h3 id="_4">手順<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <ol>
-<li>人がブラウザでステージングにログインし、Cookie <code>SESSION</code> の値を控える（ログインは TOTP を含むので、スクリプトではしない）。</li>
-<li>少ない VU で試す: <code>k6 run --vus 2 --duration 30s -e BASE_URL=https://&lt;ステージング&gt; -e SESSION_COOKIE=&lt;値&gt; ops/loadtest/screens.js</code>（<code>--vus</code>・<code>--duration</code> は <code>stages</code> を上書きする）。</li>
-<li>結果（p95・p99・失敗率）を残してから、既定の 50 VU の設定で流す。</li>
+<li><code>SESSION</code> の値を取る。手元の dev 利用者は <code>node ops/loadtest/session.mjs &lt;BASE_URL&gt; &lt;メール&gt; &lt;password&gt; &lt;TOTP の秘密&gt;</code>（password と TOTP でログインして値だけを出す。同じ 30 秒の窓のコードは再利用できないので、続けて取ると次の窓まで待つ）。ステージングは、人がブラウザでログインして Cookie <code>SESSION</code> の値を控える（実在の利用者の秘密をコマンドラインに載せない）。</li>
+<li>少ない VU で試す: <code>k6 run --vus 2 --duration 30s -e BASE_URL=https://&lt;ステージング&gt; -e SESSION_COOKIE=&lt;値&gt; ops/loadtest/screens.js</code>（<code>--vus</code>・<code>--duration</code> は <code>stages</code> を上書きする。手元で Docker の k6 を使うときは <code>docker run --rm -v "&lt;ops/loadtest&gt;:/scripts:ro" grafana/k6 run ... /scripts/screens.js</code>、<code>BASE_URL</code> は <code>http://host.docker.internal:&lt;port&gt;</code>）。</li>
+<li>結果（p95・p99・失敗率）を残してから、既定の 50 VU の設定で流す。対象の画面は環境変数 <code>PATHS</code>（カンマ区切り）で変える。</li>
 <li>読み取りだけを行う。<strong>本番には向けない</strong>（スクリプトは URL に <code>production</code> を含むと拒否する）。</li>
 </ol>
-<p>測れていないもの（持ち越し H-5）: 同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ、経路候補の算出（PERF-03）、取込（PERF-06 は <code>performanceTest</code> が別にある）。</p>
-<h2 id="_4">障害のとき<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<h3 id="h-5">測れていないもの（持ち越し H-5）<a class="headerlink" href="#h-5" title="Permanent link">&para;</a></h3>
+<ul>
+<li>PERF-02（部分更新）: 今の画面には htmx などの部分更新も一覧の絞り込みもない。状態の更新は POST（PRG）で、スクリプトは読み取り専用。測るなら書き込みのシナリオ（CSRF と session の扱いを含む）を足す。</li>
+<li>PERF-03（経路候補の算出。航海 500 件）: 既存の測定がない。Testcontainers の <code>performanceTest</code> に足すのが確実（別の Bolt）。</li>
+<li>PERF-04・05・07、同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ。取込（PERF-06）は <code>performanceTest</code> が別にある。</li>
+<li>社内の画面（<code>/staff</code>）のうち、経路設計案件の一覧（S-05）は測った（上の表）。ほかの社内の画面（営業の受付一覧、追跡の一覧など）は未測定。別の役割の session で、<code>PATHS</code> を変えて測る。</li>
+</ul>
+<h2 id="_5">障害のとき<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>障害の対応は<a href="../runbooks/">ランブック</a>を読む（RB-01・03〜09）。時点復旧（RB-02）は上の手順を使う。</p>
-<h2 id="_5">まだ作っていない運用タスクと理由<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<h2 id="_6">まだ作っていない運用タスクと理由<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -23052,7 +23161,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_6">更新履歴<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_7">更新履歴<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -23070,6 +23179,11 @@
 <tr>
 <td style="text-align: left;">2026-11-28</td>
 <td style="text-align: left;">「リリース」の節を足した（Bolt 71）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-11</td>
+<td style="text-align: left;">「負荷テスト」の節を、手元で取った基準値（SCL-04 の量、k6）に書き換えた</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>

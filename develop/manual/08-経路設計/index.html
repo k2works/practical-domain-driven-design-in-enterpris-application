@@ -22948,6 +22948,7 @@
 <h3 id="_1">この画面でできること<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>荷主が依頼した詳細経路設計の案件を、見積有効期限の近い順（同じなら依頼の古い順）に確かめます</li>
+<li>一覧は 1 頁 50 件です。51 件以上あるときは、表の下に「N 件中 a〜b 件（p / n 頁）」と「前の頁」「次の頁」が出ます</li>
 <li>表示されるのは、あなたの担当企業の荷主の案件だけです。担当企業は、システム管理者が利用者の管理（<a href="../11-%E5%88%A9%E7%94%A8%E8%80%85%E3%81%AE%E7%AE%A1%E7%90%86/#118-担当範囲の変更の確認">11.8</a>）で割り当てます</li>
 </ul>
 <h3 id="_2">画面の開き方<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
@@ -22990,11 +22991,17 @@
 <td style="text-align: left;">依頼の日時・状態</td>
 <td style="text-align: left;">例: 「候補の算出待ち」「確定済み」。確定した経路が外部情報の更新で条件を満たさなくなった案件は「再設計要」（<a href="#82-経路候補の比較">8.2</a> の注意・補足）</td>
 </tr>
+<tr>
+<td style="text-align: left;">⑥</td>
+<td style="text-align: left;">頁の送り</td>
+<td style="text-align: left;">案件が 51 件以上のときだけ表の下に出ます。「前の頁」「次の頁」で移ります。範囲を超える頁の指定（<code>?page=</code> の値）は端の頁に、数字でない指定は 1 頁目になります</td>
+</tr>
 </tbody>
 </table>
 <h3 id="_4">操作手順<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <ol>
 <li>見積有効期限の近い案件から、案件番号をクリックします</li>
+<li>件数が多いときは、表の下の「次の頁」で続きの案件を開きます</li>
 </ol>
 <h3 id="_5">注意・補足<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <ul>
