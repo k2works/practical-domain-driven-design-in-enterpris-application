@@ -34,5 +34,12 @@
           FROM booking.amendment_request a
           JOIN booking.booking b ON b.id = a.booking_id
          WHERE a.status IN ('APPROVED', 'REJECTED') AND a.decided_at &gt;= #{from} AND a.decided_at &lt; #{until}
+        UNION ALL
+        <!-- 変更中の予約の確定は、確定していない版の次の、確定した版。経路の再設計の確定が足す確定した版（前の版が確定済み）は含めない -->
+        SELECT 'BOOKING_AMENDMENT_CONFIRMED', b.tracking_number, v.booking_version_no, v.committed_at
+          FROM booking.booking_version v
+          JOIN booking.booking b ON b.id = v.booking_id
+          JOIN booking.booking_version p ON p.booking_id = v.booking_id AND p.booking_version_no = v.booking_version_no - 1
+         WHERE p.committed_at IS NULL AND v.committed_at &gt;= #{from} AND v.committed_at &lt; #{until}
     </select>
 </mapper>

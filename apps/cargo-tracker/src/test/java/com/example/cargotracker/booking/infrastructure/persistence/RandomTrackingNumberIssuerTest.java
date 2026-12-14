@@ -128,6 +128,11 @@ class RandomTrackingNumberIssuerTest {
         }
 
         @Override
+        public void saveAmendmentConfirmation(Booking booking, UUID operator) {
+            // この確かめでは使わない
+        }
+
+        @Override
         public void update(Booking booking, UUID operator) {
             throw new UnsupportedOperationException();
         }

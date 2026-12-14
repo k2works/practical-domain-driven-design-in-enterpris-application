@@ -13,6 +13,7 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
+import com.example.cargotracker.booking.domain.events.AmendmentRouteRedesignRequested;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
 import com.example.cargotracker.booking.interfaces.api.BookingPartyQuery;
@@ -102,6 +103,7 @@ import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseNumberIssu
 import com.example.cargotracker.routing.acceptance.InMemoryRoutingCaseRepository;
 import com.example.cargotracker.routing.acceptance.InMemoryVoyageRepository;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
+import com.example.cargotracker.routing.application.internal.eventhandlers.AmendmentRouteRedesignEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.BookingRouteReassignmentEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteAssignmentEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteRedesignEventHandler;
@@ -442,7 +444,8 @@ public class AcceptanceTestConfiguration {
                 InMemoryTrackingRecordRepository trackingRecordRepository,
                 TrackingAmendmentEscalations escalations,
                 MutableClock clock,
-                BusinessOperationRecorder businessOperationRecorder) {
+                BusinessOperationRecorder businessOperationRecorder,
+                DeferredEventDelivery eventDelivery) {
             // 追跡の確かめは、本番と同じ追跡の実装を通す（ADR-024）
             return new AmendmentCommandService(
                     bookingRepository,
@@ -451,7 +454,8 @@ public class AcceptanceTestConfiguration {
                             new CargoMovementGateAdapter(new TrackingCancellationService(trackingRecordRepository))),
                     escalations,
                     clock,
-                    businessOperationRecorder);
+                    businessOperationRecorder,
+                    eventDelivery);
         }
 
         /** 予約は見積りの公開 API（予約確定に使える見積りの照会）越しに予約条件を得る（ADR-016。Bolt 23）。 */
@@ -787,6 +791,13 @@ public class AcceptanceTestConfiguration {
             return new QuotationRouteRedesignEventHandler(new QuotationRouteRedesigns(routeRedesignNotification));
         }
 
+        /** 経路設計は DE-37 を受けて確定した経路版を再設計要にする（Bolt 99-2）。 */
+        @Bean
+        AmendmentRouteRedesignEventHandler amendmentRouteRedesignEventHandler(
+                RoutingCaseCommandService routingCaseCommandService) {
+            return new AmendmentRouteRedesignEventHandler(routingCaseCommandService);
+        }
+
         @Bean
         QuotationRouteAssignedEventHandler quotationRouteAssignedEventHandler(
                 InMemoryTransportRequestRepository repository, InMemoryQuotationRepository quotationRepository) {
@@ -816,6 +827,7 @@ public class AcceptanceTestConfiguration {
                 RoutingCaseOpeningEventHandler routingCaseOpeningEventHandler,
                 QuotationRouteAssignmentEventHandler quotationRouteAssignmentEventHandler,
                 QuotationRouteRedesignEventHandler quotationRouteRedesignEventHandler,
+                AmendmentRouteRedesignEventHandler amendmentRouteRedesignEventHandler,
                 QuotationRouteAssignedEventHandler quotationRouteAssignedEventHandler,
                 QuotationApprovedByShipperEventHandler quotationApprovedByShipperEventHandler,
                 QuotationPresentedForReapprovalEventHandler quotationPresentedForReapprovalEventHandler,
@@ -835,9 +847,12 @@ public class AcceptanceTestConfiguration {
                         routeDesignRequestedEventHandler.on(requested);
                         routingCaseOpeningEventHandler.on(requested);
                     }
-                    case RouteConfirmed _, RouteRedesignRequired _ ->
+                    case RouteConfirmed _, RouteRedesignRequired _, AmendmentRouteRedesignRequested _ ->
                         deliverRouteEvent(
-                                event, quotationRouteAssignmentEventHandler, quotationRouteRedesignEventHandler);
+                                event,
+                                quotationRouteAssignmentEventHandler,
+                                quotationRouteRedesignEventHandler,
+                                amendmentRouteRedesignEventHandler);
                     case QuotationRouteAssigned assigned -> quotationRouteAssignedEventHandler.on(assigned);
                     case QuotationApprovedByShipper _, QuotationPresentedForReapproval _ ->
                         deliverApprovalEvent(
@@ -887,15 +902,18 @@ public class AcceptanceTestConfiguration {
             }
         }
 
-        /** 経路設計が見積りに伝えるイベント（DE-05・DE-06）を配る（購読の分岐の循環的複雑度を上限に収める。Bolt 37e2）。 */
+        /** 経路設計が見積りに伝えるイベント（DE-05・DE-06）と、予約の変更の承認の再設計の依頼（DE-37）を配る（購読の分岐の循環的複雑度を上限に収める。Bolt 37e2）。 */
         private static void deliverRouteEvent(
                 Object event,
                 QuotationRouteAssignmentEventHandler assignment,
-                QuotationRouteRedesignEventHandler redesign) {
+                QuotationRouteRedesignEventHandler redesign,
+                AmendmentRouteRedesignEventHandler amendment) {
             if (event instanceof RouteConfirmed confirmed) {
                 assignment.on(confirmed);
             } else if (event instanceof RouteRedesignRequired required) {
                 redesign.on(required);
+            } else if (event instanceof AmendmentRouteRedesignRequested requested) {
+                amendment.on(requested);
             }
         }
 

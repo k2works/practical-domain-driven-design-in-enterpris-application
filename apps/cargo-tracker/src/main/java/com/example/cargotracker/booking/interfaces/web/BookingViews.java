@@ -116,6 +116,7 @@ final class BookingViews {
      * @param trackingStartPending 追跡の開始が処理中か（完了の知らせ方を案内する）
      * @param amendments 変更・取消しの申請（申請番号の順）
      * @param amendingVersionNo 確定していない（変更中の）予約版の番号（なければ null）。ほかの版の項目は現在の合意の版
+     * @param confirmation 変更中の予約を確定済みに戻す操作の表示（変更中でなければ null。Bolt 99-1）
      */
     record DetailView(
             String trackingNumber,
@@ -128,7 +129,21 @@ final class BookingViews {
             String trackingStart,
             boolean trackingStartPending,
             List<AmendmentView> amendments,
-            Integer amendingVersionNo) {}
+            Integer amendingVersionNo,
+            AmendmentConfirmationView confirmation) {}
+
+    /**
+     * 変更中の予約を確定済みに戻す操作の表示（US-05 AC4。Bolt 99-1）。
+     *
+     * @param outstanding まだ済んでいない対応（経路の再設計の確定、料金の再見積りと荷主の再承認）。空なら確定できる
+     * @param expectedVersion 期待版（画面を開いたときの予約の版。B-INV-09）
+     */
+    record AmendmentConfirmationView(List<String> outstanding, long expectedVersion) {
+
+        public boolean confirmable() {
+            return outstanding.isEmpty();
+        }
+    }
 
     static DetailView detail(BookingDetail detail) {
         Booking booking = detail.booking();
@@ -146,7 +161,26 @@ final class BookingViews {
                 booking.amendmentRequests().stream()
                         .map(BookingViews::staffAmendment)
                         .toList(),
-                amendingVersionNo(booking));
+                amendingVersionNo(booking),
+                confirmation(booking));
+    }
+
+    /** 変更中の予約が、まだ済んでいない対応と確定の入口を持つ表示。変更中でなければ null。 */
+    private static AmendmentConfirmationView confirmation(Booking booking) {
+        return booking.outstandingImpact()
+                .map(impact -> new AmendmentConfirmationView(outstanding(impact), booking.aggregateVersion()))
+                .orElse(null);
+    }
+
+    private static List<String> outstanding(AmendmentImpact impact) {
+        List<String> outstanding = new ArrayList<>();
+        if (impact.priceAffected()) {
+            outstanding.add("料金の再見積りと荷主の再承認（今は確定できません）");
+        }
+        if (impact.routeAffected()) {
+            outstanding.add("経路の再設計の確定");
+        }
+        return List.copyOf(outstanding);
     }
 
     /**

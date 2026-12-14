@@ -374,6 +374,9 @@ public final class Booking {
         if (!agreedTerms.routingCaseNumber().equals(routingCaseNumber)) {
             return new RouteReassignmentChange.Refused(RouteReassignmentRefusal.PREVIOUS_VERSION_MISMATCH);
         }
+        if (status == BookingStatus.AMENDING) {
+            return reassignRouteDuringAmendment(previousRouteVersionNo, routeVersionNo);
+        }
         if (agreedTerms.routeVersionNo() == routeVersionNo) {
             return new RouteReassignmentChange.Unchanged();
         }
@@ -396,8 +399,93 @@ public final class Booking {
             case CONFIRMED, IN_TRANSIT -> Optional.empty();
             case CANCELLED -> Optional.of(RouteReassignmentRefusal.BOOKING_CANCELLED);
             case COMPLETED -> Optional.of(RouteReassignmentRefusal.BOOKING_COMPLETED);
-            case AMENDING -> Optional.of(RouteReassignmentRefusal.BOOKING_UNDER_AMENDMENT);
+            case AMENDING ->
+                approvedImpact().filter(AmendmentImpact::routeAffected).isPresent()
+                        ? Optional.empty()
+                        : Optional.of(RouteReassignmentRefusal.BOOKING_UNDER_AMENDMENT);
         };
+    }
+
+    /**
+     * 変更中の予約に、再設計で確定した新しい経路版を割り当てる（Bolt 99-1）。予約版は追記専用なので、確定していない版を足す（確定は
+     * {@link #confirmAmendment} が、その内容を確定した版として足す）。差し替え前の経路版は、現在の合意の経路版か、最新の版の経路版と一致する
+     * ときだけ受ける。最新の版がすでに同じ経路版なら何もしない（再配信の冪等）。
+     */
+    private RouteReassignmentChange reassignRouteDuringAmendment(int previousRouteVersionNo, int routeVersionNo) {
+        int latestRoute = currentVersion().terms().routeVersionNo();
+        if (latestRoute == routeVersionNo) {
+            return new RouteReassignmentChange.Unchanged();
+        }
+        if (agreedVersion().terms().routeVersionNo() != previousRouteVersionNo
+                && latestRoute != previousRouteVersionNo) {
+            return new RouteReassignmentChange.Refused(RouteReassignmentRefusal.PREVIOUS_VERSION_MISMATCH);
+        }
+        BookingVersion pending = BookingVersion.underAmendment(
+                currentVersion().versionNo() + 1, currentVersion().terms().withRouteVersionNo(routeVersionNo));
+        List<BookingVersion> added =
+                Stream.concat(versions.stream(), Stream.of(pending)).toList();
+        return new RouteReassignmentChange.Changed(
+                new Booking(id, trackingNumber, status, transportPhase, added, aggregateVersion, amendmentRequests));
+    }
+
+    /**
+     * 変更中の予約を確定済みに戻す（US-05 AC4、B-INV-01・08。Bolt 99-1）。経路に影響する変更で、再設計で確定した経路版を受けた
+     * （最新の版の経路版が現在の合意と違う）ときだけ、最新の版の内容を確定した版として足し、確定済みにする。料金に影響する変更は、
+     * 再見積りと荷主の再承認が済むまで確定できない（Bolt 100）。確定する営業が条件確認の担い手で、見積り・荷主の承認・貨物は変更で変わらない。
+     *
+     * @param confirmedBy 確定する営業担当者の利用者 ID
+     * @param committedAt 確定の時刻（commit 時刻）
+     * @return 確定した予約か、確定しない理由
+     */
+    public AmendmentConfirmationResult confirmAmendment(UUID confirmedBy, UtcInstant committedAt) {
+        Objects.requireNonNull(confirmedBy, "confirmedBy");
+        Objects.requireNonNull(committedAt, "committedAt");
+        if (status != BookingStatus.AMENDING) {
+            return new AmendmentConfirmationResult.Refused(AmendmentConfirmationRefusal.NOT_UNDER_AMENDMENT);
+        }
+        AmendmentImpact outstanding = outstandingImpact().orElseThrow();
+        if (outstanding.priceAffected()) {
+            return new AmendmentConfirmationResult.Refused(AmendmentConfirmationRefusal.PRICE_NOT_RESOLVED);
+        }
+        if (outstanding.routeAffected()) {
+            return new AmendmentConfirmationResult.Refused(AmendmentConfirmationRefusal.ROUTE_NOT_RESOLVED);
+        }
+        BookingVersion confirmed = new BookingVersion(
+                currentVersion().versionNo() + 1, currentVersion().terms(), confirmedBy, committedAt);
+        List<BookingVersion> added =
+                Stream.concat(versions.stream(), Stream.of(confirmed)).toList();
+        return new AmendmentConfirmationResult.Confirmed(new Booking(
+                id,
+                trackingNumber,
+                BookingStatus.CONFIRMED,
+                transportPhase,
+                added,
+                aggregateVersion,
+                amendmentRequests));
+    }
+
+    /**
+     * 変更中の予約で、まだ済んでいない影響。経路の影響は、最新の版が新しい経路版を指したら済み（版を書き換えず、経路版番号の違いで導く）。
+     * 変更中でなければ空。
+     */
+    public Optional<AmendmentImpact> outstandingImpact() {
+        if (status != BookingStatus.AMENDING) {
+            return Optional.empty();
+        }
+        AmendmentImpact impact = approvedImpact().orElse(AmendmentImpact.NONE);
+        boolean routeResolved = currentVersion().terms().routeVersionNo()
+                != agreedVersion().terms().routeVersionNo();
+        return Optional.of(new AmendmentImpact(impact.priceAffected(), impact.routeAffected() && !routeResolved));
+    }
+
+    /** 直近に承認した変更の、影響のある示し（変更中の予約の変更）。なければ空。 */
+    private Optional<AmendmentImpact> approvedImpact() {
+        return amendmentRequests.reversed().stream()
+                .filter(request ->
+                        request.kind() == AmendmentKind.CHANGE && request.status() == AmendmentStatus.APPROVED)
+                .flatMap(request -> request.decision().flatMap(AmendmentDecision::impact).stream())
+                .filter(AmendmentImpact::any)
+                .findFirst();
     }
 
     /** 現在の合意の予約版（確定した版のうち予約版番号がいちばん大きいもの）。 */

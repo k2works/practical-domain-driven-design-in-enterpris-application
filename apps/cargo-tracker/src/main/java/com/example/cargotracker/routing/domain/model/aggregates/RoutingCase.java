@@ -440,6 +440,43 @@ public final class RoutingCase {
     }
 
     /**
+     * 予約の変更の承認（経路に影響する）を受けて、確定した経路版を再設計要にする（US-05 AC4。Bolt 99-2）。最新の経路版が、予約の合意の
+     * 経路版と同じ番号で確定のときだけ変える。ほかは何もしない（すでに再設計要か再設計中、別の経路版、確定していない版。再配信の冪等）。
+     * 理由の区分は「変更の承認による再設計」で、DE-06 を返す。候補と確定の記録は変えない（旧情報版の保持）。
+     *
+     * @param routeVersionNo 予約の現在の合意の経路版番号
+     * @param requestedAt 依頼の時刻
+     * @return DE-06 再設計要にした。何もしなければ空
+     */
+    public Optional<RouteRedesignRequired> requestRedesignForAmendment(int routeVersionNo, UtcInstant requestedAt) {
+        RouteVersion routeVersion = routeVersion();
+        if (routeVersion.status() != RouteVersionStatus.CONFIRMED || routeVersion.routeVersionNo() != routeVersionNo) {
+            return Optional.empty();
+        }
+        RouteCandidate candidate =
+                confirmedCandidateOf(routeVersion.routeVersionNo()).orElseThrow();
+        List<RedesignReasonCode> reasons = List.of(RedesignReasonCode.AMENDMENT_REQUESTED);
+        replaceLatest(new RouteVersion(
+                routeVersion.routeVersionNo(),
+                RouteVersionStatus.REDESIGN_REQUIRED,
+                routeVersion.candidates(),
+                routeVersion.candidatesEvaluatedAt(),
+                routeVersion.candidatesFound(),
+                routeVersion.routeConfirmation(),
+                new RedesignRecord(requestedAt, reasons)));
+        return Optional.of(new RouteRedesignRequired(
+                id.value(),
+                number.text(),
+                routeVersion.routeVersionNo(),
+                quotationId,
+                transportRequestId,
+                transportRequestVersionNo,
+                requestedAt,
+                reasons.stream().map(RedesignReasonCode::name).toList(),
+                candidate.legs().stream().map(Leg::infoVersion).toList()));
+    }
+
+    /**
      * 再設計を始める（US-08 AC3、UC-08 の手順 2。Bolt 83）。最新の経路版が再設計要のとき、旧版は変えず、前の版の番号と再設計条件
      * （再設計要の記録の理由と、確定の記録の候補が参照した旧情報版）を持つ新しい作成中の経路版を足す。案件の経路仕様（出発地・
      * 目的地・期限）は引き継ぐ。予約・見積り・実績は変えず、イベントも発行しない。

@@ -829,7 +829,50 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString(">経路の再設計が必要です</li>")));
     }
 
+    /** 必要な対応が残る変更中の予約は、残りを示して確定の入口を出さない（US-05 AC4。Bolt 99-1）。 */
+    @Test
+    void 予約の詳細は変更中の予約の残りの対応を示し確定の入口を出さない() throws Exception {
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(amending(confirmedBooking()), BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString("変更の確定")))
+                .andExpect(content().string(containsString("確定するには、次の対応が済んでいる必要があります。")))
+                .andExpect(content().string(containsString(">経路の再設計の確定</li>")))
+                .andExpect(content().string(containsString("料金の再見積りと荷主の再承認（今は確定できません）")))
+                .andExpect(content().string(not(containsString("変更を確定する"))));
+    }
+
+    /** 経路の再設計が確定した変更中の予約は、確定の入口を出す。期待版は予約の版（B-INV-09）。 */
+    @Test
+    void 予約の詳細は経路の再設計が済んだ変更中の予約に確定の入口を出す() throws Exception {
+        Booking amending = amending(confirmedBooking(), false, true);
+        Booking assigned = ((com.example.cargotracker.booking.domain.model.aggregates.RouteReassignmentChange.Changed)
+                        amending.reassignRoute(
+                                BookingFixture.terms().routingCaseNumber(),
+                                BookingFixture.terms().routeVersionNo(),
+                                BookingFixture.terms().routeVersionNo() + 1,
+                                UUID.randomUUID(),
+                                new UtcInstant(Instant.parse("2026-10-12T00:00:00Z"))))
+                .booking();
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(assigned, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString("必要な対応は済んでいます。")))
+                .andExpect(content()
+                        .string(containsString("action=\"/staff/bookings/CTABCDEFGH2345/amendment-confirmation\"")))
+                .andExpect(content()
+                        .string(containsString(
+                                "name=\"expectedVersion\" value=\"" + assigned.aggregateVersion() + "\"")))
+                .andExpect(content().string(containsString(">変更を確定する</button>")));
+    }
+
     private static Booking amending(Booking confirmed) {
+        return amending(confirmed, true, true);
+    }
+
+    private static Booking amending(Booking confirmed, boolean price, boolean route) {
         Booking requested = ((com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult.Accepted)
                         confirmed.requestAmendment(
                                 com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind.CHANGE,
@@ -844,7 +887,7 @@ class BookingControllerTest {
                                 new UtcInstant(Instant.parse("2026-10-09T02:00:00Z")),
                                 "受ける",
                                 new com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact(
-                                        true, true)))
+                                        price, route)))
                 .booking();
     }
 

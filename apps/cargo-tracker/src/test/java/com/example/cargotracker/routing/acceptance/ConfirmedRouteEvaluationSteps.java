@@ -42,7 +42,8 @@ public class ConfirmedRouteEvaluationSteps {
             "期限超過", RedesignReasonCode.DEADLINE_EXCEEDED,
             "接続不足", RedesignReasonCode.CONNECTION_TOO_SHORT,
             "接続できない", RedesignReasonCode.NOT_CONNECTABLE,
-            "航海の予定が使えない", RedesignReasonCode.VOYAGE_UNAVAILABLE);
+            "航海の予定が使えない", RedesignReasonCode.VOYAGE_UNAVAILABLE,
+            "予約の変更による再設計", RedesignReasonCode.AMENDMENT_REQUESTED);
 
     private final RoutingCaseCommandService commandService;
     private final RoutingCaseQueryService queryService;

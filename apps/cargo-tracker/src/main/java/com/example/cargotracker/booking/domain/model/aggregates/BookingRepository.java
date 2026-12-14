@@ -106,6 +106,16 @@ public interface BookingRepository {
     void saveRouteReassignment(Booking booking, UUID operator);
 
     /**
+     * 変更中の予約を確定済みに戻した予約を保存する（US-05 AC4。Bolt 99-1）。予約の状態を書いて期待版で 1 進め、足した予約版（確定済み）を
+     * 書き、現在の予約版の番号を進める。
+     *
+     * @param booking 確定した予約（{@link Booking#confirmAmendment} の結果）
+     * @param operator 確定した営業担当者の利用者 ID
+     * @throws org.springframework.dao.OptimisticLockingFailureException 期待版が保存されている版と違うとき
+     */
+    void saveAmendmentConfirmation(Booking booking, UUID operator);
+
+    /**
      * 荷主企業の集合（営業担当者の担当企業）の予約の要約を、承認待ちの申請がある予約を先に、その中と残りはそれぞれ確定時刻（予約版 1 の
      * commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に上限まで返す（S-10。Bolt 25b。Bolt 38f2 で全件の口から置き換えた。承認待ちを
      * 先にするのは Bolt 69-1）。

@@ -386,6 +386,7 @@ final class RoutingCaseViews {
             case NOT_CONNECTABLE -> "接続できない";
             // 「引き直す」は実装の語なので、欠航・寄港の取りやめを利用者の語で示す（Bolt 37d2 レビュー）
             case VOYAGE_UNAVAILABLE -> "航海の予定が使えない";
+            case AMENDMENT_REQUESTED -> "予約の変更による再設計";
         };
     }
 

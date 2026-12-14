@@ -1,5 +1,14 @@
 # Docs Update Log
 
+## 2026-12-14
+* **Update**: [bolt_99_plan](/development/cargo-tracker/bolt_99_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [domain_model](/design/cargo-tracker/domain_model.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_99_plan](/development/cargo-tracker/bolt_99_plan.md) を更新（claude）
+
 ## 2026-12-13
 * **Update**: [bolt_98_plan](/development/cargo-tracker/bolt_98_plan.md) を更新（claude）
 * **Update**: [operation_tasks](/operation/cargo-tracker/operation_tasks.md) を更新（claude）

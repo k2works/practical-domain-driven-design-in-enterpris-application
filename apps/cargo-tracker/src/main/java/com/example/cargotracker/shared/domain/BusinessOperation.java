@@ -28,6 +28,8 @@ public enum BusinessOperation {
     BOOKING_CHANGE_REJECTED(ScopedResourceKind.BOOKING),
     BOOKING_CANCELLATION_APPROVED(ScopedResourceKind.BOOKING),
     BOOKING_CANCELLATION_REJECTED(ScopedResourceKind.BOOKING),
+    /** 変更中の予約を営業が確定済みに戻す（ID は追跡番号、版は確定した予約版番号。Bolt 99-1）。 */
+    BOOKING_AMENDMENT_CONFIRMED(ScopedResourceKind.BOOKING),
     MILESTONE_REGISTERED(ScopedResourceKind.TRACKING_RECORD),
     MILESTONE_ADOPTED(ScopedResourceKind.TRACKING_RECORD),
     CORRECTION_REGISTERED(ScopedResourceKind.TRACKING_RECORD),

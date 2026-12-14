@@ -1,11 +1,14 @@
 package com.example.cargotracker.booking.application.internal.commandservices;
 
+import com.example.cargotracker.booking.application.internal.commands.ConfirmAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.DecideAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.application.sagas.BookingSagaRepository;
+import com.example.cargotracker.booking.domain.events.AmendmentRouteRedesignRequested;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentConfirmationResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentHandoverResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
@@ -17,6 +20,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpac
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.BusinessOperation;
@@ -27,6 +31,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +48,7 @@ public class AmendmentCommandService {
     private final TrackingAmendmentEscalations escalations;
     private final Clock clock;
     private final BusinessOperationRecorder recorder;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AmendmentCommandService(
             BookingRepository repository,
@@ -50,13 +56,15 @@ public class AmendmentCommandService {
             TrackingCargoMovements cargoMovements,
             TrackingAmendmentEscalations escalations,
             Clock clock,
-            BusinessOperationRecorder recorder) {
+            BusinessOperationRecorder recorder,
+            ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
         this.sagaRepository = sagaRepository;
         this.cargoMovements = cargoMovements;
         this.escalations = escalations;
         this.clock = clock;
         this.recorder = recorder;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -223,7 +231,65 @@ public class AmendmentCommandService {
         }
         repository.saveAmendmentDecision(decided.booking(), decided.request(), operator);
         recordDecision(decided.booking(), decided.request(), command);
+        requestRouteRedesign(decided.booking(), kind, command);
         return new AmendmentDecisionOutcome.Decided(decided.booking().status());
+    }
+
+    /**
+     * 経路に影響する変更を承認したとき、予約が合意している経路版の再設計を経路設計に依頼する（DE-37。US-05 AC4。Bolt 99-2）。同じトランザクションで
+     * 発行し、保存が戻れば出さない。
+     */
+    private void requestRouteRedesign(Booking booking, AmendmentKind kind, DecideAmendmentCommand command) {
+        if (!command.approve() || kind != AmendmentKind.CHANGE || !command.routeAffected()) {
+            return;
+        }
+        var terms = booking.agreedVersion().terms();
+        eventPublisher.publishEvent(new AmendmentRouteRedesignRequested(
+                booking.id().value(),
+                booking.trackingNumber().value(),
+                command.requestNo(),
+                terms.routingCaseNumber(),
+                terms.routeVersionNo(),
+                new UtcInstant(clock.instant())));
+    }
+
+    /**
+     * 変更中の予約を確定済みに戻す（US-05 AC4、B-INV-01・08。Bolt 99-1）。営業担当者が担当企業の予約だけを確定できる（B-INV-10）。
+     * 予約の行を押さえてから判定し、古い画面からの確定は受け付けない（B-INV-09）。確定した版を足して保存し、同じトランザクションで監査に残す。
+     */
+    @Transactional
+    public AmendmentConfirmationOutcome confirmAmendment(ConfirmAmendmentCommand command) {
+        if (!command.operator().hasRole(Role.SALES)) {
+            return new AmendmentConfirmationOutcome.Forbidden();
+        }
+        Optional<Booking> found =
+                TrackingNumber.parse(command.trackingNumber()).flatMap(repository::findByTrackingNumber);
+        if (found.isEmpty()) {
+            return new AmendmentConfirmationOutcome.NotFound();
+        }
+        if (!command.operator().handlesCompany(found.get().shipperCompanyId())) {
+            return new AmendmentConfirmationOutcome.OutOfScope();
+        }
+        Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
+        if (locked.differsFrom(command.expectedVersion())) {
+            return new AmendmentConfirmationOutcome.Stale();
+        }
+        UUID operator = command.operator().userId().value();
+        return switch (locked.confirmAmendment(operator, new UtcInstant(clock.instant()))) {
+            case AmendmentConfirmationResult.Refused(var refusal) -> new AmendmentConfirmationOutcome.Rejected(refusal);
+            case AmendmentConfirmationResult.Confirmed(var confirmed) -> {
+                repository.saveAmendmentConfirmation(confirmed, operator);
+                recorder.record(new BusinessOperationEntry(
+                        BusinessOperation.BOOKING_AMENDMENT_CONFIRMED,
+                        command.operator(),
+                        confirmed.trackingNumber().value(),
+                        confirmed.agreedVersion().versionNo(),
+                        BookingStatus.AMENDING.name(),
+                        confirmed.status().name(),
+                        new UtcInstant(clock.instant())));
+                yield new AmendmentConfirmationOutcome.Confirmed();
+            }
+        };
     }
 
     private AmendmentDecisionOutcome handOver(Booking booking, int requestNo, UUID operator) {

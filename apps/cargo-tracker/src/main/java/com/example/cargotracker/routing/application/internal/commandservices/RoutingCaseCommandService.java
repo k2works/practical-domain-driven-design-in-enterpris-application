@@ -3,6 +3,7 @@ package com.example.cargotracker.routing.application.internal.commandservices;
 import com.example.cargotracker.routing.application.internal.commands.CalculateCandidatesCommand;
 import com.example.cargotracker.routing.application.internal.commands.ConfirmRouteCommand;
 import com.example.cargotracker.routing.application.internal.commands.EvaluateConfirmedRouteCommand;
+import com.example.cargotracker.routing.application.internal.commands.RequestAmendmentRedesignCommand;
 import com.example.cargotracker.routing.application.internal.commands.StartRedesignCommand;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteConditions;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseLookup;
@@ -247,6 +248,35 @@ public class RoutingCaseCommandService {
         return routeConditions
                 .find(routingCase.transportRequestId(), routingCase.transportRequestVersionNo())
                 .isEmpty();
+    }
+
+    /**
+     * 予約の変更の承認を受けて、確定した経路版を再設計要にする（US-05 AC4。Bolt 99-2。呼び手は DE-37 の listener）。評価の入力ポートと同じ形で、
+     * 再設計要にしたら保存して DE-06 を発行する（同じトランザクション）。利用者の操作ではないので、システムの更新で保存する。
+     * すでに再設計要か別の経路版なら保存せず変わらないを返す（再配信の冪等）。
+     */
+    @Transactional
+    public ConfirmedRouteEvaluationOutcome requestRedesignForAmendment(RequestAmendmentRedesignCommand command) {
+        Optional<RoutingCase> found = repository.findByNumber(command.number());
+        if (found.isEmpty()) {
+            return new ConfirmedRouteEvaluationOutcome.NotFound();
+        }
+        RoutingCase routingCase = found.get();
+        Optional<RouteRedesignRequired> required =
+                routingCase.requestRedesignForAmendment(command.routeVersionNo(), command.requestedAt());
+        if (required.isEmpty()) {
+            return new ConfirmedRouteEvaluationOutcome.Unchanged();
+        }
+        try {
+            repository.updateBySystem(routingCase);
+        } catch (ConcurrentRoutingCaseUpdateException _) {
+            return new ConfirmedRouteEvaluationOutcome.Conflict();
+        }
+        eventPublisher.publishEvent(required.get());
+        return new ConfirmedRouteEvaluationOutcome.RedesignRequired(
+                routingCase.number(),
+                required.get().routeVersionNo(),
+                routingCase.routeVersion().redesign().orElseThrow().reasons());
     }
 
     /**

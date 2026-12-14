@@ -87,14 +87,16 @@ public class BookingConfiguration {
             TrackingCargoMovements trackingCargoMovements,
             TrackingAmendmentEscalations trackingAmendmentEscalations,
             Clock clock,
-            BusinessOperationRecorder businessOperationRecorder) {
+            BusinessOperationRecorder businessOperationRecorder,
+            ApplicationEventPublisher eventPublisher) {
         return new AmendmentCommandService(
                 repository,
                 sagaRepository,
                 trackingCargoMovements,
                 trackingAmendmentEscalations,
                 clock,
-                businessOperationRecorder);
+                businessOperationRecorder,
+                eventPublisher);
     }
 
     /** 追跡が実装する予約の公開 API（集荷の後の申請の有人対応への引き継ぎ）を呼ぶ腐敗防止層（ADR-025。Bolt 66）。 */

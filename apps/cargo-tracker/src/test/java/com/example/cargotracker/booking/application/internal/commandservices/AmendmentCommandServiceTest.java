@@ -4,15 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.cargotracker.booking.acceptance.InMemoryBookingRepository;
 import com.example.cargotracker.booking.acceptance.InMemoryBookingSagaRepository;
+import com.example.cargotracker.booking.application.internal.commands.ConfirmAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.DecideAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.sagas.BookingSaga;
+import com.example.cargotracker.booking.domain.events.AmendmentRouteRedesignRequested;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentConfirmationRefusal;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.aggregates.RouteReassignmentChange;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.interfaces.api.AmendmentEscalationReceipt;
 import com.example.cargotracker.booking.interfaces.api.CargoCancellationReceipt;
 import com.example.cargotracker.booking.interfaces.api.CargoCancellationRequest;
@@ -49,6 +54,7 @@ class AmendmentCommandServiceTest {
     private final InMemoryBookingRepository repository = new InMemoryBookingRepository();
     private final InMemoryBookingSagaRepository sagaRepository = new InMemoryBookingSagaRepository();
     private final List<BusinessOperationEntry> operations = new ArrayList<>();
+    private final List<Object> events = new ArrayList<>();
     private boolean cargoMoved;
 
     private final AmendmentCommandService service = new AmendmentCommandService(
@@ -69,7 +75,8 @@ class AmendmentCommandServiceTest {
             }),
             new TrackingAmendmentEscalations(request -> new AmendmentEscalationReceipt("SC-2026-0001")),
             Clock.fixed(NOW, ZoneOffset.UTC),
-            operations::add);
+            operations::add,
+            events::add);
 
     @BeforeEach
     void 追跡を始めた確定済みの予約がある() {
@@ -149,6 +156,133 @@ class AmendmentCommandServiceTest {
         service.decide(decision(SALES, true, version()));
 
         assertThat(operations).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, true, true", "true, true, true", "true, false, false", "false, false, false"})
+    void 経路に影響する変更の承認だけが経路の再設計を依頼するイベントを1件出す(boolean price, boolean route, boolean published) {
+        service.request(request(SHIPPER, AmendmentKind.CHANGE, version()));
+        events.clear();
+
+        service.decide(new DecideAmendmentCommand(
+                BookingFixture.TRACKING_NUMBER.value(), 1, version(), true, price, route, "判断の理由", SALES));
+
+        if (published) {
+            assertThat(events)
+                    .containsExactly(new AmendmentRouteRedesignRequested(
+                            repository
+                                    .findByTrackingNumber(BookingFixture.TRACKING_NUMBER)
+                                    .orElseThrow()
+                                    .id()
+                                    .value(),
+                            BookingFixture.TRACKING_NUMBER.value(),
+                            1,
+                            BookingFixture.terms().routingCaseNumber(),
+                            BookingFixture.terms().routeVersionNo(),
+                            new UtcInstant(NOW)));
+        } else {
+            assertThat(events).isEmpty();
+        }
+    }
+
+    @Test
+    void 却下と取消しの承認と成立しない判断は経路の再設計を依頼しない() {
+        service.request(request(SHIPPER, AmendmentKind.CHANGE, version()));
+        events.clear();
+
+        service.decide(decision(SALES, false, version()));
+        service.decide(decision(SHIPPER, true, version()));
+        service.decide(decision(SALES, true, version() + 1));
+
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void 経路の再設計が届いた変更中の予約を営業が確定すると確定済みに戻り1件残す() {
+        amendingWithNewRoute(false, true);
+        operations.clear();
+
+        AmendmentConfirmationOutcome outcome = service.confirmAmendment(confirmation(SALES, version()));
+
+        assertThat(outcome).isEqualTo(new AmendmentConfirmationOutcome.Confirmed());
+        Booking after =
+                repository.findByTrackingNumber(BookingFixture.TRACKING_NUMBER).orElseThrow();
+        assertThat(after.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(after.agreedVersion().terms().routeVersionNo()).isEqualTo(2);
+        assertThat(after.agreedVersion().confirmedBy()).isEqualTo(SALES.userId().value());
+        assertThat(operations)
+                .containsExactly(new BusinessOperationEntry(
+                        BusinessOperation.BOOKING_AMENDMENT_CONFIRMED,
+                        SALES,
+                        BookingFixture.TRACKING_NUMBER.value(),
+                        after.agreedVersion().versionNo(),
+                        "AMENDING",
+                        "CONFIRMED",
+                        new UtcInstant(NOW)));
+    }
+
+    @Test
+    void 確定できないときは予約を変えず残さない() {
+        amendingWithNewRoute(false, true);
+        operations.clear();
+
+        assertThat(service.confirmAmendment(confirmation(SHIPPER, version())))
+                .isEqualTo(new AmendmentConfirmationOutcome.Forbidden());
+        assertThat(service.confirmAmendment(confirmation(SALES, version() + 1)))
+                .isEqualTo(new AmendmentConfirmationOutcome.Stale());
+        assertThat(service.confirmAmendment(new ConfirmAmendmentCommand("CTZZZZZZZZZZZZ", version(), SALES)))
+                .isEqualTo(new AmendmentConfirmationOutcome.NotFound());
+        assertThat(service.confirmAmendment(confirmation(
+                        AuthenticatedActorFixture.salesHandling(SALES.userId(), new CompanyId(UUID.randomUUID())),
+                        version())))
+                .isEqualTo(new AmendmentConfirmationOutcome.OutOfScope());
+
+        assertThat(operations).isEmpty();
+        assertThat(repository
+                        .findByTrackingNumber(BookingFixture.TRACKING_NUMBER)
+                        .orElseThrow()
+                        .status())
+                .isEqualTo(BookingStatus.AMENDING);
+    }
+
+    @Test
+    void 料金にも影響する変更や経路が替わっていない変更は確定を断り残さない() {
+        amendingWithoutNewRoute(false, true);
+        operations.clear();
+        assertThat(service.confirmAmendment(confirmation(SALES, version())))
+                .isEqualTo(new AmendmentConfirmationOutcome.Rejected(AmendmentConfirmationRefusal.ROUTE_NOT_RESOLVED));
+        assertThat(operations).isEmpty();
+    }
+
+    @Test
+    void 変更中でない予約の確定は断る() {
+        assertThat(service.confirmAmendment(confirmation(SALES, version())))
+                .isEqualTo(new AmendmentConfirmationOutcome.Rejected(AmendmentConfirmationRefusal.NOT_UNDER_AMENDMENT));
+        assertThat(operations).isEmpty();
+    }
+
+    private void amendingWithNewRoute(boolean price, boolean route) {
+        amendingWithoutNewRoute(price, route);
+        Booking amending =
+                repository.findByTrackingNumber(BookingFixture.TRACKING_NUMBER).orElseThrow();
+        Booking assigned = ((RouteReassignmentChange.Changed) amending.reassignRoute(
+                        BookingFixture.terms().routingCaseNumber(),
+                        BookingFixture.terms().routeVersionNo(),
+                        BookingFixture.terms().routeVersionNo() + 1,
+                        UUID.randomUUID(),
+                        new UtcInstant(NOW)))
+                .booking();
+        repository.saveRouteReassignment(assigned, UUID.randomUUID());
+    }
+
+    private void amendingWithoutNewRoute(boolean price, boolean route) {
+        service.request(request(SHIPPER, AmendmentKind.CHANGE, version()));
+        service.decide(new DecideAmendmentCommand(
+                BookingFixture.TRACKING_NUMBER.value(), 1, version(), true, price, route, "判断の理由", SALES));
+    }
+
+    private static ConfirmAmendmentCommand confirmation(AuthenticatedActor operator, long version) {
+        return new ConfirmAmendmentCommand(BookingFixture.TRACKING_NUMBER.value(), version, operator);
     }
 
     private long version() {

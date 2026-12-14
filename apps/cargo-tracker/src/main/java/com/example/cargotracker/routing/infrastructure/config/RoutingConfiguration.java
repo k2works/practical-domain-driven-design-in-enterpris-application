@@ -6,6 +6,7 @@ import com.example.cargotracker.quotation.interfaces.api.RouteConditionQuery;
 import com.example.cargotracker.quotation.interfaces.api.RouteRedesignNotification;
 import com.example.cargotracker.quotation.interfaces.api.RouteReplacement;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
+import com.example.cargotracker.routing.application.internal.eventhandlers.AmendmentRouteRedesignEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.BookingRouteReassignmentEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.ConfirmedRouteEvaluationEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteAssignmentEventHandler;
@@ -139,6 +140,12 @@ public class RoutingConfiguration {
     ConfirmedRouteEvaluationEventHandler confirmedRouteEvaluationEventHandler(
             RoutingCaseRepository repository, RoutingCaseCommandService commandService) {
         return new ConfirmedRouteEvaluationEventHandler(repository, commandService);
+    }
+
+    /** DE-37 を受けて、予約が合意している確定した経路を再設計要にする（承認のコミットの後に、別のトランザクションで動く。Bolt 99-2）。 */
+    @Bean
+    AmendmentRouteRedesignEventHandler amendmentRouteRedesignEventHandler(RoutingCaseCommandService commandService) {
+        return new AmendmentRouteRedesignEventHandler(commandService);
     }
 
     @Bean

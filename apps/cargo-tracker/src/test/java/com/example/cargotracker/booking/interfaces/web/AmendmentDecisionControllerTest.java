@@ -131,7 +131,8 @@ class AmendmentDecisionControllerTest {
         pageIs(request(AmendmentKind.CHANGE));
 
         assertThat(body(mockMvc.perform(get(DECISION))))
-                .contains("料金か経路に影響する変更を承認すると、予約は変更中になります。今は、確定済みに戻す操作はありません。")
+                .contains(
+                        "料金か経路に影響する変更を承認すると、予約は変更中になります。経路だけに影響する変更は、経路の再設計が確定した後に、予約の詳細から確定済みに戻せます（料金に影響する変更は、今は確定済みに戻せません）。")
                 .contains("value=\"APPROVE\"")
                 .contains("value=\"REJECT\"")
                 .contains("承認するときの影響（影響がなければ、どちらも選びません）")

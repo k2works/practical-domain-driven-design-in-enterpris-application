@@ -21,7 +21,7 @@
         <dd class="col-sm-9 app-preline" th:text="${request.detail()}">出荷を取りやめた</dd>
     </dl>
     <p id="decision-notice" th:if="${cancellation}">取消しを承認すると予約は取消済みになり、元に戻せません。</p>
-    <p id="decision-notice" th:unless="${cancellation}">料金か経路に影響する変更を承認すると、予約は変更中になります。今は、確定済みに戻す操作はありません。</p>
+    <p id="decision-notice" th:unless="${cancellation}">料金か経路に影響する変更を承認すると、予約は変更中になります。経路だけに影響する変更は、経路の再設計が確定した後に、予約の詳細から確定済みに戻せます（料金に影響する変更は、今は確定済みに戻せません）。</p>
     <p th:if="${decisionProblem}" class="alert alert-danger" role="alert" th:text="${decisionProblem}">判断の理由を入力してください</p>
     <form th:action="@{/staff/bookings/{trackingNumber}/amendment-requests/{requestNo}/decision(trackingNumber=${trackingNumber}, requestNo=${request.requestNo()})}"
           method="post" aria-describedby="decision-notice">

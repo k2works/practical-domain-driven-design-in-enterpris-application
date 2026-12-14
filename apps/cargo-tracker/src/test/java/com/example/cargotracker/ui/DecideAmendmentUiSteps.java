@@ -115,7 +115,7 @@ public class DecideAmendmentUiSteps {
         page().keyboard().press("Enter");
         page().waitForURL("**/amendment-requests/" + requestNo + "/decision");
         browser.checkAccessibility();
-        assertThat(page().locator("#decision-notice")).containsText("今は、確定済みに戻す操作はありません。");
+        assertThat(page().locator("#decision-notice")).containsText("予約の詳細から確定済みに戻せます");
         page().locator("body").focus();
         browser.tabUntilFocused(page().getByLabel("承認する", new Page.GetByLabelOptions().setExact(true)));
         page().keyboard().press("Space");

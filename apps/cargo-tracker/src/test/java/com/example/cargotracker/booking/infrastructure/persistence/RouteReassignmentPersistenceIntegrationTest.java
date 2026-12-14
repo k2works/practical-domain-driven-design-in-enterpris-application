@@ -5,8 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentConfirmationResult;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.RouteReassignmentChange;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
@@ -46,6 +51,9 @@ class RouteReassignmentPersistenceIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    MyBatisBookingEvidence evidence;
 
     private final Random random = new Random();
 
@@ -100,6 +108,64 @@ class RouteReassignmentPersistenceIntegrationTest {
 
         assertThat(found).hasValueSatisfying(booking -> assertThat(booking.id()).isEqualTo(saved.id()));
         assertThat(none).isEmpty();
+    }
+
+    /**
+     * 変更中の予約の通し（Bolt 99-1）: 経路に影響する変更の承認 → 新しい経路版（確定していない版）→ 営業の確定（確定した版）。予約版は追記だけで、
+     * 確定していない版の行は更新しない。確定の根拠は、確定していない版の次の確定した版だけが BOOKING_AMENDMENT_CONFIRMED になる。
+     */
+    @Test
+    void 変更中の予約は確定していない版を足し確定した版を足して確定済みに戻り根拠は確定だけを数える() {
+        Booking saved = savedBooking();
+        Booking requested = ((AmendmentRequestResult.Accepted)
+                        saved.requestAmendment(AmendmentKind.CHANGE, "揚地を変えたい", UUID.randomUUID(), new UtcInstant(NOW)))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveAmendmentRequest(
+                requested, requested.findAmendmentRequest(1).orElseThrow(), BookingFixture.SALES));
+        Booking decided = ((AmendmentDecisionResult.Decided) repository
+                        .findByTrackingNumber(saved.trackingNumber())
+                        .orElseThrow()
+                        .approveChange(
+                                1,
+                                BookingFixture.SALES,
+                                new UtcInstant(NOW.plusSeconds(60)),
+                                "受ける",
+                                new AmendmentImpact(false, true)))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveAmendmentDecision(
+                decided, decided.findAmendmentRequest(1).orElseThrow(), BookingFixture.SALES));
+
+        Booking amending =
+                repository.findByTrackingNumber(saved.trackingNumber()).orElseThrow();
+        Booking assigned = reassigned(amending);
+        transactionTemplate.executeWithoutResult(status -> repository.saveRouteReassignment(assigned, DESIGNER));
+        Booking readAssigned =
+                repository.findByTrackingNumber(saved.trackingNumber()).orElseThrow();
+        Booking confirmed = ((AmendmentConfirmationResult.Confirmed)
+                        readAssigned.confirmAmendment(BookingFixture.SALES, new UtcInstant(NOW.plusSeconds(120))))
+                .booking();
+        transactionTemplate.executeWithoutResult(
+                status -> repository.saveAmendmentConfirmation(confirmed, BookingFixture.SALES));
+
+        Booking read = repository.findByTrackingNumber(saved.trackingNumber()).orElseThrow();
+        assertThat(read.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(read.versions()).hasSize(4);
+        assertThat(read.versions().subList(0, 3)).isEqualTo(readAssigned.versions());
+        assertThat(read.agreedVersion().versionNo()).isEqualTo(4);
+        assertThat(read.agreedVersion().confirmedBy()).isEqualTo(BookingFixture.SALES);
+        assertThat(read.agreedVersion().terms().routeVersionNo())
+                .isEqualTo(saved.currentVersion().terms().routeVersionNo() + 1);
+        assertThat(jdbc.queryForObject(
+                        "SELECT current_version_no FROM booking.booking WHERE id = ?",
+                        Integer.class,
+                        saved.id().value()))
+                .isEqualTo(4);
+        assertThat(evidence.find(new UtcInstant(NOW.minusSeconds(3600)), new UtcInstant(NOW.plusSeconds(3600))).stream()
+                        .filter(each ->
+                                each.targetId().equals(saved.trackingNumber().value()))
+                        .map(each -> each.operation() + ":" + each.targetVersion()))
+                .contains("BOOKING_AMENDMENT_CONFIRMED:4")
+                .doesNotContain("BOOKING_AMENDMENT_CONFIRMED:2", "BOOKING_AMENDMENT_CONFIRMED:3");
     }
 
     private static Booking reassigned(Booking saved) {

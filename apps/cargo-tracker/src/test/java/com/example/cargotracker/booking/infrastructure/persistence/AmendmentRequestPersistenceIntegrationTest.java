@@ -239,7 +239,8 @@ class AmendmentRequestPersistenceIntegrationTest {
                         com.example.cargotracker.booking.interfaces.api.CargoMovementGate.class)),
                 handover,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                entry -> {});
+                entry -> {},
+                event -> {});
     }
 
     /** いまコミットされている版を期待版にする（画面を開いたときの版にあたる）。 */

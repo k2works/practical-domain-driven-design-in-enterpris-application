@@ -4,7 +4,7 @@ title: "Bolt 98 計画 - 経路設計案件の一覧（S-05）を測り、必要
 description: "全件を描画する社内の経路設計案件一覧（S-05）を SCL-04 の量で測り、PERF-01 を満たさなければ 1 ページ 50 件にする技術 Bolt（SP 0）の計画（#57）。"
 tags: [plan]
 status: draft
-generated: { by: claude, at: 2026-12-13T23:55:21Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-13T23:55:21Z }
 ---
 
 # Bolt 98 計画 - 経路設計案件の一覧（S-05）を測り、必要ならページ分割する

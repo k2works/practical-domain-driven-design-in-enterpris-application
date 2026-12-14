@@ -99,6 +99,12 @@ public class InMemoryBookingRepository implements BookingRepository {
         update(booking, operator);
     }
 
+    /** 変更中の予約を確定済みに戻した予約を保存する（Bolt 99-1）。 */
+    @Override
+    public synchronized void saveAmendmentConfirmation(Booking booking, UUID operator) {
+        update(booking, operator);
+    }
+
     /** 期待版で保存して版を 1 進め、更新者を残す（MyBatis の実装と同じく、版が違えば競合の例外。Bolt 39g2）。 */
     @Override
     public synchronized void update(Booking booking, UUID operator) {

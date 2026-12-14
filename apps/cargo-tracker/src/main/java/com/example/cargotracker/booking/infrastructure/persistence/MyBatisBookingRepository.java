@@ -170,6 +170,13 @@ public class MyBatisBookingRepository implements BookingRepository {
         mapper.updateCurrentVersionNo(booking.id().value(), added.versionNo());
     }
 
+    /** 変更中の予約を確定済みに戻す（Bolt 99-1）。状態を書き、足した確定済みの予約版を書いて、現在の予約版の番号を進める。 */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveAmendmentConfirmation(Booking booking, UUID operator) {
+        saveRouteReassignment(booking, operator);
+    }
+
     /**
      * 状態と輸送段階を期待版で書き、版を 1 進める（Bolt 39g2）。更新した行がなければ版の不一致で、行を押さえた後には起きないはずの誤りなので、技術の
      * 失敗として例外を上げる（呼び手のトランザクションごと戻り、通知は発行の記録の再配信に任せる。ADR-014）。
