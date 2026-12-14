@@ -412,12 +412,12 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_access_grant_status</td>
-                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;INVITED&#39;::character varying, &#39;ACTIVE&#39;::character varying, &#39;REVOKED&#39;::character varying, &#39;EXPIRED&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_access_grant_valid_until</td>
                                     <td>(valid_until &gt; invited_at)</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_access_grant_status</td>
+                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;INVITED&#39;::character varying, &#39;ACTIVE&#39;::character varying, &#39;REVOKED&#39;::character varying, &#39;EXPIRED&#39;::character varying])::text[]))</td>
                                 </tr>
                                 </tbody>
                             </table>

@@ -22650,6 +22650,16 @@
 <td style="text-align: left;">新しい見積りは、未確定の版を足して <code>quotationId</code>・<code>quotationNo</code> を差し替える形で反映できる</td>
 </tr>
 <tr>
+<td style="text-align: left;">F-6</td>
+<td style="text-align: left;">見積りは 1 つの輸送要求に「有効な見積り」を 1 つしか持てない（DB の部分一意インデックス <code>ux_quotation_active</code>。承認済みも有効に数える。<code>QuotationStatus.countsAsActive</code>）</td>
+<td style="text-align: left;">新しい見積りを作る時点で、予約が合意している旧見積りは置換済みにするしかない（読み取り専用で残る。予約は確定時の写しを持つので動きに影響しない）</td>
+</tr>
+<tr>
+<td style="text-align: left;">F-7</td>
+<td style="text-align: left;"><code>TransportRequest.markAwaitingApproval</code> などの輸送要求を進める操作は「その状態より前のときだけ」進める。予約確定済みは後ろの状態</td>
+<td style="text-align: left;">DE-04・DE-21 は予約確定済みに効かない。DE-24（戻す）は手順 (2) のテストで予約確定済みを動かさないと固定する</td>
+</tr>
+<tr>
 <td style="text-align: left;">F-5</td>
 <td style="text-align: left;"><code>Booking.outstandingImpact()</code> は、料金に影響する承認があると料金の対応が残るとし、解消する道がない（Bolt 99-1）</td>
 <td style="text-align: left;">この Bolt で「料金の対応済み」の導き方を決める</td>
@@ -22691,7 +22701,7 @@
 <p>見積りは実測の根拠のない仮定。Bolt 99 の実績（99-1 と 99-2 で約 1 日分の作業になった）から、半日を超えるなら 100-1 をさらに分ける。</p>
 <h2 id="_3">設計案<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>再見積りを許す条件</strong>: 予約が「料金に影響する」変更を承認して変更中のときだけ、予約確定済みの見積りの再見積りを許す。見積りは予約を知らないので、予約が承認の時点で見積りの公開 API を呼んで「この輸送要求は料金の再見積りを受け付ける」と伝える（F-3。経路の再設計の依頼とは逆向きで、予約→見積りの通知として ADR-014 の形）。</li>
+<li><strong>再見積りの入口</strong>: 予約が、変更中で料金に影響する承認があるときだけ、S-24 の入力を受けて見積りの公開 API（<code>quotation.interfaces.api</code> の新しい口）を同じトランザクションで呼ぶ（F-3。許可の状態は持たない）。見積りは、輸送要求が予約確定済みで、対象が承認済みの見積りであるときだけ受け付け、旧見積りを置換済みにして新しい見積りを作り、経路・荷主の回答・経路方針を引き継ぐ（F-6。既存の <code>requoteInto</code>）。</li>
 <li><strong>輸送要求の状態は戻さない</strong>: 再見積りの提示（DE-24）と荷主の承認（DE-04）が輸送要求の状態を動かす経路は、料金の再見積りでは通さない（F-2）。見積りだけが「提示 → 荷主承認待ち → 承認済み」と進み、輸送要求は予約確定済みのまま。</li>
 <li><strong>荷主の再承認</strong>: 荷主は既存の承認の画面（C-04 の再承認の見積り）で承認する。承認の事実は DE-04 とは別の、予約が受けるイベント（新しい DE。番号は設計書で採番する）にする。</li>
 <li><strong>予約の受け取り</strong>: 予約の listener が、そのイベントを受けて、変更中の予約に未確定の版（最新 + 1）を足す。内容は新しい <code>quotationId</code>・<code>quotationNo</code> に替えた写し。同じ見積りの再配信は何もしない（冪等）。</li>
@@ -22711,14 +22721,14 @@
 <tbody>
 <tr>
 <td style="text-align: left;">CP-1</td>
-<td style="text-align: left;">【業務】再見積りの入口</td>
-<td style="text-align: left;">営業が S-24（変更中の予約の詳細）から再見積りへ進み、料金明細と有効期限を入れる。見積りの画面（S-04）を使う</td>
-<td style="text-align: left;">予約の画面に料金の入力を持つ（見積りの責務を持ち込む）</td>
+<td style="text-align: left;">【業務】再見積りの入口（<strong>改</strong>。手順 (1) の確認で、許可の持たせ方を決めた。2026-12-14、推奨で承認）</td>
+<td style="text-align: left;">営業が S-24（変更中の予約の詳細）で料金明細と有効期限を入れる。入力フォームは予約の画面に置き、予約が同じトランザクションで見積りの公開 API を呼んで新しい見積りを作る。見積りは「予約確定済みの輸送要求の承認済みの見積り」だけを受け付ける</td>
+<td style="text-align: left;">見積りに許可の印（輸送要求の列）を持たせ、見積りの画面（S-04）で入力する（スキーマ変更が要る）</td>
 </tr>
 <tr>
 <td style="text-align: left;">CP-2</td>
-<td style="text-align: left;">【設計】見積りへの伝え方</td>
-<td style="text-align: left;">変更の承認で、予約が見積りの公開 API を呼んで再見積りを許す。見積りは予約を参照しない</td>
+<td style="text-align: left;">【設計】見積りへの伝え方（<strong>改</strong>）</td>
+<td style="text-align: left;">予約が営業の入力を受けて、その場で見積りの公開 API を呼ぶ（許可の状態を持たない）。見積りは予約を参照しない。予約は、変更中で料金に影響する承認があるときだけ呼ぶ</td>
 <td style="text-align: left;">見積りが予約の公開 API を引く（依存の向きが逆になる。ADR-014 に反する）</td>
 </tr>
 <tr>
@@ -22735,9 +22745,9 @@
 </tr>
 <tr>
 <td style="text-align: left;">CP-5</td>
-<td style="text-align: left;">【業務】古い見積りの扱い</td>
-<td style="text-align: left;">予約が合意している旧見積りは、営業の確定までそのまま残す。新しい見積りが再承認されても、確定するまで予約の合意は変わらない</td>
-<td style="text-align: left;">再承認で旧見積りを置換済みにする</td>
+<td style="text-align: left;">【業務】古い見積りの扱い（<strong>改</strong>。F-6）</td>
+<td style="text-align: left;">再見積りの時点で旧見積りを置換済みにする（読み取り専用で残る。既存の再見積りと同じ）。予約の合意は、営業の確定まで旧見積りの写しのまま変わらない。再承認が来ないときの扱いは Bolt 101</td>
+<td style="text-align: left;">有効な見積りを 2 つ許す（スキーマ変更）</td>
 </tr>
 <tr>
 <td style="text-align: left;">CP-6</td>
@@ -22769,29 +22779,29 @@
 <h2 id="_5">計画<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <h3 id="100-1">100-1 見積り側<a class="headerlink" href="#100-1" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (1) 確かめる（読むだけ）: 見積りの状態遷移と <code>requoteInto</code> の前提、輸送要求の状態の持ち方（<code>BOOKED</code> を動かさない道）、見積りの公開 API の既存の形、C-04 の再承認の画面、DB の制約（見積りの状態・輸送要求の状態の CHECK）。スキーマの変更が要るときは、手を入れる前に諮る</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (2) テスト（先に書いて失敗を確かめる）: 見積りの集約・規則 — ① 再見積りを許された予約確定済みの輸送要求は再見積りできる ② 許されていなければ今まで通り断る ③ 提示すると荷主承認待ちになり、輸送要求の状態を動かすイベントを出さない ④ 荷主が承認すると承認済みになり、輸送要求は予約確定済みのまま ⑤ 旧見積りは残る</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (3) 実装（ドメイン・アプリケーション）: 再見積りを許す公開 API と状態、<code>RequotePolicy</code> の条件、再承認のイベント（新しい DE）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (4) テスト → 実装（画面）: S-24 から再見積りへ進む導線、荷主の再承認の画面の表示</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (5) 文書: UI 設計、<code>domain_model.md</code>（見積り・新しい DE）、マニュアルの見積りの章、テスト戦略の照合の表</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (6) 品質ゲート: <code>./gradlew spotlessApply check checkstyleTest --continue --offline</code>、<code>uiTest</code>、<code>npm run manual:build</code>、OKF（ERROR 0）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (1) 確かめる（読むだけ）: 見積りの状態遷移と <code>requoteInto</code> の前提、輸送要求の状態の持ち方（<code>BOOKED</code> を動かさない道）、見積りの公開 API の既存の形、C-04 の再承認の画面、DB の制約（見積りの状態・輸送要求の状態の CHECK）。スキーマの変更が要るときは、手を入れる前に諮る</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (2) テスト（先に書いて失敗を確かめる）: 見積りの集約・規則 — ① 再見積りを許された予約確定済みの輸送要求は再見積りできる ② 許されていなければ今まで通り断る ③ 提示すると荷主承認待ちになり、輸送要求の状態を動かすイベントを出さない ④ 荷主が承認すると承認済みになり、輸送要求は予約確定済みのまま ⑤ 旧見積りは残る</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (3) 実装（ドメイン・アプリケーション）: 再見積りを許す公開 API と状態、<code>RequotePolicy</code> の条件、再承認のイベント（新しい DE）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (4) テスト → 実装（画面）: S-24 から再見積りへ進む導線、荷主の再承認の画面の表示</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) 文書: UI 設計、<code>domain_model.md</code>（見積り・新しい DE）、マニュアルの見積りの章、テスト戦略の照合の表</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (6) 品質ゲート: <code>./gradlew spotlessApply check checkstyleTest --continue --offline</code>、<code>uiTest</code>、<code>npm run manual:build</code>、OKF（ERROR 0）</li>
 </ul>
 <h3 id="100-2">100-2 予約側<a class="headerlink" href="#100-2" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (7) テスト（先に書いて失敗を確かめる）: 予約の集約 — ① 料金に影響して変更中の予約に新しい見積りの写しを未確定の版として足す ② 同じ見積りの再配信は何もしない ③ 変更中でない・料金に影響しない予約には足さない ④ 料金の対応済みの導き方 ⑤ 料金と経路がそろって初めて確定できる ⑥ 料金だけの変更は、経路の再設計なしで確定できる</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (8) 実装: <code>Booking</code> の割当て、<code>outstandingImpact</code> の料金の導き方、確定の条件、予約の listener（見積りの再承認の DE を受ける）、監査記録（確定は Bolt 99 の <code>BOOKING_AMENDMENT_CONFIRMED</code> を使う）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (9) 通しの受入シナリオ: 料金に影響する変更の承認 → 再見積り → 荷主の再承認 → 営業の確定 → 確定済みに戻る。料金と経路の両方に影響する場合も 1 本</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (10) 文書: マニュアル 7.5・用語集（Bolt 99 で「料金は今は戻せません」と書いた文言を直す）、UI 設計、<code>domain_model.md</code>（B-INV-08・状態遷移図）、台帳の仮の決定（CP-1・3・4・5）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (7) テスト（先に書いて失敗を確かめる）: 予約の集約 — ① 料金に影響して変更中の予約に新しい見積りの写しを未確定の版として足す ② 同じ見積りの再配信は何もしない ③ 変更中でない・料金に影響しない予約には足さない ④ 料金の対応済みの導き方 ⑤ 料金と経路がそろって初めて確定できる ⑥ 料金だけの変更は、経路の再設計なしで確定できる</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (8) 実装: <code>Booking</code> の割当て、<code>outstandingImpact</code> の料金の導き方、確定の条件、予約の listener（見積りの再承認の DE を受ける）、監査記録（確定は Bolt 99 の <code>BOOKING_AMENDMENT_CONFIRMED</code> を使う）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (9) 通しの受入シナリオ: 料金に影響する変更の承認 → 再見積り → 荷主の再承認 → 営業の確定 → 確定済みに戻る。料金と経路の両方に影響する場合も 1 本</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (10) 文書: マニュアル 7.5・用語集（Bolt 99 で「料金は今は戻せません」と書いた文言を直す）、UI 設計、<code>domain_model.md</code>（B-INV-08・状態遷移図）、台帳の仮の決定（CP-1・3・4・5）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (11) 品質ゲートと、#56 への結果の記入（コミットの承認の後）。Bolt 101 の見積りを実績で見直す</li>
 </ul>
 <h2 id="dod">完了条件（DoD）<a class="headerlink" href="#dod" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 料金に影響する変更の予約が、再見積り → 荷主の再承認 → 営業の確定で確定済みに戻る</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 料金と経路の両方に影響する変更は、両方がそろうまで確定できない（理由を示す）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 輸送要求の状態を戻していない。旧見積りは残る。版を書き換えていない</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 失敗するテストを先に書いて確かめた。受入シナリオが通る</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> マニュアル・UI 設計・ドメインモデルが実装と一致している</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 品質ゲートが成功し、OKF の検査が ERROR 0</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 料金に影響する変更の予約が、再見積り → 荷主の再承認 → 営業の確定で確定済みに戻る</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 料金と経路の両方に影響する変更は、両方がそろうまで確定できない（理由を示す）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 輸送要求の状態を戻していない。旧見積りは残る。版を書き換えていない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 失敗するテストを先に書いて確かめた。受入シナリオが通る</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> マニュアル・UI 設計・ドメインモデルが実装と一致している</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 品質ゲートが成功し、OKF の検査が ERROR 0</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> #56 に結果を書いた（コミットの承認の後に書く）</li>
 </ul>
 <h2 id="_6">リスク<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
