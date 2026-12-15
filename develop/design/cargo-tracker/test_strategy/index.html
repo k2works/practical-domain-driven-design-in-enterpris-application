@@ -23576,6 +23576,13 @@ src/test/java/.../ui/                     画面の層のステップ定義（@u
 <td style="text-align: left;">再見積りの入力と結果（S-24）</td>
 </tr>
 <tr>
+<td style="text-align: left;">B-INV-07・08（変更中の予約の取りやめ、再承認が来ないときの再見積りのやり直し、変更中に届く集荷・引渡し、取りやめ後の追跡の予定の戻し <code>TrackingScheduleRestoreServiceTest</code>・<code>amendment_confirmation.feature</code>。US-05 AC4。Bolt 101・101-3）</td>
+<td style="text-align: left;">○（取りやめの版の追加・断る理由・申請の記録を変えない、<code>BookingAmendmentCancellationTest</code>、変更中の集荷・引渡しと確定・取りやめでの状態の導出 <code>BookingAmendmentTransportPhaseTest</code>、見積りの失効後の再見積りと無効化 <code>QuotationShipperApprovalTest</code>、<code>AmendmentCancellationCommandServiceTest</code>）</td>
+<td style="text-align: left;">○（<code>amendment_requote.feature</code> の取りやめ 2 本・失効後のやり直し 1 本、<code>amendment_confirmation.feature</code> の変更中の集荷 1 本。取りやめの版の根拠が確定と数えられない往復は <code>RouteReassignmentPersistenceIntegrationTest</code>、監査の網羅は <code>BusinessOperationAuditCoverageTest</code>）</td>
+<td style="text-align: left;">追記専用の表への版の追加だけ（取りやめの版は合意の版の写し）。予約の段と状態の列の更新</td>
+<td style="text-align: left;">取りやめの操作・結果と、集荷・引渡しの警告（S-24。<code>AmendmentCancellationControllerTest</code>・<code>BookingControllerTest</code>）</td>
+</tr>
+<tr>
 <td style="text-align: left;">B-INV-10（カスタマーサポートは予約を操作できない）</td>
 <td style="text-align: left;">—</td>
 <td style="text-align: left;">○</td>

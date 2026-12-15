@@ -23041,6 +23041,7 @@ npx<span class="w"> </span>gulp<span class="w"> </span>deploy:demo:ci-key:revoke
 <li><code>gh secret list --env demo</code> で更新日時を表示する</li>
 <li>期限の 2 週間前を期日にした Issue「[運用] デモ環境の CI の API キーを更新する（期日 YYYY-MM-DD）」を立て、前の Issue を閉じる</li>
 </ul>
+<p>Windows では Heroku CLI が <code>heroku.cmd</code> なので、タスクは <code>heroku.cmd</code> をシェル経由で呼びます（2026-12-15。引数に <code>"</code>・<code>%</code>・<code>&amp;</code> などの記号があれば止まります）。<code>spawnSync heroku ENOENT</code> が出たら、タスクが古いので更新してください。</p>
 <p><code>deploy:demo:ci-key:revoke-old</code> は、説明が <code>GitHub Actions cargo-tracker demo deploy</code> で始まるキーのうち、最も新しいもの以外を失効させます。</p>
 <table>
 <thead>

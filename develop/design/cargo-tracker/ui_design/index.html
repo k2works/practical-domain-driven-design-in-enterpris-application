@@ -23940,7 +23940,7 @@
 <td style="text-align: left;">S-24</td>
 <td style="text-align: left;">予約の詳細（社内）</td>
 <td style="text-align: left;">予約版、変更・取消申請、予約サガの状態を確認する（Bolt 23b は最小の表示: 追跡番号・予約版・確定時刻・追跡の開始。Bolt 39g2 から、状態は集荷・引渡しの採用の後に「輸送中」「輸送完了」に進む）</td>
-<td style="text-align: left;">申請の承認・却下</td>
+<td style="text-align: left;">申請の承認・却下。変更中の予約の確定・再見積り・取りやめ（Bolt 99・100・101-1。取りやめは <code>POST /staff/bookings/{追跡番号}/amendment-cancellation</code>、期待版つき、理由の入力なし、確認の文面のみ）。変更中に集荷・引渡しが登録されると、「変更の確定」の見出しの下に警告「変更中に集荷（引渡し）が登録されました。変更を確定または取りやめてください」を示す（Bolt 101-2）</td>
 <td style="text-align: left;">営業担当者</td>
 <td style="text-align: left;">UC-04、UC-05、US-04、US-05</td>
 </tr>
