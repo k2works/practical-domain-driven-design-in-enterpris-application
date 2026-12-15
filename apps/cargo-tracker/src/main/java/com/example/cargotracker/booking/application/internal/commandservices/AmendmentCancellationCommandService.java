@@ -2,6 +2,7 @@ package com.example.cargotracker.booking.application.internal.commandservices;
 
 import com.example.cargotracker.booking.application.internal.commands.CancelAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentCancellations;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentCancellationResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
@@ -30,16 +31,19 @@ public class AmendmentCancellationCommandService {
 
     private final BookingRepository repository;
     private final QuotationAmendmentCancellations quotations;
+    private final TrackingScheduleRestores trackingSchedules;
     private final Clock clock;
     private final BusinessOperationRecorder recorder;
 
     public AmendmentCancellationCommandService(
             BookingRepository repository,
             QuotationAmendmentCancellations quotations,
+            TrackingScheduleRestores trackingSchedules,
             Clock clock,
             BusinessOperationRecorder recorder) {
         this.repository = repository;
         this.quotations = quotations;
+        this.trackingSchedules = trackingSchedules;
         this.clock = clock;
         this.recorder = recorder;
     }
@@ -69,6 +73,7 @@ public class AmendmentCancellationCommandService {
                 quotations.voidRequoted(
                         locked.transportRequestNumber(), locked.agreedQuotationId(), command.operator());
                 repository.saveAmendmentCancellation(cancelled, operator);
+                restoreTrackingSchedule(locked, cancelled, operator);
                 recorder.record(new BusinessOperationEntry(
                         BusinessOperation.BOOKING_AMENDMENT_CANCELLED,
                         command.operator(),
@@ -80,5 +85,16 @@ public class AmendmentCancellationCommandService {
                 yield new AmendmentCancellationOutcome.Cancelled();
             }
         };
+    }
+
+    /**
+     * 経路の再設計が確定して予約の最新の版の経路版が合意の版と違っていたときだけ、追跡の予定を予約が戻る経路版へ戻す（D-198）。追跡の予定は
+     * 再設計の確定で新しい経路版に入れ替わっているため。戻せなくても取りやめは通す（追跡が有人案件にする）。
+     */
+    private void restoreTrackingSchedule(Booking before, Booking cancelled, UUID operator) {
+        int agreedRoute = cancelled.currentVersion().terms().routeVersionNo();
+        if (before.currentVersion().terms().routeVersionNo() != agreedRoute) {
+            trackingSchedules.restore(cancelled.id(), cancelled.trackingNumber(), agreedRoute, operator);
+        }
     }
 }

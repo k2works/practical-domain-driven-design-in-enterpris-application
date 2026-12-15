@@ -14,6 +14,7 @@ import com.example.cargotracker.tracking.application.internal.commandservices.Se
 import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingCancellationService;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
+import com.example.cargotracker.tracking.application.internal.commandservices.TrackingScheduleRestoreService;
 import com.example.cargotracker.tracking.application.internal.commandservices.WebInquiryEscalator;
 import com.example.cargotracker.tracking.application.internal.commandservices.WebInquiryRecorder;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTrackingStartNotificationEventHandler;
@@ -92,6 +93,15 @@ public class TrackingConfiguration {
             RoutingScheduledLegs scheduledLegs,
             RouteReassignmentRefusalCases refusalCases) {
         return new TrackingRouteRedesignEventHandler(repository, scheduledLegs, refusalCases);
+    }
+
+    /** 予約の変更の取りやめを追跡の予定に反映する入力ポート（予約の公開 API のインバウンドアダプターが委ねる。Bolt 101-3）。 */
+    @Bean
+    TrackingScheduleRestoreService trackingScheduleRestoreService(
+            TrackingRecordRepository repository,
+            RoutingScheduledLegs scheduledLegs,
+            RouteReassignmentRefusalCases refusalCases) {
+        return new TrackingScheduleRestoreService(repository, scheduledLegs, refusalCases);
     }
 
     /** DE-36 を受けて、再設計のずれの有人案件を起票する（別のトランザクションで動く。W13 の H-3。Bolt 88）。 */

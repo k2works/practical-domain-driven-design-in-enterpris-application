@@ -10,10 +10,12 @@ import com.example.cargotracker.booking.application.internal.commands.RequestAme
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentCancellations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
 import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentCancellationRefusal;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.aggregates.RouteReassignmentChange;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
@@ -22,6 +24,7 @@ import com.example.cargotracker.booking.interfaces.api.CargoCancellationReceipt;
 import com.example.cargotracker.booking.interfaces.api.CargoCancellationRequest;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementReceipt;
+import com.example.cargotracker.booking.interfaces.api.ScheduleRestoreRequest;
 import com.example.cargotracker.quotation.interfaces.api.AmendmentRequoteCancellation;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.AuthenticatedActorFixture;
@@ -56,6 +59,7 @@ class AmendmentCancellationCommandServiceTest {
     private final InMemoryBookingSagaRepository sagaRepository = new InMemoryBookingSagaRepository();
     private final List<String> voidCalls = new ArrayList<>();
     private final List<BusinessOperationEntry> recorded = new ArrayList<>();
+    private final List<ScheduleRestoreRequest> restoreCalls = new ArrayList<>();
 
     private final AmendmentRequoteCancellation quotation = (transportRequestNumber, agreedQuotationId, operator) -> {
         voidCalls.add(transportRequestNumber + ":" + agreedQuotationId);
@@ -64,6 +68,7 @@ class AmendmentCancellationCommandServiceTest {
     private final AmendmentCancellationCommandService service = new AmendmentCancellationCommandService(
             repository,
             new QuotationAmendmentCancellations(quotation),
+            new TrackingScheduleRestores(restoreCalls::add),
             Clock.fixed(NOW, ZoneOffset.UTC),
             recorded::add);
     private final AmendmentCommandService amendmentService = new AmendmentCommandService(
@@ -124,6 +129,33 @@ class AmendmentCancellationCommandServiceTest {
     }
 
     @Test
+    void 経路の再設計の確定の後に取りやめると追跡の予定を予約が戻る経路版へ戻す() {
+        amendWithNewRoute();
+
+        assertThat(service.cancel(command(SALES, version()))).isEqualTo(new AmendmentCancellationOutcome.Cancelled());
+
+        assertThat(repository.findAll().getFirst().currentVersion().terms().routeVersionNo())
+                .isEqualTo(BookingFixture.terms().routeVersionNo());
+        assertThat(restoreCalls)
+                .containsExactly(new ScheduleRestoreRequest(
+                        repository.findAll().getFirst().id().value(),
+                        BookingFixture.TRACKING_NUMBER.value(),
+                        BookingFixture.terms().routeVersionNo(),
+                        SALES_USER.value()));
+    }
+
+    @Test
+    void 経路が変わっていない取りやめと断った取りやめでは追跡へ戻しを頼まない() {
+        service.cancel(command(SALES, version()));
+        amend();
+
+        service.cancel(command(SALES, version() - 1));
+        service.cancel(command(SALES, version()));
+
+        assertThat(restoreCalls).isEmpty();
+    }
+
+    @Test
     void 変更中でない予約は取りやめを断り見積りを呼ばず監査に残さない() {
         assertThat(service.cancel(command(SALES, version())))
                 .isEqualTo(new AmendmentCancellationOutcome.Rejected(AmendmentCancellationRefusal.NOT_UNDER_AMENDMENT));
@@ -154,6 +186,24 @@ class AmendmentCancellationCommandServiceTest {
                 BookingFixture.TRACKING_NUMBER.value(), version(), AmendmentKind.CHANGE, "揚地を変えたい", SHIPPER));
         amendmentService.decide(new DecideAmendmentCommand(
                 BookingFixture.TRACKING_NUMBER.value(), 1, version(), true, true, false, "受ける", SALES));
+    }
+
+    /** 変更の承認の後、経路の再設計が確定して新しい経路版が予約の最新の版に入った状態（合意の版は元の経路版のまま）。 */
+    private void amendWithNewRoute() {
+        amendmentService.request(new RequestAmendmentCommand(
+                BookingFixture.TRACKING_NUMBER.value(), version(), AmendmentKind.CHANGE, "揚地を変えたい", SHIPPER));
+        amendmentService.decide(new DecideAmendmentCommand(
+                BookingFixture.TRACKING_NUMBER.value(), 1, version(), true, false, true, "受ける", SALES));
+        Booking amending =
+                repository.findByTrackingNumber(BookingFixture.TRACKING_NUMBER).orElseThrow();
+        Booking assigned = ((RouteReassignmentChange.Changed) amending.reassignRoute(
+                        BookingFixture.terms().routingCaseNumber(),
+                        BookingFixture.terms().routeVersionNo(),
+                        BookingFixture.terms().routeVersionNo() + 1,
+                        UUID.randomUUID(),
+                        new UtcInstant(NOW)))
+                .booking();
+        repository.saveRouteReassignment(assigned, UUID.randomUUID());
     }
 
     private long version() {

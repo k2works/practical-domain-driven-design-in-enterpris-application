@@ -17,6 +17,7 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.domain.events.AmendmentRouteRedesignRequested;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
@@ -143,6 +144,7 @@ import com.example.cargotracker.tracking.application.internal.commandservices.Ro
 import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingCancellationService;
 import com.example.cargotracker.tracking.application.internal.commandservices.TrackingRecordCommandService;
+import com.example.cargotracker.tracking.application.internal.commandservices.TrackingScheduleRestoreService;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTrackingStartNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.BookingTransportPhaseNotificationEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.ExternalMilestoneEventHandler;
@@ -168,6 +170,7 @@ import com.example.cargotracker.tracking.domain.model.valueobjects.BusinessCalen
 import com.example.cargotracker.tracking.interfaces.api.internal.AmendmentEscalationAdapter;
 import com.example.cargotracker.tracking.interfaces.api.internal.CargoMovementGateAdapter;
 import com.example.cargotracker.tracking.interfaces.api.internal.ConsigneeTrackingQueryAdapter;
+import com.example.cargotracker.tracking.interfaces.api.internal.TrackingScheduleRestoreGateAdapter;
 import io.cucumber.spring.CucumberContextConfiguration;
 import java.time.Duration;
 import java.util.Random;
@@ -837,12 +840,20 @@ public class AcceptanceTestConfiguration {
         AmendmentCancellationCommandService amendmentCancellationCommandService(
                 InMemoryBookingRepository bookingRepository,
                 QuotationCommandService quotationCommandService,
+                InMemoryTrackingRecordRepository trackingRecordRepository,
+                RoutingCaseQueryService routingCaseQueryService,
+                RouteReassignmentRefusalCases refusalCases,
                 MutableClock clock,
                 BusinessOperationRecorder businessOperationRecorder) {
             return new AmendmentCancellationCommandService(
                     bookingRepository,
                     new QuotationAmendmentCancellations(
                             new AmendmentRequoteCancellationAdapter(quotationCommandService)),
+                    new TrackingScheduleRestores(
+                            new TrackingScheduleRestoreGateAdapter(new TrackingScheduleRestoreService(
+                                    trackingRecordRepository,
+                                    new RoutingScheduledLegs(new RouteVersionLegQueryAdapter(routingCaseQueryService)),
+                                    refusalCases))),
                     clock,
                     businessOperationRecorder);
         }

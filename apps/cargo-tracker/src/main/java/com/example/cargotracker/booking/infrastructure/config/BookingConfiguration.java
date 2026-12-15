@@ -15,6 +15,7 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
@@ -24,6 +25,7 @@ import com.example.cargotracker.booking.domain.model.aggregates.TrackingNumberIs
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
 import com.example.cargotracker.booking.interfaces.api.AmendmentEscalation;
 import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
+import com.example.cargotracker.booking.interfaces.api.TrackingScheduleRestoreGate;
 import com.example.cargotracker.quotation.interfaces.api.AmendmentRequote;
 import com.example.cargotracker.quotation.interfaces.api.AmendmentRequoteCancellation;
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
@@ -130,10 +132,21 @@ public class BookingConfiguration {
     AmendmentCancellationCommandService amendmentCancellationCommandService(
             BookingRepository repository,
             QuotationAmendmentCancellations quotationAmendmentCancellations,
+            TrackingScheduleRestores trackingScheduleRestores,
             Clock clock,
             BusinessOperationRecorder businessOperationRecorder) {
         return new AmendmentCancellationCommandService(
-                repository, quotationAmendmentCancellations, clock, businessOperationRecorder);
+                repository,
+                quotationAmendmentCancellations,
+                trackingScheduleRestores,
+                clock,
+                businessOperationRecorder);
+    }
+
+    /** 追跡が実装する予約の公開 API（取りやめた予約の経路版への予定の戻し）を呼ぶ腐敗防止層（Bolt 101-3）。 */
+    @Bean
+    TrackingScheduleRestores trackingScheduleRestores(TrackingScheduleRestoreGate trackingScheduleRestoreGate) {
+        return new TrackingScheduleRestores(trackingScheduleRestoreGate);
     }
 
     /** DE-04 を受けて、変更中の予約に再承認された見積りを割り当てる（別のトランザクションで動く。Bolt 100-2）。 */

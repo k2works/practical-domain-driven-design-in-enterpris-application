@@ -72,6 +72,8 @@ class BusinessOperationAuditCoverageTest {
             "TransportPhaseCommandService.recordDelivery",
             "TrackingCancellationService.cancelBeforePickup",
             "TrackingCancellationService.checkBeforePickup",
+            // 変更の取りやめ（BOOKING_AMENDMENT_CANCELLED）に伴う追跡の予定の戻し。記録は予約側の取りやめが持つ
+            "TrackingScheduleRestoreService.restore",
             // 有人対応（#54 に送った。AUD-01 の残り）
             "InquiryRecordingService.record",
             "ServiceCaseActionService.updateProgress",
