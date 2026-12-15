@@ -24719,6 +24719,12 @@
 <td style="text-align: left;">アクセス・監査</td>
 </tr>
 <tr>
+<td style="text-align: left;">別のトランザクションに監査記録を書く部品</td>
+<td style="text-align: left;">IndependentAuditAppender</td>
+<td style="text-align: left;">外側のトランザクションとは別に、監査記録を 1 件追記する部品（commandservices、@Service。Bolt 102。W6 横断レビュー M-4）。外側のトランザクションの中では例外にし、追記の失敗は呼び出し元へ伝える。AdministrationScopeDenialService・AssignedScopeDenialService・UserRegistrationService（範囲外の企業への確定の試行）が、記録を作って渡す。PasswordResetCompletionService・TotpReEnrollmentService の「外側のトランザクションの中では呼べない」は session の失効のための別の守りで、この部品とは関係しない</td>
+<td style="text-align: left;">アクセス・監査</td>
+</tr>
+<tr>
 <td style="text-align: left;">担当範囲の外の試行の記録のサービス</td>
 <td style="text-align: left;">AssignedScopeDenialService</td>
 <td style="text-align: left;">業務担当者の担当企業の外への状態を変える POST の試行を監査記録 <code>ASSIGNED_SCOPE_DENIED</code>（<code>FAILURE</code>・<code>OUT_OF_SCOPE</code>）に書くアプリケーションのサービス（<code>commandservices</code>。Bolt 38f）。自分のトランザクションで書き、外側のトランザクションの中では拒む。ポート <code>OutOfScopeAttemptRecorder</code> のアダプターだけが呼ぶ</td>

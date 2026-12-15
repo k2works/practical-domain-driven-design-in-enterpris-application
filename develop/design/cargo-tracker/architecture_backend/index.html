@@ -23423,8 +23423,8 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>ADMIN_SCOPE_DENIED</code></td>
-<td style="text-align: left;"><code>AdministrationScopeDenialService</code>（controller の確定の POST だけから）</td>
-<td style="text-align: left;">単独。GET では書かない</td>
+<td style="text-align: left;"><code>AdministrationScopeDenialService</code>（controller の確定の POST だけから）と <code>UserRegistrationService</code>（範囲外の企業への確定の試行）</td>
+<td style="text-align: left;">単独。GET では書かない。範囲外の試行のように、業務の操作が拒まれても残す記録は、記録を作って <code>IndependentAuditAppender</code>（外側のトランザクションの中では拒む。Bolt 102）に渡す</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>ASSIGNED_SCOPE_DENIED</code></td>
