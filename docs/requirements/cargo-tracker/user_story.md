@@ -4,7 +4,7 @@ title: "cargo-tracker ユーザーストーリー"
 description: "cargo-tracker MVP の価値単位のユーザーストーリー、受入条件、上流要件へのトレーサビリティ。"
 tags: [requirements, user-story]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T00:41:36Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T03:46:20Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T05:20:11Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:39Z }
@@ -277,6 +277,8 @@ MVP の決定: 荷主内の入力者・承認者は分離せず、荷主担当�
 要確認: 変更・取消しの費用と申請期限は OQ-04 の残決定としてパイロット開始前に確定する。
 
 注（Bolt 101。台帳 D-195〜D-198。仮）: AC4 の「変更中」から戻る道を拡張する。営業担当者が変更中の予約を取りやめ、変更前の合意の条件のまま確定済みに戻せる。再見積りの再承認が来ないときは自動では動かさず、営業が再見積りのやり直しか取りやめを選ぶ。変更中に届いた集荷・引渡しは段に反映する。受入条件の項目は増やさない。
+
+締めの確認（2026-12-15。Bolt 101 の後）: AC3 は Bolt 64、AC4 は Bolt 65・99・100・101、AC5 は Bolt 65、AC6 は Bolt 66、AC7 は Bolt 67 で満たし（AC1・AC2 は本予約の前の変更・取下げで、このストーリーの前の Bolt で満たした）、受入シナリオ（@US-05-AC*）が通る。未決は取りやめ後の追跡の予定の食い違い（台帳 D-198。次の Bolt）と、業務の判断 D-195〜D-197 の責任者の確認。
 
 ## U2 経路設計
 

@@ -4,7 +4,7 @@ title: "Bolt 101 計画 - 変更中の予約の取りやめと再承認が来な
 description: "US-05 AC4 の残り。変更中の予約を取りやめる道、再見積りの荷主の再承認が来ないときの道、変更中に届く集荷・引渡しの通知の扱い、追跡の予定の更新（DE-08）を決めて通す。#56 の 3/3 の計画（草案。確認ポイントは承認待ち）。"
 tags: [plan]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T00:51:09Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T03:46:20Z }
 ---
 
 # Bolt 101 計画 - 変更中の予約の取りやめと通知・追跡の予定
