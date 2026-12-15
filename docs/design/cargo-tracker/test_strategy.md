@@ -271,6 +271,7 @@ Golden dataset v0（Bolt 37f。仮の値で業務責任者の承認待ち）は�
 | B-INV-08〜09（予約版の不変、競合） | ○ | ○ | 期待版の競合、版の表の INSERT のみ | 競合表示 |
 | B-INV-01・08（変更中の予約の確定。US-05 AC4。Bolt 99） | ○（版の追加・確定・断る理由、DE-37 の発行条件、経路版の再設計要） | ○（確定を通す往復と監査記録、`RunCucumberTest` の `@US-05-AC4` 2 本） | 追記専用の表への版の追加だけ | 確定の画面（必要な対応の一覧・競合） |
 | B-INV-08（料金に影響する変更の再見積りと再承認。US-05 AC4。Bolt 100） | ○（再見積りの断る理由・版の追加・冪等、`AmendmentPricingCommandService`、見積りの置き換えと経路の引き継ぎ） | ○（再見積り → DE-04 → 割当て → 確定の往復、`amendment_requote.feature` の 3 本。持続化は `RouteReassignmentPersistenceIntegrationTest`） | 追記専用の表への版の追加だけ。予約の行の押さえ（輸送要求 ID・見積り ID） | 再見積りの入力と結果（S-24） |
+| B-INV-07・08（変更中の予約の取りやめ、再承認が来ないときの再見積りのやり直し、変更中に届く集荷・引渡し。US-05 AC4。Bolt 101） | ○（取りやめの版の追加・断る理由・申請の記録を変えない、`BookingAmendmentCancellationTest`、変更中の集荷・引渡しと確定・取りやめでの状態の導出 `BookingAmendmentTransportPhaseTest`、見積りの失効後の再見積りと無効化 `QuotationShipperApprovalTest`、`AmendmentCancellationCommandServiceTest`） | ○（`amendment_requote.feature` の取りやめ 2 本・失効後のやり直し 1 本、`amendment_confirmation.feature` の変更中の集荷 1 本。取りやめの版の根拠が確定と数えられない往復は `RouteReassignmentPersistenceIntegrationTest`、監査の網羅は `BusinessOperationAuditCoverageTest`） | 追記専用の表への版の追加だけ（取りやめの版は合意の版の写し）。予約の段と状態の列の更新 | 取りやめの操作・結果と、集荷・引渡しの警告（S-24。`AmendmentCancellationControllerTest`・`BookingControllerTest`） |
 | B-INV-10（カスタマーサポートは予約を操作できない） | — | ○ | — | ○ |
 | B-INV-11（1 つの見積りから予約は 1 件） | — | ○（既存の追跡番号を返す。確定の後に失効しても同じ） | ○（別のコマンド ID・別の利用者で同時に確定しても 1 件。負けた側も既存の追跡番号） | 同じ見積りの予約があるお知らせと S-24 への導線（`@ui`。Bolt 24） |
 | B-INV-12（古い版のイベントを適用しない） | ○ | — | ○（順序を入れ替えて配信） | — |
