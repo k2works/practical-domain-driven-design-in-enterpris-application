@@ -27,7 +27,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -51,6 +50,7 @@ public class UserRegistrationService {
     private final CompanyRepository companies;
     private final UserAssignmentRepository assignments;
     private final AuditRecordRepository auditRecords;
+    private final IndependentAuditAppender independentAudit;
     private final UnusablePasswordHashIssuer unusablePasswordHashes;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -62,6 +62,7 @@ public class UserRegistrationService {
             CompanyRepository companies,
             UserAssignmentRepository assignments,
             AuditRecordRepository auditRecords,
+            IndependentAuditAppender independentAudit,
             UnusablePasswordHashIssuer unusablePasswordHashes,
             ApplicationEventPublisher events,
             Clock clock,
@@ -70,6 +71,7 @@ public class UserRegistrationService {
         this.companies = companies;
         this.assignments = assignments;
         this.auditRecords = auditRecords;
+        this.independentAudit = independentAudit;
         this.unusablePasswordHashes = unusablePasswordHashes;
         this.events = events;
         this.clock = clock;
@@ -166,11 +168,8 @@ public class UserRegistrationService {
 
     /** 管理範囲の外の企業への登録の試行を、登録とは別のトランザクションで書く（外側に合流すると外側のロールバックで消える）。 */
     private void recordOutOfScope(AuthenticatedActor operator, CompanyId companyId) {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("範囲外の試行の記録は外側のトランザクションの中では呼べない");
-        }
-        transactionTemplate.executeWithoutResult(status -> auditRecords.append(AuditRecord.adminScopeDeniedCompany(
-                operator.userId(), operator.companyId(), companyId, new UtcInstant(clock.instant()))));
+        independentAudit.append(AuditRecord.adminScopeDeniedCompany(
+                operator.userId(), operator.companyId(), companyId, new UtcInstant(clock.instant())));
     }
 
     /** 判定する（操作者 → 企業の有無 → 管理範囲 → 企業の有効性 → 表示名 → 登録の判定 → 重複のメールアドレス）。 */

@@ -4,7 +4,7 @@ title: "cargo-tracker ドメインモデル"
 description: "cargo-tracker の業務領域の分類、ユビキタス言語、7 つの境界づけられたコンテキスト（通知を含む）の集約・エンティティ・値オブジェクト・ドメインルール、コマンド・クエリ・イベント、予約サガ。"
 tags: [design, domain-model, ddd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T03:46:20Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T10:30:35Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:48:17Z }
@@ -345,6 +345,7 @@ quadrantChart
 | 登録できる企業 | RegistrableCompany | 利用者を登録できる企業の射影（`domain.model.valueobjects`。Bolt 38b3）。企業の ID・名前・種類と、その種類の利用者に付けられる業務の役割を持つ。管理範囲の、有効で、付けられる役割がある企業だけ（荷受人の企業は出さない。IA-INV-13） | アクセス・監査 |
 | 登録できる企業の照会の結果 | RegistrableCompanyLookup | 1 社の照会の結果（`queryservices`。Bolt 38b3）。`Found`・`NotFound`・`OutOfScope`・`Inactive`・`NoAssignableRoles`・`NotPermitted`。判定の順は登録のサービスと同じで、範囲外の企業は状態によらず `OutOfScope`。登録の拒否の `CompanyNotFound`・`CompanyOutOfScope`・`InactiveCompany` に当たり、`NoAssignableRoles` は `Rejected(UNFIT_FOR_COMPANY)` に当たる | アクセス・監査 |
 | 管理範囲の外の試行の記録のサービス | AdministrationScopeDenialService | 管理範囲外の利用者への試行を監査記録 `ADMIN_SCOPE_DENIED` に書くアプリケーションのサービス（`commandservices`。Bolt 34b）。S-20 の画面の層（詳細の部品。Bolt 34f）が確定の POST でだけ呼ぶ。役割の変更のトランザクションの外で単独に書く | アクセス・監査 |
+| 別のトランザクションに監査記録を書く部品 | IndependentAuditAppender | 外側のトランザクションとは別に、監査記録を 1 件追記する部品（commandservices、@Service。Bolt 102。W6 横断レビュー M-4）。外側のトランザクションの中では例外にし、追記の失敗は呼び出し元へ伝える。AdministrationScopeDenialService・AssignedScopeDenialService・UserRegistrationService（範囲外の企業への確定の試行）が、記録を作って渡す。PasswordResetCompletionService・TotpReEnrollmentService の「外側のトランザクションの中では呼べない」は session の失効のための別の守りで、この部品とは関係しない | アクセス・監査 |
 | 担当範囲の外の試行の記録のサービス | AssignedScopeDenialService | 業務担当者の担当企業の外への状態を変える POST の試行を監査記録 `ASSIGNED_SCOPE_DENIED`（`FAILURE`・`OUT_OF_SCOPE`）に書くアプリケーションのサービス（`commandservices`。Bolt 38f）。自分のトランザクションで書き、外側のトランザクションの中では拒む。ポート `OutOfScopeAttemptRecorder` のアダプターだけが呼ぶ | アクセス・監査 |
 | 監査証跡の照会のサービス | AuditTrailQueryService・AuditAccessDenialService | 監査担当者の照会（期間と対象。古い順に 200 件まで。主体と企業の今の名前を添える）と、権限のない照会の試行の記録（認可の拒否の処理 `AuditAccessDenialHandler` が同じ request の中で呼ぶ。IA-INV-08。Bolt 68） | アクセス・監査 |
 | 担当範囲の外の試行の記録のポート | OutOfScopeAttemptRecorder | 業務のコンテキストの画面の層が担当範囲の外の試行を記録するポート（共有カーネル `shared.domain`。ADR-019。Bolt 38f）。identity の `interfaces.api.internal` のアダプターが実装する。共有カーネルに置く振る舞いの型は、これと業務の操作の記録のポートの 2 つだけ | 共有カーネル |

@@ -63,6 +63,7 @@ class UserRegistrationServiceTest {
             companies,
             assignments,
             auditRecords,
+            new IndependentAuditAppender(auditRecords, new NoTransactions()),
             hashes,
             events,
             Clock.fixed(NOW, ZoneOffset.UTC),

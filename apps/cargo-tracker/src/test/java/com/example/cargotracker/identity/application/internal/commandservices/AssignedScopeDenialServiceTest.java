@@ -39,7 +39,8 @@ class AssignedScopeDenialServiceTest {
 
     private static AssignedScopeDenialService serviceWith(AuditRecordRepository auditRecords) {
         return new AssignedScopeDenialService(
-                auditRecords, Clock.fixed(NOW, ZoneOffset.UTC), new ImmediateTransactions());
+                new IndependentAuditAppender(auditRecords, new ImmediateTransactions()),
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

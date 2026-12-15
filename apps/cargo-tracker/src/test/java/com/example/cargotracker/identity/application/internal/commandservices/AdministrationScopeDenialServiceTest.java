@@ -24,13 +24,45 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AdministrationScopeDenialServiceTest {
 
     @Test
+    void 管理範囲の外の試行を対象の利用者とともに失敗として1件書く() {
+        // Bolt 102 の手順 (1)。部品へ寄せる前の振る舞いを固定する
+        java.util.List<com.example.cargotracker.identity.domain.model.aggregates.AuditRecord> written =
+                new java.util.ArrayList<>();
+        AuditRecordRepository auditRecords = mock(AuditRecordRepository.class);
+        org.mockito.Mockito.doAnswer(call -> written.add(call.getArgument(0)))
+                .when(auditRecords)
+                .append(any());
+        Instant now = Instant.parse("2026-10-16T09:00:00Z");
+        AdministrationScopeDenialService service = new AdministrationScopeDenialService(
+                new IndependentAuditAppender(auditRecords, new ImmediateTransactions()),
+                Clock.fixed(now, ZoneOffset.UTC));
+        AuthenticatedActor admin = new AuthenticatedActor(
+                new UserId(UUID.randomUUID()),
+                new CompanyId(UUID.randomUUID()),
+                Set.of(Role.SYSTEM_ADMIN),
+                "管理",
+                "A 社");
+        UserId target = new UserId(UUID.randomUUID());
+
+        service.recordDenied(admin, target);
+
+        org.assertj.core.api.Assertions.assertThat(written).singleElement().satisfies(denied -> {
+            org.assertj.core.api.Assertions.assertThat(denied.action())
+                    .isEqualTo(
+                            com.example.cargotracker.identity.domain.model.valueobjects.AuditAction.ADMIN_SCOPE_DENIED);
+            org.assertj.core.api.Assertions.assertThat(denied.actorUserId()).isEqualTo(admin.userId());
+            org.assertj.core.api.Assertions.assertThat(denied.occurredAt().instant())
+                    .isEqualTo(now);
+        });
+    }
+
+    @Test
     void 監査を書けなければ例外になる() {
         AuditRecordRepository auditRecords = mock(AuditRecordRepository.class);
         doThrow(new IllegalStateException("監査の表に届かない")).when(auditRecords).append(any());
         AdministrationScopeDenialService service = new AdministrationScopeDenialService(
-                auditRecords,
-                Clock.fixed(Instant.parse("2026-10-16T09:00:00Z"), ZoneOffset.UTC),
-                new ImmediateTransactions());
+                new IndependentAuditAppender(auditRecords, new ImmediateTransactions()),
+                Clock.fixed(Instant.parse("2026-10-16T09:00:00Z"), ZoneOffset.UTC));
         AuthenticatedActor admin = new AuthenticatedActor(
                 new UserId(UUID.randomUUID()),
                 new CompanyId(UUID.randomUUID()),
@@ -45,7 +77,8 @@ class AdministrationScopeDenialServiceTest {
     @Test
     void 外側のトランザクションの中では呼べない() {
         AdministrationScopeDenialService service = new AdministrationScopeDenialService(
-                mock(AuditRecordRepository.class), Clock.systemUTC(), new ImmediateTransactions());
+                new IndependentAuditAppender(mock(AuditRecordRepository.class), new ImmediateTransactions()),
+                Clock.systemUTC());
         AuthenticatedActor admin = new AuthenticatedActor(
                 new UserId(UUID.randomUUID()),
                 new CompanyId(UUID.randomUUID()),

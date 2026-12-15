@@ -9,6 +9,7 @@ import com.example.cargotracker.identity.application.internal.commandservices.Co
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationNotifier;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeInvitationService;
 import com.example.cargotracker.identity.application.internal.commandservices.ConsigneeRevocationService;
+import com.example.cargotracker.identity.application.internal.commandservices.IndependentAuditAppender;
 import com.example.cargotracker.identity.application.internal.commandservices.KpiBaselineCommandService;
 import com.example.cargotracker.identity.application.internal.commandservices.LoginAttemptService;
 import com.example.cargotracker.identity.application.internal.commandservices.PasswordResetCompletionService;
@@ -211,6 +212,7 @@ public class IdentityConfiguration {
             CompanyRepository companies,
             UserAssignmentRepository assignments,
             AuditRecordRepository auditRecords,
+            IndependentAuditAppender independentAudit,
             UnusablePasswordHashIssuer unusablePasswordHashes,
             ApplicationEventPublisher events,
             Clock clock,
@@ -220,6 +222,7 @@ public class IdentityConfiguration {
                 companies,
                 assignments,
                 auditRecords,
+                independentAudit,
                 unusablePasswordHashes,
                 events,
                 clock,
@@ -292,15 +295,19 @@ public class IdentityConfiguration {
     }
 
     @Bean
-    AdministrationScopeDenialService administrationScopeDenialService(
-            AuditRecordRepository auditRecords, Clock clock, TransactionTemplate transactionTemplate) {
-        return new AdministrationScopeDenialService(auditRecords, clock, transactionTemplate);
+    IndependentAuditAppender independentAuditAppender(
+            AuditRecordRepository auditRecords, TransactionTemplate transactionTemplate) {
+        return new IndependentAuditAppender(auditRecords, transactionTemplate);
     }
 
     @Bean
-    AssignedScopeDenialService assignedScopeDenialService(
-            AuditRecordRepository auditRecords, Clock clock, TransactionTemplate transactionTemplate) {
-        return new AssignedScopeDenialService(auditRecords, clock, transactionTemplate);
+    AdministrationScopeDenialService administrationScopeDenialService(IndependentAuditAppender appender, Clock clock) {
+        return new AdministrationScopeDenialService(appender, clock);
+    }
+
+    @Bean
+    AssignedScopeDenialService assignedScopeDenialService(IndependentAuditAppender appender, Clock clock) {
+        return new AssignedScopeDenialService(appender, clock);
     }
 
     /** 業務の重要操作の記録（US-17 AC1、ADR-028）。ポートの実装のアダプターから呼ばれる。 */

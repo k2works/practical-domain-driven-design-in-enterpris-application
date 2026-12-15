@@ -1,14 +1,11 @@
 package com.example.cargotracker.identity.application.internal.commandservices;
 
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
-import com.example.cargotracker.identity.domain.model.aggregates.AuditRecordRepository;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 範囲外の試行の記録のサービス。管理範囲外の利用者への試行を監査記録 {@code ADMIN_SCOPE_DENIED} に書く（Bolt 34b。US-16 AC2、
@@ -20,15 +17,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service // JIG がユースケースとして読む印（組み立ては IdentityConfiguration）
 public class AdministrationScopeDenialService {
 
-    private final AuditRecordRepository auditRecords;
+    private final IndependentAuditAppender appender;
     private final Clock clock;
-    private final TransactionTemplate transactionTemplate;
 
-    public AdministrationScopeDenialService(
-            AuditRecordRepository auditRecords, Clock clock, TransactionTemplate transactionTemplate) {
-        this.auditRecords = auditRecords;
+    public AdministrationScopeDenialService(IndependentAuditAppender appender, Clock clock) {
+        this.appender = appender;
         this.clock = clock;
-        this.transactionTemplate = transactionTemplate;
     }
 
     /**
@@ -38,11 +32,7 @@ public class AdministrationScopeDenialService {
      * @param target 管理範囲外の利用者
      */
     public void recordDenied(AuthenticatedActor operator, UserId target) {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            // 外側に合流すると、外側のロールバックで試行の記録も消える
-            throw new IllegalStateException("範囲外の試行の記録は外側のトランザクションの中では呼べない");
-        }
-        transactionTemplate.executeWithoutResult(status -> auditRecords.append(AuditRecord.adminScopeDenied(
-                operator.userId(), operator.companyId(), target, new UtcInstant(clock.instant()))));
+        appender.append(AuditRecord.adminScopeDenied(
+                operator.userId(), operator.companyId(), target, new UtcInstant(clock.instant())));
     }
 }

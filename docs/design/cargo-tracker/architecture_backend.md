@@ -4,7 +4,7 @@ title: "cargo-tracker バックエンドアーキテクチャ"
 description: "cargo-tracker の境界づけられたコンテキスト、コンテキストごとのドメインロジックパターン、パッケージ構成、サガとドメインイベントによる連携（ARCH-HO-01〜03）、受信サービスの方針。"
 tags: [design, architecture, backend]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-08T03:46:16Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T10:30:35Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:11:12Z }
   - { by: human:kakimomokuri, at: 2026-10-01T07:41:04Z }
@@ -309,7 +309,7 @@ Bolt 1 の実装で次を決めた。
 | `SESSION_REVOKED` | `SessionRevalidationService` | 単独 |
 | TOTP の登録・再登録、再設定の完了、役割と利用状態の変更 | それぞれのアプリケーションのサービス | 状態の変更と同じ |
 | 再設定の依頼（受付・不受付） | `PasswordResetRequestService` | 単独（不受付は状態を変えない） |
-| `ADMIN_SCOPE_DENIED` | `AdministrationScopeDenialService`（controller の確定の POST だけから） | 単独。GET では書かない |
+| `ADMIN_SCOPE_DENIED` | `AdministrationScopeDenialService`（controller の確定の POST だけから）と `UserRegistrationService`（範囲外の企業への確定の試行） | 単独。GET では書かない。範囲外の試行のように、業務の操作が拒まれても残す記録は、記録を作って `IndependentAuditAppender`（外側のトランザクションの中では拒む。Bolt 102）に渡す |
 | `ASSIGNED_SCOPE_DENIED` | `AssignedScopeDenialService`（ポート `OutOfScopeAttemptRecorder` のアダプター経由。社内の画面の `StaffOutOfScopeResponder`（Bolt 38f）、`BookingOutOfScopeResponder`（予約の確定。Bolt 38f2）、`RoutingOutOfScopeResponder`・`TrackingOutOfScopeResponder`（経路設計と追跡。Bolt 38g）が状態を変える POST だけから呼ぶ） | 単独（自分のトランザクション。外側のトランザクションの中では拒む）。GET では書かない |
 
 - request ごとの利用者の確かめ（Bolt 32c。[ADR-012](../../adr/cargo-tracker/012-authentication-principal-and-session.md) の見直しの 3、IA-INV-04）: 入口のフィルター `SessionRevalidationFilter`（`identity.infrastructure.security`）を `SessionLifetimeFilter` の直後（`UsernamePasswordAuthenticationFilter`・`TotpAuthenticationFilter` より前）に置き、認証済みの主体を持つ request でアプリケーションのサービス `SessionRevalidationService`（`identity.application.internal.commandservices`）を呼ぶ。サービスはドメインのポート `UserStandingRepository`（`identity.domain.model.aggregates`）で利用者と所属企業の組を 1 回で読み、判定と `SESSION_REVOKED` の書き込みを行う。ポートの実装 `MyBatisUserStandingRepository` は `identity.infrastructure.persistence` に置く（1 つの SQL）。依存の向きは「入口 → `commandservices` → ドメインのポート ← persistence」で、上の認証の入口の例外（D-5）の範囲に収まる（例外を広げない）。フィルターは結果を写すだけにする（拒否なら session を捨てて A-03、拒否でなければ主体と `ROLE_` の権限を差し替えた新しいセキュリティのコンテキスト。session には保存しない）。`SessionRevalidationService` は `@Service` を付け、合成ルート（`IdentityConfiguration`）で組み立て、トランザクションは `TransactionTemplate` で内側に持つ
