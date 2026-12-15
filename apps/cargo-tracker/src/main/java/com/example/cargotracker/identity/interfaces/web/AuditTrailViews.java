@@ -60,6 +60,7 @@ final class AuditTrailViews {
             Map.entry(AuditAction.BOOKING_CANCELLATION_APPROVED, "予約の取消しの承認"),
             Map.entry(AuditAction.BOOKING_CANCELLATION_REJECTED, "予約の取消しの却下"),
             Map.entry(AuditAction.BOOKING_AMENDMENT_CONFIRMED, "予約の変更の確定"),
+            Map.entry(AuditAction.BOOKING_AMENDMENT_CANCELLED, "予約の変更の取りやめ"),
             Map.entry(AuditAction.MILESTONE_REGISTERED, "追跡の実績の登録"),
             Map.entry(AuditAction.MILESTONE_ADOPTED, "追跡の実績の採用"),
             Map.entry(AuditAction.CORRECTION_REGISTERED, "訂正の登録"),

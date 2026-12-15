@@ -17,6 +17,7 @@ import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationInp
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationRejection;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationViolations;
+import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestStatus;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.BusinessOperation;
@@ -252,18 +253,16 @@ public class QuotationCommandService {
         if (violations.isPresent()) {
             return new RequotationOutcome.Invalid(violations.get());
         }
-        Optional<QuotationRejection> rejection = old.requoteForAmendmentInto(replacement, now);
-        if (rejection.isPresent()) {
-            return new RequotationOutcome.Rejected(rejection.get());
+        AmendmentRequoteSource source = acceptRequoteSource(old, existing, replacement, now);
+        if (source.rejection().isPresent()) {
+            return new RequotationOutcome.Rejected(source.rejection().get());
         }
         replacement.notifying(request.shipperCompanyId(), request.number().text());
         Optional<QuotationRejection> notPresented = replacement.presentInternally(operator.userId(), now);
         if (notPresented.isPresent()) {
             throw new IllegalStateException("再見積りの見積りを提示できません: " + notPresented.get());
         }
-        try {
-            quotationRepository.update(old);
-        } catch (ConcurrentQuotationUpdateException _) {
+        if (!updateRequoteSources(old, source)) {
             return new RequotationOutcome.Conflict();
         }
         quotationRepository.save(replacement);
@@ -279,6 +278,77 @@ public class QuotationCommandService {
                 now));
         return new RequotationOutcome.Calculated(command.number(), quotationNo, old.status());
     }
+
+    /**
+     * 再見積りの元になった見積りと、期限を過ぎて残った見積りを保存する。失効後のやり直しでは、元の見積りは変わらず（保存は何も変えない）、
+     * 期限を過ぎて残った荷主承認待ちの見積りを無効にして有効な見積りを 1 つに保つ（Q-INV-18）。承認済みの元の見積りは置換済みで保存する。
+     *
+     * @return 競合なく保存できたとき true
+     */
+    private boolean updateRequoteSources(Quotation old, AmendmentRequoteSource source) {
+        try {
+            if (source.oldRetired()) {
+                quotationRepository.update(old);
+            }
+            for (Quotation lapsed : source.lapsedActive()) {
+                quotationRepository.update(lapsed);
+            }
+            return true;
+        } catch (ConcurrentQuotationUpdateException _) {
+            return false;
+        }
+    }
+
+    /**
+     * 予約の変更の取りやめで、再見積りで作った新しい見積りを無効にする（US-05 AC4。Bolt 101-1、呼び手は予約の公開 API の入力ポートで、
+     * 同じトランザクションで呼ぶ）。予約が合意している見積り以外の、有効な見積り（荷主承認待ち・承認済み）だけを無効にする。予約確定済みの
+     * 輸送要求でなければ、担当の外・見つからないときも何もしない。
+     *
+     * @return 無効にした見積りの数
+     */
+    @Transactional
+    public int voidRequotedForAmendmentCancellation(
+            TransportRequestNumber number, QuotationId agreedQuotationId, AuthenticatedActor operator) {
+        if (!(scope.find(number, operator) instanceof StaffTransportRequestLookup.Found(TransportRequest request))
+                || request.status() != TransportRequestStatus.BOOKED) {
+            return 0;
+        }
+        List<Quotation> requoted = quotationRepository.findByTransportRequestId(request.id()).stream()
+                .filter(quotation -> !quotation.id().equals(agreedQuotationId))
+                .filter(Quotation::voidByAmendmentCancellation)
+                .toList();
+        requoted.forEach(quotationRepository::update);
+        return requoted.size();
+    }
+
+    /**
+     * 予約の変更の再見積りの元の見積りを受け付ける。有効な状態の見積りは通常の道（承認済みだけ受ける）。置換済み・失効・無効の見積りは、
+     * 再承認が来ないままやり直す道（US-05 AC4。Bolt 101-1）で、ほかに有効な見積りが残っていないときだけ受ける。期限を過ぎて残った荷主承認待ちの
+     * 見積りは無効にし、期限内の見積りが残っていれば荷主の承認を待つ（受け付けない）。
+     */
+    private static AmendmentRequoteSource acceptRequoteSource(
+            Quotation old, List<Quotation> existing, Quotation replacement, UtcInstant now) {
+        if (old.status().countsAsActive()) {
+            Optional<QuotationRejection> rejection = old.requoteForAmendmentInto(replacement, now);
+            return new AmendmentRequoteSource(rejection, List.of(), rejection.isEmpty());
+        }
+        List<Quotation> active = existing.stream()
+                .filter(quotation -> quotation.status().countsAsActive())
+                .toList();
+        if (active.stream().anyMatch(quotation -> !quotation.isExpiredAt(now))) {
+            return new AmendmentRequoteSource(Optional.of(QuotationRejection.NOT_APPROVED), List.of(), false);
+        }
+        Optional<QuotationRejection> rejection = old.requoteForAmendmentAfterLapseInto(replacement);
+        if (rejection.isPresent()) {
+            return new AmendmentRequoteSource(rejection, List.of(), false);
+        }
+        active.forEach(Quotation::voidByAmendmentCancellation);
+        return new AmendmentRequoteSource(Optional.empty(), active, false);
+    }
+
+    /** 再見積りの元の見積りの受付の結果（置換済みにした元の見積りと、無効にした有効な見積りは呼び手が保存する）。 */
+    private record AmendmentRequoteSource(
+            Optional<QuotationRejection> rejection, List<Quotation> lapsedActive, boolean oldRetired) {}
 
     /** 予約の変更の再見積りは経路方針を入力に持たないので、旧版の経路方針を入力に入れて検証を通す（引き継ぐ値の正は集約の操作）。 */
     private static QuotationInput withInheritedRoutePolicy(QuotationInput input, Quotation old) {

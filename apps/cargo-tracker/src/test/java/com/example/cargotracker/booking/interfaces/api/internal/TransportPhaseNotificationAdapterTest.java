@@ -94,12 +94,18 @@ class TransportPhaseNotificationAdapterTest {
     }
 
     @Test
-    void 行8_申請中なら理由を付けて記録しなかったを返す() {
+    void 行8_変更中でも記録したを返し2度目は記録済み() {
         saved(BookingStatus.AMENDING);
 
+        assertThat(adapter.notifyPickedUp(request(1))).isEqualTo(new TransportPhaseNotificationReceipt.Recorded());
         assertThat(adapter.notifyPickedUp(request(1)))
-                .isEqualTo(new TransportPhaseNotificationReceipt.NotRecorded(
-                        TransportPhaseNotificationReceipt.NotRecorded.BOOKING_UNDER_REQUEST));
+                .isEqualTo(new TransportPhaseNotificationReceipt.AlreadyRecorded());
+        assertThat(repository
+                        .findByTrackingNumber(TRACKING_NUMBER)
+                        .orElseThrow()
+                        .status())
+                .as("変更中のまま（段だけ進める。Bolt 101-2）")
+                .isEqualTo(BookingStatus.AMENDING);
     }
 
     @Test
@@ -108,7 +114,5 @@ class TransportPhaseNotificationAdapterTest {
                 .isEqualTo("BOOKING_NOT_FOUND");
         assertThat(TransportPhaseNotificationReceipt.NotRecorded.BOOKING_CANCELLED)
                 .isEqualTo("BOOKING_CANCELLED");
-        assertThat(TransportPhaseNotificationReceipt.NotRecorded.BOOKING_UNDER_REQUEST)
-                .isEqualTo("BOOKING_UNDER_REQUEST");
     }
 }

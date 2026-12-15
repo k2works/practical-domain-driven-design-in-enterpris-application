@@ -868,6 +868,66 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString(">変更を確定する</button>")));
     }
 
+    /** 変更中の予約は、対応が残っていても取りやめの入口を出す（US-05 AC4。Bolt 101-1）。期待版は予約の版（B-INV-09）。 */
+    @Test
+    void 予約の詳細は変更中の予約に取りやめの入口を出す() throws Exception {
+        Booking amending = amending(confirmedBooking());
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(amending, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content()
+                        .string(containsString("action=\"/staff/bookings/CTABCDEFGH2345/amendment-cancellation\"")))
+                .andExpect(content()
+                        .string(containsString(
+                                "name=\"expectedVersion\" value=\"" + amending.aggregateVersion() + "\"")))
+                .andExpect(content().string(containsString(">変更を取りやめる</button>")));
+    }
+
+    @Test
+    void 予約の詳細は変更中でない予約に取りやめの入口を出さない() throws Exception {
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(confirmedBooking(), BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(not(containsString("変更を取りやめる"))));
+    }
+
+    /** 変更中に集荷・引渡しが登録されたら、確定または取りやめを促す警告を示す（US-05 AC4。Bolt 101-2、CP-5）。 */
+    @Test
+    void 予約の詳細は変更中に集荷が登録されたら確定か取りやめを促す() throws Exception {
+        Booking pickedUp = ((com.example.cargotracker.booking.domain.model.aggregates.TransportPhaseChange.Changed)
+                        amending(confirmedBooking()).recordPickup())
+                .booking();
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(pickedUp, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString("変更中に集荷が登録されました。変更を確定または取りやめてください")));
+    }
+
+    @Test
+    void 予約の詳細は変更中に引渡しが登録されたら確定か取りやめを促す() throws Exception {
+        Booking delivered = ((com.example.cargotracker.booking.domain.model.aggregates.TransportPhaseChange.Changed)
+                        amending(confirmedBooking()).recordDelivery())
+                .booking();
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(delivered, BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(containsString("変更中に引渡しが登録されました。変更を確定または取りやめてください")));
+    }
+
+    @Test
+    void 予約の詳細は変更中に集荷がなければ警告を示さない() throws Exception {
+        given(queryService.detail(eq(BookingFixture.TRACKING_NUMBER), any()))
+                .willReturn(Optional.of(new BookingDetail(amending(confirmedBooking()), BookingSagaStatus.COMPLETED)));
+
+        mockMvc.perform(get("/staff/bookings/CTABCDEFGH2345"))
+                .andExpect(content().string(not(containsString("変更中に集荷が登録されました"))))
+                .andExpect(content().string(not(containsString("変更中に引渡しが登録されました"))));
+    }
+
     private static Booking amending(Booking confirmed) {
         return amending(confirmed, true, true);
     }

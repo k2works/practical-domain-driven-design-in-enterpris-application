@@ -138,8 +138,10 @@ final class BookingViews {
      * @param outstanding まだ済んでいない対応（経路の再設計の確定、料金の再見積りと荷主の再承認）。空なら確定できる
      * @param expectedVersion 期待版（画面を開いたときの予約の版。B-INV-09）
      * @param requotable 料金に影響する変更の再見積りの入口を出すか（US-05 AC4。Bolt 100-2）
+     * @param transportNotice 変更中に集荷・引渡しが登録されたときの警告（なければ null。US-05 AC4。Bolt 101-2、CP-5）
      */
-    record AmendmentConfirmationView(List<String> outstanding, long expectedVersion, boolean requotable) {
+    record AmendmentConfirmationView(
+            List<String> outstanding, long expectedVersion, boolean requotable, String transportNotice) {
 
         public boolean confirmable() {
             return outstanding.isEmpty();
@@ -172,8 +174,18 @@ final class BookingViews {
                 .map(impact -> new AmendmentConfirmationView(
                         outstanding(impact),
                         booking.aggregateVersion(),
-                        booking.requoteRefusal().isEmpty()))
+                        booking.requoteRefusal().isEmpty(),
+                        transportNotice(booking)))
                 .orElse(null);
+    }
+
+    /** 変更中に届いた集荷・引渡しを、確定または取りやめを促す警告にする。段が集荷前なら null。 */
+    private static String transportNotice(Booking booking) {
+        return switch (booking.transportPhase()) {
+            case BEFORE_PICKUP -> null;
+            case AFTER_PICKUP -> "変更中に集荷が登録されました。変更を確定または取りやめてください";
+            case COMPLETED -> "変更中に引渡しが登録されました。変更を確定または取りやめてください";
+        };
     }
 
     private static List<String> outstanding(AmendmentImpact impact) {

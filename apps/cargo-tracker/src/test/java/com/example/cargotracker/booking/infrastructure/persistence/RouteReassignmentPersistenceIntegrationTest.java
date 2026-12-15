@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentCancellationResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentConfirmationResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
@@ -238,6 +239,61 @@ class RouteReassignmentPersistenceIntegrationTest {
                         .map(each -> each.operation() + ":" + each.targetVersion()))
                 .contains("BOOKING_AMENDMENT_CONFIRMED:4")
                 .doesNotContain("BOOKING_AMENDMENT_CONFIRMED:3");
+    }
+
+    /**
+     * 変更の取りやめ（Bolt 101-1）: 変更の承認 → 荷主が再承認した見積りの割当て（確定していない版）→ 取りやめ（合意の版の写しを確定した版として足す）。
+     * 取りやめの版は、見積りと経路版が直前の合意と同じなので、確定の根拠ではなく BOOKING_AMENDMENT_CANCELLED の根拠になる。
+     */
+    @Test
+    void 取りやめた版は確定ではなく取りやめの根拠になり予約は変更前の合意で確定済みに戻る() {
+        Booking saved = savedBooking();
+        Booking requested = ((AmendmentRequestResult.Accepted)
+                        saved.requestAmendment(AmendmentKind.CHANGE, "料金を変えたい", UUID.randomUUID(), new UtcInstant(NOW)))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveAmendmentRequest(
+                requested, requested.findAmendmentRequest(1).orElseThrow(), BookingFixture.SALES));
+        Booking decided = ((AmendmentDecisionResult.Decided) repository
+                        .findByTrackingNumber(saved.trackingNumber())
+                        .orElseThrow()
+                        .approveChange(
+                                1,
+                                BookingFixture.SALES,
+                                new UtcInstant(NOW.plusSeconds(60)),
+                                "受ける",
+                                new AmendmentImpact(true, false)))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveAmendmentDecision(
+                decided, decided.findAmendmentRequest(1).orElseThrow(), BookingFixture.SALES));
+        UUID transportRequestId = saved.currentVersion().terms().transportRequestId();
+        UUID approver = UUID.randomUUID();
+        Booking locked = transactionTemplate
+                .execute(status -> repository.findByTransportRequestIdForUpdate(transportRequestId))
+                .orElseThrow();
+        Booking assigned = ((QuotationReassignmentChange.Changed)
+                        locked.assignReapprovedQuotation(UUID.randomUUID(), approver))
+                .booking();
+        transactionTemplate.executeWithoutResult(status -> repository.saveQuotationReassignment(assigned, approver));
+
+        Booking amending =
+                repository.findByTrackingNumber(saved.trackingNumber()).orElseThrow();
+        Booking cancelled = ((AmendmentCancellationResult.Cancelled)
+                        amending.cancelAmendment(BookingFixture.SALES, new UtcInstant(NOW.plusSeconds(120))))
+                .booking();
+        transactionTemplate.executeWithoutResult(
+                status -> repository.saveAmendmentCancellation(cancelled, BookingFixture.SALES));
+
+        Booking read = repository.findByTrackingNumber(saved.trackingNumber()).orElseThrow();
+        assertThat(read.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(read.versions()).hasSize(4);
+        assertThat(read.agreedQuotationId()).isEqualTo(saved.agreedQuotationId());
+        assertThat(read.agreedVersion().versionNo()).isEqualTo(4);
+        assertThat(evidence.find(new UtcInstant(NOW.minusSeconds(3600)), new UtcInstant(NOW.plusSeconds(3600))).stream()
+                        .filter(each ->
+                                each.targetId().equals(saved.trackingNumber().value()))
+                        .map(each -> each.operation() + ":" + each.targetVersion()))
+                .contains("BOOKING_AMENDMENT_CANCELLED:4")
+                .doesNotContain("BOOKING_AMENDMENT_CONFIRMED:4", "BOOKING_AMENDMENT_CONFIRMED:3");
     }
 
     private static Booking reassigned(Booking saved) {

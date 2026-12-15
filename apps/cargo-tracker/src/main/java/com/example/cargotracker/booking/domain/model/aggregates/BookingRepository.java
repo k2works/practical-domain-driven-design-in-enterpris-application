@@ -137,6 +137,17 @@ public interface BookingRepository {
     void saveAmendmentConfirmation(Booking booking, UUID operator);
 
     /**
+     * 変更中の予約を取りやめて確定済みに戻した予約を保存する（US-05 AC4。Bolt 101-1）。{@link #saveAmendmentConfirmation} と同じ（予約の
+     * 状態を書いて期待版で 1 進め、足した予約版を書き、現在の予約版の番号を進める）。
+     *
+     * @param booking 取りやめの版を足した予約（{@link Booking#cancelAmendment} の結果）
+     * @param operator 取りやめた営業担当者の利用者 ID（予約の更新者に書く）
+     */
+    default void saveAmendmentCancellation(Booking booking, UUID operator) {
+        saveAmendmentConfirmation(booking, operator);
+    }
+
+    /**
      * 荷主企業の集合（営業担当者の担当企業）の予約の要約を、承認待ちの申請がある予約を先に、その中と残りはそれぞれ確定時刻（予約版 1 の
      * commit 時刻）の新しい順（同じ時刻なら追跡番号の順）に上限まで返す（S-10。Bolt 25b。Bolt 38f2 で全件の口から置き換えた。承認待ちを
      * 先にするのは Bolt 69-1）。

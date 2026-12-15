@@ -283,7 +283,8 @@ public class QuotationResponseController {
                     NOT_APPROVED,
                     APPROVED_AND_STILL_VALID,
                     ROUTE_REDESIGN_REQUIRED,
-                    ROUTE_ALREADY_DEPARTED -> subject + " には回答できません。担当営業にご連絡ください";
+                    ROUTE_ALREADY_DEPARTED,
+                    NOT_LAPSED -> subject + " には回答できません。担当営業にご連絡ください";
         };
     }
 

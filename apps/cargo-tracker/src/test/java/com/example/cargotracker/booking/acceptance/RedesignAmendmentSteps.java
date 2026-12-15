@@ -9,9 +9,12 @@ import com.example.cargotracker.booking.application.internal.commandservices.Ame
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentConfirmationOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentDecisionOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
+import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseOutcome;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
+import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.Role;
@@ -28,11 +31,47 @@ import java.util.UUID;
 public class RedesignAmendmentSteps {
 
     private final AmendmentCommandService commandService;
+    private final TransportPhaseCommandService transportPhaseService;
     private final InMemoryBookingRepository bookings;
 
-    public RedesignAmendmentSteps(AmendmentCommandService commandService, InMemoryBookingRepository bookings) {
+    public RedesignAmendmentSteps(
+            AmendmentCommandService commandService,
+            TransportPhaseCommandService transportPhaseService,
+            InMemoryBookingRepository bookings) {
         this.commandService = commandService;
+        this.transportPhaseService = transportPhaseService;
         this.bookings = bookings;
+    }
+
+    /** 変更中の予約に、追跡が採用した集荷の通知が届く（US-05 AC4。Bolt 101-2）。段だけ進み、状態は変更中のまま。 */
+    @もし("変更中の予約に集荷が登録される")
+    public void 集荷が登録される() {
+        Booking booking = bookings.findAll().getFirst();
+        TransportPhaseOutcome outcome = transportPhaseService.recordPickup(
+                booking.id(),
+                UUID.fromString("00000000-0000-0000-0000-000000000401"),
+                booking.trackingNumber().value(),
+                1);
+        assertThat(outcome).isEqualTo(TransportPhaseOutcome.RECORDED);
+    }
+
+    @ならば("予約の輸送の段は {string} である")
+    public void 輸送の段(String phase) {
+        TransportPhase expected =
+                switch (phase) {
+                    case "集荷前" -> TransportPhase.BEFORE_PICKUP;
+                    case "集荷後" -> TransportPhase.AFTER_PICKUP;
+                    case "完了" -> TransportPhase.COMPLETED;
+                    default -> throw new IllegalArgumentException("未定義の段: " + phase);
+                };
+        assertThat(bookings.findAll().getFirst().transportPhase()).isEqualTo(expected);
+    }
+
+    @ならば("予約は輸送中に戻り、現在の合意の経路版は {int} である")
+    public void 輸送中に戻る(int routeVersionNo) {
+        Booking booking = bookings.findAll().getFirst();
+        assertThat(booking.status()).isEqualTo(BookingStatus.IN_TRANSIT);
+        assertThat(booking.agreedVersion().terms().routeVersionNo()).isEqualTo(routeVersionNo);
     }
 
     @もし("荷主担当者が予約の変更を申請し、営業担当者が経路に影響ありとして承認して予約が変更中になる")
@@ -61,14 +100,16 @@ public class RedesignAmendmentSteps {
         AuthenticatedActor salesActor =
                 actor("00000000-0000-0000-0000-000000000201", Role.SALES, shipper, Set.of(shipper));
 
+        // 取りやめの後に次の変更を申請することがあるので、申請番号は今ある申請の次にする
+        int requestNo = booking.amendmentRequests().size() + 1;
         AmendmentRequestOutcome requested = commandService.request(new RequestAmendmentCommand(
                 trackingNumber, booking.aggregateVersion(), AmendmentKind.CHANGE, "揚地を変えたい", shipperActor));
-        assertThat(requested).isEqualTo(new AmendmentRequestOutcome.Requested(1));
+        assertThat(requested).isEqualTo(new AmendmentRequestOutcome.Requested(requestNo));
         Booking requestedBooking =
                 bookings.findByTrackingNumber(booking.trackingNumber()).orElseThrow();
         AmendmentDecisionOutcome decided = commandService.decide(new DecideAmendmentCommand(
                 trackingNumber,
-                1,
+                requestNo,
                 requestedBooking.aggregateVersion(),
                 true,
                 priceAffected,

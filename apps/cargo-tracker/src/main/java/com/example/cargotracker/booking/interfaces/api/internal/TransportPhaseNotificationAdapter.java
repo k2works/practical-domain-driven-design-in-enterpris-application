@@ -49,9 +49,6 @@ public class TransportPhaseNotificationAdapter implements TransportPhaseNotifica
             case BOOKING_CANCELLED ->
                 new TransportPhaseNotificationReceipt.NotRecorded(
                         TransportPhaseNotificationReceipt.NotRecorded.BOOKING_CANCELLED);
-            case BOOKING_UNDER_REQUEST ->
-                new TransportPhaseNotificationReceipt.NotRecorded(
-                        TransportPhaseNotificationReceipt.NotRecorded.BOOKING_UNDER_REQUEST);
         };
     }
 }

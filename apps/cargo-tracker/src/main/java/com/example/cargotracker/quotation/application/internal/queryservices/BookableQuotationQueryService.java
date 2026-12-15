@@ -181,7 +181,8 @@ public class BookableQuotationQueryService {
                     ROUTING_REQUESTED,
                     NOT_AWAITING_SHIPPER_APPROVAL,
                     ALREADY_APPROVED,
-                    APPROVED_AND_STILL_VALID -> throw new IllegalStateException("予約確定の判定が返さない理由です: " + rejection);
+                    APPROVED_AND_STILL_VALID,
+                    NOT_LAPSED -> throw new IllegalStateException("予約確定の判定が返さない理由です: " + rejection);
         };
     }
 }

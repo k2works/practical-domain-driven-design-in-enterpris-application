@@ -592,6 +592,100 @@ class QuotationShipperApprovalTest {
                 });
     }
 
+    // 変更の取りやめと、再承認が来ないときの再見積りのやり直し（US-05 AC4。Bolt 101-1、手順 (1) の結果 R-2・R-4）
+
+    @Test
+    void 取りやめは荷主承認待ちの再見積りの見積りを無効にし荷主はもう承認できない() {
+        Quotation next = amendmentRequoted();
+
+        assertThat(next.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+        assertThat(next.voidByAmendmentCancellation()).isTrue();
+
+        assertThat(next.status()).isEqualTo(QuotationStatus.VOIDED);
+        assertThat(next.approveByShipper(shipperUser, at("2026-10-09T02:00:00Z")))
+                .isPresent();
+        assertThat(next.status()).isEqualTo(QuotationStatus.VOIDED);
+    }
+
+    @Test
+    void 取りやめは再承認が済んだ承認済みの再見積りの見積りも無効にする() {
+        Quotation next = amendmentRequoted();
+        next.approveByShipper(shipperUser, at("2026-10-09T02:00:00Z"));
+
+        assertThat(next.voidByAmendmentCancellation()).isTrue();
+
+        assertThat(next.status()).isEqualTo(QuotationStatus.VOIDED);
+    }
+
+    @Test
+    void 取りやめは数える状態でない見積りを変えない() {
+        Quotation next = amendmentRequoted();
+        next.voidByAmendmentCancellation();
+        Quotation replaced = approved();
+        replaced.requoteForAmendmentInto(calculatedNext(transportRequestId), now);
+
+        assertThat(next.voidByAmendmentCancellation()).isFalse();
+        assertThat(replaced.voidByAmendmentCancellation()).isFalse();
+        assertThat(next.status()).isEqualTo(QuotationStatus.VOIDED);
+        assertThat(replaced.status()).isEqualTo(QuotationStatus.REPLACED);
+    }
+
+    @Test
+    void 置換済み_無効_失効の見積りからでも有効な見積りがなければ予約の変更の再見積りができ経路と回答と経路方針を引き継ぐ() {
+        Quotation voided = amendmentRequoted();
+        voided.voidByAmendmentCancellation();
+        Quotation expired = approved();
+        expired.requoteInto(calculatedNext(transportRequestId), EXPIRES);
+        Quotation replaced = approved();
+        replaced.requoteForAmendmentInto(calculatedNext(transportRequestId), now);
+
+        for (Quotation source : List.of(voided, expired, replaced)) {
+            QuotationStatus before = source.status();
+            Quotation next = calculatedNext(transportRequestId);
+
+            assertThat(source.requoteForAmendmentAfterLapseInto(next)).isEmpty();
+
+            assertThat(source.status()).as("元の見積りは変えない").isEqualTo(before);
+            assertThat(next.status()).isEqualTo(QuotationStatus.PENDING_APPROVAL);
+            assertThat(next.assignedRoute()).contains(route);
+            assertThat(next.respondedBy()).contains(shipperUser);
+            assertThat(next.routePolicy()).contains(OLD_POLICY);
+        }
+    }
+
+    @Test
+    void 有効な状態の見積りからは失効後の再見積りをせず元の見積りを変えない() {
+        Quotation awaiting = awaitingApproval();
+        Quotation approved = approved();
+        Quotation next = calculatedNext(transportRequestId);
+
+        assertThat(awaiting.requoteForAmendmentAfterLapseInto(next)).contains(QuotationRejection.NOT_LAPSED);
+        assertThat(approved.requoteForAmendmentAfterLapseInto(next)).contains(QuotationRejection.NOT_LAPSED);
+        assertThat(awaiting.status()).isEqualTo(QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+        assertThat(approved.status()).isEqualTo(QuotationStatus.APPROVED);
+        assertThat(next.assignedRoute()).as("拒んだら引き継がない").isEmpty();
+    }
+
+    @Test
+    void 失効後の再見積りは経路が再設計要なら断る() {
+        Quotation voided = amendmentRequoted();
+        voided.voidByAmendmentCancellation();
+        voided.markRouteRedesignRequired("RC-2026-0001", 1, at("2026-10-09T00:00:00Z"));
+        Quotation next = calculatedNext(transportRequestId);
+
+        assertThat(voided.requoteForAmendmentAfterLapseInto(next)).contains(QuotationRejection.ROUTE_REDESIGN_REQUIRED);
+        assertThat(next.assignedRoute()).isEmpty();
+    }
+
+    /** 承認済みの見積りを予約の変更で再見積りし、提示して荷主承認待ちにした新しい見積り。 */
+    private Quotation amendmentRequoted() {
+        Quotation next = calculatedNext(transportRequestId);
+        approved().requoteForAmendmentInto(next, now);
+        next.presentInternally(salesRep, at("2026-10-09T01:00:00Z"));
+        next.clearDomainEvents();
+        return next;
+    }
+
     private Quotation approved() {
         Quotation quotation = awaitingApproval();
         quotation.approveByShipper(shipperUser, now);

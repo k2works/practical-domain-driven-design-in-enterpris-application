@@ -36,6 +36,7 @@ class BusinessOperationAuditCoverageTest {
             "AmendmentCommandService.request",
             "AmendmentCommandService.decide",
             "AmendmentCommandService.confirmAmendment",
+            "AmendmentCancellationCommandService.cancel",
             "TrackingRecordCommandService.registerMilestone",
             "TrackingRecordCommandService.adoptCandidate",
             "TrackingRecordCommandService.registerCorrection",
@@ -64,6 +65,7 @@ class BusinessOperationAuditCoverageTest {
             "BookingSagaCommandService.completeTrackingStart",
             "RouteReassignmentCommandService.reassign",
             // 再見積りの記録は見積り側（QUOTATION_PRESENTED）。再承認の割当ては DE-04 を契機にした反映
+            "QuotationCommandService.voidRequotedForAmendmentCancellation",
             "AmendmentPricingCommandService.requote",
             "AmendmentPricingCommandService.assignReapprovedQuotation",
             "TransportPhaseCommandService.recordPickup",

@@ -177,7 +177,7 @@ class BookingTest {
             "輸送中・集荷後は記録済みで段を戻さない, IN_TRANSIT, AFTER_PICKUP, UNCHANGED",
             "完了・完了は記録済みで段を戻さない, COMPLETED, COMPLETED, UNCHANGED",
             "取消済みは記録しない, CANCELLED, BEFORE_PICKUP, BOOKING_CANCELLED",
-            "変更中は記録しない, AMENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST"
+            "変更中は集荷後に進めても状態は変更中のまま（BookingAmendmentTransportPhaseTest）, AMENDING, AFTER_PICKUP, UNCHANGED"
         })
         void 行1_集荷の記録(String name, BookingStatus status, TransportPhase phase, String expected) {
             Booking before = booking(status, phase);
@@ -196,7 +196,7 @@ class BookingTest {
             "輸送中・集荷後は完了・完了に進める, IN_TRANSIT, AFTER_PICKUP, CHANGED",
             "完了・完了は記録済み, COMPLETED, COMPLETED, UNCHANGED",
             "取消済みは記録しない, CANCELLED, BEFORE_PICKUP, BOOKING_CANCELLED",
-            "変更中は記録しない, AMENDING, BEFORE_PICKUP, BOOKING_UNDER_REQUEST"
+            "変更中は完了後なら記録済み（BookingAmendmentTransportPhaseTest）, AMENDING, COMPLETED, UNCHANGED"
         })
         void 行2_引渡しの記録(String name, BookingStatus status, TransportPhase phase, String expected) {
             Booking before = booking(status, phase);
@@ -241,10 +241,8 @@ class BookingTest {
         }
 
         @Test
-        void 記録しない理由は取消済みと申請中の2つ() {
-            assertThat(TransportPhaseRefusal.values())
-                    .containsExactly(
-                            TransportPhaseRefusal.BOOKING_CANCELLED, TransportPhaseRefusal.BOOKING_UNDER_REQUEST);
+        void 記録しない理由は取消済みだけ() {
+            assertThat(TransportPhaseRefusal.values()).containsExactly(TransportPhaseRefusal.BOOKING_CANCELLED);
         }
     }
 }

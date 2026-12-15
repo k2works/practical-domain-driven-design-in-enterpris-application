@@ -29,7 +29,8 @@ public class MyBatisBookingEvidence implements BusinessOperationEvidenceSource {
                 BusinessOperation.BOOKING_CHANGE_REJECTED,
                 BusinessOperation.BOOKING_CANCELLATION_APPROVED,
                 BusinessOperation.BOOKING_CANCELLATION_REJECTED,
-                BusinessOperation.BOOKING_AMENDMENT_CONFIRMED);
+                BusinessOperation.BOOKING_AMENDMENT_CONFIRMED,
+                BusinessOperation.BOOKING_AMENDMENT_CANCELLED);
     }
 
     @Override

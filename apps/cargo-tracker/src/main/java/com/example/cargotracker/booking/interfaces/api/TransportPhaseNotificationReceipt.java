@@ -26,9 +26,6 @@ public sealed interface TransportPhaseNotificationReceipt {
         /** 取消済みの予約。 */
         public static final String BOOKING_CANCELLED = "BOOKING_CANCELLED";
 
-        /** 変更・取消しの申請中の予約（W11 で決め直す）。 */
-        public static final String BOOKING_UNDER_REQUEST = "BOOKING_UNDER_REQUEST";
-
         public NotRecorded {
             Objects.requireNonNull(reason, "reason");
         }

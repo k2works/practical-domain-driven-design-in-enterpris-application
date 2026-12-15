@@ -125,7 +125,7 @@ class TransportPhaseCommandServiceTest {
     }
 
     @Test
-    void 行4_申請中は記録せず書かない() {
+    void 行4_変更中は段だけ進めて状態は変更中のまま保存する() {
         Booking booking = Booking.confirm(ID, allConditions(), terms(), TRACKING_NUMBER, SALES, COMMITTED_AT)
                 .booking();
         Booking pending = Booking.reconstitute(
@@ -138,8 +138,9 @@ class TransportPhaseCommandServiceTest {
         repository.save(pending, SALES, processedCommand(pending));
 
         assertThat(service.recordDelivery(ID, MANAGER, TRACKING_NUMBER.value(), 2))
-                .isEqualTo(TransportPhaseOutcome.BOOKING_UNDER_REQUEST);
-        assertThat(saved().aggregateVersion()).isZero();
+                .isEqualTo(TransportPhaseOutcome.RECORDED);
+        assertThat(saved().status()).isEqualTo(BookingStatus.AMENDING);
+        assertThat(saved().transportPhase()).isEqualTo(TransportPhase.COMPLETED);
     }
 
     @Test

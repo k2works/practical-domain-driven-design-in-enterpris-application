@@ -421,7 +421,8 @@ public class StaffQuotationController {
                     NOT_APPROVED,
                     APPROVED_AND_STILL_VALID,
                     ROUTE_REDESIGN_REQUIRED,
-                    ROUTE_ALREADY_DEPARTED -> approvalStageRejection(subject, reason);
+                    ROUTE_ALREADY_DEPARTED,
+                    NOT_LAPSED -> approvalStageRejection(subject, reason);
         };
     }
 

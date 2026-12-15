@@ -512,7 +512,36 @@ public final class Booking {
         return new AmendmentConfirmationResult.Confirmed(new Booking(
                 id,
                 trackingNumber,
-                BookingStatus.CONFIRMED,
+                statusAfterAmendment(),
+                transportPhase,
+                added,
+                aggregateVersion,
+                amendmentRequests));
+    }
+
+    /**
+     * 変更中の予約を、変更前の合意のまま確定済みに戻す（US-05 AC4 の取りやめ。Bolt 101-1、D-195）。予約版は追記専用で、確定していない版は
+     * 消せず、{@link #currentVersion()} は版の最後の 1 件を返すので、現在の合意の版の写しを、取りやめを確定した版として足す（条件は変更前と
+     * 同じで、版番号は進む）。変更の申請の記録は書き換えない（承認済みのまま）。理由は保存しない。
+     *
+     * @param cancelledBy 取りやめる営業担当者の利用者 ID（確定した版の確定者）
+     * @param committedAt 取りやめの時刻（commit 時刻）
+     * @return 取りやめた予約か、取りやめない理由
+     */
+    public AmendmentCancellationResult cancelAmendment(UUID cancelledBy, UtcInstant committedAt) {
+        Objects.requireNonNull(cancelledBy, "cancelledBy");
+        Objects.requireNonNull(committedAt, "committedAt");
+        if (status != BookingStatus.AMENDING) {
+            return new AmendmentCancellationResult.Refused(AmendmentCancellationRefusal.NOT_UNDER_AMENDMENT);
+        }
+        BookingVersion restored = new BookingVersion(
+                currentVersion().versionNo() + 1, agreedVersion().terms(), cancelledBy, committedAt);
+        List<BookingVersion> added =
+                Stream.concat(versions.stream(), Stream.of(restored)).toList();
+        return new AmendmentCancellationResult.Cancelled(new Booking(
+                id,
+                trackingNumber,
+                statusAfterAmendment(),
                 transportPhase,
                 added,
                 aggregateVersion,
@@ -635,7 +664,10 @@ public final class Booking {
             case CONFIRMED -> changedTo(BookingStatus.IN_TRANSIT, TransportPhase.AFTER_PICKUP);
             case IN_TRANSIT, COMPLETED -> new TransportPhaseChange.Unchanged();
             case CANCELLED -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_CANCELLED);
-            case AMENDING -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_UNDER_REQUEST);
+            case AMENDING ->
+                transportPhase == TransportPhase.BEFORE_PICKUP
+                        ? changedTo(BookingStatus.AMENDING, TransportPhase.AFTER_PICKUP)
+                        : new TransportPhaseChange.Unchanged();
         };
     }
 
@@ -650,7 +682,19 @@ public final class Booking {
             case CONFIRMED, IN_TRANSIT -> changedTo(BookingStatus.COMPLETED, TransportPhase.COMPLETED);
             case COMPLETED -> new TransportPhaseChange.Unchanged();
             case CANCELLED -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_CANCELLED);
-            case AMENDING -> new TransportPhaseChange.Refused(TransportPhaseRefusal.BOOKING_UNDER_REQUEST);
+            case AMENDING ->
+                transportPhase == TransportPhase.COMPLETED
+                        ? new TransportPhaseChange.Unchanged()
+                        : changedTo(BookingStatus.AMENDING, TransportPhase.COMPLETED);
+        };
+    }
+
+    /** 変更を確定・取りやめて確定済みに戻るときの状態。変更中に届いた集荷・引渡しの段（CP-5）から、確定済み・輸送中・完了を導く。 */
+    private BookingStatus statusAfterAmendment() {
+        return switch (transportPhase) {
+            case BEFORE_PICKUP -> BookingStatus.CONFIRMED;
+            case AFTER_PICKUP -> BookingStatus.IN_TRANSIT;
+            case COMPLETED -> BookingStatus.COMPLETED;
         };
     }
 

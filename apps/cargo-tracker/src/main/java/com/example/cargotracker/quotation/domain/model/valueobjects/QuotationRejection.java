@@ -42,5 +42,10 @@ public enum QuotationRejection {
      * {@code ALREADY_DEPARTED} と同じ境界。US-07 AC5。Bolt 37e4）。承認済みの期限内の再見積りの拒否の理由にもなる（受け付けるかどうかは
      * 変えない）。
      */
-    ROUTE_ALREADY_DEPARTED
+    ROUTE_ALREADY_DEPARTED,
+    /**
+     * 見積りが有効な状態（作成中から承認済みまで）のため、失効後の予約の変更の再見積りの元にできない（US-05 AC4。Bolt 101-1。承認済みは
+     * 通常の予約の変更の再見積りを使う）。
+     */
+    NOT_LAPSED
 }

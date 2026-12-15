@@ -126,7 +126,7 @@ final class AuditValueNames {
                     BOOKING_CHANGE_REJECTED,
                     BOOKING_CANCELLATION_APPROVED,
                     BOOKING_CANCELLATION_REJECTED -> "申請";
-            case BOOKING_AMENDMENT_CONFIRMED -> "予約版";
+            case BOOKING_AMENDMENT_CONFIRMED, BOOKING_AMENDMENT_CANCELLED -> "予約版";
             case MILESTONE_REGISTERED, MILESTONE_ADOPTED -> "実績";
             case CORRECTION_REGISTERED, CORRECTION_APPROVED, CORRECTION_DISMISSED -> "訂正";
             default -> "版";

@@ -380,9 +380,51 @@ public final class Quotation {
         return Optional.empty();
     }
 
+    /**
+     * 再承認が来ず、予約が合意していた見積りも新しい見積りも有効でなくなった（置換済み・失効・無効）後に、予約の変更の再見積りをやり直す
+     * （US-05 AC4。Bolt 101-1、手順 (1) の結果 R-2）。元の見積りは変えず、経路・荷主の回答・経路方針だけを新しい見積りに引き継ぐ。元の
+     * 見積りが最新で、ほかに有効な見積りがないことは、呼び手が確かめる（輸送要求の見積りの全体が要る）。
+     *
+     * @param replacement 同じ輸送要求の同じ版で算出した、承認待ちの新しい見積り
+     * @return 受け付けなかった理由（受け付けたら空）。有効な状態なら {@link QuotationRejection#NOT_LAPSED}、割り当てた経路に再設計要の印が
+     *     あれば {@link QuotationRejection#ROUTE_REDESIGN_REQUIRED}
+     * @throws IllegalArgumentException 別の輸送要求か別の版の新しい見積り（呼び手の誤り）
+     * @throws IllegalStateException 承認待ちでない新しい見積り
+     */
+    public Optional<QuotationRejection> requoteForAmendmentAfterLapseInto(Quotation replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        requireReplaceable(replacement);
+        if (status.countsAsActive()) {
+            return Optional.of(QuotationRejection.NOT_LAPSED);
+        }
+        Optional<QuotationRejection> redesign = routeRedesignRejection();
+        if (redesign.isPresent()) {
+            return redesign;
+        }
+        inheritInto(replacement);
+        return Optional.empty();
+    }
+
+    /**
+     * 予約の変更の取りやめで、再見積りで作った新しい見積りを無効にする（US-05 AC4。Bolt 101-1、手順 (1) の結果 R-4）。荷主承認待ちなら
+     * もう承認できず、承認済みでも予約が使えない。1 つの輸送要求に 1 つだけの見積りに数える状態だけを変える（{@link #voidByTermsRevision}
+     * と同じ）。経路・回答・承認の記録は残す。
+     *
+     * @return 状態を変えたら true
+     */
+    public boolean voidByAmendmentCancellation() {
+        return voidByTermsRevision();
+    }
+
     /** 新しい見積りに経路・荷主の回答・経路方針を引き継ぎ、旧版を置き換える（判定は呼び手が済ませる）。 */
     private void replaceInto(Quotation replacement, UtcInstant at) {
         requireSaved();
+        requireReplaceable(replacement);
+        inheritInto(replacement);
+        retire(replacement.id, at);
+    }
+
+    private void requireReplaceable(Quotation replacement) {
         if (!replacement.transportRequestId.equals(transportRequestId)
                 || replacement.transportRequestVersionNo != transportRequestVersionNo) {
             throw new IllegalArgumentException("別の輸送要求か別の版の見積りには置き換えられません: " + replacement.id);
@@ -390,13 +432,15 @@ public final class Quotation {
         if (replacement.status != QuotationStatus.PENDING_APPROVAL) {
             throw new IllegalStateException("承認待ちの見積りだけに置き換えられます: " + replacement.id);
         }
+    }
+
+    private void inheritInto(Quotation replacement) {
         if (assignedRoute != null) {
             replacement.assignedRoute = assignedRoute;
             replacement.respondedBy = respondedBy;
             replacement.respondedAt = respondedAt;
             replacement.routePolicy = routePolicy;
         }
-        retire(replacement.id, at);
     }
 
     /**

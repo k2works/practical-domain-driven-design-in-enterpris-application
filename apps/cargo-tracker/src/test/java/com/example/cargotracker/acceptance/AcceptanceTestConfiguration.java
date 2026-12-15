@@ -2,6 +2,7 @@ package com.example.cargotracker.acceptance;
 
 import com.example.cargotracker.booking.acceptance.InMemoryBookingRepository;
 import com.example.cargotracker.booking.acceptance.InMemoryBookingSagaRepository;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCancellationCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentPricingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
@@ -10,6 +11,7 @@ import com.example.cargotracker.booking.application.internal.commandservices.Rou
 import com.example.cargotracker.booking.application.internal.commandservices.TransportPhaseCommandService;
 import com.example.cargotracker.booking.application.internal.eventhandlers.AmendmentQuotationReapprovalEventHandler;
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentCancellations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentRequotes;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
@@ -96,6 +98,7 @@ import com.example.cargotracker.quotation.domain.model.rules.RequiredDocumentPol
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.RouteRedesignNotification;
 import com.example.cargotracker.quotation.interfaces.api.internal.AmendmentRequoteAdapter;
+import com.example.cargotracker.quotation.interfaces.api.internal.AmendmentRequoteCancellationAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.BookableQuotationQueryAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.BookingNotificationAdapter;
 import com.example.cargotracker.quotation.interfaces.api.internal.RouteAssignmentAdapter;
@@ -665,12 +668,18 @@ public class AcceptanceTestConfiguration {
         /** 追跡は DE-09・DE-10 を受けて予約の公開 API で集荷・引渡しを伝える（ADR-014。Bolt 39g2）。 */
         @Bean
         BookingTransportPhaseNotificationEventHandler bookingTransportPhaseNotificationEventHandler(
+                TransportPhaseCommandService transportPhaseCommandService) {
+            return new BookingTransportPhaseNotificationEventHandler(
+                    new BookingTransportPhases(new TransportPhaseNotificationAdapter(transportPhaseCommandService)));
+        }
+
+        /** 集荷・引渡しの通知を予約へ当てる。変更中の予約には段だけ進める（Bolt 101-2）。 */
+        @Bean
+        TransportPhaseCommandService transportPhaseCommandService(
                 InMemoryBookingRepository bookingRepository,
                 TrackingAmendmentEscalations escalations,
                 MutableClock clock) {
-            return new BookingTransportPhaseNotificationEventHandler(
-                    new BookingTransportPhases(new TransportPhaseNotificationAdapter(
-                            new TransportPhaseCommandService(bookingRepository, escalations, clock))));
+            return new TransportPhaseCommandService(bookingRepository, escalations, clock);
         }
 
         /** テスト用の同期の配信。購読側は {@link EventSubscriptions} が登録する（発行する部品と購読する部品が互いに依存するため）。 */
@@ -821,6 +830,21 @@ public class AcceptanceTestConfiguration {
             return new AmendmentPricingCommandService(
                     bookingRepository,
                     new QuotationAmendmentRequotes(new AmendmentRequoteAdapter(quotationCommandService)));
+        }
+
+        /** 変更中の予約の取りやめ（Bolt 101-1）。見積りの公開 API をアダプターごとつなぐ。 */
+        @Bean
+        AmendmentCancellationCommandService amendmentCancellationCommandService(
+                InMemoryBookingRepository bookingRepository,
+                QuotationCommandService quotationCommandService,
+                MutableClock clock,
+                BusinessOperationRecorder businessOperationRecorder) {
+            return new AmendmentCancellationCommandService(
+                    bookingRepository,
+                    new QuotationAmendmentCancellations(
+                            new AmendmentRequoteCancellationAdapter(quotationCommandService)),
+                    clock,
+                    businessOperationRecorder);
         }
 
         @Bean

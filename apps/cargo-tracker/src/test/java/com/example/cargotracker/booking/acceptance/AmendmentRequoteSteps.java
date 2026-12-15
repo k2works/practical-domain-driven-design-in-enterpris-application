@@ -2,8 +2,11 @@ package com.example.cargotracker.booking.acceptance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.cargotracker.booking.application.internal.commands.CancelAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.ConfirmAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.RequoteAmendmentCommand;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCancellationCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCancellationOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentConfirmationOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentPricingCommandService;
@@ -33,22 +36,36 @@ public class AmendmentRequoteSteps {
 
     private final AmendmentPricingCommandService pricingService;
     private final AmendmentCommandService amendmentService;
+    private final AmendmentCancellationCommandService cancellationService;
     private final InMemoryBookingRepository bookings;
     private UUID originalQuotationId;
+    private UUID agreedQuotationBeforeCancellation;
     private AmendmentRequoteOutcome requoteOutcome;
     private AmendmentConfirmationOutcome confirmationOutcome;
+    private AmendmentCancellationOutcome cancellationOutcome;
 
     public AmendmentRequoteSteps(
             AmendmentPricingCommandService pricingService,
             AmendmentCommandService amendmentService,
+            AmendmentCancellationCommandService cancellationService,
             InMemoryBookingRepository bookings) {
         this.pricingService = pricingService;
         this.amendmentService = amendmentService;
+        this.cancellationService = cancellationService;
         this.bookings = bookings;
     }
 
     @もし("営業担当者が予約の変更を新しい料金で再見積りする")
     public void 再見積りする() {
+        再見積りする("2026-12-31T00:00:00Z");
+    }
+
+    @もし("営業担当者が有効期限 {string} で予約の変更を新しい料金で再見積りする")
+    public void 有効期限を指定して再見積りする(String expiresAt) {
+        再見積りする(expiresAt);
+    }
+
+    private void 再見積りする(String expiresAt) {
         Booking booking = bookings.findAll().getFirst();
         originalQuotationId = booking.agreedQuotationId();
         requoteOutcome = pricingService.requote(new RequoteAmendmentCommand(
@@ -56,8 +73,27 @@ public class AmendmentRequoteSteps {
                 booking.aggregateVersion(),
                 List.of(new RequoteAmendmentCommand.Line("海上運賃（変更後）", new BigDecimal("1800.00"), null)),
                 "USD",
-                new UtcInstant(Instant.parse("2026-12-31T00:00:00Z")),
+                new UtcInstant(Instant.parse(expiresAt)),
                 sales(booking)));
+    }
+
+    @もし("営業担当者が予約の変更を取りやめる")
+    public void 取りやめる() {
+        Booking booking = bookings.findAll().getFirst();
+        agreedQuotationBeforeCancellation = booking.agreedQuotationId();
+        cancellationOutcome = cancellationService.cancel(new CancelAmendmentCommand(
+                booking.trackingNumber().value(), booking.aggregateVersion(), sales(booking)));
+        assertThat(cancellationOutcome).isEqualTo(new AmendmentCancellationOutcome.Cancelled());
+    }
+
+    @ならば("予約は変更前の合意のまま確定済みに戻り、現在の合意の見積りは取りやめる前と同じである")
+    public void 変更前の合意のまま確定済みに戻る() {
+        Booking booking = bookings.findAll().getFirst();
+        assertThat(booking.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(booking.currentVersion().agreed()).isTrue();
+        assertThat(booking.agreedQuotationId()).isEqualTo(agreedQuotationBeforeCancellation);
+        assertThat(booking.currentVersion().terms())
+                .isEqualTo(booking.versions().getFirst().terms());
     }
 
     @ならば("見積り {int} を提示して荷主の再承認を待つ")

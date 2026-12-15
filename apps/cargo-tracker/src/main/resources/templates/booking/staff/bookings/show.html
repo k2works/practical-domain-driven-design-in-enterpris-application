@@ -46,6 +46,9 @@
     <!--/* 変更中の予約を確定済みに戻す（US-05 AC4。Bolt 99-1）。必要な対応が済んでいなければ、残りを示して入口を出さない */-->
     <section th:if="${booking.confirmation() != null}" aria-labelledby="confirmation-heading">
         <h2 class="h4" id="confirmation-heading">変更の確定</h2>
+        <!--/* 変更中に集荷・引渡しが登録された警告（US-05 AC4。Bolt 101-2、CP-5）。状態は変更中のまま、段だけ進んでいる */-->
+        <div class="alert alert-warning" role="status" id="transport-notice" th:if="${booking.confirmation().transportNotice() != null}"
+             th:text="${booking.confirmation().transportNotice()}">変更中に集荷が登録されました。変更を確定または取りやめてください</div>
         <th:block th:unless="${booking.confirmation().confirmable()}">
             <p>確定するには、次の対応が済んでいる必要があります。</p>
             <ul id="confirmation-outstanding"><li th:each="need : ${booking.confirmation().outstanding()}" th:text="${need}">経路の再設計の確定</li></ul>
@@ -88,6 +91,15 @@
             <p>必要な対応は済んでいます。確定すると、予約は確定済みに戻り、新しい予約版が現在の合意になります。</p>
             <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
             <button type="submit" class="btn btn-primary">変更を確定する</button>
+        </form>
+        <!--/* 変更中の予約の取りやめ（US-05 AC4。Bolt 101-1）。変更中なら、対応が済んでいなくても出す。理由は保存しない */-->
+        <form id="cancel-amendment-form"
+              th:action="@{/staff/bookings/{trackingNumber}/amendment-cancellation(trackingNumber=${booking.trackingNumber()})}"
+              method="post">
+            <h3 class="h5">変更の取りやめ</h3>
+            <p>取りやめると、予約は変更前の合意のまま確定済みに戻ります。再見積りで荷主に提示した見積りがあれば無効になり、荷主はもう承認できません。取りやめた事実は監査記録に残ります。</p>
+            <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
+            <button type="submit" class="btn btn-outline-danger">変更を取りやめる</button>
         </form>
     </section>
     <!--/* 荷主の変更・取消しの申請（US-05 AC3・AC5。Bolt 64・65）。承認待ちは判断の画面を開ける */-->

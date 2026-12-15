@@ -11,7 +11,5 @@ public enum TransportPhaseOutcome {
     /** 予約がない（再配信で直らない欠け）。 */
     BOOKING_NOT_FOUND,
     /** 取消済みの予約。 */
-    BOOKING_CANCELLED,
-    /** 変更・取消しの申請中の予約（W11 で決め直す）。 */
-    BOOKING_UNDER_REQUEST
+    BOOKING_CANCELLED
 }

@@ -111,7 +111,6 @@ public class TransportPhaseCommandService {
     private static TransportPhaseOutcome refused(TransportPhaseRefusal reason) {
         return switch (reason) {
             case BOOKING_CANCELLED -> TransportPhaseOutcome.BOOKING_CANCELLED;
-            case BOOKING_UNDER_REQUEST -> TransportPhaseOutcome.BOOKING_UNDER_REQUEST;
         };
     }
 }
