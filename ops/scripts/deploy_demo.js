@@ -76,11 +76,37 @@ function capture(cmd) {
  * @returns {string}
  */
 function execArgs(file, args, options = {}) {
+  if (process.platform === 'win32' && file === 'heroku') {
+    return execHerokuOnWindows(args, options);
+  }
   // 標準出力を端末に流す（stdio が inherit）ときは null が返るので、空文字にする
   const output = execFileSync(file, args, {
     encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'inherit'],
     env: cleanDockerEnv(),
+    ...options,
+  });
+  return (output ?? '').trim();
+}
+
+/**
+ * Windows で Heroku CLI を実行する。Heroku CLI は `heroku.cmd` で、シェルを通さないと起動できない
+ * （`execFileSync('heroku')` は ENOENT になる）。シェルを通すので、引数は二重引用符で囲み、シェルが
+ * 解釈する記号を含む引数は拒む（引数は固定の文字列と日付だけなので、含まれないはず）
+ * @param {string[]} args - 引数
+ * @param {Object} [options] - execFileSync のオプション
+ * @returns {string}
+ */
+function execHerokuOnWindows(args, options = {}) {
+  const unsafe = args.find((arg) => /["%^&|<>()!`]/.test(arg));
+  if (unsafe !== undefined) {
+    throw new Error(`Windows の Heroku CLI に渡せない記号を含む引数です: ${unsafe}`);
+  }
+  const output = execFileSync('heroku.cmd', args.map((arg) => `"${arg}"`), {
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'inherit'],
+    env: cleanDockerEnv(),
+    shell: true,
     ...options,
   });
   return (output ?? '').trim();
