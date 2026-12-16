@@ -51,7 +51,8 @@ public class BookingRouteReassignmentEventHandler {
                         event.previousRouteVersionNo(),
                         event.routeVersionNo(),
                         event.approvedBy(),
-                        event.approvedAt())
+                        event.approvedAt(),
+                        event.amendmentTriggered())
                 .filter(reason -> !BOOKING_NOT_FOUND.equals(reason))
                 .ifPresent(reason -> {
                     LOG.warn(

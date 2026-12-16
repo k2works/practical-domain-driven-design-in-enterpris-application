@@ -24,6 +24,7 @@ import com.example.cargotracker.routing.domain.model.rules.ConstraintEvaluator;
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
 import com.example.cargotracker.routing.domain.model.rules.RouteCandidateFinder;
 import com.example.cargotracker.routing.domain.model.valueobjects.CandidateCalculation;
+import com.example.cargotracker.routing.domain.model.valueobjects.RedesignReasonCode;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteApprover;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteConfirmationRejectionReason;
 import com.example.cargotracker.routing.domain.model.valueobjects.RouteVersionStatus;
@@ -173,8 +174,7 @@ public class RoutingCaseCommandService {
         if (superseded.isEmpty()) {
             eventPublisher.publishEvent(confirmed);
         } else {
-            eventPublisher.publishEvent(
-                    redesignConfirmed(confirmed, superseded.get().routeVersionNo()));
+            eventPublisher.publishEvent(redesignConfirmed(confirmed, superseded.get()));
         }
         recorder.record(new BusinessOperationEntry(
                 BusinessOperation.ROUTE_CONFIRMED,
@@ -188,18 +188,23 @@ public class RoutingCaseCommandService {
                 routingCase.number(), confirmed.routeVersionNo(), command.candidateNo());
     }
 
-    private static RouteRedesignConfirmed redesignConfirmed(RouteConfirmed confirmed, int previousRouteVersionNo) {
+    private static RouteRedesignConfirmed redesignConfirmed(RouteConfirmed confirmed, RouteVersion superseded) {
+        boolean amendmentTriggered = superseded
+                .redesign()
+                .map(redesign -> redesign.reasons().contains(RedesignReasonCode.AMENDMENT_REQUESTED))
+                .orElse(false);
         return new RouteRedesignConfirmed(
                 confirmed.routingCaseId(),
                 confirmed.caseNumber(),
                 confirmed.routeVersionNo(),
-                previousRouteVersionNo,
+                superseded.routeVersionNo(),
                 confirmed.quotationId(),
                 confirmed.transportRequestId(),
                 confirmed.transportRequestVersionNo(),
                 confirmed.approvedBy(),
                 confirmed.approvedAt(),
-                confirmed.referencedInfoVersions());
+                confirmed.referencedInfoVersions(),
+                amendmentTriggered);
     }
 
     /**

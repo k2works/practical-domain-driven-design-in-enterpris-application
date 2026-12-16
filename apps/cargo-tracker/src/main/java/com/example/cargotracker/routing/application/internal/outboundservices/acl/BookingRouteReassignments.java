@@ -30,9 +30,16 @@ public class BookingRouteReassignments {
             int previousRouteVersionNo,
             int routeVersionNo,
             UUID confirmedBy,
-            UtcInstant confirmedAt) {
+            UtcInstant confirmedAt,
+            boolean amendmentTriggered) {
         RouteReassignmentReceipt receipt = routeReassignment.reassign(new RouteReassignmentRequest(
-                quotationId, caseNumber, previousRouteVersionNo, routeVersionNo, confirmedBy, confirmedAt));
+                quotationId,
+                caseNumber,
+                previousRouteVersionNo,
+                routeVersionNo,
+                confirmedBy,
+                confirmedAt,
+                amendmentTriggered));
         return switch (receipt) {
             case RouteReassignmentReceipt.Reassigned _, RouteReassignmentReceipt.AlreadyReassigned _ ->
                 Optional.empty();

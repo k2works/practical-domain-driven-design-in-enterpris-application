@@ -39,8 +39,11 @@ public record RouteReassignmentRefused(
     public static final String REASON_AMENDMENT_REDESIGN_VERSION_MISMATCH = "AMENDMENT_REDESIGN_VERSION_MISMATCH";
 
     /** 経路版の不一致と、変更中の予約。予約なし・取消し済み・完了済み・見積りの置換済みや失効は、正常なので伝えない。 */
-    private static final Set<String> REQUIRES_ATTENTION =
-            Set.of("PREVIOUS_VERSION_MISMATCH", "BOOKING_UNDER_AMENDMENT", REASON_AMENDMENT_REDESIGN_VERSION_MISMATCH);
+    private static final Set<String> REQUIRES_ATTENTION = Set.of(
+            "PREVIOUS_VERSION_MISMATCH",
+            "BOOKING_UNDER_AMENDMENT",
+            "AMENDMENT_NOT_PENDING",
+            REASON_AMENDMENT_REDESIGN_VERSION_MISMATCH);
 
     /** ずれが残り人の対応が要る理由か（CP-88-1）。 */
     public static boolean requiresAttention(String reason) {

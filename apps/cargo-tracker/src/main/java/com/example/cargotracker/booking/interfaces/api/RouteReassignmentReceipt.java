@@ -35,6 +35,8 @@ public sealed interface RouteReassignmentReceipt {
         /** 現在の合意の経路版が、差し替え前として伝えられた経路版と一致しない。 */
         public static final String PREVIOUS_VERSION_MISMATCH = "PREVIOUS_VERSION_MISMATCH";
 
+        public static final String AMENDMENT_NOT_PENDING = "AMENDMENT_NOT_PENDING";
+
         public NotReassigned {
             Objects.requireNonNull(reason, "reason");
         }

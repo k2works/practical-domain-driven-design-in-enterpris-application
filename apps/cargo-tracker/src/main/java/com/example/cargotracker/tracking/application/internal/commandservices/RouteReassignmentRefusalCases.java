@@ -100,6 +100,7 @@ public class RouteReassignmentRefusalCases {
             case "PREVIOUS_VERSION_MISMATCH" -> "差し替え前の経路版が現在の経路版と一致しない";
             case "EXECUTED_LEG_CHANGED" -> "実行済みの区間が新しい経路版で変わる";
             case "BOOKING_UNDER_AMENDMENT" -> "予約が変更中";
+            case "AMENDMENT_NOT_PENDING" -> "予約の変更を取りやめた後に、取りやめた変更の再設計の確定が届いた";
             case "AMENDMENT_REDESIGN_VERSION_MISMATCH" -> "案件の最新の経路版が、予約が合意している経路版と違う（変更の取りやめの後など）";
             case "TARGET_LEGS_UNAVAILABLE" -> "戻す先の経路版の区間を経路設計から取れない、または予定の規則に合わない";
             default -> reason;

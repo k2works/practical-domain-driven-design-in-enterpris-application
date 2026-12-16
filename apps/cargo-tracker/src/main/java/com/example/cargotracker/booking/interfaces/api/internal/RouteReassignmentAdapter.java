@@ -28,7 +28,8 @@ public class RouteReassignmentAdapter implements RouteReassignment {
                 request.previousRouteVersionNo(),
                 request.routeVersionNo(),
                 request.confirmedBy(),
-                request.confirmedAt()));
+                request.confirmedAt(),
+                request.amendmentTriggered()));
     }
 
     private static RouteReassignmentReceipt receipt(RouteReassignmentOutcome outcome) {
@@ -42,6 +43,7 @@ public class RouteReassignmentAdapter implements RouteReassignment {
                 notReassigned(RouteReassignmentReceipt.NotReassigned.BOOKING_UNDER_AMENDMENT);
             case PREVIOUS_VERSION_MISMATCH ->
                 notReassigned(RouteReassignmentReceipt.NotReassigned.PREVIOUS_VERSION_MISMATCH);
+            case AMENDMENT_NOT_PENDING -> notReassigned(RouteReassignmentReceipt.NotReassigned.AMENDMENT_NOT_PENDING);
         };
     }
 

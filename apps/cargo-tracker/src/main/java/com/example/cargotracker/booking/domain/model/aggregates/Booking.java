@@ -345,6 +345,19 @@ public final class Booking {
     }
 
     /**
+     * 予約の変更の承認によらない再設計の確定を割り当てる（{@link #reassignRoute(String, int, int, UUID, UtcInstant, boolean)} の
+     * {@code amendmentTriggered} が偽の場合）。
+     */
+    public RouteReassignmentChange reassignRoute(
+            String routingCaseNumber,
+            int previousRouteVersionNo,
+            int routeVersionNo,
+            UUID confirmedBy,
+            UtcInstant committedAt) {
+        return reassignRoute(
+                routingCaseNumber, previousRouteVersionNo, routeVersionNo, confirmedBy, committedAt, false);
+    }
+    /**
      * 再設計で確定した新しい経路版を予約に割り当てる（US-08 AC1、B-INV-08。Bolt 84-2）。現在の合意の経路版が差し替え前と一致するときだけ、
      * 経路版番号だけを新しい版に変えた前の版の写しを、確定済みの新しい予約版として足す（前の版は変えない。確定者は経路設計者、
      * 確定の時刻は新しい経路版の確定時刻）。予約の状態は変えず、現在の合意は新しい版になる。確定済みまたは輸送中の予約が対象で、
@@ -362,7 +375,8 @@ public final class Booking {
             int previousRouteVersionNo,
             int routeVersionNo,
             UUID confirmedBy,
-            UtcInstant committedAt) {
+            UtcInstant committedAt,
+            boolean amendmentTriggered) {
         Objects.requireNonNull(routingCaseNumber, "routingCaseNumber");
         Objects.requireNonNull(confirmedBy, "confirmedBy");
         Objects.requireNonNull(committedAt, "committedAt");
@@ -373,6 +387,10 @@ public final class Booking {
         BookingTerms agreedTerms = agreedVersion().terms();
         if (!agreedTerms.routingCaseNumber().equals(routingCaseNumber)) {
             return new RouteReassignmentChange.Refused(RouteReassignmentRefusal.PREVIOUS_VERSION_MISMATCH);
+        }
+        if (amendmentTriggered && status != BookingStatus.AMENDING && agreedTerms.routeVersionNo() != routeVersionNo) {
+            // 変更の承認による再設計の確定は、変更中の予約だけが受ける。取りやめた後に届いたものを入れない（D-199 の Q-2）
+            return new RouteReassignmentChange.Refused(RouteReassignmentRefusal.AMENDMENT_NOT_PENDING);
         }
         if (status == BookingStatus.AMENDING) {
             return reassignRouteDuringAmendment(previousRouteVersionNo, routeVersionNo);

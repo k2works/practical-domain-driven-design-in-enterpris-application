@@ -20,6 +20,7 @@ import java.util.UUID;
  * @param approvedBy 承認者（経路設計者）の利用者 ID
  * @param approvedAt 承認 commit 時刻
  * @param referencedInfoVersions 参照情報版（確定した候補の区間の航海の採用情報版。区間の順）
+ * @param amendmentTriggered 予約の変更の承認による再設計の確定か（前の経路版の再設計の理由が「変更の承認による再設計」。予約は変更中のときだけ受ける。D-199 の Q-2）
  */
 @DomainEvent
 public record RouteRedesignConfirmed(
@@ -32,7 +33,34 @@ public record RouteRedesignConfirmed(
         int transportRequestVersionNo,
         UUID approvedBy,
         UtcInstant approvedAt,
-        List<String> referencedInfoVersions) {
+        List<String> referencedInfoVersions,
+        boolean amendmentTriggered) {
+    /** 予約の変更の承認による再設計でない確定（再設計の理由が評価・手作業の再設計）。 */
+    public RouteRedesignConfirmed(
+            UUID routingCaseId,
+            String caseNumber,
+            int routeVersionNo,
+            int previousRouteVersionNo,
+            UUID quotationId,
+            UUID transportRequestId,
+            int transportRequestVersionNo,
+            UUID approvedBy,
+            UtcInstant approvedAt,
+            List<String> referencedInfoVersions) {
+        this(
+                routingCaseId,
+                caseNumber,
+                routeVersionNo,
+                previousRouteVersionNo,
+                quotationId,
+                transportRequestId,
+                transportRequestVersionNo,
+                approvedBy,
+                approvedAt,
+                referencedInfoVersions,
+                false);
+    }
+
     public RouteRedesignConfirmed {
         referencedInfoVersions = List.copyOf(referencedInfoVersions);
     }

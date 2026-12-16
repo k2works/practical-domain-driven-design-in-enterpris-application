@@ -15,5 +15,7 @@ public enum RouteReassignmentOutcome {
     /** 変更中の予約。 */
     BOOKING_UNDER_AMENDMENT,
     /** 現在の合意の経路版が、差し替え前として伝えられた経路版と一致しない。 */
-    PREVIOUS_VERSION_MISMATCH
+    PREVIOUS_VERSION_MISMATCH,
+    /** 予約の変更の承認による再設計の確定が、変更中でない予約に届いた（D-199 の Q-2）。 */
+    AMENDMENT_NOT_PENDING
 }

@@ -93,6 +93,28 @@ class BookingRouteReassignmentTest {
                 .isEqualTo(new RouteReassignmentChange.Refused(reason));
     }
 
+    @Test
+    void 予約の変更の承認による再設計の確定は_変更中でない予約には割り当てない() {
+        assertThat(confirmed().reassignRoute(CASE, 1, 2, DESIGNER, REASSIGNED_AT, true))
+                .isEqualTo(new RouteReassignmentChange.Refused(RouteReassignmentRefusal.AMENDMENT_NOT_PENDING));
+    }
+
+    @Test
+    void 予約の変更の承認による再設計の確定でも_すでに同じ経路版なら何もしない() {
+        Booking after = ((RouteReassignmentChange.Changed)
+                        confirmed().reassignRoute(CASE, 1, 2, DESIGNER, REASSIGNED_AT))
+                .booking();
+
+        assertThat(after.reassignRoute(CASE, 1, 2, DESIGNER, REASSIGNED_AT, true))
+                .isEqualTo(new RouteReassignmentChange.Unchanged());
+    }
+
+    @Test
+    void 予約の変更の承認による再設計でない確定は_従来どおり変更中でない予約に割り当てる() {
+        assertThat(confirmed().reassignRoute(CASE, 1, 2, DESIGNER, REASSIGNED_AT, false))
+                .isInstanceOf(RouteReassignmentChange.Changed.class);
+    }
+
     private static Booking confirmed() {
         return Booking.confirm(ID, allConditions(), terms(), TRACKING_NUMBER, SALES, CONFIRMED_AT)
                 .booking();
