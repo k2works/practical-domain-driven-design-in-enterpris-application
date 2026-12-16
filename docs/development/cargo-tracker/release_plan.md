@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T10:38:23Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T10:39:00Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -375,6 +375,8 @@ gantt
 
 - [x] Should・Could の全受入条件のシナリオが通る（2026-12-16。照合の表 36 行が緑、`uiTest` 286・CI が成功。US-15 AC2 は送った（D-177）。**形の上で満たした。US-05 AC4 の変更の中身と荷主への伝達は未決（D-200・D-201）**。[リリース完了報告書 1.1](release_report-1_1.md)）
 - [x] Release 1.0 のリリース条件を引き続き満たす（2026-12-16。Release 1.0・0.1 の照合の表は緑のまま。**Release 1.0 で未達だった条件（性能テスト、時点復旧の訓練、本番の脆弱性スキャン、支援技術による手動確認）は残る**）
+
+2026-12-16 に Release 1.1 のマイルストーンを閉じた（人が承認。human:kakimomokuri）。37 SP をすべて終えた。ソフトウェアの機能の準備の完了であり、Release 1.0 で未達だった条件と、台帳の未決（D-199〜D-203）は残る。開いていた #52（Release 1.1 の頭の返済。手が付いていない）は、マイルストーンを外してオープンのまま残した（#28・#49・#53 と同じ扱い）。[リリース完了報告書 1.1](release_report-1_1.md)
 
 ### パイロット開始の条件
 
