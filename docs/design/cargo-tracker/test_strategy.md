@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-15T03:46:20Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T02:04:27Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -550,7 +550,7 @@ Cucumber の実行結果（HTML・JSON）を CI の成果物として保存し�
 | US-18 本人として認証される | Must | 9 | identity/ | ○ |
 | US-19 荷受人の参照許可を管理する | Could | 7 | identity/ | `identity/invite_consignee.feature`（W14 の Bolt 90。AC1・AC3・AC5・AC6）、`identity/accept_consignee_invitation.feature`（Bolt 91。AC2・AC7。メールの送信先と失敗、受諾・再受諾・期限・他社）、`ui/invite_consignee_ui.feature`（AC6 の画面）、`ui/accept_consignee_invitation_ui.feature`（AC2 の画面。荷受人が一覧から詳細を開いて受諾。axe。Bolt 92 で AC4 の画面: ログイン中の荷受人が取消しの次の操作で取り消された旨を見る）、`identity/revoke_access_grant.feature`（Bolt 92。AC4。受諾のあとの取消し・受諾の前の取消しと受諾の拒否・再招待・重ねて取り消さない・他社と役割の拒否）、`ui/invite_consignee_ui.feature`（AC4 の画面。荷主が確認のうえ取り消し、再び招待できる）。版の競合（受諾と取消しの同時）は `MyBatisAccessGrantRepositoryIntegrationTest` と `ConsigneeRevocationServiceTest` |
 | US-16 利用者と権限を管理する | Must | 5 | identity/ | — |
-| US-17 監査証跡を照会する | Should | 3 | identity/ | AC1・AC2 は Bolt 68・68-1・68-3、AC3 は Bolt 68-2（`identity/query_audit_trail.feature` の `@US-17-AC3`、`ui/audit_trail_ui.feature`、`AuditCompletenessRoundTripIntegrationTest`）。ストーリーの締めは台帳 D-190 の確認の後 |
+| US-17 監査証跡を照会する | Should | 3 | identity/ | AC1・AC2 は Bolt 68・68-1・68-3、AC3 は Bolt 68-2（`identity/query_audit_trail.feature` の `@US-17-AC3`、`ui/audit_trail_ui.feature`、`AuditCompletenessRoundTripIntegrationTest`）。台帳 D-190 は確認済み（2026-12-16）で、ストーリーを締める |
 | US-21 パイロットの KPI を計測する | Must | 5 | identity/ | ○（`kpi_observations_ui.feature`。S-22 の前身の KPI 計測記録） |
 | 横断受入条件（BR-13、WCAG 2.2.1） | — | 7 | 各 `@ui` とアクセシビリティテスト | ○ |
 

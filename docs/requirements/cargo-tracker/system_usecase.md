@@ -4,7 +4,7 @@ title: "cargo-tracker システムユースケース"
 description: "cargo-tracker の MVP を中心とするシステムユースケースの目的、保証、主成功シナリオ、拡張、測定基準。"
 tags: [requirements, usecase]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-01T02:43:32Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T02:04:27Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T05:20:11Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:39Z }
@@ -382,7 +382,7 @@ MVP の決定: 許可は予約単位であり、引渡し完了まで荷主担�
 2. システムが閲覧権限と対象企業を確認する。
 3. システムが関連する操作、承認、変更、訂正を収集する。
 4. システムが主体、時刻、対象、結果を時系列で示す。
-5. システムが監査証跡の照会自体を記録する。
+5. システムは監査証跡の照会自体は記録しない（権限のない照会の試行は、拡張 2a で記録する。台帳 D-190）。
 
 ## U5 外部データ
 
