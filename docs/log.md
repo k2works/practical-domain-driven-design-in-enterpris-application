@@ -3,6 +3,8 @@
 ## 2026-12-16
 * **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_106_plan](/development/cargo-tracker/bolt_106_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_106_plan](/development/cargo-tracker/bolt_106_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_106_plan](/development/cargo-tracker/bolt_106_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_106_plan](/development/cargo-tracker/bolt_106_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_106_plan](/development/cargo-tracker/bolt_106_plan.md) を更新（anthropic/claude-sonnet-5-5）
