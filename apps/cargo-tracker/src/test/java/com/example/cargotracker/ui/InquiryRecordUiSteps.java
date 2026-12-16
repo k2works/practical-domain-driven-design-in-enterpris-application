@@ -53,11 +53,6 @@ public class InquiryRecordUiSteps {
         this.baseUrl = configuredBaseUrl.isBlank() ? "http://localhost:" + port : configuredBaseUrl;
     }
 
-    @前提("カスタマーサポートは荷主の企業を担当している")
-    public void カスタマーサポートは荷主の企業を担当している() {
-        users.assignShipperCompanyTo(Role.CUSTOMER_SUPPORT);
-    }
-
     @前提("荷主の企業の追跡記録がある")
     public void 荷主の企業の追跡記録がある() {
         CompanyId shipper = users.companyOf(Role.SHIPPER);

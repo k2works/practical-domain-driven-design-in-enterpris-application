@@ -15,6 +15,7 @@ import io.cucumber.java.ja.かつ;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -53,25 +54,19 @@ public class UserAssignmentUiSteps {
         users.administeredShipper(second);
     }
 
+    private static final Map<String, Role> ASSIGNABLE_STAFF = Map.of(
+            "営業担当者", Role.SALES,
+            "経路設計者", Role.ROUTE_DESIGNER,
+            "追跡管理者", Role.TRACKING_MANAGER,
+            "カスタマーサポート", Role.CUSTOMER_SUPPORT);
+
     /**
-     * 営業担当者に、シナリオの荷主担当者の企業を担当させる（Bolt 38f）。営業担当者が見積りの側の社内の画面を通る feature の背景に置く
-     * 共通の前提。
+     * 業務担当者の役割の利用者に、シナリオの荷主担当者の企業を担当させる（Bolt 38f・38g。W6 レビュー M-9 で役割ごとの 4 つの定義を 1 つに
+     * した）。社内の画面を通る feature の背景に置く共通の前提。
      */
-    @前提("営業担当者は荷主の企業を担当している")
-    public void 営業担当者は荷主の企業を担当している() {
-        users.assignShipperCompanyToSales();
-    }
-
-    /** 経路設計者に、シナリオの荷主担当者の企業を担当させる（Bolt 38g）。経路設計の社内の画面を通る feature の背景に置く共通の前提。 */
-    @前提("経路設計者は荷主の企業を担当している")
-    public void 経路設計者は荷主の企業を担当している() {
-        users.assignShipperCompanyTo(Role.ROUTE_DESIGNER);
-    }
-
-    /** 追跡管理者に、シナリオの荷主担当者の企業を担当させる（Bolt 38g）。追跡の社内の画面を通る feature の背景に置く共通の前提。 */
-    @前提("追跡管理者は荷主の企業を担当している")
-    public void 追跡管理者は荷主の企業を担当している() {
-        users.assignShipperCompanyTo(Role.TRACKING_MANAGER);
+    @前提("^(営業担当者|経路設計者|追跡管理者|カスタマーサポート)は荷主の企業を担当している$")
+    public void 業務担当者は荷主の企業を担当している(String staff) {
+        users.assignShipperCompanyTo(ASSIGNABLE_STAFF.get(staff));
     }
 
     @前提("営業担当者に管理範囲の外の荷主が担当企業として割り当てられている")
