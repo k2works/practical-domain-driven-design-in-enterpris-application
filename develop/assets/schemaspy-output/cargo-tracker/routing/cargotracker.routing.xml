@@ -148,8 +148,8 @@
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="routing_case_id" nullable="false" remarks="経路設計案件 ID" size="2147483647" type="uuid" typeCode="1111">
             <child column="routing_case_id" foreignKey="fk_route_candidate_version" implied="false" onDeleteCascade="false" schema="routing" table="route_candidate"/>
             <child column="routing_case_id" foreignKey="fk_route_version_previous" implied="false" onDeleteCascade="false" schema="routing" table="route_version"/>
-            <parent column="routing_case_id" foreignKey="fk_route_version_previous" implied="false" onDeleteCascade="false" schema="routing" table="route_version"/>
             <parent column="id" foreignKey="fk_route_version_case" implied="false" onDeleteCascade="false" schema="routing" table="routing_case"/>
+            <parent column="routing_case_id" foreignKey="fk_route_version_previous" implied="false" onDeleteCascade="false" schema="routing" table="route_version"/>
             <parent column="routing_case_id" foreignKey="fk_route_version_selected_candidate" implied="false" onDeleteCascade="false" schema="routing" table="route_candidate"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="route_version_no" nullable="false" remarks="経路版番号" size="10" type="int4" typeCode="4">

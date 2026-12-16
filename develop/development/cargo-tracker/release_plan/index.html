@@ -17390,6 +17390,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release_report-1_1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release 1.1 リリース完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -19470,6 +19505,41 @@
     
   
     W14 週全体レビュー（2026-12-06）
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/r1_1_review_20261216/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release 1.1 の締めの週全体レビュー（2026-12-16）
   
 
     
@@ -24267,9 +24337,10 @@
 </ul>
 <p><strong>リリース条件</strong>:</p>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Should・Could の全受入条件のシナリオが通る</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Release 1.0 のリリース条件を引き続き満たす</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Should・Could の全受入条件のシナリオが通る（2026-12-16。照合の表 36 行が緑、<code>uiTest</code> 286・CI が成功。US-15 AC2 は送った（D-177）。<strong>形の上で満たした。US-05 AC4 の変更の中身と荷主への伝達は未決（D-200・D-201）</strong>。<a href="../release_report-1_1/">リリース完了報告書 1.1</a>）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Release 1.0 のリリース条件を引き続き満たす（2026-12-16。Release 1.0・0.1 の照合の表は緑のまま。<strong>Release 1.0 で未達だった条件（性能テスト、時点復旧の訓練、本番の脆弱性スキャン、支援技術による手動確認）は残る</strong>）</li>
 </ul>
+<p>2026-12-16 に Release 1.1 のマイルストーンを閉じた（人が承認。human:kakimomokuri）。37 SP をすべて終えた。ソフトウェアの機能の準備の完了であり、Release 1.0 で未達だった条件と、台帳の未決（D-199〜D-203）は残る。開いていた #52（Release 1.1 の頭の返済。手が付いていない）は、マイルストーンを外してオープンのまま残した（#28・#49・#53 と同じ扱い）。<a href="../release_report-1_1/">リリース完了報告書 1.1</a></p>
 <h3 id="_20">パイロット開始の条件<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h3>
 <p>Release 1.0 はソフトウェアの準備である。パイロットの開始には、次がそろう必要がある。開発と並行して進め、責任者と期限を決める。</p>
 <table>
@@ -27561,6 +27632,51 @@
 <td style="text-align: left;"><a href="../bolt_101_plan/">Bolt 101 計画</a>（2026-12-14）</td>
 <td style="text-align: left;">業務責任者に確かめる（仮）</td>
 <td style="text-align: left;">人が推奨を承認した（2026-12-14。human:kakimomokuri。責任者の確認は未）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-199</td>
+<td style="text-align: left;">変更を取りやめた後の経路版の食い違い（レビュー J-1。D-198 の (b-1) の見直し）</td>
+<td style="text-align: left;"><strong>未決</strong>。取りやめで予約・追跡は旧い経路版、経路設計の案件は新しい経路版のまま残る。続く操作（次の経路に影響する変更の承認、外部情報の更新による再設計、再設計の確定が取りやめの後に届く順）が黙って止まる、または取りやめた経路が予約に入るおそれがある（コードを読んだ推論。実行では確かめていない）。推奨: 先に失敗するテストで事実を確かめ、黙って止まる道は警告と有人案件にし、(b-1) を見直す</td>
+<td style="text-align: left;">domain_model（DE-37・B-INV-08）、bolt_101_plan</td>
+<td style="text-align: left;"><a href="../../../review/cargo-tracker/r1_1_review_20261216/">Release 1.1 の締めのレビュー</a>（2026-12-16）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">未決（人に諮る）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-200</td>
+<td style="text-align: left;">荷主の変更の中身（揚地・期限など）の扱い（レビュー J-2）</td>
+<td style="text-align: left;"><strong>未決</strong>。経路に影響する変更は、変更の中身が再設計に渡らず、元の見積依頼の条件で候補を出す。推奨: 申請の内容と理由を経路設計の画面に出す。変更後の条件を何で持つかは業務の判断。決めるまで、マニュアルに「同じ出発地・目的地・期限の中での経路の組み直しに限る。それ以外は取消しと新しい見積依頼」と書く</td>
+<td style="text-align: left;">user_story（US-05）、system_usecase（UC-05）、ui_design、マニュアル 7.5・8</td>
+<td style="text-align: left;"><a href="../../../review/cargo-tracker/r1_1_review_20261216/">Release 1.1 の締めのレビュー</a>（2026-12-16）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">未決（人に諮る）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-201</td>
+<td style="text-align: left;">変更の確定・取りやめの荷主への伝え方（レビュー J-3）</td>
+<td style="text-align: left;"><strong>未決</strong>。荷主の予約の詳細は、確定・取りやめの後も申請が「承認」のままで「必要な対応」が残る。メール通知の契機に入っておらず、取りやめの理由は残さない（D-195）。推奨: 状況に「確定（予約版 N）」「取りやめ（日時）」を足し、必要な対応は済んだら消す。メールの契機と取りやめの理由は業務の判断</td>
+<td style="text-align: left;">system_usecase（UC-05 の手順 7）、ui_design（C-07）、マニュアル 4・5・15</td>
+<td style="text-align: left;"><a href="../../../review/cargo-tracker/r1_1_review_20261216/">Release 1.1 の締めのレビュー</a>（2026-12-16）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">未決（人に諮る）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-202</td>
+<td style="text-align: left;">営業が変更中の予約に気づく手段（レビュー J-4。パイロット開始の条件「承認待ちの申請に営業がどう気づくか」と合わせる）</td>
+<td style="text-align: left;"><strong>未決</strong>。S-10 の一覧は変更中の予約を「承認待ち／なし」と区別できない。推奨: 状態の列を足し、確定できる予約を承認待ちと同じく上に出す</td>
+<td style="text-align: left;">ui_design（S-10）、マニュアル 7</td>
+<td style="text-align: left;"><a href="../../../review/cargo-tracker/r1_1_review_20261216/">Release 1.1 の締めのレビュー</a>（2026-12-16）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">未決（人に諮る）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-203</td>
+<td style="text-align: left;">料金と経路の両方に影響する変更の荷主の承認と、変更中の画面の導線（レビュー J-5）</td>
+<td style="text-align: left;"><strong>未決</strong>。荷主の承認が 2 回（旧料金で 1 回目）になり、変更中の荷主の画面が再承認の入口へ導かず、「変更を取りやめる」に確認がない。推奨: 1 回目の承認の画面に「料金は後で改めてご提示します」を示す、再承認のリンクを足す、取りやめに確認のチェックを足す、必要な対応の並びを経路が先にする</td>
+<td style="text-align: left;">ui_design（C-07・S-24）、マニュアル 4・7</td>
+<td style="text-align: left;"><a href="../../../review/cargo-tracker/r1_1_review_20261216/">Release 1.1 の締めのレビュー</a>（2026-12-16）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">未決（人に諮る）</td>
 </tr>
 </tbody>
 </table>
