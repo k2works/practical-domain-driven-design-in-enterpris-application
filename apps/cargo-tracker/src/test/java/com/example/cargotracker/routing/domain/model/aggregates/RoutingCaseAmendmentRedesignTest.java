@@ -89,4 +89,30 @@ class RoutingCaseAmendmentRedesignTest {
         assertThat(draft.requestRedesignForAmendment(1, REQUESTED_AT)).isEmpty();
         assertThat(draft.routeVersion().status()).isEqualTo(RouteVersionStatus.DRAFT);
     }
+
+    @Test
+    void 依頼の経路版が確定した最新の経路版と違うときは依頼を受けられない確定者を返す() {
+        RoutingCase routingCase = RoutingCaseFixture.confirmed().routingCase();
+
+        assertThat(routingCase.amendmentRedesignIgnoredBy(2))
+                .contains(
+                        routingCase.routeVersion().confirmation().orElseThrow().approvedBy());
+    }
+
+    @Test
+    void 依頼の経路版が確定した最新の経路版と同じなら受けられるので返さない() {
+        RoutingCase routingCase = RoutingCaseFixture.confirmed().routingCase();
+
+        assertThat(routingCase.amendmentRedesignIgnoredBy(1)).isEmpty();
+    }
+
+    @Test
+    void 再設計要や確定していない最新の経路版は食い違いとして返さない() {
+        RedesignRecord redesign =
+                new RedesignRecord(at("2026-10-07T05:00:00Z"), List.of(RedesignReasonCode.DEADLINE_EXCEEDED));
+
+        assertThat(RoutingCaseFixture.redesignRequired(redesign).amendmentRedesignIgnoredBy(2))
+                .isEmpty();
+        assertThat(RoutingCaseTest.open().amendmentRedesignIgnoredBy(2)).isEmpty();
+    }
 }

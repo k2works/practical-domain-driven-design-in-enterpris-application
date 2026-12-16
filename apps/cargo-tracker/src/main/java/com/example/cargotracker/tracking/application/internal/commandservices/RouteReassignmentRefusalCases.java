@@ -19,6 +19,9 @@ public class RouteReassignmentRefusalCases {
 
     private static final String DEPARTMENT = "経路設計部";
 
+    private static final String TARGET_BOOKING = "予約";
+    private static final String TARGET_TRACKING = "追跡";
+
     private final SystemServiceCaseOpener opener;
 
     public RouteReassignmentRefusalCases(SystemServiceCaseOpener opener) {
@@ -57,7 +60,8 @@ public class RouteReassignmentRefusalCases {
         switch (opener.open(
                 draftOf(cause, caseNumber, routeVersionNo, previousRouteVersionNo, shipper, tracking),
                 operator,
-                "ROUTE_REASSIGNMENT_REFUSED:" + routingCaseId + ":" + routeVersionNo + ":" + target + ":" + reason)) {
+                "ROUTE_REASSIGNMENT_REFUSED:" + routingCaseId + ":" + routeVersionNo + ":" + originTarget(target) + ":"
+                        + reason)) {
             case OpenServiceCaseOutcome.Opened _, OpenServiceCaseOutcome.Duplicate _ -> {
                 // 起票した、または同じ案件がある
             }
@@ -67,6 +71,11 @@ public class RouteReassignmentRefusalCases {
                 throw new IllegalStateException("再設計のずれの有人案件の必須項目が足りない: " + incomplete.missing());
             case OpenServiceCaseOutcome.NotPermitted _ -> throw new IllegalStateException("システムの起票が権限で拒まれた（起こり得ない）");
         }
+    }
+
+    /** 予約と追跡の拒否は同じ原因で重ねて起票しないよう、起票元のキーの対象を 1 つにする（D-199 の Q-3。Bolt 107-1）。見積りなどは別のまま。 */
+    private static String originTarget(String target) {
+        return TARGET_BOOKING.equals(target) || TARGET_TRACKING.equals(target) ? "予約・追跡" : target;
     }
 
     private static ServiceCaseDraft draftOf(
@@ -91,6 +100,7 @@ public class RouteReassignmentRefusalCases {
             case "PREVIOUS_VERSION_MISMATCH" -> "差し替え前の経路版が現在の経路版と一致しない";
             case "EXECUTED_LEG_CHANGED" -> "実行済みの区間が新しい経路版で変わる";
             case "BOOKING_UNDER_AMENDMENT" -> "予約が変更中";
+            case "AMENDMENT_REDESIGN_VERSION_MISMATCH" -> "案件の最新の経路版が、予約が合意している経路版と違う（変更の取りやめの後など）";
             case "TARGET_LEGS_UNAVAILABLE" -> "戻す先の経路版の区間を経路設計から取れない、または予定の規則に合わない";
             default -> reason;
         };

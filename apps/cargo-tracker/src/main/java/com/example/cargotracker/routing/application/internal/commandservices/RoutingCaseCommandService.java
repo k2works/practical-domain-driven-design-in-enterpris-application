@@ -9,6 +9,7 @@ import com.example.cargotracker.routing.application.internal.outboundservices.ac
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseLookup;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
 import com.example.cargotracker.routing.domain.events.RouteConfirmed;
+import com.example.cargotracker.routing.domain.events.RouteReassignmentRefused;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.domain.events.RouteRedesignRequired;
 import com.example.cargotracker.routing.domain.model.aggregates.ConcurrentRoutingCaseUpdateException;
@@ -33,6 +34,8 @@ import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +53,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class RoutingCaseCommandService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(RoutingCaseCommandService.class);
 
     private final RoutingCaseRepository repository;
     private final VoyageRepository voyageRepository;
@@ -265,6 +270,7 @@ public class RoutingCaseCommandService {
         Optional<RouteRedesignRequired> required =
                 routingCase.requestRedesignForAmendment(command.routeVersionNo(), command.requestedAt());
         if (required.isEmpty()) {
+            reportIgnoredAmendmentRedesign(routingCase, command);
             return new ConfirmedRouteEvaluationOutcome.Unchanged();
         }
         try {
@@ -277,6 +283,31 @@ public class RoutingCaseCommandService {
                 routingCase.number(),
                 required.get().routeVersionNo(),
                 routingCase.routeVersion().redesign().orElseThrow().reasons());
+    }
+
+    /**
+     * 再設計の依頼を受けられなかったのが、案件の最新の経路版が予約の合意の経路版と違うためなら、黙って終えず、警告のログを残して DE-36 で
+     * 追跡へ伝え、有人案件にする（D-199 の Q-1。Bolt 107-1）。すでに再設計要・作成中の経路版の再配信は、正常なので伝えない。再配信で
+     * 繰り返しても、起票元のキーが同じなので有人案件は重ならない。
+     */
+    private void reportIgnoredAmendmentRedesign(RoutingCase routingCase, RequestAmendmentRedesignCommand command) {
+        routingCase.amendmentRedesignIgnoredBy(command.routeVersionNo()).ifPresent(operator -> {
+            LOG.warn(
+                    "DE-37 の再設計の依頼を受けられなかった（案件の最新の経路版が合意の経路版と違う）: 案件 {}、依頼の経路版 {}、案件の経路版 {}",
+                    routingCase.number().text(),
+                    command.routeVersionNo(),
+                    routingCase.routeVersion().routeVersionNo());
+            eventPublisher.publishEvent(new RouteReassignmentRefused(
+                    routingCase.id().value(),
+                    routingCase.number().text(),
+                    routingCase.routeVersion().routeVersionNo(),
+                    command.routeVersionNo(),
+                    RouteReassignmentRefused.TARGET_AMENDMENT_REDESIGN,
+                    RouteReassignmentRefused.REASON_AMENDMENT_REDESIGN_VERSION_MISMATCH,
+                    routingCase.quotationId(),
+                    routingCase.shipperCompanyId(),
+                    operator));
+        });
     }
 
     /**

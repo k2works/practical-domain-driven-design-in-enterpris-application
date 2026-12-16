@@ -33,10 +33,14 @@ public record RouteReassignmentRefused(
 
     public static final String TARGET_QUOTATION = "見積り";
     public static final String TARGET_BOOKING = "予約";
+    /** 予約の変更の承認による再設計の依頼（DE-37）を、案件の最新の経路版が合わず受けられなかった（D-199 の Q-1）。 */
+    public static final String TARGET_AMENDMENT_REDESIGN = "再設計の依頼";
+
+    public static final String REASON_AMENDMENT_REDESIGN_VERSION_MISMATCH = "AMENDMENT_REDESIGN_VERSION_MISMATCH";
 
     /** 経路版の不一致と、変更中の予約。予約なし・取消し済み・完了済み・見積りの置換済みや失効は、正常なので伝えない。 */
     private static final Set<String> REQUIRES_ATTENTION =
-            Set.of("PREVIOUS_VERSION_MISMATCH", "BOOKING_UNDER_AMENDMENT");
+            Set.of("PREVIOUS_VERSION_MISMATCH", "BOOKING_UNDER_AMENDMENT", REASON_AMENDMENT_REDESIGN_VERSION_MISMATCH);
 
     /** ずれが残り人の対応が要る理由か（CP-88-1）。 */
     public static boolean requiresAttention(String reason) {

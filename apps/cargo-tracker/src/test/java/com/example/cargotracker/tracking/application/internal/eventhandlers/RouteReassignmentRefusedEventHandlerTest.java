@@ -121,4 +121,37 @@ class RouteReassignmentRefusedEventHandlerTest {
 
         assertThat(serviceCases.cases.values()).hasSize(2);
     }
+
+    @Test
+    void 予約と追跡の同じ経路版と同じ理由の拒否は1件にまとめる() {
+        saveTracking();
+
+        handler.on(event("予約", "PREVIOUS_VERSION_MISMATCH"));
+        handler.on(event("追跡", "PREVIOUS_VERSION_MISMATCH"));
+
+        assertThat(serviceCases.cases.values()).hasSize(1);
+    }
+
+    @Test
+    void 予約と追跡でも理由が違えば別の有人案件にする() {
+        saveTracking();
+
+        handler.on(event("予約", "PREVIOUS_VERSION_MISMATCH"));
+        handler.on(event("追跡", "EXECUTED_LEG_CHANGED"));
+
+        assertThat(serviceCases.cases.values()).hasSize(2);
+    }
+
+    @Test
+    void 再設計の依頼を受けられなかったときは_案件の経路版が合意の経路版と違うことを内容に入れて起票する() {
+        saveTracking();
+
+        handler.on(event(
+                RouteReassignmentRefused.TARGET_AMENDMENT_REDESIGN,
+                RouteReassignmentRefused.REASON_AMENDMENT_REDESIGN_VERSION_MISMATCH));
+
+        assertThat(serviceCases.cases.values())
+                .singleElement()
+                .satisfies(serviceCase -> assertThat(serviceCase.cause()).contains("再設計の依頼", "経路版が、予約が合意している経路版と違う"));
+    }
 }

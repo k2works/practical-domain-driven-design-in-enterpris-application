@@ -477,6 +477,21 @@ public final class RoutingCase {
     }
 
     /**
+     * 予約の変更の承認による再設計の依頼を、受けられなかったか（D-199 の Q-1。Bolt 107-1）。最新の経路版が確定していて、予約の合意の経路版と
+     * 番号が違うとき（変更の取りやめで予約と追跡だけが前の経路版に戻った後など）、依頼は黙って捨てられ、人が気づけない。そのとき、有人案件の
+     * 起票者に使う確定者を返す。再設計要・作成中の最新の版は、再設計が済んでいる・進んでいるので食い違いとして扱わない。
+     *
+     * @param routeVersionNo 予約の現在の合意の経路版番号
+     * @return 受けられなかったときの、最新の確定の承認者。それ以外は空
+     */
+    public Optional<UUID> amendmentRedesignIgnoredBy(int routeVersionNo) {
+        RouteVersion latest = routeVersion();
+        if (latest.status() != RouteVersionStatus.CONFIRMED || latest.routeVersionNo() == routeVersionNo) {
+            return Optional.empty();
+        }
+        return latest.confirmation().map(RouteConfirmation::approvedBy);
+    }
+    /**
      * 再設計を始める（US-08 AC3、UC-08 の手順 2。Bolt 83）。最新の経路版が再設計要のとき、旧版は変えず、前の版の番号と再設計条件
      * （再設計要の記録の理由と、確定の記録の候補が参照した旧情報版）を持つ新しい作成中の経路版を足す。案件の経路仕様（出発地・
      * 目的地・期限）は引き継ぐ。予約・見積り・実績は変えず、イベントも発行しない。
