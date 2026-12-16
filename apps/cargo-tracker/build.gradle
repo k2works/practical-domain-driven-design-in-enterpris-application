@@ -7,7 +7,7 @@ plugins {
 	id 'jacoco'
 	id 'com.github.spotbugs' version '6.5.12'
 	id 'org.sonarqube' version '7.5.0.8588'
-	id 'org.dddjava.jig-gradle-plugin' version '2026.9.1'
+	id 'org.dddjava.jig-gradle-plugin' version '2026.11.1'
 }
 
 group = 'com.example'
