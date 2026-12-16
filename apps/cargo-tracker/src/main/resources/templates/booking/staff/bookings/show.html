@@ -61,7 +61,7 @@
             <p>新しい料金明細・通貨・有効期限を入力すると、合意している見積りを置き換える見積りを作って荷主に提示します。経路は引き継ぎます。荷主が再承認した後に、変更を確定できます。</p>
             <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
             <fieldset>
-                <legend>料金根拠（料金明細。10 行まで。空の行は無視します）</legend>
+                <legend>料金根拠（料金明細。3 行まで。空の行は無視します）</legend>
                 <div th:each="row : ${#numbers.sequence(1, 3)}">
                     <label th:for="|requote-description-${row}|" th:text="|明細 ${row} の内容|">明細 1 の内容</label>
                     <input class="form-control" type="text" maxlength="200" name="description" th:id="|requote-description-${row}|">
@@ -88,7 +88,7 @@
         <form th:if="${booking.confirmation().confirmable()}"
               th:action="@{/staff/bookings/{trackingNumber}/amendment-confirmation(trackingNumber=${booking.trackingNumber()})}"
               method="post">
-            <p>必要な対応は済んでいます。確定すると、予約は確定済みに戻り、新しい予約版が現在の合意になります。</p>
+            <p>必要な対応は済んでいます。確定すると、予約は確定済みに戻り（集荷の後は輸送中、引渡しの後は輸送完了）、新しい予約版が現在の合意になります。</p>
             <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
             <button type="submit" class="btn btn-primary">変更を確定する</button>
         </form>
@@ -97,7 +97,7 @@
               th:action="@{/staff/bookings/{trackingNumber}/amendment-cancellation(trackingNumber=${booking.trackingNumber()})}"
               method="post">
             <h3 class="h5">変更の取りやめ</h3>
-            <p>取りやめると、予約は変更前の合意のまま確定済みに戻ります。再見積りで荷主に提示した見積りがあれば無効になり、荷主はもう承認できません。取りやめた事実は監査記録に残ります。</p>
+            <p>取りやめると、予約は変更前の合意のまま確定済みに戻ります（集荷の後は輸送中、引渡しの後は輸送完了）。再見積りで荷主に提示した見積りがあれば無効になり、荷主はもう承認できません。取りやめた事実は監査記録に残ります。</p>
             <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
             <button type="submit" class="btn btn-outline-danger">変更を取りやめる</button>
         </form>
