@@ -1,6 +1,13 @@
 # Docs Update Log
 
 ## 2026-12-16
+* **Update**: [bolt_105_plan](/development/cargo-tracker/bolt_105_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [w6_review_20261102](/review/cargo-tracker/w6_review_20261102.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [bolt_105_plan](/development/cargo-tracker/bolt_105_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_105_plan](/development/cargo-tracker/bolt_105_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [w6_review_20261102](/review/cargo-tracker/w6_review_20261102.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [bolt_105_plan](/development/cargo-tracker/bolt_105_plan.md) を human:kakimomokuri が検証
+* **Update**: [bolt_105_plan](/development/cargo-tracker/bolt_105_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_104_plan](/development/cargo-tracker/bolt_104_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [w6_review_20261102](/review/cargo-tracker/w6_review_20261102.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_104_plan](/development/cargo-tracker/bolt_104_plan.md) を human:kakimomokuri が検証

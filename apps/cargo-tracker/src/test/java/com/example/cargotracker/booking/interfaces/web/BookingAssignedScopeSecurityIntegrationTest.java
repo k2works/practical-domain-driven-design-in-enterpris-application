@@ -19,6 +19,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingTerms;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.identity.AdministrationFixtures;
+import com.example.cargotracker.identity.AssignedScopeDenialCounts;
 import com.example.cargotracker.identity.IdentityIntegrationTest;
 import com.example.cargotracker.identity.IdentityLogins;
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
@@ -620,12 +621,7 @@ class BookingAssignedScopeSecurityIntegrationTest {
     }
 
     private int deniedOf(String targetId) {
-        return jdbc.queryForObject(
-                "SELECT count(*) FROM identity.audit_record WHERE action = 'ASSIGNED_SCOPE_DENIED'"
-                        + " AND target_type = 'QUOTATION' AND target_id = ? AND actor_user_id = ?",
-                Integer.class,
-                targetId,
-                lastSales.value());
+        return AssignedScopeDenialCounts.of(jdbc, "QUOTATION", targetId, lastSales);
     }
 
     private int bookingsOf(String transportRequestNumber) {

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.cargotracker.identity.AdministrationFixtures;
+import com.example.cargotracker.identity.AssignedScopeDenialCounts;
 import com.example.cargotracker.identity.IdentityIntegrationTest;
 import com.example.cargotracker.identity.IdentityLogins;
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
@@ -195,12 +196,7 @@ class StaffAssignedScopeSecurityIntegrationTest {
     }
 
     private int deniedOf(String targetId) {
-        return jdbc.queryForObject(
-                "SELECT count(*) FROM identity.audit_record WHERE action = 'ASSIGNED_SCOPE_DENIED' AND target_id = ?"
-                        + " AND actor_user_id = ?",
-                Integer.class,
-                targetId,
-                lastSales.value());
+        return AssignedScopeDenialCounts.ofAnyType(jdbc, targetId, lastSales);
     }
 
     private String body(Cookie session, String url) throws Exception {

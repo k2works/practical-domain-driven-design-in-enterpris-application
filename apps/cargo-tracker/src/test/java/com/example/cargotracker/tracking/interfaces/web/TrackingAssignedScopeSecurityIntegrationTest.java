@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.cargotracker.identity.AdministrationFixtures;
+import com.example.cargotracker.identity.AssignedScopeDenialCounts;
 import com.example.cargotracker.identity.IdentityIntegrationTest;
 import com.example.cargotracker.identity.IdentityLogins;
 import com.example.cargotracker.identity.domain.model.aggregates.Company;
@@ -487,12 +488,7 @@ class TrackingAssignedScopeSecurityIntegrationTest {
     }
 
     private int deniedOf(String trackingNumber) {
-        return jdbc.queryForObject(
-                "SELECT count(*) FROM identity.audit_record WHERE action = 'ASSIGNED_SCOPE_DENIED'"
-                        + " AND target_type = 'TRACKING_RECORD' AND target_id = ? AND actor_user_id = ?",
-                Integer.class,
-                trackingNumber,
-                lastManager.value());
+        return AssignedScopeDenialCounts.of(jdbc, "TRACKING_RECORD", trackingNumber, lastManager);
     }
 
     private int milestonesOf(String trackingNumber) {
