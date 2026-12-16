@@ -138,9 +138,8 @@ public class UserRegistrationService {
      * @return 範囲外の企業への試行として記録したら true
      */
     public boolean denyOutOfScope(AuthenticatedActor operator, CompanyId companyId) {
-        if (!operator.hasRole(Role.SYSTEM_ADMIN)
-                || companies.findById(companyId).isEmpty()
-                || assignments.scopeOf(operator.userId()).covers(companyId)) {
+        if (!(scopeCheck(operator, companyId)
+                instanceof ScopeCheck.Refused(UserRegistrationRefusal.CompanyOutOfScope _))) {
             return false;
         }
         recordOutOfScope(operator, companyId);
@@ -175,22 +174,32 @@ public class UserRegistrationService {
     /** 判定する（操作者 → 企業の有無 → 管理範囲 → 企業の有効性 → 表示名 → 登録の判定 → 重複のメールアドレス）。 */
     private Judgement judge(
             AuthenticatedActor operator, CompanyId companyId, EmailAddress email, String displayName, Set<Role> roles) {
+        return switch (scopeCheck(operator, companyId)) {
+            case ScopeCheck.Refused(var refusal) -> refused(refusal);
+            case ScopeCheck.Covered(Company company) -> {
+                if (!company.active()) {
+                    yield refused(new UserRegistrationRefusal.InactiveCompany());
+                }
+                yield DisplayNameRule.normalize(displayName)
+                        .map(name -> decide(company, email, name, roles))
+                        .orElseGet(() -> refused(new UserRegistrationRefusal.InvalidDisplayName()));
+            }
+        };
+    }
+
+    /** 判定の先頭の 3 段（操作者 → 企業の有無 → 管理範囲）。確定の判定と範囲外の試行の記録が同じ順を使う（IA-INV-14）。 */
+    private ScopeCheck scopeCheck(AuthenticatedActor operator, CompanyId companyId) {
         if (!operator.hasRole(Role.SYSTEM_ADMIN)) {
-            return refused(new UserRegistrationRefusal.NotPermitted());
+            return new ScopeCheck.Refused(new UserRegistrationRefusal.NotPermitted());
         }
         Optional<Company> company = companies.findById(companyId);
         if (company.isEmpty()) {
-            return refused(new UserRegistrationRefusal.CompanyNotFound());
+            return new ScopeCheck.Refused(new UserRegistrationRefusal.CompanyNotFound());
         }
         if (!assignments.scopeOf(operator.userId()).covers(companyId)) {
-            return refused(new UserRegistrationRefusal.CompanyOutOfScope());
+            return new ScopeCheck.Refused(new UserRegistrationRefusal.CompanyOutOfScope());
         }
-        if (!company.get().active()) {
-            return refused(new UserRegistrationRefusal.InactiveCompany());
-        }
-        return DisplayNameRule.normalize(displayName)
-                .map(name -> decide(company.get(), email, name, roles))
-                .orElseGet(() -> refused(new UserRegistrationRefusal.InvalidDisplayName()));
+        return new ScopeCheck.Covered(company.get());
     }
 
     /** 表示名の後の段。登録の判定と重複のメールアドレスを見る。 */
@@ -227,5 +236,15 @@ public class UserRegistrationService {
 
         /** 受け付けない。 */
         record Refused(UserRegistrationRefusal refusal) implements Judgement {}
+    }
+
+    /** 先頭の 3 段の結果（このクラスの中だけで使う）。 */
+    private sealed interface ScopeCheck {
+
+        /** 管理者で、企業があり、管理範囲に入る。後の段が使う企業を持つ。 */
+        record Covered(Company company) implements ScopeCheck {}
+
+        /** 管理者でない、企業がない、または管理範囲の外。 */
+        record Refused(UserRegistrationRefusal refusal) implements ScopeCheck {}
     }
 }
