@@ -1,6 +1,37 @@
 # Docs Update Log
 
 ## 2026-12-16
+* **Verification**: [release_report-1_1](/development/cargo-tracker/release_report-1_1.md) を human:kakimomokuri が検証
+* **Verification**: [r1_1_review_20261216](/review/cargo-tracker/r1_1_review_20261216.md) を human:kakimomokuri が検証
+* **Update**: [release_report-1_1](/development/cargo-tracker/release_report-1_1.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [10-KPI計測記録](/manual/10-KPI計測記録.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [release_report-1_1](/development/cargo-tracker/release_report-1_1.md) を human:kakimomokuri が検証
+* **Verification**: [r1_1_review_20261216](/review/cargo-tracker/r1_1_review_20261216.md) を human:kakimomokuri が検証
+* **Update**: [r1_1_review_20261216](/review/cargo-tracker/r1_1_review_20261216.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_report-1_1](/development/cargo-tracker/release_report-1_1.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [10-KPI計測記録](/manual/10-KPI計測記録.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [r1_1_review_20261216](/review/cargo-tracker/r1_1_review_20261216.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_report-1_1](/development/cargo-tracker/release_report-1_1.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [10-KPI計測記録](/manual/10-KPI計測記録.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [test_strategy](/design/cargo-tracker/test_strategy.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_105_plan](/development/cargo-tracker/bolt_105_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [w6_review_20261102](/review/cargo-tracker/w6_review_20261102.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_105_plan](/development/cargo-tracker/bolt_105_plan.md) を human:kakimomokuri が検証

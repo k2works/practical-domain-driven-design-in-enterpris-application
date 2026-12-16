@@ -4,7 +4,7 @@ title: "cargo-tracker テスト戦略"
 description: "cargo-tracker のテスト形状、テストレベルと責務、BDD（Cucumber）のシナリオ階層とタグ規約、不変条件・ユーザーストーリーとテストの対応、カバレッジ目標、CI での実行。"
 tags: [design, test-strategy, bdd]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T02:04:27Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T10:38:23Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:12:04Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -269,7 +269,7 @@ Golden dataset v0（Bolt 37f。仮の値で業務責任者の承認待ち）は�
 | B-INV-05（旧版、再設計要） | ○（再設計要は Bolt 37e: 見積りの本予約の判定の順（置換済み・失効の記録 → 期限切れ → 承認済みでない → 再設計要）を状態の組み合わせの表の行ごとに確かめる。荷主の承認（Q-INV-10）、再見積りでの印の引き継ぎ、印を付ける操作の冪等、届く順も同じ表で。旧版は US-08） | ○（Bolt 37e: `route_redesign_required.feature`。再設計要を伝えると荷主の承認と本予約の照会が拒否され、本予約を確定した見積りでも予約と輸送要求は変わらない） | ○（Bolt 37e: 印の列の往復、`ck_quotation_route_redesign` の違反、経路版で見積りを引く照会。PostgreSQL。Bolt 37e2: 本予約の確定用の照会（見積りの行のロック）と印を付ける更新の並行の統合テスト。ADR-016） | 予約・荷主の画面の拒否の文言は Bolt 37e3（`route_redesign_required_ui.feature`、`@US-07 @ui`。S-02 の印のある行に本予約の入口が出ないこと、S-09 を開いても送っても再設計要の理由で S-02 に戻ること。予約の腐敗防止層の写しと知らない理由を承認済みでないに寄せることは単体テスト、S-02 の照会の再設計要の有無は PostgreSQL の統合テスト。状態の組み合わせの表の行 5〜9・13） |
 | B-INV-06〜07（集荷前だけの変更・取消し） | ○ | ○ | ○（DE-09 の反映前に承認しても、追跡への同期の確認で拒否される） | — |
 | B-INV-08〜09（予約版の不変、競合） | ○ | ○ | 期待版の競合、版の表の INSERT のみ | 競合表示 |
-| B-INV-01・08（変更中の予約の確定。US-05 AC4。Bolt 99） | ○（版の追加・確定・断る理由、DE-37 の発行条件、経路版の再設計要） | ○（確定を通す往復と監査記録、`RunCucumberTest` の `@US-05-AC4` 2 本） | 追記専用の表への版の追加だけ | 確定の画面（必要な対応の一覧・競合） |
+| B-INV-01・08（変更中の予約の確定。US-05 AC4。Bolt 99） | ○（版の追加・確定・断る理由、DE-37 の発行条件、経路版の再設計要） | ○（確定を通す往復、`RunCucumberTest` の `@US-05-AC4` 2 本。監査記録は受入シナリオでは見ず、単体・統合のテストで確かめる） | 追記専用の表への版の追加だけ | 確定の画面（必要な対応の一覧・競合） |
 | B-INV-08（料金に影響する変更の再見積りと再承認。US-05 AC4。Bolt 100） | ○（再見積りの断る理由・版の追加・冪等、`AmendmentPricingCommandService`、見積りの置き換えと経路の引き継ぎ） | ○（再見積り → DE-04 → 割当て → 確定の往復、`amendment_requote.feature` の 3 本。持続化は `RouteReassignmentPersistenceIntegrationTest`） | 追記専用の表への版の追加だけ。予約の行の押さえ（輸送要求 ID・見積り ID） | 再見積りの入力と結果（S-24） |
 | B-INV-07・08（変更中の予約の取りやめ、再承認が来ないときの再見積りのやり直し、変更中に届く集荷・引渡し、取りやめ後の追跡の予定の戻し `TrackingScheduleRestoreServiceTest`・`amendment_confirmation.feature`。US-05 AC4。Bolt 101・101-3） | ○（取りやめの版の追加・断る理由・申請の記録を変えない、`BookingAmendmentCancellationTest`、変更中の集荷・引渡しと確定・取りやめでの状態の導出 `BookingAmendmentTransportPhaseTest`、見積りの失効後の再見積りと無効化 `QuotationShipperApprovalTest`、`AmendmentCancellationCommandServiceTest`） | ○（`amendment_requote.feature` の取りやめ 2 本・失効後のやり直し 1 本、`amendment_confirmation.feature` の変更中の集荷 1 本。取りやめの版の根拠が確定と数えられない往復は `RouteReassignmentPersistenceIntegrationTest`、監査の網羅は `BusinessOperationAuditCoverageTest`） | 追記専用の表への版の追加だけ（取りやめの版は合意の版の写し）。予約の段と状態の列の更新 | 取りやめの操作・結果と、集荷・引渡しの警告（S-24。`AmendmentCancellationControllerTest`・`BookingControllerTest`） |
 | B-INV-10（カスタマーサポートは予約を操作できない） | — | ○ | — | ○ |
@@ -661,6 +661,31 @@ Release 1.1 で締めたストーリーの受入条件を、確かめるシナ�
 | US-13 | AC4 | `@US-13-AC4` |
 | US-13 | AC5 | `@US-13-AC5` |
 | US-13 | AC6 | `@US-13-AC6` |
+| US-08 | AC1 | `@US-08-AC1` |
+| US-08 | AC2 | `@US-08-AC2` |
+| US-08 | AC3 | `@US-08-AC3` |
+| US-08 | AC4 | `@US-08-AC4` |
+| US-15 | AC1 | `@US-15-AC1` |
+| US-15 | AC3 | `@US-15-AC3` |
+| US-15 | AC4 | `@US-15-AC4` |
+| US-17 | AC1 | `@US-17-AC1` |
+| US-17 | AC2 | `@US-17-AC2` |
+| US-17 | AC3 | `@US-17-AC3` |
+| US-10 | AC1 | `@US-10-AC1` |
+| US-10 | AC2 | `@US-10-AC2` |
+| US-10 | AC3 | `@US-10-AC3` |
+| US-10 | AC4 | `@US-10-AC4` |
+| US-10 | AC5 | `@US-10-AC5` |
+| US-10 | AC6 | `@US-10-AC6` |
+| US-19 | AC1 | `@US-19-AC1` |
+| US-19 | AC2 | `@US-19-AC2` |
+| US-19 | AC3 | `@US-19-AC3` |
+| US-19 | AC4 | `@US-19-AC4` |
+| US-19 | AC5 | `@US-19-AC5` |
+| US-19 | AC6 | `@US-19-AC6` |
+| US-19 | AC7 | `@US-19-AC7` |
+
+注: US-15 AC2（外部接続の timeout の記録と再実行）は、外部 API と接続する段階に送った（D-177）ので、Release 1.1 の照合の表に入れない。Release 1.1 の対象 7 ストーリー（US-05・08・13・15・17・10・19）の受入条件は、この表で機械的に確かめる（Release 1.1 の締めのレビュー F-1。2026-12-16）。
 
 ### Release 1.0 の照合の表の前の対応
 
