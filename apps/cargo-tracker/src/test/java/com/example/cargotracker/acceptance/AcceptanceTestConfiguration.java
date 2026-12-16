@@ -18,11 +18,13 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
+import com.example.cargotracker.booking.application.internal.queryservices.BookingAmendmentQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.domain.events.AmendmentRouteRedesignRequested;
 import com.example.cargotracker.booking.domain.events.BookingConfirmed;
 import com.example.cargotracker.booking.infrastructure.persistence.RandomTrackingNumberIssuer;
 import com.example.cargotracker.booking.interfaces.api.BookingPartyQuery;
+import com.example.cargotracker.booking.interfaces.api.internal.BookingAmendmentQueryAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.BookingPartyQueryAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.RouteReassignmentAdapter;
 import com.example.cargotracker.booking.interfaces.api.internal.TrackingStartNotificationAdapter;
@@ -152,6 +154,7 @@ import com.example.cargotracker.tracking.application.internal.eventhandlers.Rout
 import com.example.cargotracker.tracking.application.internal.eventhandlers.RouteReassignmentRefusedEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingRouteRedesignEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingStartEventHandler;
+import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingAmendmentStates;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTransportPhases;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
@@ -627,11 +630,14 @@ public class AcceptanceTestConfiguration {
         TrackingRouteRedesignEventHandler trackingRouteRedesignEventHandler(
                 InMemoryTrackingRecordRepository repository,
                 RoutingCaseQueryService routingCaseQueryService,
-                RouteReassignmentRefusalCases refusalCases) {
+                RouteReassignmentRefusalCases refusalCases,
+                InMemoryBookingRepository bookings) {
             return new TrackingRouteRedesignEventHandler(
                     repository,
                     new RoutingScheduledLegs(new RouteVersionLegQueryAdapter(routingCaseQueryService)),
-                    refusalCases);
+                    refusalCases,
+                    new BookingAmendmentStates(
+                            new BookingAmendmentQueryAdapter(new BookingAmendmentQueryService(bookings))));
         }
 
         /** 荷主の追跡の照会（US-09。Bolt 27）。 */

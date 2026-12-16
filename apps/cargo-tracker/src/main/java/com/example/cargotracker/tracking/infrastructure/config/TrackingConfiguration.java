@@ -1,5 +1,6 @@
 package com.example.cargotracker.tracking.infrastructure.config;
 
+import com.example.cargotracker.booking.interfaces.api.BookingAmendmentQuery;
 import com.example.cargotracker.booking.interfaces.api.TrackingStartNotification;
 import com.example.cargotracker.booking.interfaces.api.TransportPhaseNotification;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
@@ -26,6 +27,7 @@ import com.example.cargotracker.tracking.application.internal.eventhandlers.Rout
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingRouteRedesignEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.TrackingStartEventHandler;
 import com.example.cargotracker.tracking.application.internal.eventhandlers.VoyageArrivalEventHandler;
+import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingAmendmentStates;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTrackingStarts;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingTransportPhases;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
@@ -91,8 +93,9 @@ public class TrackingConfiguration {
     TrackingRouteRedesignEventHandler trackingRouteRedesignEventHandler(
             TrackingRecordRepository repository,
             RoutingScheduledLegs scheduledLegs,
-            RouteReassignmentRefusalCases refusalCases) {
-        return new TrackingRouteRedesignEventHandler(repository, scheduledLegs, refusalCases);
+            RouteReassignmentRefusalCases refusalCases,
+            BookingAmendmentStates amendmentStates) {
+        return new TrackingRouteRedesignEventHandler(repository, scheduledLegs, refusalCases, amendmentStates);
     }
 
     /** 予約の変更の取りやめを追跡の予定に反映する入力ポート（予約の公開 API のインバウンドアダプターが委ねる。Bolt 101-3）。 */
@@ -122,6 +125,12 @@ public class TrackingConfiguration {
     BookingTrackingStartNotificationEventHandler bookingTrackingStartNotificationEventHandler(
             BookingTrackingStarts trackingStarts) {
         return new BookingTrackingStartNotificationEventHandler(trackingStarts);
+    }
+
+    /** 予約の公開 API（変更中かどうかの照会）を呼ぶ腐敗防止層（D-199 の H-3b。Bolt 107-3）。 */
+    @Bean
+    BookingAmendmentStates bookingAmendmentStates(BookingAmendmentQuery bookingAmendmentQuery) {
+        return new BookingAmendmentStates(bookingAmendmentQuery);
     }
 
     /** 予約の公開 API（輸送段階の通知）を呼ぶ腐敗防止層（ADR-014。Bolt 39g2）。 */

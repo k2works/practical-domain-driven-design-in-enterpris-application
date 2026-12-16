@@ -4,7 +4,7 @@ title: "Bolt 107-3 計画 - 追跡の予定が取りやめた変更の経路版�
 description: "追跡が予約の変更中かどうかを予約の公開 API で照会し、変更の承認が起こした再設計の確定を、変更中の予約のときだけ受ける。@wip の H-3b を緑にする。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T21:46:03Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T22:18:37Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-16T21:46:03Z }
 ---
@@ -38,10 +38,10 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) Red: 予約の照会（API の単体テスト: 変更中・確定済み・予約なし）と、`TrackingRouteRedesignEventHandlerTest`（`amendmentTriggered` が真で予約が変更中でなければ予定を置き換えない、変更中・すでに新しい経路版なら置き換える、偽なら照会しない）。H-3b の `@wip` を外して失敗を確かめる
-- [ ] (2) Green: `BookingAmendmentQuery` とアダプター、腐敗防止層、追跡の listener の判定、組み立て（`TrackingConfiguration` と受入テストの設定）
-- [ ] (3) 設計文書（DE-34 の追跡の行、予約の公開 API の一覧）の更新、H-3b の `@wip` を外す、品質ゲート、`okf:check`
-- [ ] (4) D-199 を「直した」にして、責任者の確認の残りを台帳に書く。コミット
+- [x] (1) Red: 予約の照会（API の単体テスト: 変更中・確定済み・予約なし）と、`TrackingRouteRedesignEventHandlerTest`（`amendmentTriggered` が真で予約が変更中でなければ予定を置き換えない、変更中・すでに新しい経路版なら置き換える、偽なら照会しない）。H-3b の `@wip` を外して失敗を確かめる
+- [x] (2) Green: `BookingAmendmentQuery` とアダプター、腐敗防止層、追跡の listener の判定、組み立て（`TrackingConfiguration` と受入テストの設定）
+- [x] (3) 設計文書（DE-34 の追跡の行、予約の公開 API の一覧）の更新、H-3b の `@wip` を外す、品質ゲート、`okf:check`
+- [x] (4) D-199 を「直した」にして、責任者の確認の残りを台帳に書く。コミット
 
 ## 見積り
 
@@ -84,3 +84,12 @@ verified:
 | :--- | :--- | :--- |
 | 2026-12-17 | 初版（draft。CP-107-3-1〜3 は承認待ち） | anthropic/claude-sonnet-5-5 |
 | 2026-12-17 | 人の承認（CP-107-3-1〜3）を記録した | anthropic/claude-sonnet-5-5 |
+
+## 結果（2026-12-17）
+
+- `BookingAmendmentQuery`（予約の公開 API。変更中か・現在の合意の経路版番号）とアダプター・サービス、追跡の腐敗防止層 `BookingAmendmentStates`、追跡の listener の判定を足した。H-3b は `@wip` を外して通る。D-199 の 3 つの食い違い（H-1・H-2・H-3 と追跡）はすべて直った
+- 品質ゲートは通った
+
+| 日付 | 更新内容 | 更新者 |
+| :--- | :--- | :--- |
+| 2026-12-17 | 実行し、結果を記録した | anthropic/claude-sonnet-5-5 |

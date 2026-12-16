@@ -16,6 +16,7 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
+import com.example.cargotracker.booking.application.internal.queryservices.BookingAmendmentQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
@@ -197,6 +198,12 @@ public class BookingConfiguration {
     }
 
     /** 予約の当事者の照会（荷受人の招待が使う公開 API の裏側。US-19。W14 の Bolt 90）。 */
+    /** 予約の変更中かどうかの照会（D-199 の H-3b。Bolt 107-3）。 */
+    @Bean
+    BookingAmendmentQueryService bookingAmendmentQueryService(BookingRepository repository) {
+        return new BookingAmendmentQueryService(repository);
+    }
+
     @Bean
     BookingPartyQueryService bookingPartyQueryService(BookingRepository repository) {
         return new BookingPartyQueryService(repository);

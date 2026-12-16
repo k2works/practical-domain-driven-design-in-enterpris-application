@@ -9,6 +9,7 @@ import static com.example.cargotracker.tracking.domain.model.TrackingFixture.at;
 import static com.example.cargotracker.tracking.domain.model.TrackingFixture.schedule;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.cargotracker.booking.interfaces.api.BookingAmendmentState;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLeg;
 import com.example.cargotracker.routing.interfaces.api.RouteVersionLegQuery;
@@ -16,6 +17,7 @@ import com.example.cargotracker.shared.domain.Location;
 import com.example.cargotracker.tracking.acceptance.InMemoryTrackingRecordRepository;
 import com.example.cargotracker.tracking.application.internal.commandservices.RouteReassignmentRefusalCases;
 import com.example.cargotracker.tracking.application.internal.commandservices.SystemServiceCaseOpener;
+import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingAmendmentStates;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
 import com.example.cargotracker.tracking.domain.model.aggregates.CountingServiceCaseNumberIssuer;
 import com.example.cargotracker.tracking.domain.model.aggregates.InMemoryServiceCaseRepository;
@@ -33,6 +35,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -55,6 +58,9 @@ class TrackingRouteRedesignEventHandlerTest {
                     at("2026-11-05T00:00:00Z"),
                     at("2026-11-20T00:00:00Z")));
     private final InMemoryServiceCaseRepository serviceCases = new InMemoryServiceCaseRepository();
+    /** 予約の変更中かどうかの照会の結果（既定は予約なし）。 */
+    private Optional<BookingAmendmentState> bookingState = Optional.empty();
+
     private final TrackingRouteRedesignEventHandler handler = new TrackingRouteRedesignEventHandler(
             repository,
             new RoutingScheduledLegs(new RouteVersionLegQuery() {
@@ -72,7 +78,8 @@ class TrackingRouteRedesignEventHandlerTest {
                     serviceCases,
                     new CountingServiceCaseNumberIssuer(),
                     (from, to) -> calendar(),
-                    Clock.fixed(Instant.parse("2026-11-02T01:00:00Z"), ZoneOffset.UTC))));
+                    Clock.fixed(Instant.parse("2026-11-02T01:00:00Z"), ZoneOffset.UTC))),
+            new BookingAmendmentStates(trackingNumber -> bookingState));
 
     private static BusinessCalendar calendar() {
         ZoneId jst = ZoneId.of("Asia/Tokyo");
@@ -167,6 +174,71 @@ class TrackingRouteRedesignEventHandlerTest {
         handler.on(event(1, 2));
 
         assertThat(serviceCases.cases.values()).isEmpty();
+    }
+
+    @Test
+    void 変更の承認が起こした再設計は_予約が変更中でないと予定を置き換えない() {
+        repository.save(started());
+        bookingState = Optional.of(new BookingAmendmentState(false, 1));
+
+        handler.on(amendmentEvent(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(1);
+    }
+
+    @Test
+    void 変更の承認が起こした再設計は_予約が変更中なら予定を置き換える() {
+        repository.save(started());
+        bookingState = Optional.of(new BookingAmendmentState(true, 1));
+
+        handler.on(amendmentEvent(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(2);
+    }
+
+    @Test
+    void 変更の承認が起こした再設計は_予約の合意がすでに新しい経路版なら予定を置き換える() {
+        repository.save(started());
+        bookingState = Optional.of(new BookingAmendmentState(false, 2));
+
+        handler.on(amendmentEvent(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(2);
+    }
+
+    @Test
+    void 変更の承認が起こした再設計でも_予約が引けないときは従来どおり予定を置き換える() {
+        repository.save(started());
+
+        handler.on(amendmentEvent(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(2);
+    }
+
+    @Test
+    void 変更の承認によらない再設計は_予約が変更中でなくても予定を置き換える() {
+        repository.save(started());
+        bookingState = Optional.of(new BookingAmendmentState(false, 1));
+
+        handler.on(event(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(2);
+    }
+
+    private static RouteRedesignConfirmed amendmentEvent(int previous, int routeVersionNo) {
+        RouteRedesignConfirmed base = event(previous, routeVersionNo);
+        return new RouteRedesignConfirmed(
+                base.routingCaseId(),
+                base.caseNumber(),
+                base.routeVersionNo(),
+                base.previousRouteVersionNo(),
+                base.quotationId(),
+                base.transportRequestId(),
+                base.transportRequestVersionNo(),
+                base.approvedBy(),
+                base.approvedAt(),
+                base.referencedInfoVersions(),
+                true);
     }
 
     private TrackingRecord only() {

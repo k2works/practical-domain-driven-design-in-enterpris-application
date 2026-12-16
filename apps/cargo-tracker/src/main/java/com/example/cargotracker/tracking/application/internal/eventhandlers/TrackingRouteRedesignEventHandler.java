@@ -3,6 +3,7 @@ package com.example.cargotracker.tracking.application.internal.eventhandlers;
 import com.example.cargotracker.routing.domain.events.RouteRedesignConfirmed;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.tracking.application.internal.commandservices.RouteReassignmentRefusalCases;
+import com.example.cargotracker.tracking.application.internal.outboundservices.acl.BookingAmendmentStates;
 import com.example.cargotracker.tracking.application.internal.outboundservices.acl.RoutingScheduledLegs;
 import com.example.cargotracker.tracking.domain.model.aggregates.ScheduleReassignmentChange;
 import com.example.cargotracker.tracking.domain.model.aggregates.ScheduleReassignmentRefusal;
@@ -38,20 +39,34 @@ public class TrackingRouteRedesignEventHandler {
     private final TrackingRecordRepository repository;
     private final RoutingScheduledLegs scheduledLegs;
     private final RouteReassignmentRefusalCases refusalCases;
+    private final BookingAmendmentStates amendmentStates;
 
     public TrackingRouteRedesignEventHandler(
             TrackingRecordRepository repository,
             RoutingScheduledLegs scheduledLegs,
-            RouteReassignmentRefusalCases refusalCases) {
+            RouteReassignmentRefusalCases refusalCases,
+            BookingAmendmentStates amendmentStates) {
         this.repository = repository;
         this.scheduledLegs = scheduledLegs;
         this.refusalCases = refusalCases;
+        this.amendmentStates = amendmentStates;
     }
 
     @ApplicationModuleListener
     public void on(RouteRedesignConfirmed event) {
         Optional<TrackingRecord> found = repository.findByRoutingCaseNumberForUpdate(event.caseNumber());
         if (found.isEmpty()) {
+            return;
+        }
+        if (event.amendmentTriggered()
+                && !amendmentStates.acceptsAmendmentRedesign(
+                        found.get().trackingNumber().value(), event.routeVersionNo())) {
+            // 変更の承認が起こした再設計は、変更中の予約だけが受ける。取りやめた後に届いたものは入れない（予約が有人案件にする。D-199 の H-3b）
+            LOG.warn(
+                    "DE-34 の経路版を追跡の予定に置き換えなかった（予約が変更中でない）: 案件 {}、経路版 {}、追跡番号 {}",
+                    event.caseNumber(),
+                    event.routeVersionNo(),
+                    found.get().trackingNumber().value());
             return;
         }
         Optional<Schedule> newSchedule = newScheduleOf(event);
