@@ -4,7 +4,7 @@ title: "Bolt 108 計画 - 取りやめた見積りの無効化を、前提が崩
 description: "QuotationCommandService.voidRequotedForAmendmentCancellation が、担当外・見つからない・予約確定済みでないときに黙って 0 を返す点を、例外にして取りやめごと巻き戻す。再見積りがない 0 は正当な 0 として残す。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-17T05:42:45Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-17T05:57:21Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-17T05:26:20Z }
 ---
@@ -13,7 +13,7 @@ verified:
 
 [Release 1.1 の締めのレビュー](../../review/cargo-tracker/r1_1_review_20261216.md)の F-8（中）。返済の Issue は [#73](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73)。
 
-**状態**: **承認済み（2026-12-17、human:kakimomokuri。CP-108-1〜3 は推奨のまま）。**実行済み（結果の確認待ち）。
+**状態**: **承認済み（2026-12-17、human:kakimomokuri。CP-108-1〜3 は推奨のまま）。****完了（2026-12-17。コミット 0b0eb3e228）。**
 
 ## ゴール
 
@@ -42,7 +42,7 @@ verified:
 - [x] (1) Red: 前提が崩れたときの単体テスト（見つからない・担当の外・予約確定済みでない・番号の形の誤り）が例外になること。再見積りがない 0 と、無効にした件数が従来どおりであること。先に失敗を確かめる
 - [x] (2) Green: サービスとアダプターを例外にする。呼び手の取りやめが、前提が崩れたとき全体を巻き戻すことを統合テストで確かめる
 - [x] (3) 設計文書の注記、品質ゲート、`okf:check`
-- [ ] (4) #73 に結果を書く（承認を受けてから）、台帳の返済の記載を更新、コミット
+- [x] (4) #73 に結果を書く（承認を受けてから）、台帳の返済の記載を更新、コミット
 
 ## 見積り
 
@@ -75,3 +75,4 @@ verified:
 - `QuotationCommandService.voidRequotedForAmendmentCancellation` は、輸送要求が見つからない・担当の外・予約確定済みでないとき `IllegalStateException`（輸送要求の番号と崩れた前提つき）にした。無効にするものがない 0 件は従来どおり返す。アダプターは番号の形の誤りを `IllegalArgumentException` のまま伝える
 - 単体テスト 7 件を足した（見積りのサービス 5 件: 件数 1・0 と前提の崩れ 3 種、アダプター 1 件、予約の取りやめ 1 件: 前提が崩れたら予約・追跡・監査を変えない）。Red は例外を期待する 4 件が失敗し、件数の 2 件は従来どおり通った
 - 画面・スキーマ・認可・マニュアルは変えていない
+- #73 に結果を書いた（2026-12-17）。#73 は、push してマージした後にクローズする
