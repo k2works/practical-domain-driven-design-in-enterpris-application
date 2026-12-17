@@ -339,9 +339,7 @@ public final class Booking {
         }
         BookingVersion amending = BookingVersion.underAmendment(
                 currentVersion().versionNo() + 1, currentVersion().terms());
-        List<BookingVersion> added =
-                Stream.concat(versions.stream(), Stream.of(amending)).toList();
-        return decide(request, AmendmentStatus.APPROVED, BookingStatus.AMENDING, added, decision);
+        return decide(request, AmendmentStatus.APPROVED, BookingStatus.AMENDING, versionsWith(amending), decision);
     }
 
     /**
@@ -406,10 +404,7 @@ public final class Booking {
                 agreedTerms.withRouteVersionNo(routeVersionNo),
                 confirmedBy,
                 committedAt);
-        List<BookingVersion> added =
-                Stream.concat(versions.stream(), Stream.of(reassigned)).toList();
-        return new RouteReassignmentChange.Changed(
-                new Booking(id, trackingNumber, status, transportPhase, added, aggregateVersion, amendmentRequests));
+        return new RouteReassignmentChange.Changed(withVersion(reassigned, status));
     }
 
     private Optional<RouteReassignmentRefusal> routeReassignmentRefusal() {
@@ -440,10 +435,7 @@ public final class Booking {
         }
         BookingVersion pending = BookingVersion.underAmendment(
                 currentVersion().versionNo() + 1, currentVersion().terms().withRouteVersionNo(routeVersionNo));
-        List<BookingVersion> added =
-                Stream.concat(versions.stream(), Stream.of(pending)).toList();
-        return new RouteReassignmentChange.Changed(
-                new Booking(id, trackingNumber, status, transportPhase, added, aggregateVersion, amendmentRequests));
+        return new RouteReassignmentChange.Changed(withVersion(pending, status));
     }
 
     /**
@@ -472,10 +464,24 @@ public final class Booking {
         BookingVersion pending = BookingVersion.underAmendment(
                 currentVersion().versionNo() + 1,
                 currentVersion().terms().withReapprovedQuotation(quotationId, approvedBy));
-        List<BookingVersion> added =
-                Stream.concat(versions.stream(), Stream.of(pending)).toList();
-        return new QuotationReassignmentChange.Changed(
-                new Booking(id, trackingNumber, status, transportPhase, added, aggregateVersion, amendmentRequests));
+        return new QuotationReassignmentChange.Changed(withVersion(pending, status));
+    }
+
+    /** 版を末尾に足した版の一覧（予約版は追記専用）。 */
+    private List<BookingVersion> versionsWith(BookingVersion version) {
+        return Stream.concat(versions.stream(), Stream.of(version)).toList();
+    }
+
+    /** 版を足し、予約の状態を {@code newStatus} にした予約（版以外は同じ）。 */
+    private Booking withVersion(BookingVersion version, BookingStatus newStatus) {
+        return new Booking(
+                id,
+                trackingNumber,
+                newStatus,
+                transportPhase,
+                versionsWith(version),
+                aggregateVersion,
+                amendmentRequests);
     }
 
     /**
@@ -525,16 +531,7 @@ public final class Booking {
         }
         BookingVersion confirmed = new BookingVersion(
                 currentVersion().versionNo() + 1, currentVersion().terms(), confirmedBy, committedAt);
-        List<BookingVersion> added =
-                Stream.concat(versions.stream(), Stream.of(confirmed)).toList();
-        return new AmendmentConfirmationResult.Confirmed(new Booking(
-                id,
-                trackingNumber,
-                statusAfterAmendment(),
-                transportPhase,
-                added,
-                aggregateVersion,
-                amendmentRequests));
+        return new AmendmentConfirmationResult.Confirmed(withVersion(confirmed, statusAfterAmendment()));
     }
 
     /**
@@ -554,16 +551,7 @@ public final class Booking {
         }
         BookingVersion restored = new BookingVersion(
                 currentVersion().versionNo() + 1, agreedVersion().terms(), cancelledBy, committedAt);
-        List<BookingVersion> added =
-                Stream.concat(versions.stream(), Stream.of(restored)).toList();
-        return new AmendmentCancellationResult.Cancelled(new Booking(
-                id,
-                trackingNumber,
-                statusAfterAmendment(),
-                transportPhase,
-                added,
-                aggregateVersion,
-                amendmentRequests));
+        return new AmendmentCancellationResult.Cancelled(withVersion(restored, statusAfterAmendment()));
     }
 
     /**

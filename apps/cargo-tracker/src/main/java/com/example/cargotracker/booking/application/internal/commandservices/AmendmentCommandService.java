@@ -112,7 +112,6 @@ public class AmendmentCommandService {
                 requestNo, handedOver.request().handover().orElseThrow().caseNumber());
     }
 
-    /** 予約が集荷の後か、予約への通知が届く前でも追跡に実績があるか。追跡の開始の前の予約は、追跡に確かめない。 */
     /** 受け付けた申請を残す。申請の内容は写さない（ADR-028）。 */
     private void recordRequest(Booking booking, AmendmentRequest request, AuthenticatedActor operator) {
         BusinessOperation operation =
@@ -155,6 +154,7 @@ public class AmendmentCommandService {
                 new UtcInstant(clock.instant())));
     }
 
+    /** 予約が集荷の後か、予約への通知が届く前でも追跡に実績があるか。追跡の開始の前の予約は、追跡に確かめない。 */
     private boolean cargoMoved(Booking booking) {
         return booking.afterPickup()
                 || (trackingStarted(booking)
@@ -275,7 +275,8 @@ public class AmendmentCommandService {
             return new AmendmentConfirmationOutcome.Stale();
         }
         UUID operator = command.operator().userId().value();
-        return switch (locked.confirmAmendment(operator, new UtcInstant(clock.instant()))) {
+        UtcInstant at = new UtcInstant(clock.instant());
+        return switch (locked.confirmAmendment(operator, at)) {
             case AmendmentConfirmationResult.Refused(var refusal) -> new AmendmentConfirmationOutcome.Rejected(refusal);
             case AmendmentConfirmationResult.Confirmed(var confirmed) -> {
                 repository.saveAmendmentConfirmation(confirmed, operator);
@@ -286,7 +287,7 @@ public class AmendmentCommandService {
                         confirmed.agreedVersion().versionNo(),
                         BookingStatus.AMENDING.name(),
                         confirmed.status().name(),
-                        new UtcInstant(clock.instant())));
+                        at));
                 yield new AmendmentConfirmationOutcome.Confirmed();
             }
         };

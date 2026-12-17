@@ -4,7 +4,7 @@ title: "Bolt 109 計画 - 監査・予約の変更まわりのテストの穴と
 description: "Release 1.1 の締めのレビューの持ち越し（#72）を、振る舞いを変えない Bolt 109-1（F-6・F-7・F-12）と、事実確認から入る Bolt 109-2（F-9）に分けて返済する計画。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-17T10:12:32Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-17T11:05:37Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-17T10:12:33Z }
 ---
@@ -56,11 +56,11 @@ verified:
 
 ### Bolt 109-1（F-6・F-7・F-12）
 
-- [ ] (1) F-6: `BusinessOperation` の全値が `AuditAction` と `versionLabel` に対応することを確かめる単体テストを足す（先に、片方を外して落ちることを確かめる）
-- [ ] (2) F-7 (1)・(2): `requoteForAmendment` の Conflict の枝（保存しない・DE-03 を出さない・監査を残さない）と、古い版で取りやめたとき追跡へ戻しを頼まないこと（経路が変わった予約）のテストを足す
-- [ ] (3) F-7 (3)〜(5): 欠落の点検の往復に `BOOKING_AMENDMENT_CONFIRMED`・`_CANCELLED` と再見積りの `QUOTATION_PRESENTED` を足す。「次の変更を申請できる」のテストの名前と中身を合わせる。ページ分割の同順位の決め手（同じ `requested_at` の 3 行）のテストを足す
-- [ ] (4) F-12: Javadoc の取り残し（`cargoMoved`、`LayerArchitectureTest` のポートの数）、`UnaryOperator` の完全修飾名、`PENDING_APPROVAL.name()` の直書き、`AmendmentCommandService` の業務の時刻と監査の時刻、`Booking` の版を足す形を整える。テストが緑のままであることを各整理の後に確かめる
-- [ ] (5) 品質ゲート（`spotlessApply check checkstyleTest`）、`okf:check`、計画の結果、台帳（F-6・F-7・F-12 を「直した」）
+- [x] (1) F-6: `BusinessOperation` の全値が `AuditAction` と `versionLabel` に対応することを確かめる単体テストを足す（先に、片方を外して落ちることを確かめる）
+- [x] (2) F-7 (1)・(2): `requoteForAmendment` の Conflict の枝（保存しない・DE-03 を出さない・監査を残さない）と、古い版で取りやめたとき追跡へ戻しを頼まないこと（経路が変わった予約）のテストを足す
+- [x] (3) F-7 (3)〜(5): 欠落の点検の往復に `BOOKING_AMENDMENT_CONFIRMED`・`_CANCELLED` と再見積りの `QUOTATION_PRESENTED` を足す。「次の変更を申請できる」のテストの名前と中身を合わせる。ページ分割の同順位の決め手（同じ `requested_at` の 3 行）のテストを足す
+- [x] (4) F-12: Javadoc の取り残し（`cargoMoved`、`LayerArchitectureTest` のポートの数）、`UnaryOperator` の完全修飾名、`PENDING_APPROVAL.name()` の直書き、`AmendmentCommandService` の業務の時刻と監査の時刻、`Booking` の版を足す形を整える。テストが緑のままであることを各整理の後に確かめる
+- [x] (5) 品質ゲート（`spotlessApply check checkstyleTest`）、`okf:check`、計画の結果、台帳（F-6・F-7・F-12 を「直した」）
 - [ ] (6) #72 に結果を書く（承認を受けてから）
 
 ### Bolt 109-2（F-9）
@@ -100,3 +100,11 @@ verified:
 | R-1 | F-12 の整理で振る舞いが変わる | 整理ごとに既存テストを流す。`withVersion` は同じ形の箇所だけ |
 | R-2 | F-9 が再現しない（重複は起きない） | 起きないことを記録し、揃えるかを人に諮る（黙って直さない） |
 | R-3 | F-6 のテストが、将来の業務の操作の追加で不要に落ちる | 落ちるのが目的（片方だけ足すのを防ぐ）。失敗の文面に足す場所を書く |
+
+## 結果（Bolt 109-1。2026-12-17）
+
+- F-6: `AuditValueNamesTest` に、業務の操作の全値が監査の操作にあり、版の欄の名前を表で決めてあることを確かめるテストを足した。`versionLabel` から 1 値を外して落ちることを確かめた（Red）
+- F-7: (1) `requoteForAmendment` の Conflict の枝（保存・DE-03 などの通知・監査が 0 件）、(2) 経路が変わった予約を古い版で取りやめたとき追跡へ戻しを頼まない、(3) 欠落の点検の往復に、変更の確定・取りやめ・再見積りの提示（と荷主の再承認）を足した（料金に影響する変更を承認し、再見積り、荷主の再承認、営業の確定まで通した）、(4) 「次の変更を申請できる」に、次の申請が受け付けられることの確認を足して名前と中身を合わせた、(5) 経路設計案件の一覧で、期限も依頼の時刻も同じ 3 件が、1 件ずつの窓で重複も欠落もなく案件番号の順になることを足した
+- F-12: `cargoMoved` の取り残しの Javadoc を戻し、`LayerArchitectureTest` のポートの数を 3 つに直し、`UnaryOperator` を import にし、再見積りの監査の前の状態を直書きでなく提示の前の状態から取り、`confirmAmendment` の時刻を 1 回だけ取り、`Booking` の版を足す 5 か所を `withVersion`（版の一覧は `versionsWith`）にまとめた。振る舞いは変えていない
+- 品質ゲート（`spotlessApply check checkstyleTest`）成功。画面・スキーマ・認可・マニュアルは変えていない
+- 当初の計画から変えた点: 再見積りの提示（版 2）の根拠には、荷主の再承認（`QUOTATION_APPROVED`）の記録も同じ見積り番号で並ぶので、テストはその 2 件を確かめる

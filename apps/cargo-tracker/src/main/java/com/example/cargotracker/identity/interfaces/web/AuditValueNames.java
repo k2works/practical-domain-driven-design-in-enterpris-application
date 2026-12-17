@@ -4,6 +4,7 @@ import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.shared.domain.Role;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
@@ -133,7 +134,7 @@ final class AuditValueNames {
         };
     }
 
-    private static String list(String value, String separator, java.util.function.UnaryOperator<String> name) {
+    private static String list(String value, String separator, UnaryOperator<String> name) {
         if (value.isEmpty()) {
             return "なし";
         }

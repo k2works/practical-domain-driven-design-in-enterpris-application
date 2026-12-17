@@ -258,6 +258,7 @@ public class QuotationCommandService {
             return new RequotationOutcome.Rejected(source.rejection().get());
         }
         replacement.notifying(request.shipperCompanyId(), request.number().text());
+        String statusBeforePresenting = replacement.status().name();
         Optional<QuotationRejection> notPresented = replacement.presentInternally(operator.userId(), now);
         if (notPresented.isPresent()) {
             throw new IllegalStateException("再見積りの見積りを提示できません: " + notPresented.get());
@@ -273,7 +274,7 @@ public class QuotationCommandService {
                 operator,
                 command.number().quotationReference(quotationNo),
                 quotationNo,
-                QuotationStatus.PENDING_APPROVAL.name(),
+                statusBeforePresenting,
                 replacement.status().name(),
                 now));
         return new RequotationOutcome.Calculated(command.number(), quotationNo, old.status());
