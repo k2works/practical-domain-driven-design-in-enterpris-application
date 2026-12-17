@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/customer :: layout(~{::title}, ~{::main}, ~{}, 'transport-requests')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|見積依頼の取下げ ${number} - cargo-tracker|">見積依頼の取下げ TR-2026-0001 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|見積依頼の取下げ ${number}|">見積依頼の取下げ TR-2026-0001</h1>
+    <!--/* 本予約の前の取下げ（US-05 AC2。Bolt 63）。元に戻せないので、この画面自体を確かめる領域にし、確認のチェックを置く（辞退と同じ形。BR-13） */-->
+    <dl>
+        <dt>業務番号（版）</dt>
+        <dd th:text="${numberWithVersion}">TR-2026-0001 版 1</dd>
+        <dt>状態</dt>
+        <dd th:text="${statusLabel}">審査中（A 社の対応待ち）</dd>
+    </dl>
+    <p id="withdrawal-notice">取り下げると元に戻せません。これまでの見積りと経路の承認は使えなくなります。</p>
+    <p th:if="${withdrawalProblem}" class="alert alert-danger" role="alert" th:text="${withdrawalProblem}">取下げの理由を入力してください</p>
+    <form th:action="@{/customer/transport-requests/{number}/withdrawal(number=${number})}" method="post"
+          aria-describedby="withdrawal-notice">
+        <input type="hidden" name="baseVersionNo" th:value="${baseVersionNo}">
+        <div class="mb-3">
+            <label for="withdrawal-reason" class="form-label">取下げの理由（必須。4,000 文字まで）</label>
+            <textarea id="withdrawal-reason" name="reason" class="form-control" rows="4" maxlength="4000" required
+                      th:text="${withdrawalReason}"></textarea>
+        </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="withdrawal-confirm" name="confirm" value="yes" required>
+            <label class="form-check-label" for="withdrawal-confirm">取り下げると取り消せないことを確かめました</label>
+        </div>
+        <button type="submit" class="btn btn-outline-danger">理由を付けて取り下げる</button>
+    </form>
+    <p><a th:href="@{/customer/transport-requests/{number}(number=${number})}">見積依頼の詳細へ戻る</a></p>
+</main>
+</body>
+</html>

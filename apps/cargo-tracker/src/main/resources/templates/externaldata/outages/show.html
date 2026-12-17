@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{::script}, 'outages')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${#fields.hasErrors('${manualEntryForm.*}') or #fields.hasErrors('${outageEndForm.*}') or #fields.hasErrors('${reconciliationForm.*}')} ? |入力内容に誤りがあります - ${outage.provider()} の停止 - cargo-tracker| : |${outage.provider()} の停止 - cargo-tracker|">運送会社A の停止 - cargo-tracker</title>
+    <!--/* 送信の失敗のときにエラー要約へフォーカスを移す（S-16 と同じ） */-->
+    <script th:src="@{/js/transport-request-form.js}" defer></script>
+</head>
+<body>
+<main>
+    <h1 th:text="|${outage.provider()}（${recordTypeLabels[outage.recordType()]}）の停止|">運送会社A（主要実績）の停止</h1>
+    <!--/* S-18 の詳細（Bolt 77、US-15 AC1）。続いている間だけ、手動情報の登録と復旧の記録の欄を示す。手動情報は仮の状態で残り、修正も削除もしない。
+           入力者の名前は出さず、入力の時刻を示す（CP-77-4） */-->
+    <p class="alert alert-success" role="status" th:if="${result != null}" th:text="${result}">登録しました。</p>
+    <p>開始: <span th:text="${shown.apply(outage.startedAt())}">2026-12-02 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-12-02 01:00）</span></p>
+    <p th:if="${outage.open()}">復旧: 続いている</p>
+    <p th:unless="${outage.open()}">復旧: <span th:text="${shown.apply(outage.endedAt())}">2026-12-02 11:00</span>。この停止は終わっています。手動情報は登録できません。</p>
+
+    <h2 class="h4">手動情報</h2>
+    <p th:if="${#lists.isEmpty(outage.entries())}">登録した手動情報はありません。</p>
+    <table class="table" th:unless="${#lists.isEmpty(outage.entries())}">
+        <caption>手動情報（入力の新しい順）</caption>
+        <thead>
+        <tr>
+            <th scope="col">対象</th>
+            <th scope="col">内容</th>
+            <th scope="col">出典</th>
+            <th scope="col">入力の時刻</th>
+            <th scope="col">状態</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="entry : ${outage.entries()}">
+            <td th:text="|${entry.targetType().name() == 'VOYAGE' ? '航海' : '主要実績'} ${entry.targetKey()}|">航海 V2026-001</td>
+            <td class="text-break" th:text="${entry.valueSummary()}">JPTYO を 12/02 に出港</td>
+            <td class="text-break" th:text="${entry.sourceRef()}">運送会社A 担当への電話</td>
+            <td th:text="${shown.apply(entry.enteredAt())}">2026-12-02 10:10</td>
+            <td th:text="${entry.provisional()} ? '仮' : '確認済み'">仮</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <form th:if="${outage.open()}" th:action="@{/staff/external-data/outages/{id}/manual-entries(id=${outage.id()})}"
+          th:object="${manualEntryForm}" method="post" novalidate>
+        <h2 class="h4">手動情報を登録する</h2>
+        <div id="error-summary" th:if="${#fields.hasErrors('*')}" tabindex="-1" role="alert"
+             aria-labelledby="error-summary-title">
+            <h2 id="error-summary-title" th:text="|入力内容に ${#fields.errors('*').size()} 件の誤りがあります|">入力内容に 1 件の誤りがあります</h2>
+            <ul>
+                <li th:each="error : ${#fields.detailedErrors('*')}">
+                    <a th:href="|#${error.fieldName}|"
+                       th:text="|${fieldLabels[error.fieldName]}: ${error.message}|">出典: 出典を入力してください。</a>
+                </li>
+            </ul>
+        </div>
+        <fieldset th:attr="aria-invalid=${#fields.hasErrors('targetType')},aria-describedby=${#fields.hasErrors('targetType')} ? 'targetType-error' : null">
+            <legend>対象の種類</legend>
+            <p id="targetType-error" class="text-danger" th:if="${#fields.hasErrors('targetType')}" th:errors="*{targetType}"></p>
+            <div th:each="type, stat : ${targetTypes}" class="form-check">
+                <input type="radio" class="form-check-input" th:field="*{targetType}" th:value="${type.name()}"
+                       th:id="${stat.first} ? 'targetType' : |targetType-${stat.index}|">
+                <label class="form-check-label" th:for="${stat.first} ? 'targetType' : |targetType-${stat.index}|"
+                       th:text="${type.name() == 'VOYAGE'} ? '航海' : '主要実績'">航海</label>
+            </div>
+        </fieldset>
+        <div>
+            <label for="targetKey">対象のキー</label>
+            <p id="targetKey-hint">航海なら航海番号、主要実績なら追跡番号（CT で始まる 14 文字）</p>
+            <input id="targetKey" type="text" class="form-control" th:field="*{targetKey}" autocomplete="off"
+                   th:attr="aria-invalid=${#fields.hasErrors('targetKey')},aria-describedby=${#fields.hasErrors('targetKey')} ? 'targetKey-hint targetKey-error' : 'targetKey-hint'">
+            <p id="targetKey-error" class="text-danger" th:if="${#fields.hasErrors('targetKey')}" th:errors="*{targetKey}"></p>
+        </div>
+        <div>
+            <label for="valueSummary">内容</label>
+            <p id="valueSummary-hint">例: JPTYO を 12/02 に出港。4,000 文字まで</p>
+            <textarea id="valueSummary" class="form-control" rows="3" th:field="*{valueSummary}"
+                      th:attr="aria-invalid=${#fields.hasErrors('valueSummary')},aria-describedby=${#fields.hasErrors('valueSummary')} ? 'valueSummary-hint valueSummary-error' : 'valueSummary-hint'"></textarea>
+            <p id="valueSummary-error" class="text-danger" th:if="${#fields.hasErrors('valueSummary')}" th:errors="*{valueSummary}"></p>
+        </div>
+        <div>
+            <label for="sourceRef">出典</label>
+            <p id="sourceRef-hint">例: 運送会社A 担当への電話（12/02 10:00）。200 文字まで。記録した人と入力の時刻は自動で残ります</p>
+            <input id="sourceRef" type="text" class="form-control" th:field="*{sourceRef}" autocomplete="off"
+                   th:attr="aria-invalid=${#fields.hasErrors('sourceRef')},aria-describedby=${#fields.hasErrors('sourceRef')} ? 'sourceRef-hint sourceRef-error' : 'sourceRef-hint'">
+            <p id="sourceRef-error" class="text-danger" th:if="${#fields.hasErrors('sourceRef')}" th:errors="*{sourceRef}"></p>
+        </div>
+        <p><button type="submit" class="btn btn-primary">手動情報を登録する</button></p>
+    </form>
+
+    <form th:if="${outage.open()}" th:action="@{/staff/external-data/outages/{id}/end(id=${outage.id()})}"
+          th:object="${outageEndForm}" method="post" novalidate>
+        <h2 class="h4">復旧を記録する</h2>
+        <div id="error-summary-end" th:if="${#fields.hasErrors('*')}" tabindex="-1" role="alert"
+             aria-labelledby="error-summary-end-title">
+            <h2 id="error-summary-end-title">復旧を記録できませんでした</h2>
+            <ul>
+                <li th:each="error : ${#fields.detailedErrors('*')}">
+                    <a th:href="|#${error.fieldName}|"
+                       th:text="|${fieldLabels[error.fieldName]}: ${error.message}|">復旧の時刻: 入力してください。</a>
+                </li>
+            </ul>
+        </div>
+        <div>
+            <label for="endedAt">復旧の時刻（日本時間）</label>
+            <p id="endedAt-hint" th:text="${timeNote}">例: 2026-12-02 11:00。日本時間で入力します。</p>
+            <input id="endedAt" type="text" class="form-control" th:field="*{endedAt}" autocomplete="off" inputmode="numeric"
+                   th:attr="aria-invalid=${#fields.hasErrors('endedAt')},aria-describedby=${#fields.hasErrors('endedAt')} ? 'endedAt-hint endedAt-error' : 'endedAt-hint'">
+            <p id="endedAt-error" class="text-danger" th:if="${#fields.hasErrors('endedAt')}" th:errors="*{endedAt}"></p>
+        </div>
+        <p><button type="submit" class="btn btn-primary">復旧を記録する</button></p>
+    </form>
+
+    <!--/* 復旧照合（Bolt 78、US-15 AC3）。終わった停止だけ。停止の開始から復旧までに取得した原本を分類別に数え、受信件数と期待する件数を照合し、手動情報との差異を示す。
+           差異の確認と照合の完了は Bolt 79。照合中は期待する件数を入れ直して作り直せる */-->
+    <section th:unless="${outage.open()}" aria-labelledby="reconciliation-title">
+        <h2 id="reconciliation-title" class="h4">復旧照合</h2>
+        <th:block th:if="${outage.reconciliation() != null}" th:with="r=${outage.reconciliation()}">
+            <div id="error-summary" th:if="${reconciliationError != null}" tabindex="-1" role="alert"
+                 aria-labelledby="error-summary-confirmation-title">
+                <h2 id="error-summary-confirmation-title">操作できませんでした</h2>
+                <ul>
+                    <li><a th:href="|#${reconciliationErrorTarget}|" th:text="${reconciliationError}">対応を記録していない差異があるため、完了できません。</a></li>
+                </ul>
+            </div>
+            <p>状態: <span th:text="${r.inProgress()} ? '照合中' : '完了'">照合中</span>（始めた時刻: <span th:text="${shown.apply(r.startedAt())}">2026-12-02 12:00</span>）<span th:unless="${r.inProgress()}">。完了した時刻: <span th:text="${shown.apply(r.completedAt())}">2026-12-02 13:00</span></span></p>
+            <p class="alert alert-warning" role="alert" th:unless="${r.countsMatch()}">件数が一致しません。受信件数 <span th:text="${r.receivedCount()}">4</span> 件に対し、期待する件数は <span th:text="${r.expectedCount()}">9</span> 件です。</p>
+            <p th:if="${r.countsMatch()}">受信件数と期待する件数は一致しています（<span th:text="${r.receivedCount()}">4</span> 件）。</p>
+            <table class="table">
+                <caption>停止期間の原本（受信記録）の分類別の件数</caption>
+                <thead>
+                <tr>
+                    <th scope="col">採用</th>
+                    <th scope="col">重複</th>
+                    <th scope="col">隔離</th>
+                    <th scope="col">差異</th>
+                    <th scope="col">受信件数</th>
+                    <th scope="col">期待する件数</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td th:text="${r.adoptedCount()}">2</td>
+                    <td th:text="${r.duplicateCount()}">1</td>
+                    <td th:text="${r.quarantinedCount()}">0</td>
+                    <td th:text="${r.discrepancyCount()}">0</td>
+                    <td th:text="${r.receivedCount()}">3</td>
+                    <td th:text="${r.expectedCount()}">3</td>
+                </tr>
+                </tbody>
+            </table>
+            <p th:if="${r.unattributableCount() > 0}">取得時刻がなく、停止期間に結びつけられない受信記録が <span th:text="${r.unattributableCount()}">1</span> 件あります（上の件数には含みません）。</p>
+            <h3 class="h5">手動情報との差異</h3>
+            <p th:if="${#lists.isEmpty(r.differences())}">手動情報との差異はありません。</p>
+            <table class="table" th:unless="${#lists.isEmpty(r.differences())}">
+                <caption>手動情報との差異（番号の順）</caption>
+                <thead>
+                <tr>
+                    <th scope="col">番号</th>
+                    <th scope="col">種類</th>
+                    <th scope="col">説明</th>
+                    <th scope="col">対応</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="difference : ${r.differences()}">
+                    <td th:text="${difference.no()}">1</td>
+                    <td th:text="${difference.kind().name() == 'NO_ORIGINAL'} ? '原本なし' : '内容の違い'">内容の違い</td>
+                    <td class="text-break" th:text="${difference.description()}">手動情報（V1）の内容が原本と違います。</td>
+                    <td class="text-break">
+                        <th:block th:if="${difference.resolved()}">
+                            <span th:text="${difference.resolution()}">電話で提供元に確認した</span>
+                            （<span th:text="${shown.apply(difference.resolvedAt())}">2026-12-02 12:30</span>）
+                        </th:block>
+                        <th:block th:if="${!difference.resolved() and r.inProgress()}">
+                            <form th:action="@{/staff/external-data/outages/{id}/reconciliation/discrepancies/{no}/resolution(id=${outage.id()},no=${difference.no()})}"
+                                  method="post" novalidate>
+                                <label th:for="|resolution-${difference.no()}|" th:text="|差異 ${difference.no()} の対応の記録|">差異 1 の対応の記録</label>
+                                <textarea th:id="|resolution-${difference.no()}|" name="resolution" class="form-control" rows="2"
+                                          th:attr="aria-describedby=|resolution-${difference.no()}-hint|"></textarea>
+                                <p th:id="|resolution-${difference.no()}-hint|">何をしたか、なぜ問題ないか。4,000 文字まで。記録した後は修正できません</p>
+                                <button type="submit" class="btn btn-secondary">対応を記録する</button>
+                            </form>
+                        </th:block>
+                        <span th:if="${!difference.resolved() and !r.inProgress()}">対応の記録なし</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <form th:if="${r.inProgress()}"
+                  th:action="@{/staff/external-data/outages/{id}/reconciliation/completion(id=${outage.id()})}"
+                  method="post" novalidate>
+                <h3 class="h5">復旧照合を完了する</h3>
+                <p id="complete-reconciliation-hint">完了できるのは、受信件数が期待する件数と一致し、すべての差異に対応を記録したときだけです。完了すると、完了した時刻が残り、作り直せません</p>
+                <p><button id="complete-reconciliation" type="submit" class="btn btn-primary" aria-describedby="complete-reconciliation-hint">復旧照合を完了する</button></p>
+            </form>
+            <p th:if="${r.inProgress() and r.confirmationStarted()}">差異の確認が始まっているため、復旧照合を作り直せません。</p>
+        </th:block>
+        <p th:if="${outage.reconciliation() == null}">この停止の復旧照合は、まだ始めていません。</p>
+        <form th:if="${outage.reconciliation() == null or (outage.reconciliation().inProgress() and !outage.reconciliation().confirmationStarted())}"
+              th:action="@{/staff/external-data/outages/{id}/reconciliation(id=${outage.id()})}"
+              th:object="${reconciliationForm}" method="post" novalidate>
+            <div id="error-summary" th:if="${#fields.hasErrors('*')}" tabindex="-1" role="alert"
+                 aria-labelledby="error-summary-reconciliation-title">
+                <h2 id="error-summary-reconciliation-title">復旧照合を始められませんでした</h2>
+                <ul>
+                    <li th:each="error : ${#fields.detailedErrors('*')}">
+                        <a th:href="|#${error.fieldName}|"
+                           th:text="|${fieldLabels[error.fieldName]}: ${error.message}|">期待する件数: 0 以上の整数で入力してください。</a>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <label for="expectedCount">期待する件数</label>
+                <p id="expectedCount-hint">提供元の知らせにある、停止期間の件数。0 以上の整数で入力します。照合中は入れ直して作り直せます</p>
+                <input id="expectedCount" type="text" class="form-control" th:field="*{expectedCount}" autocomplete="off" inputmode="numeric"
+                       th:attr="aria-invalid=${#fields.hasErrors('expectedCount')},aria-describedby=${#fields.hasErrors('expectedCount')} ? 'expectedCount-hint expectedCount-error' : 'expectedCount-hint'">
+                <p id="expectedCount-error" class="text-danger" th:if="${#fields.hasErrors('expectedCount')}" th:errors="*{expectedCount}"></p>
+            </div>
+            <p><button type="submit" class="btn btn-primary" th:text="${outage.reconciliation() == null} ? '復旧照合を始める' : '復旧照合を作り直す'">復旧照合を始める</button></p>
+        </form>
+    </section>
+    <p><a th:href="@{/staff/external-data/outages}">連携停止の一覧へ戻る</a></p>
+</main>
+</body>
+</html>

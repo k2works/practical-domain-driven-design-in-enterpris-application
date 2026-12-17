@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{::script}, 'outages')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${#fields.hasErrors('${outageStartForm.*}')} ? '記録できませんでした - 連携停止 - cargo-tracker' : '連携停止 - cargo-tracker'">連携停止 - cargo-tracker</title>
+    <!--/* 送信の失敗のときにエラー要約へフォーカスを移す（S-16 と同じ） */-->
+    <script th:src="@{/js/transport-request-form.js}" defer></script>
+</head>
+<body>
+<main>
+    <h1>連携停止</h1>
+    <!--/* S-18 の一覧（Bolt 77、US-15 AC1）。外部連携が止まっている間、データ責任者が情報源ごとに停止の開始と復旧を記録する。停止中は、詳細の画面で
+           出典を示して手動情報を登録できる（BR-08）。手動情報は仮の状態で残り、追跡や経路の値は変えない。入力者の名前は出さず、入力の時刻を示す */-->
+    <p>外部連携が止まっているときに、停止の開始を記録します。停止中は、停止の詳細で出典を示して手動情報を登録できます。手動情報は仮の状態で残り、追跡の値は変えません。</p>
+    <div id="error-summary" th:if="${#fields.hasErrors('${outageStartForm.*}')}" tabindex="-1" role="alert"
+         aria-labelledby="error-summary-title">
+        <h2 id="error-summary-title">記録できませんでした</h2>
+        <ul>
+            <li th:each="error : ${#fields.detailedErrors('${outageStartForm.*}')}">
+                <a th:href="|#${error.fieldName}|"
+                   th:text="|${fieldLabels[error.fieldName]}: ${error.message}|">情報源: 情報源を 1 つ選んでください。</a>
+            </li>
+        </ul>
+    </div>
+    <h2 class="h4">停止の開始を記録する</h2>
+    <p th:if="${#lists.isEmpty(sources)}">停止を記録できる情報源がありません。承認済みか停止中の情報源がないためです。情報源の承認は運用の手順で行います。</p>
+    <form th:unless="${#lists.isEmpty(sources)}" th:action="@{/staff/external-data/outages}"
+          th:object="${outageStartForm}" method="post" novalidate>
+        <fieldset th:attr="aria-invalid=${#fields.hasErrors('dataSourceId')} ? 'true' : null,aria-describedby=${#fields.hasErrors('dataSourceId')} ? 'dataSourceId-error' : null">
+            <legend>情報源</legend>
+            <p id="dataSourceId-error" class="text-danger" th:if="${#fields.hasErrors('dataSourceId')}" th:errors="*{dataSourceId}"></p>
+            <div th:each="source, stat : ${sources}" class="form-check">
+                <input type="radio" class="form-check-input" th:field="*{dataSourceId}" th:value="${source.id()}"
+                       th:id="${stat.first} ? 'dataSourceId' : |dataSourceId-${stat.index}|">
+                <label class="form-check-label text-break" th:for="${stat.first} ? 'dataSourceId' : |dataSourceId-${stat.index}|"
+                       th:text="|${source.provider()}（${recordTypeLabels[source.recordType()]}）|">運送会社A（主要実績）</label>
+            </div>
+        </fieldset>
+        <div>
+            <label for="startedAt">開始の時刻（日本時間）</label>
+            <p id="startedAt-hint" th:text="${timeNote}">例: 2026-12-02 10:00。日本時間で入力します。</p>
+            <input id="startedAt" type="text" class="form-control" th:field="*{startedAt}" autocomplete="off" inputmode="numeric"
+                   th:attr="aria-invalid=${#fields.hasErrors('startedAt')},aria-describedby=${#fields.hasErrors('startedAt')} ? 'startedAt-hint startedAt-error' : 'startedAt-hint'">
+            <p id="startedAt-error" class="text-danger" th:if="${#fields.hasErrors('startedAt')}" th:errors="*{startedAt}"></p>
+        </div>
+        <p><button type="submit" class="btn btn-primary">停止の開始を記録する</button></p>
+    </form>
+    <h2 class="h4">停止の一覧</h2>
+    <p th:if="${#lists.isEmpty(outages)}">記録した停止はありません。</p>
+    <table class="table" th:unless="${#lists.isEmpty(outages)}">
+        <caption>連携停止の一覧（開始の新しい順）</caption>
+        <thead>
+        <tr>
+            <th scope="col">情報源</th>
+            <th scope="col">開始</th>
+            <th scope="col">復旧</th>
+            <th scope="col">詳細</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="outage : ${outages}">
+            <td th:text="|${outage.provider()}（${recordTypeLabels[outage.recordType()]}）|">運送会社A（主要実績）</td>
+            <td th:text="${shown.apply(outage.startedAt())}">2026-12-02 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-12-02 01:00）</td>
+            <td th:text="${outage.open()} ? '続いている' : ${shown.apply(outage.endedAt())}">続いている</td>
+            <td><a th:href="@{/staff/external-data/outages/{id}(id=${outage.id()})}"
+                   th:text="|${outage.provider()} の停止の詳細|">運送会社A の停止の詳細</a></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.cargotracker.tracking.infrastructure.persistence.TrackingEvidenceMapper">
+
+    <resultMap id="evidenceRow" type="com.example.cargotracker.tracking.infrastructure.persistence.TrackingEvidenceRow">
+        <constructor>
+            <arg column="operation" name="operation" javaType="String"/>
+            <arg column="target_id" name="targetId" javaType="String"/>
+            <arg column="target_version" name="targetVersion" javaType="_int"/>
+            <arg column="occurred_at" name="occurredAt" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectEvidence" resultMap="evidenceRow">
+        <!-- 情報源を持つ実績は外部原本から届いたもので、人の登録ではない -->
+        SELECT 'MILESTONE_REGISTERED' AS operation, m.tracking_number AS target_id, m.milestone_no AS target_version,
+               m.registered_at AS occurred_at
+          FROM tracking.milestone m
+         WHERE m.data_source_id IS NULL AND m.registered_at &gt;= #{from} AND m.registered_at &lt; #{until}
+        UNION ALL
+        <!-- 採用時刻を持つのは、人が採用した外部原本の実績だけ -->
+        SELECT 'MILESTONE_ADOPTED', m.tracking_number, m.milestone_no, m.adopted_at
+          FROM tracking.milestone m
+         WHERE m.adopted_at &gt;= #{from} AND m.adopted_at &lt; #{until}
+        UNION ALL
+        SELECT 'CORRECTION_REGISTERED', c.tracking_number, c.correction_no, c.registered_at
+          FROM tracking.correction c
+         WHERE c.registered_at &gt;= #{from} AND c.registered_at &lt; #{until}
+        UNION ALL
+        SELECT 'CORRECTION_APPROVED', c.tracking_number, c.correction_no, c.approved_at
+          FROM tracking.correction c
+         WHERE c.approved_at &gt;= #{from} AND c.approved_at &lt; #{until}
+        UNION ALL
+        SELECT 'CORRECTION_DISMISSED', c.tracking_number, c.correction_no, c.rejected_at
+          FROM tracking.correction c
+         WHERE c.rejected_at &gt;= #{from} AND c.rejected_at &lt; #{until}
+    </select>
+</mapper>

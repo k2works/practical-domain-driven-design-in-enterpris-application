@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'bookings')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|予約の詳細 ${booking.trackingNumber()} - cargo-tracker|">予約の詳細 CTABCDEFGH2345 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|予約の詳細 ${booking.trackingNumber()}|">予約の詳細 CTABCDEFGH2345</h1>
+    <!--/* S-24（Bolt 23b の最小の表示）。予約サガが処理中なら完了と示さない（ADR-015） */-->
+    <p role="status" th:if="${result}" th:text="${result}">TR-2026-0001 見積 1 で本予約を確定しました。</p>
+    <p th:if="${problem}" class="alert alert-danger" role="alert" th:text="${problem}">申請 1 は判断が済んでいます</p>
+    <dl class="row">
+        <dt class="col-sm-3">追跡番号</dt>
+        <dd class="col-sm-9" th:text="${booking.trackingNumber()}">CTABCDEFGH2345</dd>
+        <dt class="col-sm-3">業務番号</dt>
+        <dd class="col-sm-9" th:text="${booking.transportRequestNumber()}">TR-2026-0001</dd>
+        <dt class="col-sm-3">状態</dt>
+        <dd class="col-sm-9" th:text="${booking.status()}">確定済み</dd>
+        <dt class="col-sm-3">追跡の開始</dt>
+        <dd class="col-sm-9" th:text="${booking.trackingStart()}"
+            th:attr="aria-describedby=${booking.trackingStartPending()} ? 'tracking-start-hint' : null">処理中</dd>
+    </dl>
+    <!--/* 自動の更新と通知領域は作らない（Bolt 25）。状態の変化は画面の更新と欄で伝える */-->
+    <div id="tracking-start-hint" th:if="${booking.trackingStartPending()}">
+        <p>この画面は自動では変わりません。画面を更新するか、下のリンクから開き直して確かめてください。しばらくしても処理中のままなら、システム管理者にお問い合わせください。</p>
+        <p><a th:href="@{/staff/bookings/{trackingNumber}(trackingNumber=${booking.trackingNumber()})}"
+              th:text="|${booking.trackingNumber()} の予約の詳細を開き直す|">CTABCDEFGH2345 の予約の詳細を開き直す</a></p>
+    </div>
+    <h2 class="h4" th:text="${booking.amendingVersionNo() == null} ? |予約版 ${booking.versionNo()}| : |予約版 ${booking.versionNo()}（現在の合意）|">予約版 1</h2>
+    <dl class="row">
+        <dt class="col-sm-3">確定時刻</dt>
+        <dd class="col-sm-9" th:text="${booking.committedAt()}">2026-10-08 09:30 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 00:30）</dd>
+        <dt class="col-sm-3">経路</dt>
+        <dd class="col-sm-9" th:text="${booking.route()}">RC-2026-0001 版 1</dd>
+        <dt class="col-sm-3">貨物</dt>
+        <dd class="col-sm-9" th:text="${booking.cargoSummary()}">一般 / パレット × 12 / 8,400 kg / 32.5 m3</dd>
+    </dl>
+    <!--/* 変更中の版は、版の内容が決まっていないので項目を出さない（US-05 AC4。Bolt 65-1） */-->
+    <th:block th:if="${booking.amendingVersionNo() != null}">
+        <h2 class="h4" th:text="|予約版 ${booking.amendingVersionNo()}（変更中）|">予約版 2（変更中）</h2>
+        <p th:text="|版 ${booking.amendingVersionNo()} はまだ確定していません。内容は再見積りと再設計で決まります。|">版 2 はまだ確定していません。内容は再見積りと再設計で決まります。</p>
+    </th:block>
+    <!--/* 変更中の予約を確定済みに戻す（US-05 AC4。Bolt 99-1）。必要な対応が済んでいなければ、残りを示して入口を出さない */-->
+    <section th:if="${booking.confirmation() != null}" aria-labelledby="confirmation-heading">
+        <h2 class="h4" id="confirmation-heading">変更の確定</h2>
+        <!--/* 変更中に集荷・引渡しが登録された警告（US-05 AC4。Bolt 101-2、CP-5）。状態は変更中のまま、段だけ進んでいる */-->
+        <div class="alert alert-warning" role="status" id="transport-notice" th:if="${booking.confirmation().transportNotice() != null}"
+             th:text="${booking.confirmation().transportNotice()}">変更中に集荷が登録されました。変更を確定または取りやめてください</div>
+        <th:block th:unless="${booking.confirmation().confirmable()}">
+            <p>確定するには、次の対応が済んでいる必要があります。</p>
+            <ul id="confirmation-outstanding"><li th:each="need : ${booking.confirmation().outstanding()}" th:text="${need}">経路の再設計の確定</li></ul>
+        </th:block>
+        <!--/* 料金に影響する変更の再見積り（US-05 AC4。Bolt 100-2）。経路の対応が先に済んでいるときだけ出す。経路方針は旧版から引き継ぐ */-->
+        <form id="requote-form" th:if="${booking.confirmation().requotable()}"
+              th:action="@{/staff/bookings/{trackingNumber}/amendment-requote(trackingNumber=${booking.trackingNumber()})}"
+              method="post">
+            <h3 class="h5">料金の再見積り</h3>
+            <p>新しい料金明細・通貨・有効期限を入力すると、合意している見積りを置き換える見積りを作って荷主に提示します。経路は引き継ぎます。荷主が再承認した後に、変更を確定できます。</p>
+            <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
+            <fieldset>
+                <legend>料金根拠（料金明細。3 行まで。空の行は無視します）</legend>
+                <div th:each="row : ${#numbers.sequence(1, 3)}">
+                    <label th:for="|requote-description-${row}|" th:text="|明細 ${row} の内容|">明細 1 の内容</label>
+                    <input class="form-control" type="text" maxlength="200" name="description" th:id="|requote-description-${row}|">
+                    <label th:for="|requote-amount-${row}|" th:text="|明細 ${row} の金額|">明細 1 の金額</label>
+                    <input class="form-control" type="text" inputmode="decimal" name="amount" th:id="|requote-amount-${row}|">
+                    <label th:for="|requote-reference-${row}|" th:text="|明細 ${row} の参照した契約条件（任意）|">明細 1 の参照した契約条件（任意）</label>
+                    <input class="form-control" type="text" maxlength="200" name="contractReference" th:id="|requote-reference-${row}|">
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>通貨</legend>
+                <div class="form-check" th:each="code : ${ {'USD', 'EUR', 'JPY'} }">
+                    <input class="form-check-input" type="radio" name="currency" th:id="|requote-currency-${code}|" th:value="${code}">
+                    <label class="form-check-label" th:for="|requote-currency-${code}|" th:text="${code}">USD</label>
+                </div>
+            </fieldset>
+            <div>
+                <label for="requote-expires-at">有効期限（日本時間）</label>
+                <p id="requote-expires-at-hint">2026-11-02 09:00 の形</p>
+                <input class="form-control" id="requote-expires-at" name="expiresAt" type="text" aria-describedby="requote-expires-at-hint">
+            </div>
+            <button type="submit" class="btn btn-primary">再見積りして荷主に提示する</button>
+        </form>
+        <form th:if="${booking.confirmation().confirmable()}"
+              th:action="@{/staff/bookings/{trackingNumber}/amendment-confirmation(trackingNumber=${booking.trackingNumber()})}"
+              method="post">
+            <p>必要な対応は済んでいます。確定すると、予約は確定済みに戻り（集荷の後は輸送中、引渡しの後は輸送完了）、新しい予約版が現在の合意になります。</p>
+            <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
+            <button type="submit" class="btn btn-primary">変更を確定する</button>
+        </form>
+        <!--/* 変更中の予約の取りやめ（US-05 AC4。Bolt 101-1）。変更中なら、対応が済んでいなくても出す。理由は保存しない */-->
+        <form id="cancel-amendment-form"
+              th:action="@{/staff/bookings/{trackingNumber}/amendment-cancellation(trackingNumber=${booking.trackingNumber()})}"
+              method="post">
+            <h3 class="h5">変更の取りやめ</h3>
+            <p>取りやめると、予約は変更前の合意のまま確定済みに戻ります（集荷の後は輸送中、引渡しの後は輸送完了）。再見積りで荷主に提示した見積りがあれば無効になり、荷主はもう承認できません。取りやめた事実は監査記録に残ります。</p>
+            <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
+            <button type="submit" class="btn btn-outline-danger">変更を取りやめる</button>
+        </form>
+    </section>
+    <!--/* 荷主の変更・取消しの申請（US-05 AC3・AC5。Bolt 64・65）。承認待ちは判断の画面を開ける */-->
+    <h2 class="h4">変更・取消しの申請</h2>
+    <p th:if="${#lists.isEmpty(booking.amendments())}">申請はありません。</p>
+    <th:block th:each="amendment : ${booking.amendments()}">
+        <h3 class="h5" th:text="|申請 ${amendment.requestNo()}|">申請 1</h3>
+        <dl class="row">
+            <dt class="col-sm-3">種類</dt>
+            <dd class="col-sm-9" th:text="${amendment.kind()}">変更</dd>
+            <dt class="col-sm-3">状況</dt>
+            <dd class="col-sm-9" th:text="${amendment.status()}">承認待ち</dd>
+            <dt class="col-sm-3">申請の日時</dt>
+            <dd class="col-sm-9" th:text="${amendment.requestedAt()}">2026-10-09 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 01:00）</dd>
+            <dt class="col-sm-3">内容と理由</dt>
+            <dd class="col-sm-9 app-preline" th:text="${amendment.detail()}">揚地を変えたい</dd>
+            <th:block th:unless="${#lists.isEmpty(amendment.needs())}">
+                <dt class="col-sm-3">必要な対応</dt>
+                <dd class="col-sm-9"><ul class="mb-0"><li th:each="need : ${amendment.needs()}" th:text="${need}">経路の再設計が必要です</li></ul></dd>
+            </th:block>
+            <th:block th:if="${amendment.caseNumber()}">
+                <dt class="col-sm-3">受付番号</dt>
+                <dd class="col-sm-9"><a th:href="@{/staff/service-cases/{caseNumber}(caseNumber=${amendment.caseNumber()})}"
+                       th:text="${amendment.caseNumber()}">SC-2026-0001</a></dd>
+                <dt class="col-sm-3">引き継ぎの日時</dt>
+                <dd class="col-sm-9" th:text="${amendment.handedOverAt()}">2026-10-09 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 02:00）</dd>
+            </th:block>
+            <th:block th:if="${amendment.decidedAt()}">
+                <dt class="col-sm-3">判断の理由</dt>
+                <dd class="col-sm-9 app-preline" th:text="${amendment.decisionNote()}">荷主の都合</dd>
+                <dt class="col-sm-3">判断の日時</dt>
+                <dd class="col-sm-9" th:text="${amendment.decidedAt()}">2026-10-09 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 02:00）</dd>
+            </th:block>
+        </dl>
+        <p th:if="${amendment.pending()}"><a th:href="@{/staff/bookings/{trackingNumber}/amendment-requests/{requestNo}/decision(trackingNumber=${booking.trackingNumber()}, requestNo=${amendment.requestNo()})}"
+              th:text="|申請 ${amendment.requestNo()} を判断する|">申請 1 を判断する</a></p>
+    </th:block>
+    <!--/* S-24 は確定・予約一覧など入口が複数あるので、来た道によらない行き先の名前にする（Bolt 25b レビュー U-2） */-->
+    <p><a th:href="@{/staff/bookings}">予約一覧</a></p>
+    <p><a th:href="@{/staff/transport-requests}">見積依頼の受付一覧</a></p>
+</main>
+</body>
+</html>

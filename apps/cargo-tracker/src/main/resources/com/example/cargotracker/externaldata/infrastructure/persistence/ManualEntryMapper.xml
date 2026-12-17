@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 手動情報（Bolt 77）。追記専用なので INSERT と照会だけを持つ。H2 と PostgreSQL の共通の構文で書く（ADR-007）。 -->
+<mapper namespace="com.example.cargotracker.externaldata.infrastructure.persistence.ManualEntryMapper">
+
+    <resultMap id="manualEntryRow" type="com.example.cargotracker.externaldata.infrastructure.persistence.ManualEntryRow">
+        <constructor>
+            <idArg column="id" name="id" javaType="java.util.UUID"/>
+            <arg column="data_source_id" name="dataSourceId" javaType="java.util.UUID"/>
+            <arg column="outage_id" name="outageId" javaType="java.util.UUID"/>
+            <arg column="source_ref" name="sourceRef" javaType="String"/>
+            <arg column="entered_by" name="enteredBy" javaType="java.util.UUID"/>
+            <arg column="entered_at" name="enteredAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="provisional" name="provisional" javaType="_boolean"/>
+            <arg column="target_type" name="targetType" javaType="String"/>
+            <arg column="target_key" name="targetKey" javaType="String"/>
+            <arg column="value_summary" name="valueSummary" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="columns">id, data_source_id, outage_id, source_ref, entered_by, entered_at, provisional,
+        target_type, target_key, value_summary</sql>
+
+    <insert id="insert">
+        INSERT INTO external_data.manual_entry
+            (id, data_source_id, outage_id, source_ref, entered_by, entered_at, provisional,
+             target_type, target_key, value_summary)
+        VALUES (#{id}, #{dataSourceId}, #{outageId}, #{sourceRef}, #{enteredBy}, #{enteredAt}, #{provisional},
+                #{targetType}, #{targetKey}, #{valueSummary})
+    </insert>
+
+    <select id="selectById" resultMap="manualEntryRow">
+        SELECT <include refid="columns"/> FROM external_data.manual_entry WHERE id = #{id}
+    </select>
+
+    <select id="selectByOutage" resultMap="manualEntryRow">
+        SELECT <include refid="columns"/> FROM external_data.manual_entry
+         WHERE outage_id = #{outageId} ORDER BY entered_at DESC, id
+    </select>
+</mapper>

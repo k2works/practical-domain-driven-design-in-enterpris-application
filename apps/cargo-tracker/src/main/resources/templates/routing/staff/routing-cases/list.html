@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'routing-cases')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>経路設計案件一覧 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1>経路設計案件一覧</h1>
+    <!-- S-05（Bolt 17）。荷主が詳細経路設計を依頼した案件を、見積有効期限の近い順に 1 頁 50 件で示す（#57）。状態の絞り込みは後の Bolt -->
+    <p class="alert alert-info" th:if="${noAssignedCompanies}">担当企業がまだないので、表示できる経路設計の案件はありません。システム管理者に担当企業の割り当てを頼んでください。</p>
+    <p th:if="${#lists.isEmpty(cases) and !noAssignedCompanies}">詳細経路設計の依頼はまだありません。</p>
+    <!-- 狭い画面では表だけを横にスクロールさせ、ページ全体を横にスクロールさせない（WCAG 1.4.10 の表の例外） -->
+    <div th:unless="${#lists.isEmpty(cases)}" class="table-scroll" tabindex="0" role="region"
+         aria-labelledby="cases-caption">
+    <table class="table">
+        <caption id="cases-caption">詳細経路設計の依頼（見積有効期限の近い順。同じなら依頼の古い順）</caption>
+        <thead>
+        <tr>
+            <th scope="col">案件番号</th>
+            <th scope="col">見積依頼</th>
+            <th scope="col">出発地・目的地</th>
+            <th scope="col">希望到着期限</th>
+            <th scope="col">見積有効期限</th>
+            <th scope="col">依頼の日時</th>
+            <th scope="col">状態</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="routingCase : ${cases}">
+            <td><a th:href="@{/staff/routing-cases/{number}(number=${routingCase.number()})}" th:text="${routingCase.number()}">RC-2026-0001</a></td>
+            <td th:text="${routingCase.transportRequest()}">TR-2026-0001 版 1</td>
+            <td th:text="${routingCase.route()}">JPTYO から NLRTM</td>
+            <td th:text="${routingCase.arrivalDeadline()}">2026-11-02 09:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-02 00:00）</td>
+            <td>
+                <span th:text="${routingCase.quotationExpiresAt()}">2026-10-08 18:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 09:00）</span>
+                <strong th:if="${routingCase.quotationExpired()}">（見積りの期限切れ）</strong>
+            </td>
+            <td th:text="${routingCase.requestedAt()}">2026-10-06 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-06 02:00）</td>
+            <td th:text="${routingCase.status()}">候補の算出待ち</td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+    <nav th:if="${casePage.pageCount() > 1}" aria-label="経路設計案件の一覧の頁の送り" class="mt-3">
+        <p>
+            <span th:text="${casePage.total()} + ' 件中 ' + ${casePage.firstNumber()} + '〜' + ${casePage.lastNumber()} + ' 件'">120 件中 51〜100 件</span>
+            （<span aria-current="page" th:text="${casePage.page()} + ' / ' + ${casePage.pageCount()} + ' 頁'">2 / 3 頁</span>）
+        </p>
+        <a th:if="${casePage.hasPrevious()}" rel="prev" class="me-3"
+           th:href="@{/staff/routing-cases(page=${casePage.page() - 1})}">前の頁</a>
+        <a th:if="${casePage.hasNext()}" rel="next"
+           th:href="@{/staff/routing-cases(page=${casePage.page() + 1})}">次の頁</a>
+    </nav></main>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'bookings')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|申請 ${request.requestNo()} の判断 ${trackingNumber} - cargo-tracker|">申請 1 の判断 CTABCDEFGH2345 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="|申請 ${request.requestNo()} の判断 ${trackingNumber}|">申請 1 の判断 CTABCDEFGH2345</h1>
+    <!--/* この画面自体を確かめる領域にする（BR-13）。取消しの承認は元に戻せないので、確認のチェックを置く（US-05 AC4・AC5。Bolt 65・65-1） */-->
+    <dl class="row">
+        <dt class="col-sm-3">予約の状態</dt>
+        <dd class="col-sm-9" th:text="${bookingStatus}">確定済み</dd>
+        <dt class="col-sm-3">種類</dt>
+        <dd class="col-sm-9" th:text="${request.kind()}">取消し</dd>
+        <dt class="col-sm-3">申請の日時</dt>
+        <dd class="col-sm-9" th:text="${request.requestedAt()}">2026-10-09 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-09 01:00）</dd>
+        <dt class="col-sm-3">内容と理由</dt>
+        <dd class="col-sm-9 app-preline" th:text="${request.detail()}">出荷を取りやめた</dd>
+    </dl>
+    <p id="decision-notice" th:if="${cancellation}">取消しを承認すると予約は取消済みになり、元に戻せません。</p>
+    <p id="decision-notice" th:unless="${cancellation}">料金か経路に影響する変更を承認すると、予約は変更中になります。予約の詳細から、経路に影響する変更は経路の再設計が確定した後に、料金に影響する変更は新しい料金で再見積りして荷主が再承認した後に、確定済みに戻せます（両方に影響する変更は、経路が先です）。</p>
+    <p th:if="${decisionProblem}" class="alert alert-danger" role="alert" th:text="${decisionProblem}">判断の理由を入力してください</p>
+    <form th:action="@{/staff/bookings/{trackingNumber}/amendment-requests/{requestNo}/decision(trackingNumber=${trackingNumber}, requestNo=${request.requestNo()})}"
+          method="post" aria-describedby="decision-notice">
+        <input type="hidden" name="expectedVersion" th:value="${expectedVersion}">
+        <fieldset class="mb-3">
+            <legend class="fs-6">判断</legend>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="decision" id="decision-approve" value="APPROVE"
+                       required th:checked="${selectedDecision == 'APPROVE'}">
+                <label class="form-check-label" for="decision-approve">承認する</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="decision" id="decision-reject" value="REJECT"
+                       required th:checked="${selectedDecision == 'REJECT'}">
+                <label class="form-check-label" for="decision-reject">却下する</label>
+            </div>
+        </fieldset>
+        <div class="mb-3">
+            <label for="decision-note" class="form-label">判断の理由（必須。4,000 文字まで。荷主にも示します）</label>
+            <textarea id="decision-note" name="note" class="form-control" rows="4" maxlength="4000" required
+                      th:text="${decisionNote}"></textarea>
+        </div>
+        <!--/* 変更の承認で示す影響（US-05 AC4）。却下では使わない */-->
+        <fieldset class="mb-3" th:unless="${cancellation}">
+            <legend class="fs-6">承認するときの影響（影響がなければ、どちらも選びません）</legend>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="decision-price" name="priceAffected" value="yes"
+                       th:checked="${priceAffected}">
+                <label class="form-check-label" for="decision-price">料金に影響する（再見積りと荷主の再承認が必要）</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="decision-route" name="routeAffected" value="yes"
+                       th:checked="${routeAffected}">
+                <label class="form-check-label" for="decision-route">経路に影響する（経路の再設計が必要）</label>
+            </div>
+        </fieldset>
+        <!--/* 却下には要らないので HTML の必須にせず、サーバーが承認のときだけ求める */-->
+        <div class="form-check mb-3" th:if="${cancellation}">
+            <input class="form-check-input" type="checkbox" id="decision-confirm" name="confirm" value="yes">
+            <label class="form-check-label" for="decision-confirm">承認すると取り消せないことを確かめました（承認するとき）</label>
+        </div>
+        <button type="submit" class="btn btn-primary">判断を記録する</button>
+    </form>
+    <p><a th:href="@{/staff/bookings/{trackingNumber}(trackingNumber=${trackingNumber})}">予約の詳細へ戻る</a></p>
+</main>
+</body>
+</html>

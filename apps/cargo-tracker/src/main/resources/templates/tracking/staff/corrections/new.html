@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{::script}, 'tracking-records')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${#fields.hasErrors('${correctionForm.*}')} ? |入力内容に誤りがあります - 実績 ${milestoneNo} の訂正 ${trackingNumber} - cargo-tracker| : |実績 ${milestoneNo} の訂正 ${trackingNumber} - cargo-tracker|">実績の訂正 - cargo-tracker</title>
+    <!--/* 送信の失敗のときにエラー要約へフォーカスを移す（主要実績の登録と同じ） */-->
+    <script th:src="@{/js/transport-request-form.js}" defer></script>
+</head>
+<body>
+<main>
+    <h1 th:text="|実績 ${milestoneNo} の訂正 ${trackingNumber}|">実績 1 の訂正 CTABCDEFGH2345</h1>
+    <!--/* S-13 の訂正（Bolt 73、US-13 AC2・AC3）。今の値を初期値にする。次の確認の画面で今の値と並べる（BR-13） */-->
+    <p>原実績は消さずに残し、訂正は別の追跡管理者の承認を待ちます。承認されるまで、実績と現在状態は変わりません。</p>
+    <h2 class="h4">今の値</h2>
+    <p th:text="|${current.kind()}、${current.location()}、発生 ${current.occurredAt()}|">集荷、JPTYO、発生 2026-11-01 11:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 02:00）</p>
+    <h2 class="h4">訂正の値</h2>
+    <form th:action="@{/staff/tracking-records/{trackingNumber}/milestones/{milestoneNo}/corrections/confirm(trackingNumber=${trackingNumber},milestoneNo=${milestoneNo})}"
+          th:object="${correctionForm}" method="post" novalidate>
+        <div id="error-summary" th:if="${#fields.hasErrors('*')}" tabindex="-1" role="alert"
+             aria-labelledby="error-summary-title">
+            <h2 id="error-summary-title" th:text="|入力内容に ${#fields.errors('*').size()} 件の誤りがあります|">入力内容に 1 件の誤りがあります</h2>
+            <ul>
+                <li th:each="error : ${#fields.detailedErrors('*')}">
+                    <a th:href="|#${error.fieldName}|"
+                       th:text="|${fieldLabels[error.fieldName]}: ${error.message}|">訂正の理由: 入力してください</a>
+                </li>
+            </ul>
+        </div>
+        <input type="hidden" th:field="*{expectedVersion}">
+
+        <fieldset th:attr="aria-invalid=${#fields.hasErrors('kind')},aria-describedby=${#fields.hasErrors('kind')} ? 'kind-error' : null">
+            <legend>種類</legend>
+            <div th:each="option, stat : ${kinds}">
+                <input type="radio" th:field="*{kind}" th:value="${option.value()}"
+                       th:id="${stat.first} ? 'kind' : |kind-${stat.index}|">
+                <label th:for="${stat.first} ? 'kind' : |kind-${stat.index}|" th:text="${option.label()}">集荷</label>
+            </div>
+            <p id="kind-error" th:if="${#fields.hasErrors('kind')}" th:errors="*{kind}"></p>
+        </fieldset>
+        <div>
+            <label for="location">場所</label>
+            <p id="location-hint">UN/LOCODE。例: JPTYO</p>
+            <input id="location" type="text" class="form-control" th:field="*{location}" autocomplete="off"
+                   th:attr="aria-invalid=${#fields.hasErrors('location')},aria-describedby=${#fields.hasErrors('location')} ? 'location-hint location-error' : 'location-hint'">
+            <p id="location-error" th:if="${#fields.hasErrors('location')}" th:errors="*{location}"></p>
+        </div>
+        <div>
+            <label for="occurredAt">発生時刻（日本時間）</label>
+            <p id="occurredAt-hint">例: 2026-11-01 11:30。タイムゾーンは Asia/Tokyo（UTC+09:00）。この欄を変えなければ、今の時刻のままです</p>
+            <input id="occurredAt" type="text" class="form-control" th:field="*{occurredAt}" autocomplete="off" inputmode="numeric"
+                   th:attr="aria-invalid=${#fields.hasErrors('occurredAt')},aria-describedby=${#fields.hasErrors('occurredAt')} ? 'occurredAt-hint occurredAt-error' : 'occurredAt-hint'">
+            <p id="occurredAt-error" th:if="${#fields.hasErrors('occurredAt')}" th:errors="*{occurredAt}"></p>
+        </div>
+        <div>
+            <label for="reason">訂正の理由</label>
+            <p id="reason-hint">4000 文字まで。何が誤りで、何で確かめたかを書きます</p>
+            <textarea id="reason" class="form-control" rows="4" th:field="*{reason}"
+                      th:attr="aria-invalid=${#fields.hasErrors('reason')},aria-describedby=${#fields.hasErrors('reason')} ? 'reason-hint reason-error' : 'reason-hint'"></textarea>
+            <p id="reason-error" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}"></p>
+        </div>
+        <p><button type="submit" class="btn btn-primary">確認へ進む</button></p>
+    </form>
+    <p><a th:href="@{/staff/tracking-records/{trackingNumber}(trackingNumber=${trackingNumber})}">追跡の詳細へ戻る</a></p>
+</main>
+</body>
+</html>

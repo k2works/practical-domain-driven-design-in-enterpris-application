@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout(~{::title}, ~{::main}, ~{}, 'audit-records')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>監査証跡の照会 - cargo-tracker</title>
+</head>
+<body>
+<main>
+    <h1>監査証跡の照会</h1>
+    <!--/* S-21（US-17。Bolt 68）。記録の範囲を示す。業務の操作の記録は Bolt 68-1、欠落の表示はその後 */-->
+    <div id="audit-scope" class="alert alert-info">
+        <p class="mb-1">示すのは、認証、利用者の管理、担当や管理の範囲の外の試行、外部原本の採否、情報源の再開、権限のない監査証跡の照会の記録です。</p>
+        <p class="mb-0">業務の操作は、見積依頼の承認・差戻し・条件の変更・取下げ、見積りの提示・承認・辞退、経路の確定、本予約の確定と予約の変更・取消しの申請・判断・確定・取りやめ、追跡の実績の登録・採用、訂正の登録・承認・却下、荷受人の招待・受諾・取消しを記録しています。有人案件の対応などはまだ記録していません。記録がないことは、操作がなかったことを意味しません。</p>
+    </div>
+    <p th:if="${problem}" class="alert alert-danger" role="alert" th:text="${problem}">期間は 31 日以内にしてください</p>
+    <form th:action="@{/staff/audit-records}" method="get" aria-describedby="audit-scope" class="mb-4">
+        <div class="mb-2">
+            <label for="audit-from" class="form-label">開始日（必須）</label>
+            <input type="date" id="audit-from" name="from" class="form-control w-auto" required th:value="${from}">
+        </div>
+        <div class="mb-2">
+            <label for="audit-to" class="form-label">終了日（必須。開始日を含めて 31 日まで）</label>
+            <input type="date" id="audit-to" name="to" class="form-control w-auto" required th:value="${to}">
+        </div>
+        <div class="mb-2">
+            <label for="audit-target-type" class="form-label">対象の種類</label>
+            <select id="audit-target-type" name="targetType" class="form-select w-auto">
+                <option value="">指定しない</option>
+                <option th:each="type : ${targetTypes}" th:value="${type.key}" th:text="${type.value}"
+                        th:selected="${type.key == targetType}">見積依頼</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="audit-target-id" class="form-label">対象の ID（対象の種類を選んだとき）</label>
+            <input type="text" id="audit-target-id" name="targetId" class="form-control" maxlength="100" th:value="${targetId}">
+        </div>
+        <button type="submit" class="btn btn-primary">照会する</button>
+    </form>
+    <th:block th:if="${entries != null}">
+        <section aria-labelledby="audit-gaps-heading" class="mb-4">
+            <h2 id="audit-gaps-heading" class="h5"
+                th:text="${inspection.total > 0} ? |調査が必要（監査記録のない操作 ${inspection.total} 件）| : '監査記録の欠落の点検'">監査記録の欠落の点検</h2>
+            <p th:if="${!inspection.applicable}">この条件は欠落の点検の対象外です。</p>
+            <p th:if="${inspection.applicable and inspection.total == 0}">監査記録のない操作はありません。</p>
+            <div th:if="${inspection.total > 0}" class="table-responsive" role="region" aria-label="監査記録のない操作の表" tabindex="0">
+                <table class="table table-sm table-warning">
+                    <caption class="visually-hidden">監査記録のない操作（発生時刻の古い順）</caption>
+                    <thead><tr><th scope="col">時刻</th><th scope="col">操作</th><th scope="col">対象</th></tr></thead>
+                    <tbody>
+                        <tr th:each="gap : ${inspection.gaps}">
+                            <td th:text="${gap.occurredAt}"></td>
+                            <td th:text="${gap.action}"></td>
+                            <td th:text="${gap.target}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p th:if="${inspection.rest > 0}" th:text="|ほかに ${inspection.rest} 件あります。期間か対象を絞ってください。|"></p>
+            <p class="text-body-secondary small"
+               th:text="|${inspection.since} 以後の${inspection.targets}の操作を点検しています。|"></p>
+        </section>
+        <p th:if="${#lists.isEmpty(entries) and page == 1}" role="status">条件に合う監査記録はありません。</p>
+        <p th:if="${#lists.isEmpty(entries) and page > 1}" role="status">このページに記録はありません。</p>
+        <p th:if="${!#lists.isEmpty(entries) and (page > 1 or hasNext)}" role="status"
+           th:text="|${page} ページ目（${first}〜${first + #lists.size(entries) - 1} 件目）|">2 ページ目（201〜400 件目）</p>
+        <div th:unless="${#lists.isEmpty(entries)}" class="table-scroll" tabindex="0" role="region"
+             aria-labelledby="audit-caption">
+            <table class="table">
+                <caption id="audit-caption">監査記録（発生時刻の古い順）</caption>
+                <thead>
+                <tr>
+                    <th scope="col">時刻</th>
+                    <th scope="col" class="text-nowrap">操作</th>
+                    <th scope="col">主体</th>
+                    <th scope="col">対象</th>
+                    <th scope="col" class="text-nowrap">結果</th>
+                    <th scope="col" class="text-nowrap">理由</th>
+                    <th scope="col">変更前後</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="entry : ${entries}">
+                    <td th:text="${entry.occurredAt()}">2026-11-01 10:00 Asia/Tokyo（UTC+09:00）（UTC 2026-11-01 01:00）</td>
+                    <td class="text-nowrap" th:text="${entry.action()}">役割の変更</td>
+                    <td th:text="${entry.actor()}">管理 花子（A 社）</td>
+                    <td class="text-break" th:text="${entry.target()}">利用者 u-1（版 3）</td>
+                    <td class="text-nowrap" th:text="${entry.result()}">成功</td>
+                    <td class="text-break" th:text="${entry.reason()}">NOT_AUDITOR</td>
+                    <td class="text-break"><span th:if="${entry.before() != null}" th:text="|前: ${entry.before()}|">前: SALES</span><br th:if="${entry.before() != null and entry.after() != null}"><span th:if="${entry.after() != null}" th:text="|後: ${entry.after()}|">後: SALES,AUDITOR</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav th:if="${page > 1 or hasNext}" aria-label="監査記録のページ" class="d-flex gap-3 mb-4">
+            <a th:if="${page > 1}"
+               th:href="@{/staff/audit-records(from=${from},to=${to},targetType=${targetType},targetId=${targetId},page=${page - 1})}"
+               th:text="|前の ${limit} 件|">前の 200 件</a>
+            <a th:if="${hasNext}"
+               th:href="@{/staff/audit-records(from=${from},to=${to},targetType=${targetType},targetId=${targetId},page=${page + 1})}"
+               th:text="|次の ${limit} 件|">次の 200 件</a>
+        </nav>
+    </th:block>
+</main>
+</body>
+</html>

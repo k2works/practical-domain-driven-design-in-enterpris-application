@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 停止期間（Bolt 77）。同じ情報源の続いている停止は 1 件まで（PostgreSQL は部分一意索引 ux_outage_open_data_source）。H2 と PostgreSQL の共通の構文で書く（ADR-007）。 -->
+<mapper namespace="com.example.cargotracker.externaldata.infrastructure.persistence.OutageMapper">
+
+    <resultMap id="outageRow" type="com.example.cargotracker.externaldata.infrastructure.persistence.OutageRow">
+        <constructor>
+            <idArg column="id" name="id" javaType="java.util.UUID"/>
+            <arg column="data_source_id" name="dataSourceId" javaType="java.util.UUID"/>
+            <arg column="started_at" name="startedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="started_by" name="startedBy" javaType="java.util.UUID"/>
+            <arg column="ended_at" name="endedAt" javaType="java.time.OffsetDateTime"/>
+            <arg column="ended_by" name="endedBy" javaType="java.util.UUID"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="columns">id, data_source_id, started_at, started_by, ended_at, ended_by</sql>
+
+    <insert id="insert">
+        INSERT INTO external_data.outage (id, data_source_id, started_at, started_by, ended_at, ended_by)
+        VALUES (#{id}, #{dataSourceId}, #{startedAt}, #{startedBy},
+                #{endedAt,jdbcType=TIMESTAMP_WITH_TIMEZONE}, #{endedBy,jdbcType=OTHER})
+    </insert>
+
+    <select id="selectById" resultMap="outageRow">
+        SELECT <include refid="columns"/> FROM external_data.outage WHERE id = #{id}
+    </select>
+
+    <!-- 復旧の記録と手動情報の登録が重ならないよう、行を待たせる（Bolt 77 の計画の手順 (3)） -->
+    <select id="selectByIdForUpdate" resultMap="outageRow" flushCache="true" useCache="false">
+        SELECT <include refid="columns"/> FROM external_data.outage WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectOpenByDataSource" resultMap="outageRow">
+        SELECT <include refid="columns"/> FROM external_data.outage
+         WHERE data_source_id = #{dataSourceId} AND ended_at IS NULL
+    </select>
+
+    <select id="selectAll" resultMap="outageRow">
+        SELECT <include refid="columns"/> FROM external_data.outage ORDER BY started_at DESC, id
+    </select>
+
+    <!-- 続いている停止だけ。もう終わっていれば 0 件 -->
+    <update id="end">
+        UPDATE external_data.outage SET ended_at = #{endedAt}, ended_by = #{endedBy}
+         WHERE id = #{id} AND ended_at IS NULL
+    </update>
+</mapper>
