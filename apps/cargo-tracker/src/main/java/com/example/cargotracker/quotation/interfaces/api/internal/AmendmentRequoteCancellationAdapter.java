@@ -26,12 +26,8 @@ public class AmendmentRequoteCancellationAdapter implements AmendmentRequoteCanc
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int voidRequoted(String transportRequestNumber, UUID agreedQuotationId, AuthenticatedActor operator) {
-        TransportRequestNumber number;
-        try {
-            number = TransportRequestNumber.parse(transportRequestNumber);
-        } catch (IllegalArgumentException _) {
-            return 0;
-        }
+        // 予約が持つ番号は必ず正しい形。誤りは呼び出しの誤りなので、黙って 0 にせず例外のまま伝える（Bolt 108）
+        TransportRequestNumber number = TransportRequestNumber.parse(transportRequestNumber);
         return service.voidRequotedForAmendmentCancellation(number, new QuotationId(agreedQuotationId), operator);
     }
 }
