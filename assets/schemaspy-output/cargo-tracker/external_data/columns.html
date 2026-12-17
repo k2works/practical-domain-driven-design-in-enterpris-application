@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>cargotracker.external_data</title>
+        <!-- Tell the browser to be responsive to screen width -->
+        <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+        <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+        <!-- Bootstrap 3.3.5 -->
+        <link rel="stylesheet" href="bower/admin-lte/bootstrap/css/bootstrap.min.css">
+        <!-- Font Awesome -->
+        <link rel="stylesheet" href="bower/font-awesome/css/font-awesome.min.css">
+        <!-- Ionicons -->
+        <link rel="stylesheet" href="bower/ionicons/css/ionicons.min.css">
+        <!-- DataTables -->
+        <link rel="stylesheet" href="bower/datatables.net-bs/css/dataTables.bootstrap.min.css">
+        <link rel="stylesheet" href="bower/datatables.net-buttons-bs/css/buttons.bootstrap.min.css">
+        <!-- Code Mirror -->
+        <link rel="stylesheet" href="bower/codemirror/codemirror.css">
+        <!-- Fonts -->
+        <link href='fonts/indieflower/indie-flower.css' rel='stylesheet' type='text/css'>
+        <link href='fonts/source-sans-pro/source-sans-pro.css' rel='stylesheet' type='text/css'>
+
+        <!-- Theme style -->
+        <link rel="stylesheet" href="bower/admin-lte/dist/css/AdminLTE.min.css">
+        <!-- Salvattore -->
+        <link rel="stylesheet" href="bower/salvattore/salvattore.css">
+        <!-- AdminLTE Skins. Choose a skin from the css/skins
+           folder instead of downloading all of them to reduce the load. -->
+        <link rel="stylesheet" href="bower/admin-lte/dist/css/skins/_all-skins.min.css">
+        <!-- SchemaSpy -->
+        <link rel="stylesheet" href="schemaSpy.css">
+
+        <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+        <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+        <!--[if lt IE 9]>
+        <script src="bower/html5shiv/html5shiv.min.js"></script>
+        <script src="bower/respond/respond.min.js"></script>
+        <![endif]-->
+    </head>
+    <!-- ADD THE CLASS layout-top-nav TO REMOVE THE SIDEBAR. -->
+    <body class="hold-transition skin-blue layout-top-nav">
+        <div class="wrapper">
+            <header class="main-header">
+                <nav class="navbar navbar-static-top">
+                    <div class="container">
+                        <div class="navbar-header">
+                            <a href="../index.html" class="navbar-brand"><b>cargotracker</b></a><span class="navbar-brand" style="padding-left: 0">.external_data</span>
+                            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar-collapse"><i class="fa fa-bars"></i></button>
+                        </div>
+
+                        <!-- Collect the nav links, forms, and other content for toggling -->
+                        <div class="collapse navbar-collapse pull-left" id="navbar-collapse">
+                            <ul class="nav navbar-nav">
+                                <li><a href="index.html">Tables <span class="sr-only">(current)</span></a></li>
+                                <li><a href="columns.html" title="All of the columns in the schema">Columns</a></li>
+                                <li><a href="constraints.html" title="Useful for diagnosing error messages that just give constraint name or number">Constraints</a></li>
+                                <li><a href="relationships.html" title="Diagram of table relationships">Relationships</a></li>
+                                <li><a href="orphans.html" title="View of tables with neither parents nor children">Orphan&nbsp;Tables</a></li>
+                                <li><a href="anomalies.html" title="Things that might not be quite right">Anomalies</a></li>
+                                <li><a href="routines.html" title="Procedures and functions">Routines</a></li>
+                            </ul>
+                        </div>
+                        <!-- /.navbar-collapse -->
+                        <!-- Navbar Right Menu -->
+                    </div>
+                    <!-- /.container-fluid -->
+                </nav>
+            </header>
+            <!-- Main content -->
+            <!-- Full Width Column -->
+            <div class="content-wrapper">
+                <!-- Content Header (Page header) -->
+                <section class="content-header">
+                    <h1>Columns</h1>
+                </section>
+                <!-- Main content -->
+                <section class="content">
+                    <div class="box box-primary">
+                        <div class="box-header with-border">
+                            <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span>
+                            <h3 class="box-title">Columns</h3>
+                        </div>
+                        <div class="box-body">
+                            <table
+                                    id="column_table"
+                                    class="table table-bordered table-striped dataTable"
+                                    role="grid"
+                                    data-paging="true"
+                                    data-page-length="50"
+                                    data-length-change="false">
+                                <thead align='left'>
+                                    <tr>
+                                        <th>Table</th>
+                                        <th>Type</th>
+                                        <th>Column</th>
+                                        <th>Type</th>
+                                        <th>Size</th>
+                                        <th title='Are nulls allowed?'>Nullable</th>
+                                        <th title='Is column automatically updated?'>Auto</th>
+                                        <th title='Default value'>Default</th>
+                                        <th title='Comments' class="toggle"><span>Comments</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <script>
+                    var tableData = [
+    {
+        "tableName": "adopted_value",
+        "tableFileName": "adopted_value",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>採用値 ID</p>"
+    },
+    {
+        "tableName": "adopted_value",
+        "tableFileName": "adopted_value",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>received_record_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受信記録 ID</p>"
+    },
+    {
+        "tableName": "adopted_value",
+        "tableFileName": "adopted_value",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "target_type",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象の種類（VOYAGE・MILESTONE）</p>"
+    },
+    {
+        "tableName": "adopted_value",
+        "tableFileName": "adopted_value",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "target_key",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象のキー</p>"
+    },
+    {
+        "tableName": "adopted_value",
+        "tableFileName": "adopted_value",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "value_summary",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>値</p>"
+    },
+    {
+        "tableName": "adopted_value",
+        "tableFileName": "adopted_value",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "info_version",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>情報版</p>"
+    },
+    {
+        "tableName": "adopted_value",
+        "tableFileName": "adopted_value",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "published_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>公開した時刻</p>"
+    },
+    {
+        "tableName": "data_source",
+        "tableFileName": "data_source",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>情報源 ID</p>"
+    },
+    {
+        "tableName": "data_source",
+        "tableFileName": "data_source",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>provider",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>提供元</p>"
+    },
+    {
+        "tableName": "data_source",
+        "tableFileName": "data_source",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>record_type",
+        "type": "varchar",
+        "length": 50,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>原本種別</p>"
+    },
+    {
+        "tableName": "data_source",
+        "tableFileName": "data_source",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "approval_status",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>選定・承認状態（CANDIDATE・APPROVED・SUSPENDED）</p>"
+    },
+    {
+        "tableName": "data_source",
+        "tableFileName": "data_source",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "approved_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>承認者</p>"
+    },
+    {
+        "tableName": "data_source",
+        "tableFileName": "data_source",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "approved_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>承認した時刻</p>"
+    },
+    {
+        "tableName": "data_source",
+        "tableFileName": "data_source",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "version",
+        "type": "int8",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>版（楽観ロック）</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>外部原本 ID</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>provider",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>提供元</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>record_type",
+        "type": "varchar",
+        "length": 50,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>原本種別</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>external_id",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>外部 ID</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>external_version",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>外部版</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "payload_hash",
+        "type": "varchar",
+        "length": 64,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>採用中の payload のハッシュ（はじめは最初に受け取った payload。採用の判断で付け替える）</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>payload_object_key",
+        "type": "varchar",
+        "length": 500,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>採用中の payload のオブジェクトキー（はじめは最初に受け取った payload。採用の判断で付け替える）</p>"
+    },
+    {
+        "tableName": "external_record",
+        "tableFileName": "external_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "first_received_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>最初の受信時刻</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取込 ID</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>data_source_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>情報源 ID</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>file_object_key",
+        "type": "varchar",
+        "length": 500,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>ファイルの原本のオブジェクトキー</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "file_hash",
+        "type": "varchar",
+        "length": 64,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>ファイルのハッシュ</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "ingested_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取込者</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "ingested_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取込時刻</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "received_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受信件数（ファイルの物理データ行の数。ヘッダーとレコードの外の空行を除く）</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "unparsed_from_line",
+        "type": "int4",
+        "length": 10,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取り込めなかった行の始まり（物理行の番号。取り込めなかった行がなければ NULL）</p>"
+    },
+    {
+        "tableName": "ingestion",
+        "tableFileName": "ingestion",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "unparsed_line_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "0",
+        "comments": "<p>取り込めなかった物理行の数</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>手動情報 ID</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>data_source_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>情報源 ID</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>outage_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>停止期間 ID</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "source_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の参照（例: 電話の相手と日時）</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "entered_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>入力したデータ責任者</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>entered_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>入力の時刻</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "provisional",
+        "type": "bool",
+        "length": 1,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>仮の状態</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "target_type",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象の種類（VOYAGE・MILESTONE）</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "target_key",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象のキー（航海番号か追跡番号）</p>"
+    },
+    {
+        "tableName": "manual_entry",
+        "tableFileName": "manual_entry",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "value_summary",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>内容の文</p>"
+    },
+    {
+        "tableName": "outage",
+        "tableFileName": "outage",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>停止期間 ID</p>"
+    },
+    {
+        "tableName": "outage",
+        "tableFileName": "outage",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>data_source_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>情報源 ID</p>"
+    },
+    {
+        "tableName": "outage",
+        "tableFileName": "outage",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "started_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>開始の時刻</p>"
+    },
+    {
+        "tableName": "outage",
+        "tableFileName": "outage",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "started_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>開始を記録したデータ責任者</p>"
+    },
+    {
+        "tableName": "outage",
+        "tableFileName": "outage",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "ended_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>復旧の時刻（続いている間は空）</p>"
+    },
+    {
+        "tableName": "outage",
+        "tableFileName": "outage",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "ended_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>復旧を記録したデータ責任者（続いている間は空）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受信記録 ID</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>external_record_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>外部原本 ID（隔離は NULL 可。形式の誤りの受信記録は外部原本を持たない）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>ingestion_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取込 ID（取込によらない受信は NULL）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "payload_hash",
+        "type": "varchar",
+        "length": 64,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>payload のハッシュ</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>payload_object_key",
+        "type": "varchar",
+        "length": 500,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>payload のオブジェクトキー</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "acquired_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取得時刻（隔離は NULL 可。形式の誤りの受信記録は取得時刻を持たない）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>classification",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>分類（ADOPTED・DUPLICATE・QUARANTINED・DISCREPANCY）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "classification_note",
+        "type": "varchar",
+        "length": 1000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>分類の注記</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "classified_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>分類の時刻</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "first_line_number",
+        "type": "int4",
+        "length": 10,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>行の範囲の始まり（物理行の番号。ファイルの誤りと Bolt 39c3 より前の行は NULL）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "last_line_number",
+        "type": "int4",
+        "length": 10,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>行の範囲の終わり（物理行の番号。ファイルの誤りと Bolt 39c3 より前の行は NULL）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "target_key",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象のキー（航海は航海番号、主要実績は追跡番号。キーのない隔離と Bolt 39d3 より前の行は NULL）</p>"
+    },
+    {
+        "tableName": "received_record",
+        "tableFileName": "received_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "value_summary",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>値の要約（採用値と同じ規則の正規の文字列。キーのない隔離と Bolt 39d3 より前の行は NULL）</p>"
+    },
+    {
+        "tableName": "received_record_decision",
+        "tableFileName": "received_record_decision",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受信記録の判断 ID</p>"
+    },
+    {
+        "tableName": "received_record_decision",
+        "tableFileName": "received_record_decision",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>received_record_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受信記録 ID</p>"
+    },
+    {
+        "tableName": "received_record_decision",
+        "tableFileName": "received_record_decision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "decision",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>判断（ADOPTED・REJECTED）</p>"
+    },
+    {
+        "tableName": "received_record_decision",
+        "tableFileName": "received_record_decision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "decided_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>判断者</p>"
+    },
+    {
+        "tableName": "received_record_decision",
+        "tableFileName": "received_record_decision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "decided_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>判断の時刻</p>"
+    },
+    {
+        "tableName": "received_record_decision",
+        "tableFileName": "received_record_decision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "reason",
+        "type": "varchar",
+        "length": 1000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>理由</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>reconciliation_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>復旧照合 ID</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>discrepancy_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>差異の番号（照合の中で 1 から）</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>manual_entry_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>差異のある手動情報 ID</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>received_record_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>比べた原本（受信記録）ID（原本なしのときは空）</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "kind",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>差異の種類（NO_ORIGINAL・VALUE_DIFFERS）</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "description",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>差異の説明</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "resolution",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対応の記録（未対応は空。Bolt 79）</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "resolved_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対応を記録したデータ責任者（Bolt 79）</p>"
+    },
+    {
+        "tableName": "reconciliation_discrepancy",
+        "tableFileName": "reconciliation_discrepancy",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "resolved_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対応の時刻（Bolt 79）</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>復旧照合 ID</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>outage_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>停止期間 ID（停止期間ごとに 1 つ）</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "status",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>状態（IN_PROGRESS・COMPLETED）</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "expected_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>期待する件数（データ責任者が提供元の知らせを見て入力）</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "received_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受信件数（停止期間の原本の物理行の合計）</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "adopted_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>採用の受信記録の数</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "duplicate_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>重複の受信記録の数</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "quarantined_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>隔離の受信記録の数</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "discrepancy_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>差異の受信記録の数</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "unattributable_count",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取得時刻がなく停止期間に結びつけられない受信記録の数</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "started_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>照合を始めたデータ責任者</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "started_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>照合を始めた時刻</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "confirmed_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>完了を確認したデータ責任者（完了まで空。Bolt 79）</p>"
+    },
+    {
+        "tableName": "recovery_reconciliation",
+        "tableFileName": "recovery_reconciliation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "completed_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>完了の時刻（完了まで空。Bolt 79）</p>"
+    },
+    {
+        "tableName": "stored_payload",
+        "tableFileName": "stored_payload",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>object_key",
+        "type": "varchar",
+        "length": 500,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>原本のオブジェクトキー</p>"
+    },
+    {
+        "tableName": "stored_payload",
+        "tableFileName": "stored_payload",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "content",
+        "type": "bytea",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>原本の内容</p>"
+    },
+    {
+        "tableName": "stored_payload",
+        "tableFileName": "stored_payload",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "stored_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>保存した時刻</p>"
+    }
+];
+                    var config = {
+                        pagination: true
+                    };
+                </script>
+            </div>
+            <!-- /.content-wrapper -->
+            <footer class="main-footer">
+                <div>
+                    <div class="pull-right hidden-xs">
+                        <a href="https://github.com/schemaspy/schemaspy" title="GitHub for SchemaSpy"><i class="fa fa-github-square fa-2x"></i></a>
+                        <a href="http://stackoverflow.com/questions/tagged/schemaspy" title="StackOverflow for SchemaSpy"><i class="fa fa-stack-overflow fa-2x"></i></a>
+                    </div>
+                    <strong>Generated by <a href="http://schemaspy.org/" class="logo-text"><i class="fa fa-database"></i> SchemaSpy 7.0.2</a></strong>
+                </div>
+                <!-- /.container -->
+            </footer>
+        </div>
+        <!-- ./wrapper -->
+
+        <!-- jQuery 2.2.3 -->
+        <script src="bower/admin-lte/plugins/jQuery/jquery-2.2.3.min.js"></script>
+        <script src="bower/admin-lte/plugins/jQueryUI/jquery-ui.min.js"></script>
+        <!-- Bootstrap 3.3.5 -->
+        <script src="bower/admin-lte/bootstrap/js/bootstrap.min.js"></script>
+        <!-- DataTables -->
+        <script src="bower/datatables.net/jquery.dataTables.min.js"></script>
+        <script src="bower/datatables.net-bs/js/dataTables.bootstrap.min.js"></script>
+        <script src="bower/datatables.net-buttons/dataTables.buttons.min.js"></script>
+        <script src="bower/datatables.net-buttons-bs/js/buttons.bootstrap.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.html5.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.print.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.colVis.min.js"></script>
+        <!-- SheetJS -->
+        <script src="bower/js-xlsx/xlsx.full.min.js"></script>
+        <!-- pdfmake -->
+        <script src="bower/pdfmake/pdfmake.min.js"></script>
+        <script src="bower/pdfmake/vfs_fonts.js"></script>
+        <!-- SlimScroll -->
+        <script src="bower/admin-lte/plugins/slimScroll/jquery.slimscroll.min.js"></script>
+        <!-- FastClick -->
+        <script src="bower/admin-lte/plugins/fastclick/fastclick.js"></script>
+        <!-- Salvattore -->
+        <script src="bower/salvattore/salvattore.min.js"></script>
+        <!-- AnchorJS -->
+        <script src="bower/anchor-js/anchor.min.js"></script>
+        <!-- CodeMirror -->
+        <script src="bower/codemirror/codemirror.js"></script>
+        <script src="bower/codemirror/sql.js"></script>
+        <!-- AdminLTE App -->
+        <script src="bower/admin-lte/dist/js/app.min.js"></script>
+        <script src="column.js"></script>
+        <script src="schemaSpy.js"></script>
+    </body>
+</html>

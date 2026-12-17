@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cargo-tracker ユーザーマニュアル | cargo-tracker ユーザーマニュアル</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="manual-header">
+    <a class="manual-home" href="index.html">cargo-tracker ユーザーマニュアル</a>
+  </header>
+  <div class="manual-layout">
+    <nav class="manual-sidenav" aria-label="マニュアルの目次">
+      <details open>
+        <summary>目次</summary>
+        <ul>
+        <li><a href="index.html" aria-current="page">概要</a><ul class="manual-sidenav-sections"><li><a href="#%E7%AB%A0%E3%81%AE%E6%A7%8B%E6%88%90">章の構成</a></li><li><a href="#%E5%9F%B7%E7%AD%86%E3%81%AE%E6%B1%BA%E3%81%BE%E3%82%8A%E5%9F%B7%E7%AD%86%E8%80%85%E5%90%91%E3%81%91">執筆の決まり（執筆者向け）</a></li></ul></li>
+        <li><a href="00-%E3%81%AF%E3%81%98%E3%82%81%E3%81%AB.html">はじめに</a></li>
+        <li><a href="01-%E6%A5%AD%E5%8B%99%E3%83%95%E3%83%AD%E3%83%BC.html">1 章 業務フロー</a></li>
+        <li><a href="02-%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E3%81%A8%E5%85%B1%E9%80%9A%E3%81%AE%E7%94%BB%E9%9D%A2.html">2 章 ログインと共通の画面</a></li>
+        <li><a href="03-%E8%A6%8B%E7%A9%8D%E4%BE%9D%E9%A0%BC.html">3 章 見積依頼</a></li>
+        <li><a href="04-%E8%A6%8B%E7%A9%8D%E3%82%8A%E3%81%B8%E3%81%AE%E5%9B%9E%E7%AD%94%E3%81%A8%E6%89%BF%E8%AA%8D.html">4 章 見積りへの回答と承認</a></li>
+        <li><a href="05-%E4%BA%88%E7%B4%84%E4%B8%80%E8%A6%A7%E3%81%A8%E8%BF%BD%E8%B7%A1%E3%81%AE%E7%85%A7%E4%BC%9A.html">5 章 予約一覧と追跡の照会</a></li>
+        <li><a href="06-%E5%8F%97%E4%BB%98%E4%B8%80%E8%A6%A7%E3%81%A8%E5%AF%A9%E6%9F%BB%E3%81%A8%E8%A6%8B%E7%A9%8D%E3%82%8A.html">6 章 受付一覧と審査と見積り</a></li>
+        <li><a href="07-%E6%9C%AC%E4%BA%88%E7%B4%84%E3%81%AE%E7%A2%BA%E5%AE%9A%E3%81%A8%E4%BA%88%E7%B4%84%E4%B8%80%E8%A6%A7.html">7 章 本予約の確定と予約一覧</a></li>
+        <li><a href="08-%E7%B5%8C%E8%B7%AF%E8%A8%AD%E8%A8%88.html">8 章 経路設計</a></li>
+        <li><a href="09-%E8%BF%BD%E8%B7%A1%E7%AE%A1%E7%90%86.html">9 章 追跡管理</a></li>
+        <li><a href="10-KPI%E8%A8%88%E6%B8%AC%E8%A8%98%E9%8C%B2.html">10 章 KPI と監査証跡の照会</a></li>
+        <li><a href="11-%E5%88%A9%E7%94%A8%E8%80%85%E3%81%AE%E7%AE%A1%E7%90%86.html">11 章 利用者の管理</a></li>
+        <li><a href="12-%E5%A4%96%E9%83%A8%E3%83%87%E3%83%BC%E3%82%BF.html">12 章 外部データ</a></li>
+        <li><a href="13-%E6%9C%89%E4%BA%BA%E6%A1%88%E4%BB%B6.html">13 章 有人案件</a></li>
+        <li><a href="14-%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B%E3%81%AE%E8%BF%BD%E8%B7%A1.html">14 章 問い合わせの追跡</a></li>
+        <li><a href="15-%E9%80%9A%E7%9F%A5.html">15 章 通知</a></li>
+        <li><a href="%E7%94%A8%E8%AA%9E%E9%9B%86.html">付録 A 用語集</a></li>
+        <li><a href="%E4%BB%98%E9%8C%B2B-%E3%83%88%E3%83%A9%E3%83%96%E3%83%AB%E3%82%B7%E3%83%A5%E3%83%BC%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0.html">付録 B トラブルシューティング</a></li>
+        </ul>
+      </details>
+    </nav>
+    <main class="manual-content">
+      
+      <h1 id="cargo-tracker-ユーザーマニュアル">cargo-tracker ユーザーマニュアル</h1>
+<p>cargo-tracker（国際貨物の見積りから予約・追跡までを扱うシステム）を使う業務担当者のための手引きです。画面の前に座った担当者が、その場で手を動かせることを目的にしています。</p>
+<p>本マニュアルは Release 0.1（最初の縦の流れ）の画面を対象にしています。まだ作っていない画面（「この画面は準備中です」と示される画面）は載せていません。</p>
+<h2 id="章の構成">章の構成</h2>
+<p>章は、役割ごとのナビゲーションの並びに沿っています。業務の順序は <a href="01-%E6%A5%AD%E5%8B%99%E3%83%95%E3%83%AD%E3%83%BC.html">1 章 業務フロー</a> が示し、各章はそこから参照されます。</p>
+<table>
+<thead>
+<tr>
+<th align="left">章</th>
+<th align="left">内容</th>
+<th align="left">主に使う人</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><a href="00-%E3%81%AF%E3%81%98%E3%82%81%E3%81%AB.html">はじめに</a></td>
+<td align="left">読み方、表記の決まり、動作環境</td>
+<td align="left">全員</td>
+</tr>
+<tr>
+<td align="left"><a href="01-%E6%A5%AD%E5%8B%99%E3%83%95%E3%83%AD%E3%83%BC.html">1 章 業務フロー</a></td>
+<td align="left">見積依頼から追跡の照会までの流れと、各章への入口</td>
+<td align="left">全員</td>
+</tr>
+<tr>
+<td align="left"><a href="02-%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E3%81%A8%E5%85%B1%E9%80%9A%E3%81%AE%E7%94%BB%E9%9D%A2.html">2 章 ログインと共通の画面</a></td>
+<td align="left">ログイン、画面の構成とナビゲーション、権限がない画面、再ログイン、ログアウトの警告と延長</td>
+<td align="left">全員</td>
+</tr>
+<tr>
+<td align="left"><a href="03-%E8%A6%8B%E7%A9%8D%E4%BE%9D%E9%A0%BC.html">3 章 見積依頼</a></td>
+<td align="left">見積依頼の作成と提出、一覧、詳細、本予約の前の条件の変更と取下げ</td>
+<td align="left">荷主担当者</td>
+</tr>
+<tr>
+<td align="left"><a href="04-%E8%A6%8B%E7%A9%8D%E3%82%8A%E3%81%B8%E3%81%AE%E5%9B%9E%E7%AD%94%E3%81%A8%E6%89%BF%E8%AA%8D.html">4 章 見積りへの回答と承認</a></td>
+<td align="left">見積りへの回答（詳細経路設計へ進む）、見積りと経路の承認、再見積りした見積りをもう一度承認する</td>
+<td align="left">荷主担当者</td>
+</tr>
+<tr>
+<td align="left"><a href="05-%E4%BA%88%E7%B4%84%E4%B8%80%E8%A6%A7%E3%81%A8%E8%BF%BD%E8%B7%A1%E3%81%AE%E7%85%A7%E4%BC%9A.html">5 章 予約一覧と追跡の照会</a></td>
+<td align="left">自社の予約の一覧、貨物の追跡の照会、予約の詳細、変更・取消しの申請、荷受人の招待と追跡の照会</td>
+<td align="left">荷主担当者、荷受人（5.7・5.8）</td>
+</tr>
+<tr>
+<td align="left"><a href="06-%E5%8F%97%E4%BB%98%E4%B8%80%E8%A6%A7%E3%81%A8%E5%AF%A9%E6%9F%BB%E3%81%A8%E8%A6%8B%E7%A9%8D%E3%82%8A.html">6 章 受付一覧と審査と見積り</a></td>
+<td align="left">見積依頼の受付一覧、審査、見積りの作成と提示</td>
+<td align="left">営業担当者</td>
+</tr>
+<tr>
+<td align="left"><a href="07-%E6%9C%AC%E4%BA%88%E7%B4%84%E3%81%AE%E7%A2%BA%E5%AE%9A%E3%81%A8%E4%BA%88%E7%B4%84%E4%B8%80%E8%A6%A7.html">7 章 本予約の確定と予約一覧</a></td>
+<td align="left">予約の確定待ち、本予約の確定、予約の詳細、予約一覧、変更・取消しの申請の判断</td>
+<td align="left">営業担当者</td>
+</tr>
+<tr>
+<td align="left"><a href="08-%E7%B5%8C%E8%B7%AF%E8%A8%AD%E8%A8%88.html">8 章 経路設計</a></td>
+<td align="left">経路設計案件一覧、経路候補の比較、経路の確定</td>
+<td align="left">経路設計者</td>
+</tr>
+<tr>
+<td align="left"><a href="09-%E8%BF%BD%E8%B7%A1%E7%AE%A1%E7%90%86.html">9 章 追跡管理</a></td>
+<td align="left">追跡一覧、追跡の詳細、主要実績の登録、下書きの修正、実績の訂正の登録・承認・却下</td>
+<td align="left">追跡管理者</td>
+</tr>
+<tr>
+<td align="left"><a href="10-KPI%E8%A8%88%E6%B8%AC%E8%A8%98%E9%8C%B2.html">10 章 KPI と監査証跡の照会</a></td>
+<td align="left">週次の KPI-01・KPI-02 と基準値、監査証跡</td>
+<td align="left">監査担当者</td>
+</tr>
+<tr>
+<td align="left"><a href="11-%E5%88%A9%E7%94%A8%E8%80%85%E3%81%AE%E7%AE%A1%E7%90%86.html">11 章 利用者の管理</a></td>
+<td align="left">利用者の一覧と詳細、利用者の登録、役割の変更、利用停止と再開、ロックの解除、認証アプリの登録の解除、担当企業の割り当て</td>
+<td align="left">システム管理者</td>
+</tr>
+<tr>
+<td align="left"><a href="12-%E5%A4%96%E9%83%A8%E3%83%87%E3%83%BC%E3%82%BF.html">12 章 外部データ</a></td>
+<td align="left">外部データの取込（承認済みの情報源のファイルを取り込み、採用・重複・隔離の件数を確かめる）、隔離・差異の確認（判断を待つ隔離を一覧で確かめ、1 件ずつ、または 1 つの取込の形式の誤りをまとめて却下し、内容の違う原本を採用する）、連携停止と手動情報（停止の開始と復旧を記録し、停止中に出典を示して手動情報を登録する）、復旧照合（復旧の後に原本の件数と手動情報との差異を確かめ、対応を記録して完了する）</td>
+<td align="left">データ責任者</td>
+</tr>
+<tr>
+<td align="left"><a href="14-%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B%E3%81%AE%E8%BF%BD%E8%B7%A1.html">14 章 問い合わせの追跡</a></td>
+<td align="left">自社の問い合わせの一覧（受付番号・状態・次回更新日時・最新の回答、受付時間）、詳細（進捗と回答の履歴）、未解決の再開の依頼</td>
+<td align="left">荷主担当者</td>
+</tr>
+<tr>
+<td align="left"><a href="15-%E9%80%9A%E7%9F%A5.html">15 章 通知</a></td>
+<td align="left">荷主への通知メール（見積りの提示・経路の承認・見積りの有効期限が近い・本予約の確定・追跡の確認中）と、通知一覧（送信の結果、失敗した宛先）</td>
+<td align="left">荷主担当者</td>
+</tr>
+<tr>
+<td align="left"><a href="13-%E6%9C%89%E4%BA%BA%E6%A1%88%E4%BB%B6.html">13 章 有人案件</a></td>
+<td align="left">有人案件の一覧（未終結・未受領・期限超過・対応中の絞り込み）、有人案件の詳細と受領、進捗の更新・回答の記録・終結・再開、照会の記録（電話・メールの照会を記録して有人案件へ引き継ぐ）</td>
+<td align="left">カスタマーサポート、営業担当者、経路設計者、追跡管理者、データ責任者</td>
+</tr>
+<tr>
+<td align="left"><a href="%E7%94%A8%E8%AA%9E%E9%9B%86.html">付録 A 用語集</a></td>
+<td align="left">業務用語と画面の表記</td>
+<td align="left">全員</td>
+</tr>
+<tr>
+<td align="left"><a href="%E4%BB%98%E9%8C%B2B-%E3%83%88%E3%83%A9%E3%83%96%E3%83%AB%E3%82%B7%E3%83%A5%E3%83%BC%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0.html">付録 B トラブルシューティング</a></td>
+<td align="left">症状から引く Q&amp;A、エラーメッセージ早見表</td>
+<td align="left">全員</td>
+</tr>
+</tbody></table>
+<h2 id="執筆の決まり執筆者向け">執筆の決まり（執筆者向け）</h2>
+<h3 id="節のテンプレート">節のテンプレート</h3>
+<p>画面ごとに 1 節を立て、次の順で書きます。読者が実際に迷う順序です。</p>
+<ol>
+<li>この画面でできること（業務上の目的）</li>
+<li>画面の開き方（ナビゲーションと URL）</li>
+<li>画面の説明（キャプチャと、丸数字の項目の表。丸数字は画面の上から順）</li>
+<li>操作手順（番号付き。クリックする対象は「」で囲む）</li>
+<li>注意・補足（業務ルール上の注意、エラーのときの対処、関連する画面）</li>
+</ol>
+<p>各章の冒頭には、章で何をするか、対応する業務フローへのリンク、画面の開き方、画面の一覧を置きます。</p>
+<h3 id="画面のキャプチャ">画面のキャプチャ</h3>
+<p>キャプチャは手作業で置かず、画面の層のテストで自動で撮ります。</p>
+<pre><code class="language-bash">cd apps/cargo-tracker
+./gradlew manualScreenshots
+</code></pre>
+<ul>
+<li>撮影の手順は <code>apps/cargo-tracker/src/test/resources/features/ui/manual_screenshots.feature</code>（<code>@manual</code>）にあります。新しい画面を撮るときは、ここに「画面 &quot;…&quot; を開く」「画面を &quot;…&quot; として撮る」の手順を足します</li>
+<li>本番と同じ設定（開発用の利用者の欄がない）で撮り、データはテストが作るダミーです。実在の企業・人の情報は写りません</li>
+<li>ファイル名は <code>&lt;章番号&gt;-&lt;英字の名前&gt;.png</code> です。航海番号や追跡番号などはテストのたびに変わるので、撮り直すと値が変わります</li>
+</ul>
+<h3 id="html-のマニュアル">HTML のマニュアル</h3>
+<p>このマニュアルは、ER 図・JIG と同じくドキュメントサイトに HTML としても載ります（<code>npx gulp manual:build</code>。<code>npx gulp docs:generate</code> にも含まれます）。出力先は <code>docs/assets/manual-output/cargo-tracker/</code> です。</p>
+<h3 id="章を足したとき">章を足したとき</h3>
+<p>本ページの章の表、<a href="00-%E3%81%AF%E3%81%98%E3%82%81%E3%81%AB.html">はじめに</a> の全体の構成、<code>mkdocs.yml</code> のナビゲーションの 3 か所をそろえます。</p>
+
+      
+    </main>
+  </div>
+  <footer class="manual-footer">cargo-tracker ユーザーマニュアル</footer>
+  <script>
+    // 画面の幅が狭いときは、目次を閉じた状態で始める（本文を先に見せる。「目次」で開ける）
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      document.querySelectorAll('.manual-sidenav details').forEach((d) => d.removeAttribute('open'));
+    }
+  </script>
+</body>
+</html>

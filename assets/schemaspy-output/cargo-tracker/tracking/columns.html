@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>cargotracker.tracking</title>
+        <!-- Tell the browser to be responsive to screen width -->
+        <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+        <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+        <!-- Bootstrap 3.3.5 -->
+        <link rel="stylesheet" href="bower/admin-lte/bootstrap/css/bootstrap.min.css">
+        <!-- Font Awesome -->
+        <link rel="stylesheet" href="bower/font-awesome/css/font-awesome.min.css">
+        <!-- Ionicons -->
+        <link rel="stylesheet" href="bower/ionicons/css/ionicons.min.css">
+        <!-- DataTables -->
+        <link rel="stylesheet" href="bower/datatables.net-bs/css/dataTables.bootstrap.min.css">
+        <link rel="stylesheet" href="bower/datatables.net-buttons-bs/css/buttons.bootstrap.min.css">
+        <!-- Code Mirror -->
+        <link rel="stylesheet" href="bower/codemirror/codemirror.css">
+        <!-- Fonts -->
+        <link href='fonts/indieflower/indie-flower.css' rel='stylesheet' type='text/css'>
+        <link href='fonts/source-sans-pro/source-sans-pro.css' rel='stylesheet' type='text/css'>
+
+        <!-- Theme style -->
+        <link rel="stylesheet" href="bower/admin-lte/dist/css/AdminLTE.min.css">
+        <!-- Salvattore -->
+        <link rel="stylesheet" href="bower/salvattore/salvattore.css">
+        <!-- AdminLTE Skins. Choose a skin from the css/skins
+           folder instead of downloading all of them to reduce the load. -->
+        <link rel="stylesheet" href="bower/admin-lte/dist/css/skins/_all-skins.min.css">
+        <!-- SchemaSpy -->
+        <link rel="stylesheet" href="schemaSpy.css">
+
+        <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+        <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+        <!--[if lt IE 9]>
+        <script src="bower/html5shiv/html5shiv.min.js"></script>
+        <script src="bower/respond/respond.min.js"></script>
+        <![endif]-->
+    </head>
+    <!-- ADD THE CLASS layout-top-nav TO REMOVE THE SIDEBAR. -->
+    <body class="hold-transition skin-blue layout-top-nav">
+        <div class="wrapper">
+            <header class="main-header">
+                <nav class="navbar navbar-static-top">
+                    <div class="container">
+                        <div class="navbar-header">
+                            <a href="../index.html" class="navbar-brand"><b>cargotracker</b></a><span class="navbar-brand" style="padding-left: 0">.tracking</span>
+                            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar-collapse"><i class="fa fa-bars"></i></button>
+                        </div>
+
+                        <!-- Collect the nav links, forms, and other content for toggling -->
+                        <div class="collapse navbar-collapse pull-left" id="navbar-collapse">
+                            <ul class="nav navbar-nav">
+                                <li><a href="index.html">Tables <span class="sr-only">(current)</span></a></li>
+                                <li><a href="columns.html" title="All of the columns in the schema">Columns</a></li>
+                                <li><a href="constraints.html" title="Useful for diagnosing error messages that just give constraint name or number">Constraints</a></li>
+                                <li><a href="relationships.html" title="Diagram of table relationships">Relationships</a></li>
+                                <li><a href="orphans.html" title="View of tables with neither parents nor children">Orphan&nbsp;Tables</a></li>
+                                <li><a href="anomalies.html" title="Things that might not be quite right">Anomalies</a></li>
+                                <li><a href="routines.html" title="Procedures and functions">Routines</a></li>
+                            </ul>
+                        </div>
+                        <!-- /.navbar-collapse -->
+                        <!-- Navbar Right Menu -->
+                    </div>
+                    <!-- /.container-fluid -->
+                </nav>
+            </header>
+            <!-- Main content -->
+            <!-- Full Width Column -->
+            <div class="content-wrapper">
+                <!-- Content Header (Page header) -->
+                <section class="content-header">
+                    <h1>Columns</h1>
+                </section>
+                <!-- Main content -->
+                <section class="content">
+                    <div class="box box-primary">
+                        <div class="box-header with-border">
+                            <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span>
+                            <h3 class="box-title">Columns</h3>
+                        </div>
+                        <div class="box-body">
+                            <table
+                                    id="column_table"
+                                    class="table table-bordered table-striped dataTable"
+                                    role="grid"
+                                    data-paging="true"
+                                    data-page-length="50"
+                                    data-length-change="false">
+                                <thead align='left'>
+                                    <tr>
+                                        <th>Table</th>
+                                        <th>Type</th>
+                                        <th>Column</th>
+                                        <th>Type</th>
+                                        <th>Size</th>
+                                        <th title='Are nulls allowed?'>Nullable</th>
+                                        <th title='Is column automatically updated?'>Auto</th>
+                                        <th title='Default value'>Default</th>
+                                        <th title='Comments' class="toggle"><span>Comments</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <script>
+                    var tableData = [
+    {
+        "tableName": "business_calendar",
+        "tableFileName": "business_calendar",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>calendar_date",
+        "type": "date",
+        "length": 13,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>日付（現地）</p>"
+    },
+    {
+        "tableName": "business_calendar",
+        "tableFileName": "business_calendar",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "business_day",
+        "type": "bool",
+        "length": 1,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>営業日か</p>"
+    },
+    {
+        "tableName": "business_calendar",
+        "tableFileName": "business_calendar",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "open_time",
+        "type": "time",
+        "length": 15,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>開始（営業日だけ。営業時間は開始以上、終了未満）</p>"
+    },
+    {
+        "tableName": "business_calendar",
+        "tableFileName": "business_calendar",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "close_time",
+        "type": "time",
+        "length": 15,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>終了（営業日だけ）</p>"
+    },
+    {
+        "tableName": "business_calendar",
+        "tableFileName": "business_calendar",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "time_zone",
+        "type": "varchar",
+        "length": 50,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>時間帯（IANA）</p>"
+    },
+    {
+        "tableName": "business_calendar",
+        "tableFileName": "business_calendar",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "note",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>備考（祝日の名前など）</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>訂正の ID</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>correction_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>訂正番号（追跡記録の中の連番）</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>target_milestone_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象の実績番号</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "new_kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>訂正の種類</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "new_location_unlocode",
+        "type": "bpchar",
+        "length": 5,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>訂正の場所</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "new_occurred_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>訂正の発生時刻</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "reason",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>訂正の理由</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "status",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>状態</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "registered_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>登録した追跡管理者</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "registered_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>登録の時刻</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "approved_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>承認した追跡管理者</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "approved_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>承認の時刻</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "rejected_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>却下した追跡管理者</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "rejected_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>却下の時刻</p>"
+    },
+    {
+        "tableName": "correction",
+        "tableFileName": "correction",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "rejection_reason",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>却下の理由</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>下書きの修正の ID</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>revision_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>修正番号（追跡記録の中の連番）</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>target_milestone_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象の実績番号</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "new_kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>直した後の種類</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "new_location_unlocode",
+        "type": "bpchar",
+        "length": 5,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>直した後の場所</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "new_occurred_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>直した後の発生時刻</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "revised_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>直した追跡管理者</p>"
+    },
+    {
+        "tableName": "draft_revision",
+        "tableFileName": "draft_revision",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "revised_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>直した時刻</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>照会記録 ID</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "channel",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>経路（顧客 Web の自己照会・Web の問い合わせ・電話・メール）</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>shipper_company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>荷主企業 ID</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "inquirer_kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>照会者の種別（荷主・荷受人）</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "inquirer_user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>照会者の利用者 ID（Web の照会のとき）</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>received_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受付時刻</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "escalated",
+        "type": "bool",
+        "length": 1,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>有人対応へ移ったか（真なら受付番号がある）</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>case_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>引き継いだ有人案件の受付番号</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "recorded_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>記録した利用者 ID（電話・メール）</p>"
+    },
+    {
+        "tableName": "inquiry_record",
+        "tableFileName": "inquiry_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "created_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>記録した時刻</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>milestone_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>実績番号</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>種類</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "location_unlocode",
+        "type": "bpchar",
+        "length": 5,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>場所</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "occurred_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>発生時刻</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>source_kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の種類</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>source_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の参照</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "acquired_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の取得時刻</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "state",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>状態</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "registered_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>登録者</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "registered_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>登録時刻</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "data_source_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>情報源 ID（出典が外部原本の実績だけが持つ）</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "external_id",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>外部 ID（出典が外部原本の実績だけが持つ。提供元の中でだけ一意）</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "published_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>外部データが採用値を公開した時刻（出典が外部原本の実績だけが持つ。順の規則に使う）</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "adopted_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>採用者（外部原本の採用済み・確認中の実績だけが持つ。手入力の採用は登録者が兼ねる）</p>"
+    },
+    {
+        "tableName": "milestone",
+        "tableFileName": "milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "adopted_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>採用時刻（外部原本の採用済み・確認中の実績だけが持つ。手入力の採用は登録時刻が兼ねる）</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>拒否の記録 ID</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号（知らない追跡番号もそのまま写す）</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>実績の種類</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "location_unlocode",
+        "type": "bpchar",
+        "length": 5,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>場所（UN/LOCODE）</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "occurred_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>発生時刻</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>source_kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の種類</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>source_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の参照（DE-13 は受信記録 ID）</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "acquired_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の取得時刻</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "data_source_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>情報源 ID</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "external_id",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>外部 ID</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "reason",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>拒否の理由（UNKNOWN_TRACKING_NUMBER: 知らない追跡番号、BOOKING_CANCELLED: 取消済みの予約）</p>"
+    },
+    {
+        "tableName": "rejected_milestone",
+        "tableFileName": "rejected_milestone",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "recorded_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>記録した時刻</p>"
+    },
+    {
+        "tableName": "scheduled_leg",
+        "tableFileName": "scheduled_leg",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号</p>"
+    },
+    {
+        "tableName": "scheduled_leg",
+        "tableFileName": "scheduled_leg",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>leg_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>区間番号</p>"
+    },
+    {
+        "tableName": "scheduled_leg",
+        "tableFileName": "scheduled_leg",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>voyage_number",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>航海番号</p>"
+    },
+    {
+        "tableName": "scheduled_leg",
+        "tableFileName": "scheduled_leg",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "load_unlocode",
+        "type": "bpchar",
+        "length": 5,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>積地</p>"
+    },
+    {
+        "tableName": "scheduled_leg",
+        "tableFileName": "scheduled_leg",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "discharge_unlocode",
+        "type": "bpchar",
+        "length": 5,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>揚地</p>"
+    },
+    {
+        "tableName": "scheduled_leg",
+        "tableFileName": "scheduled_leg",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "departure_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出発予定</p>"
+    },
+    {
+        "tableName": "scheduled_leg",
+        "tableFileName": "scheduled_leg",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "arrival_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>到着予定</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>case_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受付番号（SC-YYYY-NNNN）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>種類</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>shipper_company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>荷主企業 ID（照会の範囲を限る）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "booking_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>予約 ID（参照）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号（参照。知らない追跡番号も持ち得る）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "cause",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>原因・照会内容</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "priority",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>優先度（HIGH、NORMAL）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "department",
+        "type": "varchar",
+        "length": 50,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>担当部門</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "assignee_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>担当者（受領した利用者）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "received_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受領時刻</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>receive_due_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受領期限（営業日カレンダーで数える）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "answer_due_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>回答期限</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "next_update_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>次回更新日時</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "old_version_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>旧版の参照</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "new_version_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>新版の参照</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "manual_source_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>手動入力の出典の参照</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "reconciliation_required",
+        "type": "bool",
+        "length": 1,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>復旧照合が必要か</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "reconciliation_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>復旧照合の完了の ID（外部データ。完了するまで空）</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "acknowledged_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>営業時間外の起票に受付番号と次回更新日時を直ちに返した時刻</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>status",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>状態</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "version",
+        "type": "int8",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>楽観ロックの版</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "created_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>起票時刻</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "created_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>起票者</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>最終更新時刻</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>最終更新者</p>"
+    },
+    {
+        "tableName": "service_case",
+        "tableFileName": "service_case",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>origin_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>起票元キー（システム起票の冪等。DE-13 の拒否した出典、DE-32 の経路設計案件と理由と時刻。利用者の起票は空）</p>"
+    },
+    {
+        "tableName": "service_case_answer",
+        "tableFileName": "service_case_answer",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>case_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受付番号</p>"
+    },
+    {
+        "tableName": "service_case_answer",
+        "tableFileName": "service_case_answer",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>answer_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>回答番号（案件の中で 1 から）</p>"
+    },
+    {
+        "tableName": "service_case_answer",
+        "tableFileName": "service_case_answer",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "content",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>回答の内容</p>"
+    },
+    {
+        "tableName": "service_case_answer",
+        "tableFileName": "service_case_answer",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "answered_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>回答者</p>"
+    },
+    {
+        "tableName": "service_case_answer",
+        "tableFileName": "service_case_answer",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "answered_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>回答時刻</p>"
+    },
+    {
+        "tableName": "service_case_answer",
+        "tableFileName": "service_case_answer",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "customer_response",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>顧客の回答（未解決など）</p>"
+    },
+    {
+        "tableName": "service_case_answer",
+        "tableFileName": "service_case_answer",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "customer_responded_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>顧客が回答した時刻</p>"
+    },
+    {
+        "tableName": "service_case_number_counter",
+        "tableFileName": "service_case_number_counter",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>number_year",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>年</p>"
+    },
+    {
+        "tableName": "service_case_number_counter",
+        "tableFileName": "service_case_number_counter",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "last_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>その年に振った最後の連番</p>"
+    },
+    {
+        "tableName": "service_case_progress",
+        "tableFileName": "service_case_progress",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>case_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受付番号</p>"
+    },
+    {
+        "tableName": "service_case_progress",
+        "tableFileName": "service_case_progress",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>progress_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>進捗番号（案件の中で 1 から）</p>"
+    },
+    {
+        "tableName": "service_case_progress",
+        "tableFileName": "service_case_progress",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "content",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>進捗の内容</p>"
+    },
+    {
+        "tableName": "service_case_progress",
+        "tableFileName": "service_case_progress",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "next_update_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>次回更新日時（指定した場合）</p>"
+    },
+    {
+        "tableName": "service_case_progress",
+        "tableFileName": "service_case_progress",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>更新者</p>"
+    },
+    {
+        "tableName": "service_case_progress",
+        "tableFileName": "service_case_progress",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>更新時刻</p>"
+    },
+    {
+        "tableName": "service_case_source",
+        "tableFileName": "service_case_source",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>case_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受付番号</p>"
+    },
+    {
+        "tableName": "service_case_source",
+        "tableFileName": "service_case_source",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>source_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の番号（案件の中で 1 から）</p>"
+    },
+    {
+        "tableName": "service_case_source",
+        "tableFileName": "service_case_source",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "source_kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の種類</p>"
+    },
+    {
+        "tableName": "service_case_source",
+        "tableFileName": "service_case_source",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "source_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の参照</p>"
+    },
+    {
+        "tableName": "service_case_source",
+        "tableFileName": "service_case_source",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "acquired_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>出典の取得時刻</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>tracking_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>追跡番号</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>booking_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>予約 ID（写し）</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>shipper_company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>荷主企業 ID（写し）</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "consignee_company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>荷受人企業 ID（写し）</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "booking_status",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>予約の状態（写し）</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>routing_case_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>予定の経路版の案件番号</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "route_version_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>予定の経路版番号</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "current_status",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>現在状態（導出の結果の保存）</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>status_basis_milestone_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>現在状態の根拠の実績番号</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "under_review_reason",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>確認中の理由（区分値。現在状態が確認中のときだけ持つ）</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "procedure_stage",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>手続き中の段階</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "original_eta",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>当初の到着予定</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "latest_eta",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>最新の到着見込み</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "last_acquired_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>最終取得時刻</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "version",
+        "type": "int8",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>版</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>created_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>作成時刻</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>更新時刻</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "next_expected_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>次の予定の実績の予定時刻</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "voyage_arrival_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>航海の到着予定</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "voyage_arrival_published_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>航海の到着予定の公開した時刻</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "voyage_arrival_acquired_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>航海の到着予定の取得時刻</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "voyage_arrival_source_ref",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>航海の到着予定の出典の参照</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "latest_eta_basis",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>見込みの根拠</p>"
+    },
+    {
+        "tableName": "tracking_record",
+        "tableFileName": "tracking_record",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>latest_eta_basis_milestone_no",
+        "type": "int4",
+        "length": 10,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>見込みの根拠の実績番号</p>"
+    }
+];
+                    var config = {
+                        pagination: true
+                    };
+                </script>
+            </div>
+            <!-- /.content-wrapper -->
+            <footer class="main-footer">
+                <div>
+                    <div class="pull-right hidden-xs">
+                        <a href="https://github.com/schemaspy/schemaspy" title="GitHub for SchemaSpy"><i class="fa fa-github-square fa-2x"></i></a>
+                        <a href="http://stackoverflow.com/questions/tagged/schemaspy" title="StackOverflow for SchemaSpy"><i class="fa fa-stack-overflow fa-2x"></i></a>
+                    </div>
+                    <strong>Generated by <a href="http://schemaspy.org/" class="logo-text"><i class="fa fa-database"></i> SchemaSpy 7.0.2</a></strong>
+                </div>
+                <!-- /.container -->
+            </footer>
+        </div>
+        <!-- ./wrapper -->
+
+        <!-- jQuery 2.2.3 -->
+        <script src="bower/admin-lte/plugins/jQuery/jquery-2.2.3.min.js"></script>
+        <script src="bower/admin-lte/plugins/jQueryUI/jquery-ui.min.js"></script>
+        <!-- Bootstrap 3.3.5 -->
+        <script src="bower/admin-lte/bootstrap/js/bootstrap.min.js"></script>
+        <!-- DataTables -->
+        <script src="bower/datatables.net/jquery.dataTables.min.js"></script>
+        <script src="bower/datatables.net-bs/js/dataTables.bootstrap.min.js"></script>
+        <script src="bower/datatables.net-buttons/dataTables.buttons.min.js"></script>
+        <script src="bower/datatables.net-buttons-bs/js/buttons.bootstrap.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.html5.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.print.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.colVis.min.js"></script>
+        <!-- SheetJS -->
+        <script src="bower/js-xlsx/xlsx.full.min.js"></script>
+        <!-- pdfmake -->
+        <script src="bower/pdfmake/pdfmake.min.js"></script>
+        <script src="bower/pdfmake/vfs_fonts.js"></script>
+        <!-- SlimScroll -->
+        <script src="bower/admin-lte/plugins/slimScroll/jquery.slimscroll.min.js"></script>
+        <!-- FastClick -->
+        <script src="bower/admin-lte/plugins/fastclick/fastclick.js"></script>
+        <!-- Salvattore -->
+        <script src="bower/salvattore/salvattore.min.js"></script>
+        <!-- AnchorJS -->
+        <script src="bower/anchor-js/anchor.min.js"></script>
+        <!-- CodeMirror -->
+        <script src="bower/codemirror/codemirror.js"></script>
+        <script src="bower/codemirror/sql.js"></script>
+        <!-- AdminLTE App -->
+        <script src="bower/admin-lte/dist/js/app.min.js"></script>
+        <script src="column.js"></script>
+        <script src="schemaSpy.js"></script>
+    </body>
+</html>

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<database name="cargotracker" schema="identity" type="PostgreSQL - 18.6 (Debian 18.6-1.pgdg13+2)">
+   <tables>
+      <table name="access_grant" remarks="参照許可 [no-delete]" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="参照許可 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="booking_id" nullable="false" remarks="予約 ID（予約の公開 API が引いた値。外部キーは張らない）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="consignee_company_id" nullable="false" remarks="荷受人企業 ID（予約の荷受人と一致する企業）" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_access_grant_consignee_company" implied="false" onDeleteCascade="false" schema="identity" table="company"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="consignee_user_id" nullable="true" remarks="受諾した荷受人の利用者 ID（受諾まではなし）" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_access_grant_consignee_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="status" nullable="false" remarks="状態（INVITED: 招待中、ACTIVE: 受諾済み、REVOKED: 取消し、EXPIRED: 期限切れ）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="5" name="valid_until" nullable="false" remarks="有効期限（招待の日から 14 日）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="invited_by" nullable="false" remarks="招待した荷主担当者の利用者 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="7" name="invited_at" nullable="false" remarks="招待の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="8" name="accepted_at" nullable="true" remarks="受諾の時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="revoked_by" nullable="true" remarks="取り消した荷主担当者の利用者 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="10" name="revoked_at" nullable="true" remarks="取消しの時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="version" nullable="false" remarks="楽観ロックの版" size="19" type="int8" typeCode="-5"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_access_grant" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_access_grant_booking_company" unique="false">
+            <column ascending="true" name="booking_id"/>
+            <column ascending="true" name="consignee_company_id"/>
+         </index>
+         <index name="ux_access_grant_open" unique="true">
+            <column ascending="true" name="booking_id"/>
+            <column ascending="true" name="consignee_company_id"/>
+         </index>
+         <checkConstraint constraint="((status)::text = ANY ((ARRAY['INVITED'::character varying, 'ACTIVE'::character varying, 'REVOKED'::character varying, 'EXPIRED'::character varying])::text[]))" name="ck_access_grant_status"/>
+         <checkConstraint constraint="(valid_until &gt; invited_at)" name="ck_access_grant_valid_until"/>
+      </table>
+      <table name="app_user" remarks="利用者" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="consignee_user_id" foreignKey="fk_access_grant_consignee_user" implied="false" onDeleteCascade="false" schema="identity" table="access_grant"/>
+            <child column="user_id" foreignKey="fk_login_failure_user" implied="false" onDeleteCascade="false" schema="identity" table="login_failure"/>
+            <child column="user_id" foreignKey="fk_password_reset_token_user" implied="false" onDeleteCascade="false" schema="identity" table="password_reset_token"/>
+            <child column="user_id" foreignKey="fk_recovery_code_user" implied="false" onDeleteCascade="false" schema="identity" table="recovery_code"/>
+            <child column="user_id" foreignKey="fk_totp_credential_user" implied="false" onDeleteCascade="false" schema="identity" table="totp_credential"/>
+            <child column="user_id" foreignKey="fk_user_assignment_user" implied="false" onDeleteCascade="false" schema="identity" table="user_assignment"/>
+            <child column="user_id" foreignKey="fk_user_role_user" implied="false" onDeleteCascade="false" schema="identity" table="user_role"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="company_id" nullable="false" remarks="所属企業" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_app_user_company" implied="false" onDeleteCascade="false" schema="identity" table="company"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="email" nullable="false" remarks="メールアドレス（前後の空白を除いた小文字。ログインの識別子）" size="320" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="display_name" nullable="false" remarks="表示名" size="200" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="password_hash" nullable="false" remarks="password のハッシュ（{bcrypt} の接頭辞付き。SEC-07）" size="200" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="status" nullable="false" remarks="利用状態（ACTIVE: 利用中、SUSPENDED: 利用停止）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="version" nullable="false" remarks="版（楽観ロック）" size="19" type="int8" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="7" name="created_at" nullable="false" remarks="作成時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="8" name="updated_at" nullable="false" remarks="更新時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_app_user" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_app_user_company" unique="false">
+            <column ascending="true" name="company_id"/>
+         </index>
+         <index name="ux_app_user_email" unique="true">
+            <column ascending="true" name="email"/>
+         </index>
+         <checkConstraint constraint="((email)::text = lower(TRIM(BOTH FROM email)))" name="ck_app_user_email_normalized"/>
+         <checkConstraint constraint="((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'SUSPENDED'::character varying])::text[]))" name="ck_app_user_status"/>
+      </table>
+      <table name="audit_record" remarks="監査記録 [append-only]" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="監査記録 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="1" name="occurred_at" nullable="false" remarks="発生時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="actor_user_id" nullable="true" remarks="操作者（存在しないメールアドレスでのログインの失敗では null）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="actor_company_id" nullable="true" remarks="操作者の企業" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="action" nullable="false" remarks="操作（LOGIN_SUCCEEDED・LOGIN_FAILED・LOGOUT など）" size="100" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="result" nullable="false" remarks="結果（SUCCESS・FAILURE）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="reason" nullable="true" remarks="理由（ログインの失敗の理由など）" size="100" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="correlation_id" nullable="true" remarks="相関 ID（同じ操作の記録をつなぐ。使う Bolt で埋める）" size="100" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="target_type" nullable="true" remarks="対象の種類（役割の変更では USER）" size="50" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="target_id" nullable="true" remarks="対象の ID（役割の変更では利用者 ID）" size="100" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="target_version" nullable="true" remarks="対象の版（役割の変更では更新した後の app_user.version）" size="50" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="before_state" nullable="true" remarks="変更前の要約（役割の変更では役割の名前をカンマでつないだ文字列）" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="12" name="after_state" nullable="true" remarks="変更後の要約（役割の変更では役割の名前をカンマでつないだ文字列）" size="4000" type="varchar" typeCode="12"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_audit_record" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_audit_record_actor" unique="false">
+            <column ascending="true" name="actor_user_id"/>
+            <column ascending="true" name="occurred_at"/>
+         </index>
+         <index name="ix_audit_record_occurred_at" unique="false">
+            <column ascending="true" name="occurred_at"/>
+         </index>
+         <index name="ix_audit_record_target" unique="false">
+            <column ascending="true" name="target_type"/>
+            <column ascending="true" name="target_id"/>
+            <column ascending="true" name="occurred_at"/>
+         </index>
+         <index name="ux_audit_record_external_once" unique="true">
+            <column ascending="true" name="action"/>
+            <column ascending="true" name="target_type"/>
+            <column ascending="true" name="target_id"/>
+         </index>
+         <checkConstraint constraint="((result)::text = ANY ((ARRAY['SUCCESS'::character varying, 'FAILURE'::character varying])::text[]))" name="ck_audit_record_result"/>
+      </table>
+      <table name="company" remarks="企業" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="企業 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="consignee_company_id" foreignKey="fk_access_grant_consignee_company" implied="false" onDeleteCascade="false" schema="identity" table="access_grant"/>
+            <child column="company_id" foreignKey="fk_app_user_company" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="name" nullable="false" remarks="企業名" size="200" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="kind" nullable="false" remarks="種類（SHIPPER: 荷主、CONSIGNEE: 荷受人、OPERATOR: A 社）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="active" nullable="false" remarks="有効か（無効な企業の利用者は認証できない）" size="1" type="bool" typeCode="-7"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="version" nullable="false" remarks="版（楽観ロック）" size="19" type="int8" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="5" name="created_at" nullable="false" remarks="作成時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="6" name="updated_at" nullable="false" remarks="更新時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_company" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <checkConstraint constraint="((kind)::text = ANY ((ARRAY['SHIPPER'::character varying, 'CONSIGNEE'::character varying, 'OPERATOR'::character varying])::text[]))" name="ck_company_kind"/>
+      </table>
+      <table name="kpi_baseline" remarks="KPI 基準値（パイロット開始前 4 週間の値） [append-only]" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="基準値 ID" size="2147483647" type="uuid" typeCode="1111">
+            <child column="supersedes_id" foreignKey="fk_kpi_baseline_supersedes" implied="false" onDeleteCascade="false" schema="identity" table="kpi_baseline"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="kpi" nullable="false" remarks="KPI の種類（KPI-01 経路提示リードタイム、KPI-02 自己照会率）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="period_from" nullable="false" remarks="基準値の期間の開始日（両端を含む。28 日）" size="13" type="date" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="period_to" nullable="false" remarks="基準値の期間の終了日" size="13" type="date" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="null" digits="2" id="4" name="value_p50" nullable="false" remarks="中央値（KPI-01 は分、KPI-02 は自己照会率のパーセント）" size="12" type="numeric" typeCode="2"/>
+         <column autoUpdated="false" defaultValue="null" digits="2" id="5" name="value_p90" nullable="true" remarks="90 パーセンタイル（KPI-01 の分。KPI-02 は持たない）" size="12" type="numeric" typeCode="2"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="method" nullable="false" remarks="算出方法（現行業務の記録からどう算出したか）" size="4000" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="registered_by" nullable="false" remarks="登録者の利用者 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="8" name="registered_at" nullable="false" remarks="登録時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="supersedes_id" nullable="true" remarks="訂正した前の基準値 ID（初めての登録なら NULL）" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_kpi_baseline_supersedes" implied="false" onDeleteCascade="false" schema="identity" table="kpi_baseline"/>
+         </column>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_kpi_baseline" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_kpi_baseline_kpi_registered" unique="false">
+            <column ascending="true" name="kpi"/>
+            <column ascending="true" name="registered_at"/>
+         </index>
+         <checkConstraint constraint="((kpi)::text = ANY ((ARRAY['KPI-01'::character varying, 'KPI-02'::character varying])::text[]))" name="ck_kpi_baseline_kpi"/>
+         <checkConstraint constraint="(period_to &gt;= period_from)" name="ck_kpi_baseline_period"/>
+         <checkConstraint constraint="(value_p50 &gt;= (0)::numeric)" name="ck_kpi_baseline_value_p50"/>
+         <checkConstraint constraint="((value_p90 IS NULL) OR (((kpi)::text = 'KPI-01'::text) AND (value_p90 &gt;= value_p50)))" name="ck_kpi_baseline_value_p90"/>
+      </table>
+      <table name="kpi_observation" remarks="KPI 計測記録" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="transport_request_id" nullable="false" remarks="輸送要求 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="shipper_company_id" nullable="false" remarks="荷主企業 ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="2" name="submitted_at" nullable="false" remarks="提出時刻（KPI-01 の開始）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="false" digits="0" id="3" name="excluded" nullable="false" remarks="集計からの除外" size="1" type="bool" typeCode="-7"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="transport_request_number" nullable="true" remarks="業務番号" size="20" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="5" name="first_presented_at" nullable="true" remarks="最初の提示時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="transport_request_id" sequenceNumberInPK="1"/>
+         <index name="pk_kpi_observation" unique="true">
+            <column ascending="true" name="transport_request_id"/>
+         </index>
+         <index name="ix_kpi_observation_submitted_at" unique="false">
+            <column ascending="true" name="submitted_at"/>
+         </index>
+         <checkConstraint constraint="((first_presented_at IS NULL) OR (first_presented_at &gt;= submitted_at))" name="ck_kpi_observation_first_presented_at"/>
+      </table>
+      <table name="login_failure" remarks="ログインの失敗" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="user_id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_login_failure_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="consecutive_failures" nullable="false" remarks="連続の失敗の回数（ログインの password・TOTP・回復コードの誤りを合わせて数え、ロック中の試行は数えない。2 つの要素がそろったログインの成功で 0 に戻し、ロック中は戻さない。IA-INV-03、Bolt 32）" size="10" type="int4" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="2" name="locked_until" nullable="true" remarks="ロックの期限（5 回目の失敗から 15 分。ロックしていなければ null）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="3" name="updated_at" nullable="false" remarks="更新した時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="user_id" sequenceNumberInPK="1"/>
+         <index name="pk_login_failure" unique="true">
+            <column ascending="true" name="user_id"/>
+         </index>
+         <checkConstraint constraint="(consecutive_failures &gt;= 0)" name="ck_login_failure_consecutive_failures"/>
+      </table>
+      <table name="password_reset_token" remarks="password の再設定のトークン" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="トークン ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="request_id" nullable="false" remarks="再設定の依頼または利用者の登録の ID（通知の契機の ID と同じ）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="user_id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_password_reset_token_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="token_hash" nullable="false" remarks="トークンの SHA-256 のハッシュ（16 進。平文は書かない）" size="64" type="bpchar" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="4" name="issued_at" nullable="false" remarks="発行時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="5" name="expires_at" nullable="false" remarks="期限（発行から用途の期限。再設定 30 分、利用者の招待 24 時間）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="6" name="used_at" nullable="true" remarks="使った時刻" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="7" name="invalidated_at" nullable="true" remarks="無効にした時刻（同じ利用者の新しい発行、設定の完了、利用停止の確定で）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="'RESET'::character varying" digits="0" id="8" name="purpose" nullable="false" remarks="用途（RESET 再設定、USER_INVITATION 利用者の招待）" size="20" type="varchar" typeCode="12"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_password_reset_token" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_password_reset_token_user_issued" unique="false">
+            <column ascending="true" name="user_id"/>
+            <column ascending="true" name="issued_at"/>
+         </index>
+         <index name="uk_password_reset_token_hash" unique="true">
+            <column ascending="true" name="token_hash"/>
+         </index>
+         <index name="uk_password_reset_token_request" unique="true">
+            <column ascending="true" name="request_id"/>
+         </index>
+         <checkConstraint constraint="(expires_at &gt; issued_at)" name="ck_password_reset_token_expires_at"/>
+         <checkConstraint constraint="((purpose)::text = ANY ((ARRAY['RESET'::character varying, 'USER_INVITATION'::character varying])::text[]))" name="ck_password_reset_token_purpose"/>
+         <checkConstraint constraint="((used_at IS NULL) OR (invalidated_at IS NULL))" name="ck_password_reset_token_used_or_invalidated"/>
+      </table>
+      <table name="recovery_code" remarks="回復コード" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="回復コード ID" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="user_id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_recovery_code_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="code_hash" nullable="false" remarks="回復コードのハッシュ（bcrypt。平文は書かない。SEC-09）" size="200" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="3" name="used_at" nullable="true" remarks="使った時刻（未使用は null。一度だけ使える）" size="35" type="timestamptz" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="4" name="issued_at" nullable="false" remarks="発行した時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="pk_recovery_code" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ix_recovery_code_user" unique="false">
+            <column ascending="true" name="user_id"/>
+         </index>
+      </table>
+      <table name="totp_credential" remarks="TOTP の資格" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="user_id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_totp_credential_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="secret_encrypted" nullable="false" remarks="暗号化した TOTP の秘密（平文は書かない。SEC-16）" size="500" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="last_used_step" nullable="false" remarks="最後に使った時間の刻み（epoch 秒 / 30。これ以下の刻みのコードは受け付けない）" size="19" type="int8" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="3" name="enrolled_at" nullable="false" remarks="登録した時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="user_id" sequenceNumberInPK="1"/>
+         <index name="pk_totp_credential" unique="true">
+            <column ascending="true" name="user_id"/>
+         </index>
+         <checkConstraint constraint="(last_used_step &gt;= 0)" name="ck_totp_credential_last_used_step"/>
+      </table>
+      <table name="user_assignment" remarks="担当範囲" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="user_id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_user_assignment_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="scope_kind" nullable="false" remarks="範囲の種類（COMPANY: 企業、BOOKING: 案件）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="scope_id" nullable="false" remarks="範囲の ID（COMPANY なら企業 ID）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="granted_by" nullable="true" remarks="割り当てた操作者（運用の手順で入れた行は null）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="4" name="granted_at" nullable="false" remarks="割り当てた時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="user_id" sequenceNumberInPK="1"/>
+         <primaryKey column="scope_kind" sequenceNumberInPK="2"/>
+         <primaryKey column="scope_id" sequenceNumberInPK="3"/>
+         <index name="pk_user_assignment" unique="true">
+            <column ascending="true" name="user_id"/>
+            <column ascending="true" name="scope_kind"/>
+            <column ascending="true" name="scope_id"/>
+         </index>
+         <checkConstraint constraint="((scope_kind)::text = ANY ((ARRAY['COMPANY'::character varying, 'BOOKING'::character varying])::text[]))" name="ck_user_assignment_scope_kind"/>
+      </table>
+      <table name="user_role" remarks="利用者の役割" schema="identity" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="user_id" nullable="false" remarks="利用者 ID" size="2147483647" type="uuid" typeCode="1111">
+            <parent column="id" foreignKey="fk_user_role_user" implied="false" onDeleteCascade="false" schema="identity" table="app_user"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="role" nullable="false" remarks="役割（BR-15 の 8 役割）" size="30" type="varchar" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="granted_by" nullable="true" remarks="付与した利用者（初期の登録では null）" size="2147483647" type="uuid" typeCode="1111"/>
+         <column autoUpdated="false" defaultValue="null" digits="6" id="3" name="granted_at" nullable="false" remarks="付与した時刻" size="35" type="timestamptz" typeCode="93"/>
+         <primaryKey column="user_id" sequenceNumberInPK="1"/>
+         <primaryKey column="role" sequenceNumberInPK="2"/>
+         <index name="pk_user_role" unique="true">
+            <column ascending="true" name="user_id"/>
+            <column ascending="true" name="role"/>
+         </index>
+         <checkConstraint constraint="((role)::text = ANY ((ARRAY['SHIPPER'::character varying, 'SALES'::character varying, 'ROUTE_DESIGNER'::character varying, 'TRACKING_MANAGER'::character varying, 'DATA_STEWARD'::character varying, 'CUSTOMER_SUPPORT'::character varying, 'SYSTEM_ADMIN'::character varying, 'AUDITOR'::character varying, 'CONSIGNEE'::character varying])::text[]))" name="ck_user_role_role"/>
+      </table>
+   </tables>
+</database>

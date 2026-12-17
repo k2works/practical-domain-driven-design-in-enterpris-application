@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="./assets/common.css?v=1797467623612" rel="stylesheet">
+    <link href="./assets/insight.css?v=1797467623612" rel="stylesheet">
+    <link rel="icon" href="./assets/favicon.ico?v=1797467623612">
+    <title data-i18n>インサイト</title>
+</head>
+<body class="insight">
+<header class="top">
+    <a href="./index.html">JIG</a> / <b class="jig-page-title" data-i18n>インサイト</b>
+</header>
+<main>
+    <div id="jig-document-description" class="hidden">
+        <div class="metric-description">
+            <p>lambda式の中身は、それを書いたメソッドの値に含めます。コンパイラが生成するlambdaの合成メソッドは一覧に出しません。</p>
+
+            <h3>共通メトリクス</h3>
+            <ul>
+                <li><strong>クラス数 / メソッド数</strong>: 対象に含まれるクラスやメソッドの総数です。規模の把握に使用します。</li>
+                <li><strong>使用クラス数</strong>: その対象が依存しているクラスの数です（Java標準ライブラリを除く）。値が大きいほど、他の変更の影響を受けやすくなります。</li>
+                <li><strong>循環的複雑度</strong>: コードの論理的な複雑さ（分岐やループの多さ）を表します。値が大きいほど、テストが困難になり、バグが混入しやすくなります。</li>
+                <li><strong>規模</strong>: 命令（インストラクション）の総数です。コードの物理的な行数ではなく、実行される処理のステップ数を表します。</li>
+            </ul>
+
+            <h3>クラス固有メトリクス</h3>
+            <ul>
+                <li><strong>使用クラス数(Ce)</strong>: Efferent Coupling。そのクラスが依存している外部クラスの数です。</li>
+                <li><strong>被使用クラス数(Ca)</strong>: Afferent Coupling。そのクラスに依存している外部クラスの数です。</li>
+                <li><strong>不安定性(I)</strong>: Instability。<code>Ce / (Ce + Ca)</code> で計算されます。0に近いほど「安定」（他から依存されており、自分は他に依存していない）、1に近いほど「不安定」（他から依存されておらず、自分は多くに依存している）であることを示します。</li>
+                <li><strong>凝集度欠如(LCOM)</strong>: Lack of Cohesion of Methods。メソッドとフィールドの関係性から計算される、クラスの責務の集中度合いです。0に近いほど高凝集（一つの責務に集中している）、1に近いほど低凝集（複数の責務が混在している可能性がある）であることを示します。</li>
+            </ul>
+
+            <h3>メソッド固有メトリクス</h3>
+            <ul>
+                <li><strong>使用メソッド数 / 使用フィールド数</strong>: そのメソッドが呼び出しているメソッドや参照しているフィールドの数です。</li>
+                <li><strong>自クラスフィールド使用数</strong>: そのメソッドが参照しているフィールドのうち、宣言クラス自身のフィールドの数です。</li>
+                <li><strong>自クラスメソッド呼び出し数</strong>: そのメソッドが呼び出しているメソッドのうち、宣言クラス自身のメソッドの数です。</li>
+                <li><strong>引数の数</strong>: メソッドの引数の数です。多いほど呼び出し側の負担が大きく、責務が広い可能性があります。</li>
+            </ul>
+
+            <h3>観点</h3>
+            <p>「複雑なメソッド」などよく見る条件のプリセットです。閾値はプロジェクト間で比べられるよう固定値にしています。選ぶと該当する行だけを条件の値の大きい順に表示し、条件に使っている値を強調します。</p>
+        </div>
+    </div>
+
+    <div id="insight-controls">
+        <div id="insight-tabs" class="insight-tabs" role="tablist"></div>
+        <div id="insight-scope" class="insight-scope"></div>
+        <div class="insight-filters">
+            <input type="search" id="insight-search" class="insight-search" placeholder="名前で絞り込み" data-i18n-attr="placeholder" autocomplete="off">
+            <label class="insight-toggle"><input type="checkbox" id="insight-hide-initializers"> <span data-i18n>コンストラクタ・static初期化を除く</span></label>
+        </div>
+        <div id="insight-lenses" class="insight-lenses"></div>
+        <p id="insight-status" class="insight-status" aria-live="polite"></p>
+    </div>
+
+    <table id="package-insight-list" class="insight-table" role="tabpanel" hidden>
+        <thead></thead>
+        <tbody></tbody>
+    </table>
+    <table id="type-insight-list" class="insight-table" role="tabpanel" hidden>
+        <thead></thead>
+        <tbody></tbody>
+    </table>
+    <table id="method-insight-list" class="insight-table" role="tabpanel" hidden>
+        <thead></thead>
+        <tbody></tbody>
+    </table>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.14/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js"></script>
+<script src="./assets/jig-bundle.js?v=1797467623612"></script>
+<script src="./data/navigation-data.js?v=1797467623612"></script>
+<script src="./data/diagnostics-data.js?v=1797467623612"></script>
+<script src="./data/insight-data.js?v=1797467623612"></script>
+<script src="./assets/insight.js?v=1797467623612"></script>
+</body>
+</html>

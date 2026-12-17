@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>cargotracker.identity</title>
+        <!-- Tell the browser to be responsive to screen width -->
+        <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+        <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+        <!-- Bootstrap 3.3.5 -->
+        <link rel="stylesheet" href="bower/admin-lte/bootstrap/css/bootstrap.min.css">
+        <!-- Font Awesome -->
+        <link rel="stylesheet" href="bower/font-awesome/css/font-awesome.min.css">
+        <!-- Ionicons -->
+        <link rel="stylesheet" href="bower/ionicons/css/ionicons.min.css">
+        <!-- DataTables -->
+        <link rel="stylesheet" href="bower/datatables.net-bs/css/dataTables.bootstrap.min.css">
+        <link rel="stylesheet" href="bower/datatables.net-buttons-bs/css/buttons.bootstrap.min.css">
+        <!-- Code Mirror -->
+        <link rel="stylesheet" href="bower/codemirror/codemirror.css">
+        <!-- Fonts -->
+        <link href='fonts/indieflower/indie-flower.css' rel='stylesheet' type='text/css'>
+        <link href='fonts/source-sans-pro/source-sans-pro.css' rel='stylesheet' type='text/css'>
+
+        <!-- Theme style -->
+        <link rel="stylesheet" href="bower/admin-lte/dist/css/AdminLTE.min.css">
+        <!-- Salvattore -->
+        <link rel="stylesheet" href="bower/salvattore/salvattore.css">
+        <!-- AdminLTE Skins. Choose a skin from the css/skins
+           folder instead of downloading all of them to reduce the load. -->
+        <link rel="stylesheet" href="bower/admin-lte/dist/css/skins/_all-skins.min.css">
+        <!-- SchemaSpy -->
+        <link rel="stylesheet" href="schemaSpy.css">
+
+        <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+        <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+        <!--[if lt IE 9]>
+        <script src="bower/html5shiv/html5shiv.min.js"></script>
+        <script src="bower/respond/respond.min.js"></script>
+        <![endif]-->
+    </head>
+    <!-- ADD THE CLASS layout-top-nav TO REMOVE THE SIDEBAR. -->
+    <body class="hold-transition skin-blue layout-top-nav">
+        <div class="wrapper">
+            <header class="main-header">
+                <nav class="navbar navbar-static-top">
+                    <div class="container">
+                        <div class="navbar-header">
+                            <a href="../index.html" class="navbar-brand"><b>cargotracker</b></a><span class="navbar-brand" style="padding-left: 0">.identity</span>
+                            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar-collapse"><i class="fa fa-bars"></i></button>
+                        </div>
+
+                        <!-- Collect the nav links, forms, and other content for toggling -->
+                        <div class="collapse navbar-collapse pull-left" id="navbar-collapse">
+                            <ul class="nav navbar-nav">
+                                <li><a href="index.html">Tables <span class="sr-only">(current)</span></a></li>
+                                <li><a href="columns.html" title="All of the columns in the schema">Columns</a></li>
+                                <li><a href="constraints.html" title="Useful for diagnosing error messages that just give constraint name or number">Constraints</a></li>
+                                <li><a href="relationships.html" title="Diagram of table relationships">Relationships</a></li>
+                                <li><a href="orphans.html" title="View of tables with neither parents nor children">Orphan&nbsp;Tables</a></li>
+                                <li><a href="anomalies.html" title="Things that might not be quite right">Anomalies</a></li>
+                                <li><a href="routines.html" title="Procedures and functions">Routines</a></li>
+                            </ul>
+                        </div>
+                        <!-- /.navbar-collapse -->
+                        <!-- Navbar Right Menu -->
+                    </div>
+                    <!-- /.container-fluid -->
+                </nav>
+            </header>
+            <!-- Main content -->
+            <!-- Full Width Column -->
+            <div class="content-wrapper">
+                <!-- Content Header (Page header) -->
+                <section class="content-header">
+                    <h1>Columns</h1>
+                </section>
+                <!-- Main content -->
+                <section class="content">
+                    <div class="box box-primary">
+                        <div class="box-header with-border">
+                            <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span>
+                            <h3 class="box-title">Columns</h3>
+                        </div>
+                        <div class="box-body">
+                            <table
+                                    id="column_table"
+                                    class="table table-bordered table-striped dataTable"
+                                    role="grid"
+                                    data-paging="true"
+                                    data-page-length="50"
+                                    data-length-change="false">
+                                <thead align='left'>
+                                    <tr>
+                                        <th>Table</th>
+                                        <th>Type</th>
+                                        <th>Column</th>
+                                        <th>Type</th>
+                                        <th>Size</th>
+                                        <th title='Are nulls allowed?'>Nullable</th>
+                                        <th title='Is column automatically updated?'>Auto</th>
+                                        <th title='Default value'>Default</th>
+                                        <th title='Comments' class="toggle"><span>Comments</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <script>
+                    var tableData = [
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>参照許可 ID</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>booking_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>予約 ID（予約の公開 API が引いた値。外部キーは張らない）</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>consignee_company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>荷受人企業 ID（予約の荷受人と一致する企業）</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>consignee_user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受諾した荷受人の利用者 ID（受諾まではなし）</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "status",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>状態（INVITED: 招待中、ACTIVE: 受諾済み、REVOKED: 取消し、EXPIRED: 期限切れ）</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "valid_until",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>有効期限（招待の日から 14 日）</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "invited_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>招待した荷主担当者の利用者 ID</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "invited_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>招待の時刻</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "accepted_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>受諾の時刻</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "revoked_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取り消した荷主担当者の利用者 ID</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "revoked_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>取消しの時刻</p>"
+    },
+    {
+        "tableName": "access_grant",
+        "tableFileName": "access_grant",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "version",
+        "type": "int8",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>楽観ロックの版</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用者 ID</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>所属企業</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>email",
+        "type": "varchar",
+        "length": 320,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>メールアドレス（前後の空白を除いた小文字。ログインの識別子）</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "display_name",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>表示名</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "password_hash",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>password のハッシュ（{bcrypt} の接頭辞付き。SEC-07）</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "status",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用状態（ACTIVE: 利用中、SUSPENDED: 利用停止）</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "version",
+        "type": "int8",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>版（楽観ロック）</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "created_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>作成時刻</p>"
+    },
+    {
+        "tableName": "app_user",
+        "tableFileName": "app_user",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>更新時刻</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>監査記録 ID</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>occurred_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>発生時刻</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>actor_user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>操作者（存在しないメールアドレスでのログインの失敗では null）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "actor_company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>操作者の企業</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>action",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>操作（LOGIN_SUCCEEDED・LOGIN_FAILED・LOGOUT など）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "result",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>結果（SUCCESS・FAILURE）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "reason",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>理由（ログインの失敗の理由など）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "correlation_id",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>相関 ID（同じ操作の記録をつなぐ。使う Bolt で埋める）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>target_type",
+        "type": "varchar",
+        "length": 50,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象の種類（役割の変更では USER）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>target_id",
+        "type": "varchar",
+        "length": 100,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象の ID（役割の変更では利用者 ID）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "target_version",
+        "type": "varchar",
+        "length": 50,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>対象の版（役割の変更では更新した後の app_user.version）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "before_state",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>変更前の要約（役割の変更では役割の名前をカンマでつないだ文字列）</p>"
+    },
+    {
+        "tableName": "audit_record",
+        "tableFileName": "audit_record",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "after_state",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>変更後の要約（役割の変更では役割の名前をカンマでつないだ文字列）</p>"
+    },
+    {
+        "tableName": "company",
+        "tableFileName": "company",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>企業 ID</p>"
+    },
+    {
+        "tableName": "company",
+        "tableFileName": "company",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "name",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>企業名</p>"
+    },
+    {
+        "tableName": "company",
+        "tableFileName": "company",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>種類（SHIPPER: 荷主、CONSIGNEE: 荷受人、OPERATOR: A 社）</p>"
+    },
+    {
+        "tableName": "company",
+        "tableFileName": "company",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "active",
+        "type": "bool",
+        "length": 1,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>有効か（無効な企業の利用者は認証できない）</p>"
+    },
+    {
+        "tableName": "company",
+        "tableFileName": "company",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "version",
+        "type": "int8",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>版（楽観ロック）</p>"
+    },
+    {
+        "tableName": "company",
+        "tableFileName": "company",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "created_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>作成時刻</p>"
+    },
+    {
+        "tableName": "company",
+        "tableFileName": "company",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>更新時刻</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>基準値 ID</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>kpi",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>KPI の種類（KPI-01 経路提示リードタイム、KPI-02 自己照会率）</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "period_from",
+        "type": "date",
+        "length": 13,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>基準値の期間の開始日（両端を含む。28 日）</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "period_to",
+        "type": "date",
+        "length": 13,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>基準値の期間の終了日</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "value_p50",
+        "type": "numeric",
+        "length": 12,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>中央値（KPI-01 は分、KPI-02 は自己照会率のパーセント）</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "value_p90",
+        "type": "numeric",
+        "length": 12,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>90 パーセンタイル（KPI-01 の分。KPI-02 は持たない）</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "method",
+        "type": "varchar",
+        "length": 4000,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>算出方法（現行業務の記録からどう算出したか）</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "registered_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>登録者の利用者 ID</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>registered_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>登録時刻</p>"
+    },
+    {
+        "tableName": "kpi_baseline",
+        "tableFileName": "kpi_baseline",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>supersedes_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>訂正した前の基準値 ID（初めての登録なら NULL）</p>"
+    },
+    {
+        "tableName": "kpi_observation",
+        "tableFileName": "kpi_observation",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>transport_request_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>輸送要求 ID</p>"
+    },
+    {
+        "tableName": "kpi_observation",
+        "tableFileName": "kpi_observation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "shipper_company_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>荷主企業 ID</p>"
+    },
+    {
+        "tableName": "kpi_observation",
+        "tableFileName": "kpi_observation",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>submitted_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>提出時刻（KPI-01 の開始）</p>"
+    },
+    {
+        "tableName": "kpi_observation",
+        "tableFileName": "kpi_observation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "excluded",
+        "type": "bool",
+        "length": 1,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "false",
+        "comments": "<p>集計からの除外</p>"
+    },
+    {
+        "tableName": "kpi_observation",
+        "tableFileName": "kpi_observation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "transport_request_number",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>業務番号</p>"
+    },
+    {
+        "tableName": "kpi_observation",
+        "tableFileName": "kpi_observation",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "first_presented_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>最初の提示時刻</p>"
+    },
+    {
+        "tableName": "login_failure",
+        "tableFileName": "login_failure",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用者 ID</p>"
+    },
+    {
+        "tableName": "login_failure",
+        "tableFileName": "login_failure",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "consecutive_failures",
+        "type": "int4",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>連続の失敗の回数（ログインの password・TOTP・回復コードの誤りを合わせて数え、ロック中の試行は数えない。2 つの要素がそろったログインの成功で 0 に戻し、ロック中は戻さない。IA-INV-03、Bolt 32）</p>"
+    },
+    {
+        "tableName": "login_failure",
+        "tableFileName": "login_failure",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "locked_until",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>ロックの期限（5 回目の失敗から 15 分。ロックしていなければ null）</p>"
+    },
+    {
+        "tableName": "login_failure",
+        "tableFileName": "login_failure",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>更新した時刻</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>トークン ID</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>request_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>再設定の依頼または利用者の登録の ID（通知の契機の ID と同じ）</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用者 ID</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>token_hash",
+        "type": "bpchar",
+        "length": 64,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>トークンの SHA-256 のハッシュ（16 進。平文は書かない）</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>issued_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>発行時刻</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "expires_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>期限（発行から用途の期限。再設定 30 分、利用者の招待 24 時間）</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "used_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>使った時刻</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "invalidated_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>無効にした時刻（同じ利用者の新しい発行、設定の完了、利用停止の確定で）</p>"
+    },
+    {
+        "tableName": "password_reset_token",
+        "tableFileName": "password_reset_token",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "purpose",
+        "type": "varchar",
+        "length": 20,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "'RESET'::character varying",
+        "comments": "<p>用途（RESET 再設定、USER_INVITATION 利用者の招待）</p>"
+    },
+    {
+        "tableName": "recovery_code",
+        "tableFileName": "recovery_code",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>回復コード ID</p>"
+    },
+    {
+        "tableName": "recovery_code",
+        "tableFileName": "recovery_code",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用者 ID</p>"
+    },
+    {
+        "tableName": "recovery_code",
+        "tableFileName": "recovery_code",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "code_hash",
+        "type": "varchar",
+        "length": 200,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>回復コードのハッシュ（bcrypt。平文は書かない。SEC-09）</p>"
+    },
+    {
+        "tableName": "recovery_code",
+        "tableFileName": "recovery_code",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "used_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>使った時刻（未使用は null。一度だけ使える）</p>"
+    },
+    {
+        "tableName": "recovery_code",
+        "tableFileName": "recovery_code",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "issued_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>発行した時刻</p>"
+    },
+    {
+        "tableName": "totp_credential",
+        "tableFileName": "totp_credential",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用者 ID</p>"
+    },
+    {
+        "tableName": "totp_credential",
+        "tableFileName": "totp_credential",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "secret_encrypted",
+        "type": "varchar",
+        "length": 500,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>暗号化した TOTP の秘密（平文は書かない。SEC-16）</p>"
+    },
+    {
+        "tableName": "totp_credential",
+        "tableFileName": "totp_credential",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "last_used_step",
+        "type": "int8",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>最後に使った時間の刻み（epoch 秒 / 30。これ以下の刻みのコードは受け付けない）</p>"
+    },
+    {
+        "tableName": "totp_credential",
+        "tableFileName": "totp_credential",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "enrolled_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>登録した時刻</p>"
+    },
+    {
+        "tableName": "user_assignment",
+        "tableFileName": "user_assignment",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用者 ID</p>"
+    },
+    {
+        "tableName": "user_assignment",
+        "tableFileName": "user_assignment",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>scope_kind",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>範囲の種類（COMPANY: 企業、BOOKING: 案件）</p>"
+    },
+    {
+        "tableName": "user_assignment",
+        "tableFileName": "user_assignment",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>scope_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>範囲の ID（COMPANY なら企業 ID）</p>"
+    },
+    {
+        "tableName": "user_assignment",
+        "tableFileName": "user_assignment",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "granted_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>割り当てた操作者（運用の手順で入れた行は null）</p>"
+    },
+    {
+        "tableName": "user_assignment",
+        "tableFileName": "user_assignment",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "granted_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>割り当てた時刻</p>"
+    },
+    {
+        "tableName": "user_role",
+        "tableFileName": "user_role",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>user_id",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>利用者 ID</p>"
+    },
+    {
+        "tableName": "user_role",
+        "tableFileName": "user_role",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>role",
+        "type": "varchar",
+        "length": 30,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>役割（BR-15 の 8 役割）</p>"
+    },
+    {
+        "tableName": "user_role",
+        "tableFileName": "user_role",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "granted_by",
+        "type": "uuid",
+        "length": 2147483647,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>付与した利用者（初期の登録では null）</p>"
+    },
+    {
+        "tableName": "user_role",
+        "tableFileName": "user_role",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "granted_at",
+        "type": "timestamptz",
+        "length": 35,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>付与した時刻</p>"
+    }
+];
+                    var config = {
+                        pagination: true
+                    };
+                </script>
+            </div>
+            <!-- /.content-wrapper -->
+            <footer class="main-footer">
+                <div>
+                    <div class="pull-right hidden-xs">
+                        <a href="https://github.com/schemaspy/schemaspy" title="GitHub for SchemaSpy"><i class="fa fa-github-square fa-2x"></i></a>
+                        <a href="http://stackoverflow.com/questions/tagged/schemaspy" title="StackOverflow for SchemaSpy"><i class="fa fa-stack-overflow fa-2x"></i></a>
+                    </div>
+                    <strong>Generated by <a href="http://schemaspy.org/" class="logo-text"><i class="fa fa-database"></i> SchemaSpy 7.0.2</a></strong>
+                </div>
+                <!-- /.container -->
+            </footer>
+        </div>
+        <!-- ./wrapper -->
+
+        <!-- jQuery 2.2.3 -->
+        <script src="bower/admin-lte/plugins/jQuery/jquery-2.2.3.min.js"></script>
+        <script src="bower/admin-lte/plugins/jQueryUI/jquery-ui.min.js"></script>
+        <!-- Bootstrap 3.3.5 -->
+        <script src="bower/admin-lte/bootstrap/js/bootstrap.min.js"></script>
+        <!-- DataTables -->
+        <script src="bower/datatables.net/jquery.dataTables.min.js"></script>
+        <script src="bower/datatables.net-bs/js/dataTables.bootstrap.min.js"></script>
+        <script src="bower/datatables.net-buttons/dataTables.buttons.min.js"></script>
+        <script src="bower/datatables.net-buttons-bs/js/buttons.bootstrap.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.html5.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.print.min.js"></script>
+        <script src="bower/datatables.net-buttons/buttons.colVis.min.js"></script>
+        <!-- SheetJS -->
+        <script src="bower/js-xlsx/xlsx.full.min.js"></script>
+        <!-- pdfmake -->
+        <script src="bower/pdfmake/pdfmake.min.js"></script>
+        <script src="bower/pdfmake/vfs_fonts.js"></script>
+        <!-- SlimScroll -->
+        <script src="bower/admin-lte/plugins/slimScroll/jquery.slimscroll.min.js"></script>
+        <!-- FastClick -->
+        <script src="bower/admin-lte/plugins/fastclick/fastclick.js"></script>
+        <!-- Salvattore -->
+        <script src="bower/salvattore/salvattore.min.js"></script>
+        <!-- AnchorJS -->
+        <script src="bower/anchor-js/anchor.min.js"></script>
+        <!-- CodeMirror -->
+        <script src="bower/codemirror/codemirror.js"></script>
+        <script src="bower/codemirror/sql.js"></script>
+        <!-- AdminLTE App -->
+        <script src="bower/admin-lte/dist/js/app.min.js"></script>
+        <script src="column.js"></script>
+        <script src="schemaSpy.js"></script>
+    </body>
+</html>
