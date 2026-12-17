@@ -90,7 +90,7 @@ dependencies {
 	testImplementation 'io.cucumber:gherkin'
 	testImplementation 'org.junit.platform:junit-platform-suite'
 	// 画面の層の受入シナリオ（@ui）。実ブラウザの操作とアクセシビリティの自動検査（テスト戦略）
-	testImplementation 'com.microsoft.playwright:playwright:1.63.0'
+	testImplementation 'com.microsoft.playwright:playwright:1.65.2'
 	testImplementation 'com.deque.html.axe-core:playwright:4.13.0'
 	// H2 のスモークテスト（テスト戦略）で dev プロファイルの起動とマイグレーションを確かめる。本番の成果物には含めない
 	testRuntimeOnly 'com.h2database:h2'
