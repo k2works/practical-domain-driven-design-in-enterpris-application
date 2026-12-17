@@ -62,7 +62,7 @@ dependencies {
 	implementation 'com.google.zxing:core:3.5.4'
 	// 画面の CSS と部分更新（ADR-005、技術スタック）。フロントエンドのビルドを持たず、WebJars で同梱して版を固定する（Bolt 8）
 	implementation 'org.webjars:webjars-locator-lite'
-	implementation 'org.webjars.npm:bootstrap:5.3.8'
+	implementation 'org.webjars.npm:bootstrap:5.3.9'
 	implementation 'org.webjars.npm:htmx.org:2.0.11'
 	runtimeOnly 'org.postgresql:postgresql'
 	runtimeOnly 'org.springframework.modulith:spring-modulith-runtime'
