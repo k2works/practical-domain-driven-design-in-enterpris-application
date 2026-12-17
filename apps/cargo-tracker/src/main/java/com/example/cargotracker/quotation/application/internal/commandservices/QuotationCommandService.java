@@ -301,17 +301,23 @@ public class QuotationCommandService {
 
     /**
      * 予約の変更の取りやめで、再見積りで作った新しい見積りを無効にする（US-05 AC4。Bolt 101-1、呼び手は予約の公開 API の入力ポートで、
-     * 同じトランザクションで呼ぶ）。予約が合意している見積り以外の、有効な見積り（荷主承認待ち・承認済み）だけを無効にする。予約確定済みの
-     * 輸送要求でなければ、担当の外・見つからないときも何もしない。
+     * 同じトランザクションで呼ぶ）。予約が合意している見積り以外の、有効な見積り（荷主承認待ち・承認済み）だけを無効にする。無効にするものが
+     * なければ 0 を返す（正当な結果）。
+     *
+     * <p>呼び手は予約の担当範囲と変更中であることを確かめた後でしか呼ばない。輸送要求が見つからない・担当の外・予約確定済みでないのは前提が
+     * 崩れたデータの不整合か呼び出しの誤りなので、黙って 0 を返さず例外にする（呼び手のトランザクションごと巻き戻る。Bolt 108。F-8）。
      *
      * @return 無効にした見積りの数
+     * @throws IllegalStateException 前提が崩れたとき
      */
     @Transactional
     public int voidRequotedForAmendmentCancellation(
             TransportRequestNumber number, QuotationId agreedQuotationId, AuthenticatedActor operator) {
-        if (!(scope.find(number, operator) instanceof StaffTransportRequestLookup.Found(TransportRequest request))
-                || request.status() != TransportRequestStatus.BOOKED) {
-            return 0;
+        if (!(scope.find(number, operator) instanceof StaffTransportRequestLookup.Found(TransportRequest request))) {
+            throw new IllegalStateException("予約の変更の取りやめの前提が崩れた（輸送要求が見つからないか担当の外）: " + number);
+        }
+        if (request.status() != TransportRequestStatus.BOOKED) {
+            throw new IllegalStateException("予約の変更の取りやめの前提が崩れた（輸送要求が予約確定済みでない）: " + number + "、状態 " + request.status());
         }
         List<Quotation> requoted = quotationRepository.findByTransportRequestId(request.id()).stream()
                 .filter(quotation -> !quotation.id().equals(agreedQuotationId))

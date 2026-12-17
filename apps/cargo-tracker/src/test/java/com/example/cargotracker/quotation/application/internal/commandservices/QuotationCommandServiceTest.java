@@ -1,6 +1,7 @@
 package com.example.cargotracker.quotation.application.internal.commandservices;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.quotation.acceptance.InMemoryQuotationRepository;
 import com.example.cargotracker.quotation.acceptance.InMemoryTransportRequestRepository;
@@ -560,5 +561,77 @@ class QuotationCommandServiceTest {
 
         assertThat(service.requote(new RequoteQuotationCommand(NUMBER, 1, QuotationFixture.completeInput()), OPERATOR))
                 .isEqualTo(new RequotationOutcome.Rejected(QuotationRejection.TRANSPORT_REQUEST_NOT_QUOTING));
+    }
+
+    // 予約の変更の取りやめで、再見積りの見積りを無効にする（US-05 AC4。Bolt 101-1。前提が崩れたら例外にする: Bolt 108）
+
+    @Test
+    void 取りやめで再見積りの見積りだけを無効にして件数を返す() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        service.requoteForAmendment(amendmentRequote(1, QuotationFixture.completeInput()), OPERATOR);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        QuotationId agreed =
+                quotations.findByTransportRequestIdAndNo(id, 1).orElseThrow().id();
+
+        assertThat(service.voidRequotedForAmendmentCancellation(NUMBER, agreed, OPERATOR))
+                .isEqualTo(1);
+
+        assertThat(quotations.findByTransportRequestIdAndNo(id, 2))
+                .hasValueSatisfying(requoted -> assertThat(requoted.status()).isEqualTo(QuotationStatus.VOIDED));
+    }
+
+    @Test
+    void 取りやめで再見積りがなければ無効にするものがなく0を返す() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        QuotationId agreed =
+                quotations.findByTransportRequestIdAndNo(id, 1).orElseThrow().id();
+
+        assertThat(service.voidRequotedForAmendmentCancellation(NUMBER, agreed, OPERATOR))
+                .isZero();
+
+        assertThat(quotations.findByTransportRequestIdAndNo(id, 1))
+                .hasValueSatisfying(
+                        agreedQuotation -> assertThat(agreedQuotation.status()).isEqualTo(QuotationStatus.APPROVED));
+    }
+
+    @Test
+    void 取りやめの無効化は輸送要求が見つからなければ前提が崩れたとして例外にする() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        TransportRequestNumber missing = new TransportRequestNumber(2026, 99);
+
+        assertThatThrownBy(() -> service.voidRequotedForAmendmentCancellation(
+                        missing, new QuotationId(UUID.randomUUID()), OPERATOR))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(missing.toString());
+    }
+
+    @Test
+    void 取りやめの無効化は担当の外なら前提が崩れたとして例外にする() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        QuotationId agreed =
+                quotations.findByTransportRequestIdAndNo(id, 1).orElseThrow().id();
+        AuthenticatedActor outsider = AuthenticatedActorFixture.salesHandling(STAFF, new CompanyId(UUID.randomUUID()));
+
+        assertThatThrownBy(() -> service.voidRequotedForAmendmentCancellation(NUMBER, agreed, outsider))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(NUMBER.toString());
+    }
+
+    @Test
+    void 取りやめの無効化は予約確定済みでなければ前提が崩れたとして例外にする() {
+        approvedQuotation1(TransportRequestStatus.READY_TO_BOOK);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        QuotationId agreed =
+                quotations.findByTransportRequestIdAndNo(id, 1).orElseThrow().id();
+
+        assertThatThrownBy(() -> service.voidRequotedForAmendmentCancellation(NUMBER, agreed, OPERATOR))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(NUMBER.toString());
     }
 }

@@ -1,6 +1,7 @@
 package com.example.cargotracker.booking.application.internal.commandservices;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.cargotracker.booking.acceptance.InMemoryBookingRepository;
 import com.example.cargotracker.booking.acceptance.InMemoryBookingSagaRepository;
@@ -61,7 +62,13 @@ class AmendmentCancellationCommandServiceTest {
     private final List<BusinessOperationEntry> recorded = new ArrayList<>();
     private final List<ScheduleRestoreRequest> restoreCalls = new ArrayList<>();
 
+    /** 見積りの側の前提が崩れた（輸送要求が見つからないなど）状況を作る（Bolt 108。F-8）。 */
+    private boolean quotationPremiseBroken;
+
     private final AmendmentRequoteCancellation quotation = (transportRequestNumber, agreedQuotationId, operator) -> {
+        if (quotationPremiseBroken) {
+            throw new IllegalStateException("予約の変更の取りやめの前提が崩れた: " + transportRequestNumber);
+        }
         voidCalls.add(transportRequestNumber + ":" + agreedQuotationId);
         return 1;
     };
@@ -126,6 +133,18 @@ class AmendmentCancellationCommandServiceTest {
             assertThat(entry.beforeState()).isEqualTo(BookingStatus.AMENDING.name());
             assertThat(entry.afterState()).isEqualTo(BookingStatus.CONFIRMED.name());
         });
+    }
+
+    @Test
+    void 見積りの側の前提が崩れていたら取りやめを通さず_予約も追跡も監査も変えない() {
+        amend();
+        quotationPremiseBroken = true;
+
+        assertThatThrownBy(() -> service.cancel(command(SALES, version()))).isInstanceOf(IllegalStateException.class);
+
+        assertThat(repository.findAll().getFirst().status()).isEqualTo(BookingStatus.AMENDING);
+        assertThat(restoreCalls).isEmpty();
+        assertThat(recorded).isEmpty();
     }
 
     @Test
