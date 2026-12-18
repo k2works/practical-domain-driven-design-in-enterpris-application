@@ -455,6 +455,7 @@ class QuotationCommandServiceTest {
         assertThat(recorded.getLast()).satisfies(entry -> {
             assertThat(entry.operation()).isEqualTo(BusinessOperation.QUOTATION_PRESENTED);
             assertThat(entry.targetVersion()).isEqualTo(2);
+            assertThat(entry.beforeState()).isEqualTo(QuotationStatus.PENDING_APPROVAL.name());
             assertThat(entry.afterState()).isEqualTo("AWAITING_SHIPPER_APPROVAL");
         });
     }
@@ -499,6 +500,37 @@ class QuotationCommandServiceTest {
                                 NUMBER, new QuotationId(UUID.randomUUID()), QuotationFixture.completeInput()),
                         OPERATOR))
                 .isEqualTo(new RequotationOutcome.NotFound());
+    }
+
+    @Test
+    void 予約の変更の再見積りで元の見積りをほかの利用者が先に更新していたら競合として返し保存も通知も監査もしない() {
+        approvedQuotation1(TransportRequestStatus.BOOKED);
+        TransportRequestId id =
+                transportRequests.findByNumberForStaff(NUMBER).orElseThrow().id();
+        InMemoryQuotationRepository racing = new InMemoryQuotationRepository() {
+            @Override
+            public void update(Quotation quotation) {
+                throw new ConcurrentQuotationUpdateException(quotation.id(), quotation.aggregateVersion());
+            }
+        };
+        quotations.findByTransportRequestId(id).forEach(racing::save);
+        QuotationCommandService racingService = new QuotationCommandService(
+                racing,
+                published::add,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                new StaffTransportRequestScope(transportRequests),
+                recorded::add);
+        int recordedBefore = recorded.size();
+        int publishedBefore = published.size();
+
+        assertThat(racingService.requoteForAmendment(amendmentRequote(1, QuotationFixture.completeInput()), OPERATOR))
+                .isEqualTo(new RequotationOutcome.Conflict());
+
+        assertThat(racing.findByTransportRequestIdAndNo(id, 2))
+                .as("新しい見積りを保存しない")
+                .isEmpty();
+        assertThat(published).as("DE-03 などの通知を出さない").hasSize(publishedBefore);
+        assertThat(recorded).as("監査を残さない").hasSize(recordedBefore);
     }
 
     @Test

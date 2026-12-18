@@ -35,7 +35,6 @@ public class RouteReassignmentRefusedEventHandler {
         Optional<TrackingNumber> tracking =
                 trackingRecords.findByRoutingCaseNumber(event.caseNumber()).map(TrackingRecord::trackingNumber);
         refusalCases.open(
-                event.routingCaseId().toString(),
                 event.caseNumber(),
                 event.routeVersionNo(),
                 event.previousRouteVersionNo(),

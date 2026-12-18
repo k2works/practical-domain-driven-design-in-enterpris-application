@@ -665,8 +665,8 @@ class LayerArchitectureTest {
             .beAnnotatedWith(Transactional.class);
 
     /**
-     * 共有カーネル（{@code shared.domain}）に置く振る舞いの型（インターフェース）は、監査の記録の 2 つのポートだけ（担当範囲の外の試行は
-     * ADR-019、業務の重要操作は ADR-028）。ほかのポートを共有カーネルに置くと落ちる。
+     * 共有カーネル（{@code shared.domain}）に置く振る舞いの型（インターフェース）は、監査の 3 つのポートだけ（担当範囲の外の試行の記録は
+     * ADR-019、業務の重要操作の記録とその根拠を返すポートは ADR-028）。ほかのポートを共有カーネルに置くと落ちる。
      */
     @ArchTest
     static final ArchRule 共有カーネルの振る舞いの型は監査の3つのポートだけ = classes()

@@ -39,6 +39,14 @@
           変更中の予約の確定は、確定していない版の次の、確定した版。経路の再設計の確定が足す確定した版（前の版が確定済み）は含めない。
           変更中の予約の取りやめ（Bolt 101-1）は、直前の確定した版と見積り・経路版が同じ確定した版（前の版は、確定していない版でも、
           確定済みの版でもよい）。変更の確定は、見積りか経路版が直前の確定した版と変わる
+
+          この判定は、保存した値（確定の理由の列）でなく、Booking 集約の次の不変条件から推し量る。集約を変えるときは、この SQL と
+          往復のテスト（AuditCompletenessRoundTripIntegrationTest、RouteReassignmentPersistenceIntegrationTest）を見直す（Bolt 110-4。レビュー J-10）。
+          (1) 予約版は追記だけで、確定していない版（committed_at が空）は確定の前にだけ足される（approveChange、変更中の経路版の割当て、再承認された見積りの割当て）
+          (2) 変更の確定（confirmAmendment）は、確定していない版の内容のまま次の確定した版を足す。直前の確定した版と見積りか経路版が違う
+          (3) 変更の取りやめ（cancelAmendment）は、合意している確定した版の内容で次の確定した版を足す。見積り・経路版は直前の確定した版と同じ
+          (4) 経路の再設計の確定（reassignRoute）が確定済みの予約に足す確定した版は、前の版も確定済みで、経路版だけが違う。どちらにも当たらない
+          将来、確定した版を足す新しい操作を作るときは、この 4 つのどれに当たるかを決める。「確定の理由」の列を持つ案は台帳にある（スキーマの変更で、承認が要る）
         -->
         SELECT CASE WHEN a.quotation_id = v.quotation_id AND a.route_version_no = v.route_version_no
                     THEN 'BOOKING_AMENDMENT_CANCELLED' ELSE 'BOOKING_AMENDMENT_CONFIRMED' END,

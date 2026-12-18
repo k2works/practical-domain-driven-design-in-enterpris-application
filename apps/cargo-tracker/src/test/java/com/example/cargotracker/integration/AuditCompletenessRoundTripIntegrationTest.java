@@ -7,10 +7,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 
 import com.example.cargotracker.TestcontainersConfiguration;
+import com.example.cargotracker.booking.application.internal.commands.CancelAmendmentCommand;
+import com.example.cargotracker.booking.application.internal.commands.ConfirmAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.ConfirmBookingCommand;
 import com.example.cargotracker.booking.application.internal.commands.DecideAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCancellationCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCancellationOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
+import com.example.cargotracker.booking.application.internal.commandservices.AmendmentConfirmationOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentDecisionOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
@@ -28,17 +33,20 @@ import com.example.cargotracker.quotation.application.internal.commands.Calculat
 import com.example.cargotracker.quotation.application.internal.commands.DeclineQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.commands.PresentQuotationCommand;
 import com.example.cargotracker.quotation.application.internal.commands.RequestRouteDesignCommand;
+import com.example.cargotracker.quotation.application.internal.commands.RequoteForAmendmentCommand;
 import com.example.cargotracker.quotation.application.internal.commands.ResubmitTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SendBackTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.SubmitTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commands.WithdrawTransportRequestCommand;
 import com.example.cargotracker.quotation.application.internal.commandservices.QuotationCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.QuotationResponseService;
+import com.example.cargotracker.quotation.application.internal.commandservices.RequotationOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.SubmissionOutcome;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestCommandService;
 import com.example.cargotracker.quotation.application.internal.commandservices.TransportRequestReviewService;
 import com.example.cargotracker.quotation.application.internal.queryservices.StaffQuotationQueryService;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationFixture;
+import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationId;
 import com.example.cargotracker.quotation.domain.model.valueobjects.QuotationStatus;
 import com.example.cargotracker.quotation.domain.model.valueobjects.ShipmentTermsFixture;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
@@ -155,6 +163,9 @@ class AuditCompletenessRoundTripIntegrationTest {
 
     @Autowired
     AmendmentCommandService amendments;
+
+    @Autowired
+    AmendmentCancellationCommandService amendmentCancellations;
 
     @Autowired
     TrackingRecordCommandService tracking;
@@ -328,8 +339,76 @@ class AuditCompletenessRoundTripIntegrationTest {
         assertThat(inspection("BOOKING", number.value()).gaps()).isEmpty();
     }
 
+    @Test
+    void 予約の変更の確定と取りやめと再見積りの提示は根拠と監査記録がそろい欠落にならない() {
+        // 料金に影響する変更を承認し、再見積り（QUOTATION_PRESENTED の版 2）→ 荷主の再承認 → 営業の確定まで通す
+        BookedCase confirmedCase = bookedCase();
+        TrackingNumber confirmed = confirmedCase.tracking();
+        requestAmendment(confirmed, AmendmentKind.CHANGE);
+        decideWithPriceImpact(confirmed);
+        QuotationId agreed = quotationQuery
+                .find(confirmedCase.request(), 1, SALES)
+                .orElseThrow()
+                .id();
+        assertThat(quotations.requoteForAmendment(
+                        new RequoteForAmendmentCommand(
+                                confirmedCase.request(), agreed, QuotationFixture.completeInput()),
+                        SALES))
+                .isInstanceOf(RequotationOutcome.Calculated.class);
+        awaitQuotation(confirmedCase.request(), 2, QuotationStatus.AWAITING_SHIPPER_APPROVAL);
+        responses.approve(
+                new ApproveQuotationCommand(confirmedCase.request(), 2, SHIPPER, SHIPPER_USER), SHIPPER_ACTOR);
+        await().atMost(TIMEOUT)
+                .until(
+                        () -> amendments.confirmAmendment(
+                                new ConfirmAmendmentCommand(confirmed.value(), bookingVersion(confirmed), SALES)),
+                        AmendmentConfirmationOutcome.Confirmed.class::isInstance);
+
+        // 取りやめは、料金の対応が済んでいなくても通る
+        TrackingNumber cancelled = booked();
+        requestAmendment(cancelled, AmendmentKind.CHANGE);
+        decideWithPriceImpact(cancelled);
+        assertThat(amendmentCancellations.cancel(
+                        new CancelAmendmentCommand(cancelled.value(), bookingVersion(cancelled), SALES)))
+                .isInstanceOf(AmendmentCancellationOutcome.Cancelled.class);
+
+        assertThat(evidenceOf(List.of(confirmed.value(), cancelled.value())))
+                .extracting(BusinessOperationEvidence::operation)
+                .contains(BusinessOperation.BOOKING_AMENDMENT_CONFIRMED, BusinessOperation.BOOKING_AMENDMENT_CANCELLED);
+        assertThat(inspection("BOOKING", confirmed.value()).gaps()).isEmpty();
+        assertThat(inspection("BOOKING", cancelled.value()).gaps()).isEmpty();
+        String requoteReference = confirmedCase.request().quotationReference(2);
+        assertThat(evidenceOf(List.of(requoteReference)))
+                .extracting(BusinessOperationEvidence::operation, BusinessOperationEvidence::targetVersion)
+                .as("再見積りの提示と、荷主の再承認")
+                .containsExactlyInAnyOrder(
+                        tuple(BusinessOperation.QUOTATION_PRESENTED, 2),
+                        tuple(BusinessOperation.QUOTATION_APPROVED, 1));
+        assertThat(inspection("QUOTATION", requoteReference).gaps()).isEmpty();
+    }
+
+    /** 変更の申請（1 件目）を、料金に影響する変更として承認する。予約は変更中になる。 */
+    private void decideWithPriceImpact(TrackingNumber number) {
+        assertThat(amendments.decide(new DecideAmendmentCommand(
+                        number.value(), 1, bookingVersion(number), true, true, false, "確認した", SALES)))
+                .isInstanceOf(AmendmentDecisionOutcome.Decided.class);
+    }
+
+    private void awaitQuotation(TransportRequestNumber number, int quotationNo, QuotationStatus status) {
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(quotationQuery.find(number, quotationNo, SALES))
+                        .hasValueSatisfying(
+                                quotation -> assertThat(quotation.status()).isEqualTo(status)));
+    }
+    /** 本予約の輸送要求の番号と追跡番号。 */
+    private record BookedCase(TransportRequestNumber request, TrackingNumber tracking) {}
+
     /** 本予約を確定し、追跡記録ができるまで待つ。 */
     private TrackingNumber booked() {
+        return bookedCase().tracking();
+    }
+
+    private BookedCase bookedCase() {
         TransportRequestNumber number = submitted();
         presented(number, 1);
         confirmedRoute(number);
@@ -346,7 +425,7 @@ class AuditCompletenessRoundTripIntegrationTest {
         await().atMost(TIMEOUT)
                 .until(() ->
                         trackingRecords.findByTrackingNumber(trackingNumber).isPresent());
-        return trackingNumber;
+        return new BookedCase(number, trackingNumber);
     }
 
     private void requestAmendment(TrackingNumber number, AmendmentKind kind) {

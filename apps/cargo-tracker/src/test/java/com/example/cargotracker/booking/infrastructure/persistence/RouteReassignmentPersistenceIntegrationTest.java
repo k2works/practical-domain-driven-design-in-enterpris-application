@@ -81,6 +81,24 @@ class RouteReassignmentPersistenceIntegrationTest {
                 .isEqualTo(2);
     }
 
+    /**
+     * 経路の再設計の確定が確定済みの予約に足す確定した版（前の版が確定済み、見積りは同じで経路版だけが違う）は、変更の確定でも取りやめでもないので、
+     * 根拠にしない（Bolt 110-4。レビュー J-10）。根拠の SQL は、確定した版の前の版が確定していない版か、見積りと経路版が同じかで確定と取りやめを
+     * 推し量るので、この版が前の確定した版と経路版だけ違うことに依る。経路版が同じ再設計の確定は起きない（集約が断る）。
+     */
+    @Test
+    void 経路の再設計の確定が足す確定した版は変更の確定でも取りやめでもなく根拠にしない() {
+        Booking saved = savedBooking();
+        Booking reassigned = reassigned(saved);
+        transactionTemplate.executeWithoutResult(status -> repository.saveRouteReassignment(reassigned, DESIGNER));
+
+        assertThat(evidence.find(new UtcInstant(NOW.minusSeconds(3600)), new UtcInstant(NOW.plusSeconds(3600))).stream()
+                        .filter(each ->
+                                each.targetId().equals(saved.trackingNumber().value()))
+                        .map(each -> each.operation() + ":" + each.targetVersion()))
+                .doesNotContain("BOOKING_AMENDMENT_CONFIRMED:2", "BOOKING_AMENDMENT_CANCELLED:2");
+    }
+
     @Test
     void 古い版の予約への割当ては競合になり予約版は足されない() {
         Booking saved = savedBooking();

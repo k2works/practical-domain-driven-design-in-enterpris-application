@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-17T05:57:21Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-18T04:27:17Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -378,7 +378,7 @@ gantt
 
 2026-12-16 に Release 1.1 のマイルストーンを閉じた（人が承認。human:kakimomokuri）。37 SP をすべて終えた。ソフトウェアの機能の準備の完了であり、Release 1.0 で未達だった条件と、台帳の未決（D-199〜D-203）は残る。開いていた #52（Release 1.1 の頭の返済。手が付いていない）は、マイルストーンを外してオープンのまま残した（#28・#49・#53 と同じ扱い）。[リリース完了報告書 1.1](release_report-1_1.md)
 
-Release 1.1 の締めのレビューの持ち越しは、返済の Issue にした（2026-12-17。[#72](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72)（テストの穴と小さな整理 F-6・F-7・F-9・F-12）、[#73](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73)（取りやめた見積りの無効化の fail-fast F-8。**直した**: Bolt 108、2026-12-17）、[#74](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74)（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11）、[#75](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75)（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。
+Release 1.1 の締めのレビューの持ち越しは、返済の Issue にした（2026-12-17。[#72](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72)（テストの穴と小さな整理 F-6・F-7・F-9・F-12。**直した**: Bolt 109-1（F-6・F-7・F-12）2026-12-17、Bolt 109-2（F-9。有人案件の重複を再現して起票元のキーを案件番号に揃えた）2026-12-18）、[#73](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73)（取りやめた見積りの無効化の fail-fast F-8。**直した**: Bolt 108、2026-12-17）、[#74](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74)（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11。**Bolt 110、2026-12-18**: 入口の前段を `AmendmentBookingLock` に寄せ、ADR-029 を採用し、点検は p95 185 ms で基準内。J-11 は J-3 を直し（表示名をアプリケーション層へ）、J-7 に規則を足し、J-4 は D-204（未決））、[#75](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75)（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。
 
 ### パイロット開始の条件
 
@@ -1247,6 +1247,7 @@ Bolt のレビューや終了報告で「業務責任者に確かめる」とし
 | D-201 | 変更の確定・取りやめの荷主への伝え方（レビュー J-3） | **未決**。荷主の予約の詳細は、確定・取りやめの後も申請が「承認」のままで「必要な対応」が残る。メール通知の契機に入っておらず、取りやめの理由は残さない（D-195）。推奨: 状況に「確定（予約版 N）」「取りやめ（日時）」を足し、必要な対応は済んだら消す。メールの契機と取りやめの理由は業務の判断 | system_usecase（UC-05 の手順 7）、ui_design（C-07）、マニュアル 4・5・15 | [Release 1.1 の締めのレビュー](../../review/cargo-tracker/r1_1_review_20261216.md)（2026-12-16） | 管理・コンプライアンス責任者に確かめる（仮） | 未決（人に諮る） |
 | D-202 | 営業が変更中の予約に気づく手段（レビュー J-4。パイロット開始の条件「承認待ちの申請に営業がどう気づくか」と合わせる） | **未決**。S-10 の一覧は変更中の予約を「承認待ち／なし」と区別できない。推奨: 状態の列を足し、確定できる予約を承認待ちと同じく上に出す | ui_design（S-10）、マニュアル 7 | [Release 1.1 の締めのレビュー](../../review/cargo-tracker/r1_1_review_20261216.md)（2026-12-16） | 管理・コンプライアンス責任者に確かめる（仮） | 未決（人に諮る） |
 | D-203 | 料金と経路の両方に影響する変更の荷主の承認と、変更中の画面の導線（レビュー J-5） | **未決**。荷主の承認が 2 回（旧料金で 1 回目）になり、変更中の荷主の画面が再承認の入口へ導かず、「変更を取りやめる」に確認がない。推奨: 1 回目の承認の画面に「料金は後で改めてご提示します」を示す、再承認のリンクを足す、取りやめに確認のチェックを足す、必要な対応の並びを経路が先にする | ui_design（C-07・S-24）、マニュアル 4・7 | [Release 1.1 の締めのレビュー](../../review/cargo-tracker/r1_1_review_20261216.md)（2026-12-16） | 管理・コンプライアンス責任者に確かめる（仮） | 未決（人に諮る） |
+| D-204 | 追跡の開始が、予約が受けなかった新しい経路版で始まりうるか（レビュー J-4、W14 の J-4。Bolt 110-4） | **未決**。TrackingStartEventHandler は、DE-07 の経路版と経路設計の現在の確定した経路版のうち大きい方で追跡を始める（Bolt 89 の意図。DE-34 が先に届いて読み飛ばされた順を拾うため。既存のテストが固定している）。ただし、その新しい経路版を予約が DE-36 で拒んでいた場合（変更中・版の不一致など）も、追跡は新しい版で始まり、予約の合意の版と食い違う（コードを読んだ推論で、実行では確かめていない。予約の側の拒否は有人案件になるので、人は気づく）。推奨: 直す前に、予約の合意の版を追跡の開始が引けるか（予約の公開 API の照会）と、食い違ったときの正（予約の版）を決める。D-199 の経路版の正が 1 か所にない根と合わせて扱う | tracking の TrackingStartEventHandler、予約の公開 API | Bolt 110-4 の調査（2026-12-18） | 管理・コンプライアンス責任者に確かめる（仮） | 未決（人に諮る） |
 
 D-141・D-142 の注（Bolt 39h3 の開始準備）: 版の逆転の判定（D-142）と比べる相手の選び方（D-141・D-105）は、差異の規則から `isVersionReversed`・`inUseOf`・`partnerOf` として取り出し、取込の差異の判定・古い外部版の警告・判断の画面の領域が共有する（定義は変えない）。D-146 の注（同）: 書き分けは注記と S-16 の文に限り、判断の画面は隔離にも「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。D-147 の注（同）: 分類で絞る操作は足さないと決めた（D-152）。D-148 の注（同）: 判断の画面の値の領域に、受け取った値に加えて「この外部 ID の採用値」を示す（【前の決定の変更】(30)）。【前の決定の変更】(29): Bolt 39d3 の決定 (10) の判断の画面の値の型の名前を `UndecidedRecordValues` に改める。
 

@@ -1,12 +1,12 @@
 package com.example.cargotracker.tracking.interfaces.api.internal;
 
 import com.example.cargotracker.tracking.application.internal.queryservices.ConsigneeTrackingQueryService;
+import com.example.cargotracker.tracking.application.internal.queryservices.TrackingDisplayNames;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerMilestone;
 import com.example.cargotracker.tracking.domain.model.valueobjects.CustomerTrackingView;
 import com.example.cargotracker.tracking.domain.model.valueobjects.TrackingStatus;
 import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingDisclosure;
 import com.example.cargotracker.tracking.interfaces.api.ConsigneeTrackingQuery;
-import com.example.cargotracker.tracking.interfaces.web.TrackingRecordViews;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -35,7 +35,7 @@ public class ConsigneeTrackingQueryAdapter implements ConsigneeTrackingQuery {
         return new ConsigneeTrackingDisclosure(
                 view.trackingNumber().value(),
                 view.latestEta().instant(),
-                TrackingRecordViews.status(view.currentStatus()),
+                TrackingDisplayNames.status(view.currentStatus()),
                 view.milestones().stream()
                         .map(ConsigneeTrackingQueryAdapter::milestone)
                         .toList(),
@@ -47,7 +47,7 @@ public class ConsigneeTrackingQueryAdapter implements ConsigneeTrackingQuery {
 
     private static ConsigneeTrackingDisclosure.Milestone milestone(CustomerMilestone milestone) {
         return new ConsigneeTrackingDisclosure.Milestone(
-                TrackingRecordViews.kind(milestone.kind()),
+                TrackingDisplayNames.kind(milestone.kind()),
                 milestone.location().unLocode(),
                 milestone.occurredAt().instant());
     }

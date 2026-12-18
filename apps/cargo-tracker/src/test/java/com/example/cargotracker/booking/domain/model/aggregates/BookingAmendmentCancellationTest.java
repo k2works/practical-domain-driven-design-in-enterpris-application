@@ -106,6 +106,8 @@ class BookingAmendmentCancellationTest {
                         amending(new AmendmentImpact(true, false)).cancelAmendment(DECIDER, CANCELLED_AT))
                 .booking();
 
+        assertThat(after.requestAmendment(AmendmentKind.CHANGE, "次の変更", SHIPPER_USER, REQUESTED_AT))
+                .isInstanceOf(AmendmentRequestResult.Accepted.class);
         assertThat(after.requoteRefusal()).contains(AmendmentRequoteRefusal.NOT_UNDER_AMENDMENT);
         assertThat(after.confirmAmendment(DECIDER, CANCELLED_AT))
                 .isEqualTo(new AmendmentConfirmationResult.Refused(AmendmentConfirmationRefusal.NOT_UNDER_AMENDMENT));

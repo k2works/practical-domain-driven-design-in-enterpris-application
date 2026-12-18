@@ -34,6 +34,7 @@ cargo-tracker プロジェクトの ADR ドキュメントです。
 | [ADR-026](./026-applied-correction-overlays-recorded-milestone.md) | 反映した実績の訂正は、原実績の値を残したまま「効く値」として重ねる | 承認（2026-12-01、Bolt 74） |
 | [ADR-027](./027-staging-production-judgment-in-one-place.md) | ステージング・本番かの判定は 1 か所にまとめ、起動時の守りが共通に使う | 承認（2026-12-03、Bolt 82） |
 | [ADR-028](./028-business-operation-recorder.md) | 業務の重要操作の監査記録は、共有カーネルのポートで同期に書く | 採用（2026-12-08、Bolt 68-1-1） |
+| [ADR-029](./029-booking-transaction-synchronous-writes.md) | 予約のトランザクションの中で見積り・追跡へ同期に書く先と、行を押さえる順（予約→見積り→追跡） | 採用（2026-12-18、Bolt 110-1） |
 
 ## 補足
 

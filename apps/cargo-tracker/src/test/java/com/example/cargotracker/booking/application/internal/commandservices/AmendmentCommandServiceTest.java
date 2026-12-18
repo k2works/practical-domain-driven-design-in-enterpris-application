@@ -15,7 +15,9 @@ import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentConfirmationRefusal;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.RouteReassignmentChange;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecisionRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.interfaces.api.AmendmentEscalationReceipt;
@@ -259,6 +261,42 @@ class AmendmentCommandServiceTest {
         assertThat(service.confirmAmendment(confirmation(SALES, version())))
                 .isEqualTo(new AmendmentConfirmationOutcome.Rejected(AmendmentConfirmationRefusal.NOT_UNDER_AMENDMENT));
         assertThat(operations).isEmpty();
+    }
+
+    @Test
+    void 申請の入口の前段は役割と存在と担当範囲と古い版を順に断る() {
+        CompanyId other = new CompanyId(UUID.randomUUID());
+
+        assertThat(service.request(request(SALES, AmendmentKind.CHANGE, version())))
+                .isEqualTo(new AmendmentRequestOutcome.Forbidden());
+        assertThat(service.request(new RequestAmendmentCommand(
+                        "CTZZZZZZZZZZZZ", version(), AmendmentKind.CHANGE, "出荷の都合", SHIPPER)))
+                .isEqualTo(new AmendmentRequestOutcome.NotFound());
+        assertThat(service.request(request(
+                        AuthenticatedActorFixture.shipper(SHIPPER.userId(), other), AmendmentKind.CHANGE, version())))
+                .isEqualTo(new AmendmentRequestOutcome.OutOfScope());
+        assertThat(service.request(request(SHIPPER, AmendmentKind.CHANGE, version() + 1)))
+                .isEqualTo(new AmendmentRequestOutcome.Rejected(AmendmentRejection.STALE_VERSION));
+    }
+
+    @Test
+    void 判断の入口の前段は役割と存在と担当範囲と申請の存在と古い版を順に断る() {
+        service.request(request(SHIPPER, AmendmentKind.CHANGE, version()));
+        CompanyId other = new CompanyId(UUID.randomUUID());
+
+        assertThat(service.decide(decision(SHIPPER, true, version())))
+                .isEqualTo(new AmendmentDecisionOutcome.Forbidden());
+        assertThat(service.decide(
+                        new DecideAmendmentCommand("CTZZZZZZZZZZZZ", 1, version(), true, false, false, "判断の理由", SALES)))
+                .isEqualTo(new AmendmentDecisionOutcome.NotFound());
+        assertThat(service.decide(
+                        decision(AuthenticatedActorFixture.salesHandling(SALES.userId(), other), true, version())))
+                .isEqualTo(new AmendmentDecisionOutcome.OutOfScope());
+        assertThat(service.decide(new DecideAmendmentCommand(
+                        BookingFixture.TRACKING_NUMBER.value(), 9, version(), true, false, false, "判断の理由", SALES)))
+                .isEqualTo(new AmendmentDecisionOutcome.NotFound());
+        assertThat(service.decide(decision(SALES, true, version() + 1)))
+                .isEqualTo(new AmendmentDecisionOutcome.Rejected(AmendmentDecisionRejection.STALE_VERSION));
     }
 
     private void amendingWithNewRoute(boolean price, boolean route) {

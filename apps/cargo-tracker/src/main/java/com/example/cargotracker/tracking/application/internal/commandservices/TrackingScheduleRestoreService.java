@@ -118,7 +118,6 @@ public class TrackingScheduleRestoreService {
         try {
             refusalCases.open(
                     caseNumber,
-                    caseNumber,
                     routeVersionNo,
                     currentVersion,
                     "追跡（変更の取りやめ）",

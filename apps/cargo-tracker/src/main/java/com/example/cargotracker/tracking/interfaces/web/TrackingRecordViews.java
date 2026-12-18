@@ -5,6 +5,7 @@ import com.example.cargotracker.shared.domain.SourceKind;
 import com.example.cargotracker.shared.domain.UserId;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import com.example.cargotracker.tracking.application.internal.queryservices.RecentTrackingRecords;
+import com.example.cargotracker.tracking.application.internal.queryservices.TrackingDisplayNames;
 import com.example.cargotracker.tracking.application.internal.queryservices.TrackingRecordDetail;
 import com.example.cargotracker.tracking.domain.model.aggregates.MilestoneAdoption;
 import com.example.cargotracker.tracking.domain.model.aggregates.TrackingRecord;
@@ -38,32 +39,6 @@ import java.util.stream.IntStream;
 /** S-11・S-12・S-13 の表示の値（社内の画面の日時は利用者のタイムゾーンと UTC を併記する。Bolt 22・26・26c）。 */
 public final class TrackingRecordViews {
 
-    /**
-     * 追跡状態の表示名（ドメインモデルの追跡状態の候補の名前。業務責任者の確認前。Bolt 26 計画の確認ポイント 6）。荷主の照会（US-09）も
-     * 同じ名前を使う。10 個の値を表に置く（switch では循環的複雑度の上限を超えるため）。表にない値は例外にし、すべての値に表示名があることを画面の単体テストで
-     * 確かめる（値を足したときの抜けを拾う。Bolt 26 レビュー P-1）。
-     */
-    private static final Map<TrackingStatus, String> STATUS_NAMES = new EnumMap<>(Map.of(
-            TrackingStatus.BOOKED, "予約確定",
-            TrackingStatus.PICKUP_SCHEDULED, "集荷予定",
-            TrackingStatus.PICKED_UP, "集荷済み",
-            TrackingStatus.RECEIVED_AT_ORIGIN, "出発地搬入済み",
-            TrackingStatus.IN_TRANSIT, "輸送中",
-            TrackingStatus.TRANSSHIPPING, "積替え中",
-            TrackingStatus.ARRIVED_AT_DESTINATION, "目的地到着",
-            TrackingStatus.READY_FOR_DELIVERY, "引渡し可能",
-            TrackingStatus.DELIVERED, "引渡し済み",
-            TrackingStatus.UNDER_REVIEW, "確認中"));
-
-    /** 実績の種類の表示名（用語集の実績の種類。Bolt 26c）。 */
-    private static final Map<MilestoneKind, String> KIND_NAMES = new EnumMap<>(Map.of(
-            MilestoneKind.PICKUP, "集荷",
-            MilestoneKind.RECEIPT_AT_ORIGIN, "搬入",
-            MilestoneKind.DEPARTURE, "出発",
-            MilestoneKind.TRANSSHIPMENT, "積替",
-            MilestoneKind.ARRIVAL, "到着",
-            MilestoneKind.DELIVERY, "引渡し"));
-
     /** 出典の種類の表示名（用語集の出典の種類。Bolt 26c）。 */
     private static final Map<SourceKind, String> SOURCE_KIND_NAMES = new EnumMap<>(Map.of(
             SourceKind.EXTERNAL_RECORD, "外部原本",
@@ -92,14 +67,12 @@ public final class TrackingRecordViews {
         return cancelled ? CANCELLED : status(status);
     }
 
-    /** 追跡状態の表示名。荷受人に見せる追跡の項目の公開 API も使う（W14 の Bolt 91）。 */
-    public static String status(TrackingStatus status) {
-        return name(STATUS_NAMES, status, "追跡状態");
+    static String status(TrackingStatus status) {
+        return TrackingDisplayNames.status(status);
     }
 
-    /** 実績の種類の表示名。荷受人に見せる追跡の項目の公開 API も使う（W14 の Bolt 91）。 */
-    public static String kind(MilestoneKind kind) {
-        return name(KIND_NAMES, kind, "実績の種類");
+    static String kind(MilestoneKind kind) {
+        return TrackingDisplayNames.kind(kind);
     }
 
     static String sourceKind(SourceKind sourceKind) {

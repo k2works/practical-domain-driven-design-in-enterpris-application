@@ -299,6 +299,30 @@ class MyBatisRoutingRepositoriesIntegrationTest {
     }
 
     @Test
+    void 案件一覧は期限も依頼の時刻も同じなら案件番号の順でページをまたいでも重複も欠落もない() {
+        // 同順位の決め手（案件番号）がないと、窓ごとに並びが変わって行が重複・欠落する（#72 の F-7）
+        CompanyId lone = new CompanyId(UUID.randomUUID());
+        for (int i = 0; i < 3; i++) {
+            repository.save(open(UUID.randomUUID(), "2083-10-06T01:00:00Z", EXPIRES_AT, lone));
+        }
+
+        List<RoutingCaseSummary> all = repository.findSummaries(Set.of(lone), 0, 50);
+        List<RoutingCaseSummary> byPage = java.util.stream.Stream.of(0, 1, 2)
+                .flatMap(offset -> repository.findSummaries(Set.of(lone), offset, 1).stream())
+                .toList();
+
+        assertThat(all)
+                .extracting(RoutingCaseSummary::requestedAt)
+                .hasSize(3)
+                .containsOnly(all.getFirst().requestedAt());
+        assertThat(all)
+                .extracting(summary -> summary.number().sequence())
+                .doesNotHaveDuplicates()
+                .isSorted();
+        assertThat(byPage).as("1 件ずつの窓をつなぐと全件の並びになる").isEqualTo(all);
+    }
+
+    @Test
     void 案件一覧は荷主企業の集合の案件だけを返し空の集合なら何も返さない() {
         // 行 1a・1b（社内の一覧は担当企業の集合で絞る。Bolt 38g）
         CompanyId other = new CompanyId(UUID.randomUUID());

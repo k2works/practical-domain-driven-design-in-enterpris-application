@@ -175,6 +175,19 @@ class AmendmentCancellationCommandServiceTest {
     }
 
     @Test
+    void 経路が変わった予約でも古い版で取りやめたら断り_追跡へ戻しを頼まず予約も変えない() {
+        amendWithNewRoute();
+        long stale = version() - 1;
+
+        assertThat(service.cancel(command(SALES, stale))).isEqualTo(new AmendmentCancellationOutcome.Stale());
+
+        assertThat(restoreCalls).isEmpty();
+        assertThat(voidCalls).isEmpty();
+        assertThat(recorded).isEmpty();
+        assertThat(repository.findAll().getFirst().status()).isEqualTo(BookingStatus.AMENDING);
+    }
+
+    @Test
     void 変更中でない予約は取りやめを断り見積りを呼ばず監査に残さない() {
         assertThat(service.cancel(command(SALES, version())))
                 .isEqualTo(new AmendmentCancellationOutcome.Rejected(AmendmentCancellationRefusal.NOT_UNDER_AMENDMENT));

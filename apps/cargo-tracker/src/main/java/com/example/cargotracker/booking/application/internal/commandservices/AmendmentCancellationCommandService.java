@@ -7,14 +7,11 @@ import com.example.cargotracker.booking.domain.model.aggregates.AmendmentCancell
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
-import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.BusinessOperation;
 import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
-import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +31,7 @@ public class AmendmentCancellationCommandService {
     private final TrackingScheduleRestores trackingSchedules;
     private final Clock clock;
     private final BusinessOperationRecorder recorder;
+    private final AmendmentBookingLock lock;
 
     public AmendmentCancellationCommandService(
             BookingRepository repository,
@@ -42,6 +40,7 @@ public class AmendmentCancellationCommandService {
             Clock clock,
             BusinessOperationRecorder recorder) {
         this.repository = repository;
+        this.lock = new AmendmentBookingLock(repository);
         this.quotations = quotations;
         this.trackingSchedules = trackingSchedules;
         this.clock = clock;
@@ -50,18 +49,15 @@ public class AmendmentCancellationCommandService {
 
     @Transactional
     public AmendmentCancellationOutcome cancel(CancelAmendmentCommand command) {
-        if (!command.operator().hasRole(Role.SALES)) {
-            return new AmendmentCancellationOutcome.Forbidden();
-        }
-        Optional<Booking> found =
-                TrackingNumber.parse(command.trackingNumber()).flatMap(repository::findByTrackingNumber);
-        if (found.isEmpty()) {
-            return new AmendmentCancellationOutcome.NotFound();
-        }
-        if (!command.operator().handlesCompany(found.get().shipperCompanyId())) {
-            return new AmendmentCancellationOutcome.OutOfScope();
-        }
-        Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
+        return switch (lock.forSales(command.operator(), command.trackingNumber())) {
+            case AmendmentBookingLock.Result.Forbidden _ -> new AmendmentCancellationOutcome.Forbidden();
+            case AmendmentBookingLock.Result.NotFound _ -> new AmendmentCancellationOutcome.NotFound();
+            case AmendmentBookingLock.Result.OutOfScope _ -> new AmendmentCancellationOutcome.OutOfScope();
+            case AmendmentBookingLock.Result.Locked(var locked) -> cancel(locked, command);
+        };
+    }
+
+    private AmendmentCancellationOutcome cancel(Booking locked, CancelAmendmentCommand command) {
         if (locked.differsFrom(command.expectedVersion())) {
             return new AmendmentCancellationOutcome.Stale();
         }

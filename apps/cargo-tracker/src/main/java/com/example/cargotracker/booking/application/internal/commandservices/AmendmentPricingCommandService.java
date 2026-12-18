@@ -6,8 +6,6 @@ import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequote
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.aggregates.QuotationReassignmentChange;
-import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
-import com.example.cargotracker.shared.domain.Role;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,9 +29,11 @@ public class AmendmentPricingCommandService {
 
     private final BookingRepository repository;
     private final QuotationAmendmentRequotes requotes;
+    private final AmendmentBookingLock lock;
 
     public AmendmentPricingCommandService(BookingRepository repository, QuotationAmendmentRequotes requotes) {
         this.repository = repository;
+        this.lock = new AmendmentBookingLock(repository);
         this.requotes = requotes;
     }
 
@@ -43,18 +43,15 @@ public class AmendmentPricingCommandService {
      */
     @Transactional
     public AmendmentRequoteOutcome requote(RequoteAmendmentCommand command) {
-        if (!command.operator().hasRole(Role.SALES)) {
-            return new AmendmentRequoteOutcome.Forbidden();
-        }
-        Optional<Booking> found =
-                TrackingNumber.parse(command.trackingNumber()).flatMap(repository::findByTrackingNumber);
-        if (found.isEmpty()) {
-            return new AmendmentRequoteOutcome.NotFound();
-        }
-        if (!command.operator().handlesCompany(found.get().shipperCompanyId())) {
-            return new AmendmentRequoteOutcome.OutOfScope();
-        }
-        Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
+        return switch (lock.forSales(command.operator(), command.trackingNumber())) {
+            case AmendmentBookingLock.Result.Forbidden _ -> new AmendmentRequoteOutcome.Forbidden();
+            case AmendmentBookingLock.Result.NotFound _ -> new AmendmentRequoteOutcome.NotFound();
+            case AmendmentBookingLock.Result.OutOfScope _ -> new AmendmentRequoteOutcome.OutOfScope();
+            case AmendmentBookingLock.Result.Locked(var locked) -> requote(locked, command);
+        };
+    }
+
+    private AmendmentRequoteOutcome requote(Booking locked, RequoteAmendmentCommand command) {
         if (locked.differsFrom(command.expectedVersion())) {
             return new AmendmentRequoteOutcome.Stale();
         }

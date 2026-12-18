@@ -152,7 +152,8 @@ class TrackingRouteRedesignEventHandlerTest {
         assertThat(serviceCases.cases.values()).singleElement().satisfies(serviceCase -> {
             assertThat(serviceCase.kind()).isEqualTo(ServiceCaseKind.REDESIGN);
             assertThat(serviceCase.priority()).isEqualTo(ServicePriority.HIGH);
-            assertThat(serviceCase.cause()).contains("RC-2026-0001", "経路版 6", "追跡", "前の経路版 5", TRACKING_NUMBER.value());
+            assertThat(serviceCase.cause())
+                    .contains("RC-2026-0001", "経路版 6", "追跡", "現在の経路版 5", TRACKING_NUMBER.value());
         });
     }
 
