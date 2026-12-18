@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../assets/css/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -20641,6 +20641,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/029-booking-transaction-synchronous-writes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-029 予約のトランザクションの同期の書き込み先と行を押さえる順
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -23601,8 +23636,16 @@
 <td style="text-align: right;">177 ms 以下（最大）</td>
 <td style="text-align: right;">0 %（0 / 265）</td>
 </tr>
+<tr>
+<td style="text-align: left;">SCL-04 + 監査記録 17,630 件（<code>seed_audit_inspection.sql</code>）、5 VU・60 秒</td>
+<td style="text-align: left;"><strong>点検つきの監査記録の照会 <code>/staff/audit-records</code>（31 日。点検の根拠は 6,000 件。約 1 % は欠落として並ぶ）</strong>（Bolt 110-2、J-8）</td>
+<td style="text-align: right;">185 ms</td>
+<td style="text-align: right;">208 ms</td>
+<td style="text-align: right;">0 %（0 / 269）</td>
+</tr>
 </tbody>
 </table>
+<p>点検つきの S-21 の条件（Bolt 110-2）: 監査担当者（<code>auditor@dev.cargo-tracker.example</code>）の session。<code>seed_scl04.sql</code> の後に <code>ops/loadtest/seed_audit_inspection.sql</code> を流し、<code>cargotracker.audit.completeness-start</code>（環境変数 <code>CARGOTRACKER_AUDIT_COMPLETENESS_START</code>）を <code>2026-11-01T00:00:00Z</code> にして起動した。<code>PATHS</code> は <code>/staff/audit-records?from=&lt;30 日前&gt;&amp;to=&lt;今日&gt;</code>。<strong>根拠は人の登録の実績（追跡）だけで、予約・見積り・経路の根拠は空</strong>。1 回のレスポンスは約 130 KB。1 回目は 353 ms、続く値は 137〜172 ms。根拠が 10 倍（約 6 万件）になったときの値は測っていない。</p>
 <p><strong>運送依頼の一覧は目標を大きく超える</strong>。荷主 A の 10,009 件をページ分割せずに全件描画し、1 回のレスポンスが約 3 MB になる（1 回だけの測定で 9〜10 秒）。失敗した 4 件は原因を特定していない（ログに <code>spring_session_attributes_pk</code> の一意制約違反があり、同じ session への並列の書き込みの競合が疑わしい。実際の利用では 1 利用者が 1 session なので起きない可能性がある）。切り分けでは、DB の照会は 2 本で合計 12 ms で、残りは Java の組み立てと画面の描画だった。1 頁 50 件にして（<a href="../../../development/cargo-tracker/bolt_97_plan/">Bolt 97</a>）p95 125 ms になり、失敗も出なくなった。</p>
 <h3 id="_4">手順<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <ol>
@@ -23616,7 +23659,7 @@
 <li>PERF-02（部分更新）: 今の画面には htmx などの部分更新も一覧の絞り込みもない。状態の更新は POST（PRG）で、スクリプトは読み取り専用。測るなら書き込みのシナリオ（CSRF と session の扱いを含む）を足す。</li>
 <li>PERF-03（経路候補の算出。航海 500 件）: 既存の測定がない。Testcontainers の <code>performanceTest</code> に足すのが確実（別の Bolt）。</li>
 <li>PERF-04・05・07、同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ。取込（PERF-06）は <code>performanceTest</code> が別にある。</li>
-<li>社内の画面（<code>/staff</code>）のうち、経路設計案件の一覧（S-05）は測った（上の表）。ほかの社内の画面（営業の受付一覧、追跡の一覧など）は未測定。別の役割の session で、<code>PATHS</code> を変えて測る。</li>
+<li>社内の画面（<code>/staff</code>）のうち、経路設計案件の一覧（S-05）と点検つきの監査記録の照会（S-21）は測った（上の表）。S-21 は、予約・見積り・経路の根拠を持つ実運用の形（パイロットの件数）では未測定。ほかの社内の画面（営業の受付一覧、追跡の一覧など）は未測定。別の役割の session で、<code>PATHS</code> を変えて測る。</li>
 </ul>
 <h2 id="_5">障害のとき<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>障害の対応は<a href="../runbooks/">ランブック</a>を読む（RB-01・03〜09）。時点復旧（RB-02）は上の手順を使う。</p>

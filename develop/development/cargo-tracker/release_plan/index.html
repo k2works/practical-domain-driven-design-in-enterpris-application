@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../assets/css/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -21152,6 +21152,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/cargo-tracker/029-booking-transaction-synchronous-writes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-029 予約のトランザクションの同期の書き込み先と行を押さえる順
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -24691,7 +24726,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Release 1.0 のリリース条件を引き続き満たす（2026-12-16。Release 1.0・0.1 の照合の表は緑のまま。<strong>Release 1.0 で未達だった条件（性能テスト、時点復旧の訓練、本番の脆弱性スキャン、支援技術による手動確認）は残る</strong>）</li>
 </ul>
 <p>2026-12-16 に Release 1.1 のマイルストーンを閉じた（人が承認。human:kakimomokuri）。37 SP をすべて終えた。ソフトウェアの機能の準備の完了であり、Release 1.0 で未達だった条件と、台帳の未決（D-199〜D-203）は残る。開いていた #52（Release 1.1 の頭の返済。手が付いていない）は、マイルストーンを外してオープンのまま残した（#28・#49・#53 と同じ扱い）。<a href="../release_report-1_1/">リリース完了報告書 1.1</a></p>
-<p>Release 1.1 の締めのレビューの持ち越しは、返済の Issue にした（2026-12-17。<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72">#72</a>（テストの穴と小さな整理 F-6・F-7・F-9・F-12）、<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73">#73</a>（取りやめた見積りの無効化の fail-fast F-8。<strong>直した</strong>: Bolt 108、2026-12-17）、<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74">#74</a>（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11）、<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75">#75</a>（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。</p>
+<p>Release 1.1 の締めのレビューの持ち越しは、返済の Issue にした（2026-12-17。<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72">#72</a>（テストの穴と小さな整理 F-6・F-7・F-9・F-12。<strong>直した</strong>: Bolt 109-1（F-6・F-7・F-12）2026-12-17、Bolt 109-2（F-9。有人案件の重複を再現して起票元のキーを案件番号に揃えた）2026-12-18）、<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73">#73</a>（取りやめた見積りの無効化の fail-fast F-8。<strong>直した</strong>: Bolt 108、2026-12-17）、<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74">#74</a>（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11。<strong>Bolt 110、2026-12-18</strong>: 入口の前段を <code>AmendmentBookingLock</code> に寄せ、ADR-029 を採用し、点検は p95 185 ms で基準内。J-11 は J-3 を直し（表示名をアプリケーション層へ）、J-7 に規則を足し、J-4 は D-204（未決））、<a href="https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75">#75</a>（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。</p>
 <h3 id="_20">パイロット開始の条件<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h3>
 <p>Release 1.0 はソフトウェアの準備である。パイロットの開始には、次がそろう必要がある。開発と並行して進め、責任者と期限を決める。</p>
 <table>
@@ -28026,6 +28061,15 @@
 <td style="text-align: left;"><strong>未決</strong>。荷主の承認が 2 回（旧料金で 1 回目）になり、変更中の荷主の画面が再承認の入口へ導かず、「変更を取りやめる」に確認がない。推奨: 1 回目の承認の画面に「料金は後で改めてご提示します」を示す、再承認のリンクを足す、取りやめに確認のチェックを足す、必要な対応の並びを経路が先にする</td>
 <td style="text-align: left;">ui_design（C-07・S-24）、マニュアル 4・7</td>
 <td style="text-align: left;"><a href="../../../review/cargo-tracker/r1_1_review_20261216/">Release 1.1 の締めのレビュー</a>（2026-12-16）</td>
+<td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
+<td style="text-align: left;">未決（人に諮る）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D-204</td>
+<td style="text-align: left;">追跡の開始が、予約が受けなかった新しい経路版で始まりうるか（レビュー J-4、W14 の J-4。Bolt 110-4）</td>
+<td style="text-align: left;"><strong>未決</strong>。TrackingStartEventHandler は、DE-07 の経路版と経路設計の現在の確定した経路版のうち大きい方で追跡を始める（Bolt 89 の意図。DE-34 が先に届いて読み飛ばされた順を拾うため。既存のテストが固定している）。ただし、その新しい経路版を予約が DE-36 で拒んでいた場合（変更中・版の不一致など）も、追跡は新しい版で始まり、予約の合意の版と食い違う（コードを読んだ推論で、実行では確かめていない。予約の側の拒否は有人案件になるので、人は気づく）。推奨: 直す前に、予約の合意の版を追跡の開始が引けるか（予約の公開 API の照会）と、食い違ったときの正（予約の版）を決める。D-199 の経路版の正が 1 か所にない根と合わせて扱う</td>
+<td style="text-align: left;">tracking の TrackingStartEventHandler、予約の公開 API</td>
+<td style="text-align: left;">Bolt 110-4 の調査（2026-12-18）</td>
 <td style="text-align: left;">管理・コンプライアンス責任者に確かめる（仮）</td>
 <td style="text-align: left;">未決（人に諮る）</td>
 </tr>
