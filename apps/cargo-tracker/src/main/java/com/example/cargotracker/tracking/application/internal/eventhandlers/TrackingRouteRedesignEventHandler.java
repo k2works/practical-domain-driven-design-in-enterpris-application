@@ -96,7 +96,6 @@ public class TrackingRouteRedesignEventHandler {
     /** ずれが残る拒否は、有人案件にして運用で気づけるようにする（W13 の H-3。Bolt 88）。 */
     private void openCase(RouteRedesignConfirmed event, TrackingRecord tracking, ScheduleReassignmentRefusal reason) {
         refusalCases.open(
-                event.routingCaseId().toString(),
                 event.caseNumber(),
                 event.routeVersionNo(),
                 event.previousRouteVersionNo(),

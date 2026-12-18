@@ -4,7 +4,7 @@ title: "リリース完了報告書 1.1 - cargo-tracker（A 社国際貨物輸�
 description: "Release 1.1（本格展開前。Should・Could の 7 ストーリー、37 SP、W11〜W14 と US-17 の締め）のリリース完了報告書。37 SP をすべて終えた。変更中の予約の出口と監査証跡の照会が揃った一方、取りやめ後の経路版の食い違いなど、人に諮る判断が残る。"
 tags: [development,release-report]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-17T11:05:37Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-17T23:31:48Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-16T10:38:04Z }
   - { by: human:kakimomokuri, at: 2026-12-16T10:38:26Z }
@@ -227,7 +227,7 @@ git のタグと CHANGELOG は運用していません（Release 0.1・1.0 と�
 
 ### 返済の Issue
 
-レビュー（[r1_1_review_20261216.md](../../review/cargo-tracker/r1_1_review_20261216.md)）の持ち越しは、返済の Issue にした（2026-12-17。[#72](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72)（テストの穴と小さな整理 F-6・F-7・F-12。**直した**: Bolt 109-1、2026-12-17。F-9 は Bolt 109-2 で事実を確かめてから）、[#73](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73)（取りやめた見積りの無効化の fail-fast F-8。**直した**: Bolt 108、2026-12-17）、[#74](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74)（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11）、[#75](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75)（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。
+レビュー（[r1_1_review_20261216.md](../../review/cargo-tracker/r1_1_review_20261216.md)）の持ち越しは、返済の Issue にした（2026-12-17。[#72](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72)（テストの穴と小さな整理 F-6・F-7・F-9・F-12。**直した**: Bolt 109-1（F-6・F-7・F-12）2026-12-17、Bolt 109-2（F-9。有人案件の重複を再現して起票元のキーを案件番号に揃えた）2026-12-18）、[#73](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73)（取りやめた見積りの無効化の fail-fast F-8。**直した**: Bolt 108、2026-12-17）、[#74](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74)（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11）、[#75](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75)（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。
 
 ### パイロット開始の条件のうち、残るもの
 
