@@ -4,7 +4,7 @@ title: "Bolt 110 計画 - 変更中の予約の入口の構造・同期の書き
 description: "Release 1.1 の締めのレビューの持ち越し（#74）を、文書だけの 110-1（J-7）、測定から入る 110-2（J-8）、構造の変更の 110-3（J-6）、コメントとテストと小さな規則の 110-4（J-10・J-11）に分けて返済する計画。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-18T04:27:17Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-18T04:56:18Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-18T01:12:36Z }
 ---
@@ -83,7 +83,7 @@ verified:
 - [x] (11) J-10: `BookingEvidenceMapper.xml` の判定が依る集約の不変条件をコメントに残し、確定・取りやめ・経路変更の往復のテストを足す（F-7 の往復のテストの流れ）。列は足さず、台帳に案を残す
 - [x] (12) J-11 の J-4: `TrackingStartEventHandler` の `Math.max` を、D-199 の直し（109-2 までの決定）と見比べて扱う。事実を再現してから決める（Bolt 106・109-2 と同じ進め方。直さないなら理由を記録）
 - [x] (13) J-11 の J-7: DE-15 に購読者を足さない ArchUnit の規則を足す。J-3: 追跡のアダプターの web への依存を、置き換えの形を示して承認を受けてから直す
-- [ ] (14) 品質ゲート、`okf:check`、計画の結果、台帳（J-6・J-7・J-8・J-10・J-11）、#74 に結果を書く（承認を受けてから）。#74 は、push してマージした後に閉じる
+- [x] (14) 品質ゲート、`okf:check`、計画の結果、台帳（J-6・J-7・J-8・J-10・J-11）、#74 に結果を書く（承認を受けてから）。#74 は、push してマージした後に閉じる
 
 ## 見積り（理想時間。実測の根拠のない仮定）
 
@@ -146,3 +146,7 @@ verified:
 - 承認を受けて、追跡状態と実績の種類の表示名の表を `tracking.application.internal.queryservices` の `TrackingDisplayNames` に移した。画面の `TrackingRecordViews` と公開 API の `ConsigneeTrackingQueryAdapter` の両方がこれを使う。表示名は変えていない
 - 先に `PublicApiArchitectureTest` に「公開 API と実装のアダプターは画面に依存しない」を足して赤（1 件）を確かめてから直した
 - 品質ゲートは緑（`BUILD SUCCESSFUL`、9 分 46 秒）
+
+## 終了（2026-12-18）
+
+- #74 に結果を書いた（https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74#issuecomment-7830675570）。#74 は、push して main にマージした後に閉じる
