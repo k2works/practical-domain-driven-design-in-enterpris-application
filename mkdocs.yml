@@ -649,6 +649,7 @@ nav:
           - ADR-026 反映した訂正は効く値として重ねる: adr/cargo-tracker/026-applied-correction-overlays-recorded-milestone.md
           - ADR-027 ステージング・本番かの判定は 1 か所にまとめる: adr/cargo-tracker/027-staging-production-judgment-in-one-place.md
           - ADR-028 業務の重要操作の監査記録は同期のポートで書く: adr/cargo-tracker/028-business-operation-recorder.md
+          - ADR-029 予約のトランザクションの同期の書き込み先と行を押さえる順: adr/cargo-tracker/029-booking-transaction-synchronous-writes.md
   - 記事:
       - 概要: article/index.md
       - 第 1 章 ドメイン駆動設計: article/01-ddd-fundamentals.md

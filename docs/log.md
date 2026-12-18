@@ -1,6 +1,10 @@
 # Docs Update Log
 
 ## 2026-12-18
+* **Update**: [029-booking-transaction-synchronous-writes](/adr/cargo-tracker/029-booking-transaction-synchronous-writes.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_110_plan](/development/cargo-tracker/bolt_110_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Verification**: [029-booking-transaction-synchronous-writes](/adr/cargo-tracker/029-booking-transaction-synchronous-writes.md) を human:kakimomokuri が検証
+* **Update**: [029-booking-transaction-synchronous-writes](/adr/cargo-tracker/029-booking-transaction-synchronous-writes.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_110_plan](/development/cargo-tracker/bolt_110_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_110_plan](/development/cargo-tracker/bolt_110_plan.md) を human:kakimomokuri が検証
 * **Update**: [bolt_110_plan](/development/cargo-tracker/bolt_110_plan.md) を更新（anthropic/claude-sonnet-5-5）
