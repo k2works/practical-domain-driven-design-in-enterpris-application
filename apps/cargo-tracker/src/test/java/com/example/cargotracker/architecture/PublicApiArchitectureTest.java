@@ -56,6 +56,15 @@ class PublicApiArchitectureTest {
             .resideInAPackage("com.example.cargotracker.*.api..")
             .because("公開 API はインターフェース層の <コンテキスト>.interfaces.api に置く（開発ガイドライン第 3 章）");
 
+    /** 公開 API と実装のアダプターは、画面の表示に依存しない（Bolt 110-4。W14 の J-3）。表示と共に使う値はアプリケーション層に置く。 */
+    @ArchTest
+    static final ArchRule 公開APIと実装のアダプターは画面に依存しない = noClasses()
+            .that()
+            .resideInAPackage("com.example.cargotracker.*.interfaces.api..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("com.example.cargotracker.*.interfaces.web..");
+
     private static final String ROOT = "com.example.cargotracker.";
 
     /** 業務のコンテキスト（モジュールから共有カーネルと基盤を除いたもの）。 */

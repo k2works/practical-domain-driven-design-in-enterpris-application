@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-18T03:32:19Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-18T04:27:17Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -378,7 +378,7 @@ gantt
 
 2026-12-16 に Release 1.1 のマイルストーンを閉じた（人が承認。human:kakimomokuri）。37 SP をすべて終えた。ソフトウェアの機能の準備の完了であり、Release 1.0 で未達だった条件と、台帳の未決（D-199〜D-203）は残る。開いていた #52（Release 1.1 の頭の返済。手が付いていない）は、マイルストーンを外してオープンのまま残した（#28・#49・#53 と同じ扱い）。[リリース完了報告書 1.1](release_report-1_1.md)
 
-Release 1.1 の締めのレビューの持ち越しは、返済の Issue にした（2026-12-17。[#72](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72)（テストの穴と小さな整理 F-6・F-7・F-9・F-12。**直した**: Bolt 109-1（F-6・F-7・F-12）2026-12-17、Bolt 109-2（F-9。有人案件の重複を再現して起票元のキーを案件番号に揃えた）2026-12-18）、[#73](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73)（取りやめた見積りの無効化の fail-fast F-8。**直した**: Bolt 108、2026-12-17）、[#74](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74)（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11。**Bolt 110、2026-12-18**: 入口の前段を `AmendmentBookingLock` に寄せ、ADR-029 を採用し、点検は p95 185 ms で基準内。J-11 の J-3 は未対応、J-4 は D-204（未決））、[#75](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75)（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。
+Release 1.1 の締めのレビューの持ち越しは、返済の Issue にした（2026-12-17。[#72](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/72)（テストの穴と小さな整理 F-6・F-7・F-9・F-12。**直した**: Bolt 109-1（F-6・F-7・F-12）2026-12-17、Bolt 109-2（F-9。有人案件の重複を再現して起票元のキーを案件番号に揃えた）2026-12-18）、[#73](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/73)（取りやめた見積りの無効化の fail-fast F-8。**直した**: Bolt 108、2026-12-17）、[#74](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/74)（予約の入口の構造・ADR・点検の性能 J-6・J-7・J-8・J-10・J-11。**Bolt 110、2026-12-18**: 入口の前段を `AmendmentBookingLock` に寄せ、ADR-029 を採用し、点検は p95 185 ms で基準内。J-11 は J-3 を直し（表示名をアプリケーション層へ）、J-7 に規則を足し、J-4 は D-204（未決））、[#75](https://github.com/k2works/practical-domain-driven-design-in-enterpris-application/issues/75)（監査の照会の期間と荷主の章 J-9・J-12。D-200・D-201 の後）。F-5 は Bolt 107-1 で直した）。
 
 ### パイロット開始の条件
 
