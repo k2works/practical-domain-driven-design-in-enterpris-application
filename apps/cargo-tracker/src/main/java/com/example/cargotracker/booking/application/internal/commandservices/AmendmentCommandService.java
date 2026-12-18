@@ -21,12 +21,10 @@ import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
-import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.AuthenticatedActor;
 import com.example.cargotracker.shared.domain.BusinessOperation;
 import com.example.cargotracker.shared.domain.BusinessOperationEntry;
 import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
-import com.example.cargotracker.shared.domain.Role;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Clock;
 import java.util.Optional;
@@ -43,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AmendmentCommandService {
 
     private final BookingRepository repository;
+    private final AmendmentBookingLock lock;
     private final BookingSagaRepository sagaRepository;
     private final TrackingCargoMovements cargoMovements;
     private final TrackingAmendmentEscalations escalations;
@@ -59,6 +58,7 @@ public class AmendmentCommandService {
             BusinessOperationRecorder recorder,
             ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
+        this.lock = new AmendmentBookingLock(repository);
         this.sagaRepository = sagaRepository;
         this.cargoMovements = cargoMovements;
         this.escalations = escalations;
@@ -69,18 +69,16 @@ public class AmendmentCommandService {
 
     @Transactional
     public AmendmentRequestOutcome request(RequestAmendmentCommand command) {
-        if (!command.operator().hasRole(Role.SHIPPER)) {
-            return new AmendmentRequestOutcome.Forbidden();
-        }
-        Optional<Booking> found =
-                TrackingNumber.parse(command.trackingNumber()).flatMap(repository::findByTrackingNumber);
-        if (found.isEmpty()) {
-            return new AmendmentRequestOutcome.NotFound();
-        }
-        if (!found.get().shipperCompanyId().equals(command.operator().companyId())) {
-            return new AmendmentRequestOutcome.OutOfScope();
-        }
-        Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
+        return switch (lock.forShipper(command.operator(), command.trackingNumber())) {
+            case AmendmentBookingLock.Result.Forbidden _ -> new AmendmentRequestOutcome.Forbidden();
+            case AmendmentBookingLock.Result.NotFound _ -> new AmendmentRequestOutcome.NotFound();
+            case AmendmentBookingLock.Result.OutOfScope _ -> new AmendmentRequestOutcome.OutOfScope();
+            case AmendmentBookingLock.Result.Locked(var locked) -> request(locked, command);
+        };
+    }
+
+    /** 押さえた予約への申請を受け付ける。 */
+    private AmendmentRequestOutcome request(Booking locked, RequestAmendmentCommand command) {
         // ほかの操作で更新された予約への古い画面からの申請は、いまの状態が許しても受け付けない（US-05 AC7）
         if (locked.differsFrom(command.expectedVersion())) {
             return new AmendmentRequestOutcome.Rejected(AmendmentRejection.STALE_VERSION);
@@ -178,18 +176,16 @@ public class AmendmentCommandService {
      */
     @Transactional
     public AmendmentDecisionOutcome decide(DecideAmendmentCommand command) {
-        if (!command.operator().hasRole(Role.SALES)) {
-            return new AmendmentDecisionOutcome.Forbidden();
-        }
-        Optional<Booking> found =
-                TrackingNumber.parse(command.trackingNumber()).flatMap(repository::findByTrackingNumber);
-        if (found.isEmpty()) {
-            return new AmendmentDecisionOutcome.NotFound();
-        }
-        if (!command.operator().handlesCompany(found.get().shipperCompanyId())) {
-            return new AmendmentDecisionOutcome.OutOfScope();
-        }
-        Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
+        return switch (lock.forSales(command.operator(), command.trackingNumber())) {
+            case AmendmentBookingLock.Result.Forbidden _ -> new AmendmentDecisionOutcome.Forbidden();
+            case AmendmentBookingLock.Result.NotFound _ -> new AmendmentDecisionOutcome.NotFound();
+            case AmendmentBookingLock.Result.OutOfScope _ -> new AmendmentDecisionOutcome.OutOfScope();
+            case AmendmentBookingLock.Result.Locked(var locked) -> decideRequest(locked, command);
+        };
+    }
+
+    /** 押さえた予約の、番号の申請を探して判断する。 */
+    private AmendmentDecisionOutcome decideRequest(Booking locked, DecideAmendmentCommand command) {
         Optional<AmendmentRequest> target = locked.findAmendmentRequest(command.requestNo());
         if (target.isEmpty()) {
             return new AmendmentDecisionOutcome.NotFound();
@@ -259,18 +255,16 @@ public class AmendmentCommandService {
      */
     @Transactional
     public AmendmentConfirmationOutcome confirmAmendment(ConfirmAmendmentCommand command) {
-        if (!command.operator().hasRole(Role.SALES)) {
-            return new AmendmentConfirmationOutcome.Forbidden();
-        }
-        Optional<Booking> found =
-                TrackingNumber.parse(command.trackingNumber()).flatMap(repository::findByTrackingNumber);
-        if (found.isEmpty()) {
-            return new AmendmentConfirmationOutcome.NotFound();
-        }
-        if (!command.operator().handlesCompany(found.get().shipperCompanyId())) {
-            return new AmendmentConfirmationOutcome.OutOfScope();
-        }
-        Booking locked = repository.findByIdForUpdate(found.get().id()).orElseThrow();
+        return switch (lock.forSales(command.operator(), command.trackingNumber())) {
+            case AmendmentBookingLock.Result.Forbidden _ -> new AmendmentConfirmationOutcome.Forbidden();
+            case AmendmentBookingLock.Result.NotFound _ -> new AmendmentConfirmationOutcome.NotFound();
+            case AmendmentBookingLock.Result.OutOfScope _ -> new AmendmentConfirmationOutcome.OutOfScope();
+            case AmendmentBookingLock.Result.Locked(var locked) -> confirmAmendment(locked, command);
+        };
+    }
+
+    /** 押さえた変更中の予約を確定する。 */
+    private AmendmentConfirmationOutcome confirmAmendment(Booking locked, ConfirmAmendmentCommand command) {
         if (locked.differsFrom(command.expectedVersion())) {
             return new AmendmentConfirmationOutcome.Stale();
         }
