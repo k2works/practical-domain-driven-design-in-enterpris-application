@@ -16,7 +16,7 @@
         <link rel="prev" href="../bolt_111_plan/">
       
       
-        <link rel="next" href="../iteration_report-W6/">
+        <link rel="next" href="../bolt_113_plan/">
       
       
         
@@ -16609,6 +16609,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../bolt_113_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 113 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_report-W6/" class="md-nav__link">
         
   
@@ -23525,8 +23560,8 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (1) Gradle の依存（Playwright、Bootstrap、SpotBugs）を 1 つずつ上げる。テンプレートが Bootstrap の版を含むパスで参照していないかを確かめる</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (2) 品質ゲート（<code>spotlessApply check checkstyleTest</code>）と <code>uiTest</code> を手元で通す。技術スタック（<code>docs/design/cargo-tracker/tech_stack.md</code>）の版の表を直す</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (3) <code>cargo-tracker-ci.yml</code> の upload-artifact を上げる。<code>mkdocs.yml</code> と <code>docker-publish.yml</code> を上げて SHA で固定する。<code>actionlint</code> を通す</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (4) コミットの承認を受ける。push の指示を受けて、CI（cargo-tracker CI、Deploy MkDocs）の成功を確かめる</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (5) #67・#70 に、取り込める日をコメントする。<code>okf:check</code>、計画の結果</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (4) コミットの承認を受ける。push の指示を受けて、CI（cargo-tracker CI、Deploy MkDocs）の成功を確かめる</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) #67・#70 に、取り込める日をコメントする。<code>okf:check</code>、計画の結果</li>
 </ul>
 <p><code>main</code> へのマージは、この Bolt に含めません。</p>
 <h2 id="_4">完了条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
@@ -23570,6 +23605,7 @@
 <li><code>playwrightInstall spotlessApply check checkstyleTest uiTest</code> は成功（34 分 58 秒）。テスト 7,936 件で失敗 0、スキップ 1。UI は 286 件を実行して失敗 0（ほかの 286 件は組分けの対象外としてスキップ）。</li>
 <li>upload-artifact 7.0.2 と、<code>mkdocs.yml</code>・<code>docker-publish.yml</code> の SHA の固定をした。<code>actionlint</code> の指摘は、<code>docker-publish.yml</code> の既存のシェルスクリプトへの shellcheck（info と style）だけで、直していない。shellcheck を除くと指摘はない。</li>
 <li>ワークフローは、まだ CI で動かしていない。<code>docker-publish.yml</code> は実行では未確認（CP-112-4）。</li>
+<li>(4)(5): <code>f55d72eb34</code> を push し、cargo-tracker CI（check、ui 2 件、deploy-demo）と Deploy MkDocs が成功した。#67・#70 に取り込める日をコメントした。#60〜#66・#69 の PR は、<code>main</code> に入った後に自動で閉じることを確かめる（未確認）。</li>
 </ul>
 
 

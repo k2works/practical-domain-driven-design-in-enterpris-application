@@ -16708,6 +16708,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_113_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 113 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -23563,10 +23598,10 @@
 <tr>
 <td style="text-align: left;">フレームワーク</td>
 <td style="text-align: left;">Spring Boot</td>
-<td style="text-align: left;">4.1.x（2026-11-28 時点 4.1.3。4.2.0 への追従は <a href="../../../development/cargo-tracker/bolt_70_plan/">Bolt 70</a> の調査）</td>
+<td style="text-align: left;">4.2.x（2026-12 時点 4.2.0。<a href="../../../development/cargo-tracker/bolt_113_plan/">Bolt 113</a> で 4.1.3 から上げた）</td>
 <td style="text-align: left;">アプリケーション基盤、自動構成、Actuator</td>
 <td style="text-align: left;">2027-07-31（OSS サポート）</td>
-<td style="text-align: left;">第 3 章と同じ。4.2 が出たら追従する（アップグレード計画）</td>
+<td style="text-align: left;">第 3 章と同じ</td>
 </tr>
 <tr>
 <td style="text-align: left;">フレームワーク</td>
@@ -23579,9 +23614,9 @@
 <tr>
 <td style="text-align: left;">モジュール境界・イベント</td>
 <td style="text-align: left;">Spring Modulith</td>
-<td style="text-align: left;">2.1.x（2026-10 時点 2.1.1）</td>
+<td style="text-align: left;">2.2.x（2026-12 時点 2.2.0）</td>
 <td style="text-align: left;">モジュール構造の検証、イベント発行記録（JDBC）、未完了イベントの再配信</td>
-<td style="text-align: left;">Boot 4.1 に従う</td>
+<td style="text-align: left;">Boot 4.2 に従う</td>
 <td style="text-align: left;">ADR-003 の「永続化したドメインイベント」を自作せずに実現する。第 3 章のプラットフォーム要求（Domain Events）にも挙がっている</td>
 </tr>
 <tr>
@@ -23850,14 +23885,14 @@
 <tr>
 <td style="text-align: left;">アーキテクチャテスト</td>
 <td style="text-align: left;">ArchUnit、Spring Modulith（ApplicationModules の検証）</td>
-<td style="text-align: left;">ArchUnit 1.5.x、Modulith 2.1.x</td>
+<td style="text-align: left;">ArchUnit 1.5.x、Modulith 2.2.x</td>
 <td style="text-align: left;">パッケージ依存、ドメインのフレームワーク非依存、モジュール間の依存</td>
 <td style="text-align: left;">第 3 章と同じ。モジュール間の依存は Modulith、層の規則は ArchUnit で検証する</td>
 </tr>
 <tr>
 <td style="text-align: left;">イベントのテスト</td>
 <td style="text-align: left;">Spring Modulith Test（Scenario）</td>
-<td style="text-align: left;">2.1.x</td>
+<td style="text-align: left;">2.2.x</td>
 <td style="text-align: left;">サガ・イベント配信の結合テスト</td>
 <td style="text-align: left;">ADR-003 の「購読前に停止しても失われない」を確かめる</td>
 </tr>
@@ -24097,10 +24132,10 @@
 <tbody>
 <tr>
 <td style="text-align: left;">Spring Boot（+ Modulith・Security）</td>
-<td style="text-align: left;">4.1.x</td>
 <td style="text-align: left;">4.2.x</td>
-<td style="text-align: left;">4.2 正式版の公開後、次の Bolt 計画で（2026-11 以降の見込み）</td>
-<td style="text-align: left;">4.1 の OSS サポートは 2027-07-31 に切れ、パイロット期間と重なる</td>
+<td style="text-align: left;">次のマイナー版</td>
+<td style="text-align: left;">正式版の公開から 2 週間の後、次の Bolt 計画で</td>
+<td style="text-align: left;">4.2 への追従は Bolt 113（2026-12-19）で済んだ</td>
 </tr>
 <tr>
 <td style="text-align: left;">htmx</td>
