@@ -4,7 +4,7 @@ title: "Bolt 113 計画 - Spring Boot 4.2 への更新（#68）"
 description: "Release 1.2 の 3 番目の Bolt。Spring Boot を 4.1.3 から 4.2.0 に、Spring Modulith を 2.1.1 から 2.2.0 に上げ、動きの変わる点を確かめる。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T02:50:17Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T06:23:41Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-19T02:10:47Z }
 ---
@@ -46,8 +46,8 @@ Spring Boot 4.2 で品質ゲート、CI、デモ環境への配備が成功し�
 - [x] (2) 廃止の節の残りと設定の変更一覧を読み、当てはまる項目があれば計画に足す
 - [x] (3) Spring Boot を 4.2.0、Modulith を 2.2.0 に上げる。コンパイルと非推奨の警告を確かめる
 - [x] (4) 品質ゲート（`spotlessApply check checkstyleTest`）と `uiTest` を手元で通す。技術スタックの版の表を直す
-- [ ] (5) コミットと push の承認を受ける。CI の成功と、デモ環境の配備の後のログインを確かめる
-- [ ] (6) `okf:check`、計画の結果
+- [x] (5) コミットと push の承認を受ける。CI の成功と、デモ環境の配備の後のログインを確かめる
+- [x] (6) `okf:check`、計画の結果
 
 落ちたテストは、原因を示してから直します。設定で以前の動きに戻す場合と、アプリのコードの構造を変える場合は、先に承認を受けます。
 
@@ -74,3 +74,4 @@ Spring Boot 4.2 で品質ゲート、CI、デモ環境への配備が成功し�
 - `spotlessApply check checkstyleTest uiTest` は成功（37 分 12 秒）。テスト 7,936 件で失敗 0、スキップ 1。UI は 286 件を実行して失敗 0。テストと設定の直しは要らなかった。
 - Modulith 2.2 で `IncompleteEventPublications` が削除予定の非推奨になり、統合テスト 3 ファイルで `[removal]` の警告が出る。本体のコードは使っていない。**この Bolt では直していない**（置き換えは次の版の更新の前に行う）。
 - リリースノートは、廃止の節の末尾と、4.0 からの移行の手引きを読んでいない。
+- (5): `d356386c7d` を push した。cargo-tracker CI の 1 回目は、`ui (2/2)` が Maven Central の 429 で依存を取得できずに失敗し（テストは動いていない）、流し直して check、ui 2 件、deploy-demo が成功した。Deploy MkDocs も成功した。デモ環境は、deploy-demo ジョブの確認で dev の荷主の password の段のログインが TOTP の画面へ移った。**TOTP の後の画面は確かめていない**（ブラウザでのアクセスは許可されなかった）。
