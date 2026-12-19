@@ -5,7 +5,7 @@ plugins {
 	id 'com.diffplug.spotless' version '8.10.3'
 	id 'checkstyle'
 	id 'jacoco'
-	id 'com.github.spotbugs' version '6.5.12'
+	id 'com.github.spotbugs' version '6.5.15'
 	id 'org.sonarqube' version '7.5.0.8588'
 	id 'org.dddjava.jig-gradle-plugin' version '2026.11.1'
 }
@@ -62,7 +62,7 @@ dependencies {
 	implementation 'com.google.zxing:core:3.5.4'
 	// 画面の CSS と部分更新（ADR-005、技術スタック）。フロントエンドのビルドを持たず、WebJars で同梱して版を固定する（Bolt 8）
 	implementation 'org.webjars:webjars-locator-lite'
-	implementation 'org.webjars.npm:bootstrap:5.3.8'
+	implementation 'org.webjars.npm:bootstrap:5.3.9'
 	implementation 'org.webjars.npm:htmx.org:2.0.11'
 	runtimeOnly 'org.postgresql:postgresql'
 	runtimeOnly 'org.springframework.modulith:spring-modulith-runtime'
@@ -90,7 +90,7 @@ dependencies {
 	testImplementation 'io.cucumber:gherkin'
 	testImplementation 'org.junit.platform:junit-platform-suite'
 	// 画面の層の受入シナリオ（@ui）。実ブラウザの操作とアクセシビリティの自動検査（テスト戦略）
-	testImplementation 'com.microsoft.playwright:playwright:1.63.0'
+	testImplementation 'com.microsoft.playwright:playwright:1.65.2'
 	testImplementation 'com.deque.html.axe-core:playwright:4.13.0'
 	// H2 のスモークテスト（テスト戦略）で dev プロファイルの起動とマイグレーションを確かめる。本番の成果物には含めない
 	testRuntimeOnly 'com.h2database:h2'

@@ -4,7 +4,7 @@ title: "Bolt 112 計画 - 依存の更新（Dependabot #60〜#67・#69・#70）"
 description: "Release 1.2 の 2 番目の Bolt。Gradle の依存と GitHub Actions の更新を develop で取り込み、公開から 2 週間たたない版は待ち、SHA で固定していないワークフローは固定する。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T00:39:53Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T01:15:14Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-19T00:39:54Z }
 ---
@@ -54,9 +54,9 @@ Spring Boot 4.2（#68）は Bolt 113 で扱います。
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) Gradle の依存（Playwright、Bootstrap、SpotBugs）を 1 つずつ上げる。テンプレートが Bootstrap の版を含むパスで参照していないかを確かめる
-- [ ] (2) 品質ゲート（`spotlessApply check checkstyleTest`）と `uiTest` を手元で通す。技術スタック（`docs/design/cargo-tracker/tech_stack.md`）の版の表を直す
-- [ ] (3) `cargo-tracker-ci.yml` の upload-artifact を上げる。`mkdocs.yml` と `docker-publish.yml` を上げて SHA で固定する。`actionlint` を通す
+- [x] (1) Gradle の依存（Playwright、Bootstrap、SpotBugs）を 1 つずつ上げる。テンプレートが Bootstrap の版を含むパスで参照していないかを確かめる
+- [x] (2) 品質ゲート（`spotlessApply check checkstyleTest`）と `uiTest` を手元で通す。技術スタック（`docs/design/cargo-tracker/tech_stack.md`）の版の表を直す
+- [x] (3) `cargo-tracker-ci.yml` の upload-artifact を上げる。`mkdocs.yml` と `docker-publish.yml` を上げて SHA で固定する。`actionlint` を通す
 - [ ] (4) コミットの承認を受ける。push の指示を受けて、CI（cargo-tracker CI、Deploy MkDocs）の成功を確かめる
 - [ ] (5) #67・#70 に、取り込める日をコメントする。`okf:check`、計画の結果
 
@@ -76,3 +76,11 @@ Spring Boot 4.2（#68）は Bolt 113 で扱います。
 | Playwright の更新でブラウザの版が変わり、UI のシナリオが落ちる | 1 つずつ上げて、落ちた依存を特定する。直せなければ、その依存を外して理由を残す |
 | `docker-publish.yml` が次のタグの push で失敗する | 実行では未確認と残す。失敗しても、アプリの配備には使わないワークフロー |
 | `mkdocs.yml` の更新で公開が失敗する | push の直後に結果を確かめ、失敗したら戻す |
+
+## 結果（2026-12-19。(1)〜(3)）
+
+- Playwright 1.65.2、Bootstrap 5.3.9、SpotBugs プラグイン 6.5.15 に上げた。テンプレートは Bootstrap を版のないパスで参照していた。
+- (1) の「1 つずつ上げる」は守らず、3 つをまとめて上げた。ゲートが成功したので、切り分けは要らなかった。
+- `playwrightInstall spotlessApply check checkstyleTest uiTest` は成功（34 分 58 秒）。テスト 7,936 件で失敗 0、スキップ 1。UI は 286 件を実行して失敗 0（ほかの 286 件は組分けの対象外としてスキップ）。
+- upload-artifact 7.0.2 と、`mkdocs.yml`・`docker-publish.yml` の SHA の固定をした。`actionlint` の指摘は、`docker-publish.yml` の既存のシェルスクリプトへの shellcheck（info と style）だけで、直していない。shellcheck を除くと指摘はない。
+- ワークフローは、まだ CI で動かしていない。`docker-publish.yml` は実行では未確認（CP-112-4）。

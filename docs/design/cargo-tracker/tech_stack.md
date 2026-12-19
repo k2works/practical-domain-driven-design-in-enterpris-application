@@ -4,7 +4,7 @@ title: "cargo-tracker 技術スタック"
 description: "cargo-tracker のバックエンド・画面・データベース・テスト・ビルド・インフラの技術、バージョン、サポート期限、選定理由、アップグレード計画。"
 tags: [design, tech-stack]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T22:52:49Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T01:15:14Z }
 stale_after: 2027-04-01T00:00:00Z
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:29:04Z }
@@ -66,7 +66,7 @@ verified:
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | テンプレート | Thymeleaf（+ thymeleaf-extras-springsecurity） | 3.1.x（Boot 管理） | サーバーサイドレンダリング | — | ADR-005、第 3 章と同じ |
 | 部分更新 | htmx | 2.0.x（2026-10 時点 2.0.11） | 部分更新、確認中・処理中の表示更新 | — | 第 3 章と同じ系列。htmx 4.0 は 2026-08-28 に正式版が出たばかりで、2 から 4 への移行には破壊的変更があるため見送る（アップグレード計画） |
-| CSS | Bootstrap | 5.3.x（2026-10 時点 5.3.8） | レイアウト、フォーム、部品 | — | 業務画面の部品が揃う。アクセシビリティ（BR-13）を満たすかは部品ごとに確認し、色だけで状態を表す部品は使わない |
+| CSS | Bootstrap | 5.3.x（2026-12 時点 5.3.9） | レイアウト、フォーム、部品 | — | 業務画面の部品が揃う。アクセシビリティ（BR-13）を満たすかは部品ごとに確認し、色だけで状態を表す部品は使わない |
 | 静的資産 | WebJars（webjars-locator-lite） | Boot 管理 | htmx・Bootstrap の配信 | — | フロントエンドのビルドを持たない（ADR-005） |
 
 ## データベース
@@ -103,7 +103,7 @@ verified:
 | アーキテクチャテスト | ArchUnit、Spring Modulith（ApplicationModules の検証） | ArchUnit 1.5.x、Modulith 2.1.x | パッケージ依存、ドメインのフレームワーク非依存、モジュール間の依存 | 第 3 章と同じ。モジュール間の依存は Modulith、層の規則は ArchUnit で検証する |
 | イベントのテスト | Spring Modulith Test（Scenario） | 2.1.x | サガ・イベント配信の結合テスト | ADR-003 の「購読前に停止しても失われない」を確かめる |
 | 受入テスト（BDD） | Cucumber-JVM（cucumber-java、cucumber-spring、cucumber-junit-platform-engine）+ JUnit Platform Suite | 8.0.x（2026-10 時点 8.0.3。cucumber-bom で揃える） | 受入条件のシナリオ（日本語 Gherkin）の自動実行 | ADR-009。8.0 系は JUnit 6・Spring Framework 7 に対応している。Spring Boot の BOM が管理しないため、cucumber-bom で版を揃える |
-| E2E | Playwright for Java | 1.63.x | 主要フローの E2E。画面を通す Cucumber シナリオのステップ定義からも使う | htmx の部分更新を含む画面を実ブラウザで確かめる |
+| E2E | Playwright for Java | 1.65.x | 主要フローの E2E。画面を通す Cucumber シナリオのステップ定義からも使う | htmx の部分更新を含む画面を実ブラウザで確かめる |
 | アクセシビリティ | axe-core（Playwright 連携） | 4.13.x | 自動のアクセシビリティ検査 | BR-13・NFR-ACCESS-01。自動検査で拾えない項目は支援技術による手動確認で補う |
 
 テストの配分・カバレッジ目標は、テスト戦略（後続工程）で決める。
@@ -121,7 +121,7 @@ verified:
 | カテゴリ | 技術 | バージョン | 用途 | 選定理由 |
 | :--- | :--- | :--- | :--- | :--- |
 | ビルド | Gradle（Groovy DSL）+ Gradle Wrapper | 9.x（2026-10 時点 9.8.0） | ビルド、依存管理、依存のロック | 第 3 章と同じ。依存をロックし、脆弱性スキャンが依存を確実に読めるようにする |
-| 静的解析 | Checkstyle、SpotBugs | Checkstyle 14.3.0、SpotBugs 4.10.4（Gradle プラグイン 6.5.12） | コーディング規約、バグパターン | SpotBugs は Java 25 のクラスファイルを読める版であること。規則は `apps/cargo-tracker/config/` |
+| 静的解析 | Checkstyle、SpotBugs | Checkstyle 14.3.0、SpotBugs 4.10.4（Gradle プラグイン 6.5.15） | コーディング規約、バグパターン | SpotBugs は Java 25 のクラスファイルを読める版であること。規則は `apps/cargo-tracker/config/` |
 | 書式 | Spotless（palantir-java-format） | Spotless 8.10.3、palantir-java-format 2.98.0 | Java の書式の統一と検査 | Bolt 2 で導入（2026-10-02 に human:kakimomokuri が承認）。書式を版で固定し、上げるときは書式だけのコミットに分ける |
 | 品質ゲート（Gradle） | SonarQube の Gradle プラグイン | 7.5.0.8588 | ローカルの SonarQube へのスキャン | `npx gulp sonar-local:check` から動かす |
 | カバレッジ | JaCoCo | 0.8.15 | カバレッジの計測 | Java 25 対応版 |
