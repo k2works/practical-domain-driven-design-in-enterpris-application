@@ -594,3 +594,4 @@ Bolt を始めるときに行を追加します。
 * [Bolt 111 計画 - 業務の判断の場（D-199〜D-204 とパイロット開始の条件）](./bolt_111_plan.md) - Release 1.2 の最初の Bolt。台帳の未決 D-199〜D-204 とパイロット開始の条件の責任者・期限を、推奨付きの議題にして人が決め、台帳と計画に反映する。コードは変えない。
 * [Bolt 112 計画 - 依存の更新（Dependabot #60〜#67・#69・#70）](./bolt_112_plan.md) - Release 1.2 の 2 番目の Bolt。Gradle の依存と GitHub Actions の更新を develop で取り込み、公開から 2 週間たたない版は待ち、SHA で固定していないワークフローは固定する。
 * [Bolt 113 計画 - Spring Boot 4.2 への更新（#68）](./bolt_113_plan.md) - Release 1.2 の 3 番目の Bolt。Spring Boot を 4.1.3 から 4.2.0 に、Spring Modulith を 2.1.1 から 2.2.0 に上げ、動きの変わる点を確かめる。
+* [Bolt 114 計画 - 監査記録の DB の権限（#53）と Host の扱い（#49）の確認](./bolt_114_plan.md) - Release 1.2 の 4 番目の Bolt。監査記録の UPDATE・DELETE が DB の権限で止まることを固定し、偽の Host がアプリの応答に出るかを確かめて直す。
