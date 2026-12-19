@@ -3,8 +3,10 @@ type: Plan
 title: "Bolt 111 計画 - 業務の判断の場（D-199〜D-204 とパイロット開始の条件）"
 description: "Release 1.2 の最初の Bolt。台帳の未決 D-199〜D-204 とパイロット開始の条件の責任者・期限を、推奨付きの議題にして人が決め、台帳と計画に反映する。コードは変えない。"
 tags: [plan]
-status: draft
+status: stable
 generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T00:24:31Z }
+verified:
+  - { by: human:kakimomokuri, at: 2026-12-19T00:24:46Z }
 ---
 
 # Bolt 111 計画 - 業務の判断の場（D-199〜D-204 とパイロット開始の条件）
