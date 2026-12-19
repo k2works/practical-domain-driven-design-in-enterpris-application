@@ -595,3 +595,4 @@ Bolt を始めるときに行を追加します。
 * [Bolt 112 計画 - 依存の更新（Dependabot #60〜#67・#69・#70）](./bolt_112_plan.md) - Release 1.2 の 2 番目の Bolt。Gradle の依存と GitHub Actions の更新を develop で取り込み、公開から 2 週間たたない版は待ち、SHA で固定していないワークフローは固定する。
 * [Bolt 113 計画 - Spring Boot 4.2 への更新（#68）](./bolt_113_plan.md) - Release 1.2 の 3 番目の Bolt。Spring Boot を 4.1.3 から 4.2.0 に、Spring Modulith を 2.1.1 から 2.2.0 に上げ、動きの変わる点を確かめる。
 * [Bolt 114 計画 - 監査記録の DB の権限（#53）と Host の扱い（#49）の確認](./bolt_114_plan.md) - Release 1.2 の 4 番目の Bolt。監査記録の UPDATE・DELETE が DB の権限で止まることを固定し、偽の Host がアプリの応答に出るかを確かめて直す。
+* [Bolt 115 計画 - 手元の性能の基準値（PERF-03、同じ追跡番号への集中、点検つきの監査の照会）](./bolt_115_plan.md) - Release 1.2 の 5 番目の Bolt。経路候補の算出、1 万行が同じ追跡番号に集中する取込、根拠を 10 倍にした監査の照会を測り、目標を超えるものは直し方を諮る。
