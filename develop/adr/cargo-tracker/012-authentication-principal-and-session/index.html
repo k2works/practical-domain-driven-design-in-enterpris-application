@@ -16561,6 +16561,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_114_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 114 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -23689,6 +23724,11 @@
 <li>理由: session と request の属性の名前と A-08・A-03 の URL は、認証の入口（置く・読む・移す）と画面の層（読む・リンクに書く）の両方が使う。画面の層は <code>infrastructure</code> に依存できず、<code>interfaces</code> はどの層からも参照されないので、両方から参照できる置き場所は application 層になる。</li>
 <li>上の「例外を <code>queryservices</code> に広げない」と矛盾しない理由: <code>SessionKeys</code>・<code>SessionPaths</code>（Bolt 33f）はふるまいを持たない名前と URL（<code>public static final String</code> の定数）だけで、問い合わせも業務の判断も持たない。入口がこれを参照しても、業務の判断を入口に持ち込まない。<code>queryservices</code> を入口から呼べないようにしたのは、問い合わせ（業務の状態を読むふるまい）を入口に持ち込まないためで、その方針は変えない。</li>
 <li>例外の外（入口から <code>queryservices</code>、ほかの infrastructure から <code>session</code>）は落ちる。ほかの規則に当たったら止めて諮る（T-125）。</li>
+<li>Bolt 114 から、入口が参照してよい application 層に <code>identity.application.internal.redirect</code> を足す（2026-12-19、human:kakimomokuri が決定）。#49 の修正で、覚えた要求へ戻るときの移り先をパスと問い合わせ文字列だけにする関数 <code>SavedRequestTarget</code> を置く。認証の入口（TOTP の成功の扱い）と画面の層（A-08 の「後で登録する」・「続ける」）の両方が使う。</li>
+<li><code>session</code> に置かない理由: <code>session</code> の例外の根拠はふるまいを持たないことで、関数を足すと根拠が崩れる。</li>
+<li>例外の根拠: 状態を持たず、JDK のほかに依存せず、業務の判断も問い合わせもしない。<code>LayerArchitectureTest</code> の「移り先の関数はJDKだけに依存する」で見張る。</li>
+<li>採らなかった案: 同じ数行を入口と画面の両方に書く（片方だけ直すおそれ）、入口のフィルターでリダイレクト先をまとめて書き換える（振る舞いが見えにくい）。</li>
+<li>上の決定 3 の「戻り先の URL は、request の scheme と host から作る」は、覚える URL の説明として残る。<strong>移るときは scheme と host を使わない</strong>。W10 の ALB で https のままかを確かめる項目は、相対の移動になるので要らなくなる。</li>
 </ul>
 <h3 id="5">5. 開発環境の入力済み<a class="headerlink" href="#5" title="Permanent link">&para;</a></h3>
 <ul>
