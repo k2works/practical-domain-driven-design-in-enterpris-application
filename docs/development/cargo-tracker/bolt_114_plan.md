@@ -4,7 +4,7 @@ title: "Bolt 114 計画 - 監査記録の DB の権限（#53）と Host の扱�
 description: "Release 1.2 の 4 番目の Bolt。監査記録の UPDATE・DELETE が DB の権限で止まることを固定し、偽の Host がアプリの応答に出るかを確かめて直す。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T08:56:13Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T10:13:31Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-19T08:56:14Z }
 ---
@@ -44,10 +44,10 @@ verified:
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) `audit_record` の UPDATE・DELETE が拒まれるテストを足す。印を外すと落ちることを一時的に確かめる
-- [ ] (2) 手元の PostgreSQL にマイグレーションを当て、`db:grants:verify` の SQL を実行して「違反なし」を記録する
-- [ ] (3) 偽の `Host` で、未認証の要求 → ログイン → TOTP と進み、移り先を確かめるテストを書く（先に失敗させる）。再登録の画面の「後で登録する」「続ける」も同じく確かめる
-- [ ] (4) 移り先をパスだけにする。元の画面に戻る既存のテストが緑のままであることを確かめる
+- [x] (1) `audit_record` の UPDATE・DELETE が拒まれるテストを足す。印を外すと落ちることを一時的に確かめる
+- [x] (2) 手元の PostgreSQL にマイグレーションを当て、`db:grants:verify` の SQL を実行して「違反なし」を記録する
+- [x] (3) 偽の `Host` で、未認証の要求 → ログイン → TOTP と進み、移り先を確かめるテストを書く（先に失敗させる）。再登録の画面の「後で登録する」「続ける」も同じく確かめる
+- [x] (4) 移り先をパスだけにする。元の画面に戻る既存のテストが緑のままであることを確かめる
 - [ ] (5) 品質ゲート、`okf:check`、#49・#53 へのコメント、計画の結果
 
 (3) で `Host` が出ないと分かった場合は、(4) を行わず、テストだけを残します。
@@ -65,3 +65,11 @@ verified:
 | :--- | :--- |
 | 移り先の扱いを変えて、ログインの後に元の画面へ戻れなくなる | 既存の認証の統合テストと UI のシナリオで確かめる |
 | テストの環境と、ALB の後ろの実環境で、`Host` の扱いが違う | 実環境で未確認と残す |
+
+## 結果（途中）
+
+- (1): `audit_record` を名指ししたテストを足した。印を外すと、このテストと集合の一致の 2 件が失敗し、戻すと通る。
+- (2): `bootTestRun` の PostgreSQL 18.6 で `db:grants:verify` の SQL を実行し、違反なし。印の付いた表は 17、`audit_record` の権限は INSERT だけ。
+- (3): 偽の `Host` は、認証の後の移り先にそのまま出た（`http://evil.example/…?continue`。失効の後、未認証で開いた画面、再登録の画面）。
+- (4): 移り先をパスと問い合わせ文字列だけにした（`SavedRequestTarget`。先頭の連続するスラッシュは 1 つにする）。層の規則（ADR-012）が共有の関数への依存を拒否したので人に諮り、`application.internal.redirect` の例外を足した（2026-12-19、human:kakimomokuri の「ok」）。例外が広がらない規則「移り先の関数はJDKだけに依存する」も足した。
+- (5) 品質ゲート: BUILD SUCCESSFUL（34 分 42 秒）。test 7,946 件（失敗 0、skip 1）、uiTest は実行 286 件（失敗 0。ほかの 286 件は組分けで対象外）。

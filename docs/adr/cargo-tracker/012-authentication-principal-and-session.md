@@ -4,7 +4,7 @@ title: "ADR-012: 認証の主体は共有カーネルの型にし、password の
 description: "US-18 の password によるログインと session を、Spring Security 7 の form login と Spring Session JDBC で作る。"
 tags: [adr, authentication, session]
 status: stable
-generated: { by: anthropic/claude-opus-5-5, at: 2026-10-28T10:20:03Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T10:13:31Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-06T06:51:29Z }
 ---
@@ -122,6 +122,11 @@ US-18 の password によるログインと session を、Spring Security 7 の 
   - 理由: session と request の属性の名前と A-08・A-03 の URL は、認証の入口（置く・読む・移す）と画面の層（読む・リンクに書く）の両方が使う。画面の層は `infrastructure` に依存できず、`interfaces` はどの層からも参照されないので、両方から参照できる置き場所は application 層になる。
   - 上の「例外を `queryservices` に広げない」と矛盾しない理由: `SessionKeys`・`SessionPaths`（Bolt 33f）はふるまいを持たない名前と URL（`public static final String` の定数）だけで、問い合わせも業務の判断も持たない。入口がこれを参照しても、業務の判断を入口に持ち込まない。`queryservices` を入口から呼べないようにしたのは、問い合わせ（業務の状態を読むふるまい）を入口に持ち込まないためで、その方針は変えない。
   - 例外の外（入口から `queryservices`、ほかの infrastructure から `session`）は落ちる。ほかの規則に当たったら止めて諮る（T-125）。
+- Bolt 114 から、入口が参照してよい application 層に `identity.application.internal.redirect` を足す（2026-12-19、human:kakimomokuri が決定）。#49 の修正で、覚えた要求へ戻るときの移り先をパスと問い合わせ文字列だけにする関数 `SavedRequestTarget` を置く。認証の入口（TOTP の成功の扱い）と画面の層（A-08 の「後で登録する」・「続ける」）の両方が使う。
+  - `session` に置かない理由: `session` の例外の根拠はふるまいを持たないことで、関数を足すと根拠が崩れる。
+  - 例外の根拠: 状態を持たず、JDK のほかに依存せず、業務の判断も問い合わせもしない。`LayerArchitectureTest` の「移り先の関数はJDKだけに依存する」で見張る。
+  - 採らなかった案: 同じ数行を入口と画面の両方に書く（片方だけ直すおそれ）、入口のフィルターでリダイレクト先をまとめて書き換える（振る舞いが見えにくい）。
+  - 上の決定 3 の「戻り先の URL は、request の scheme と host から作る」は、覚える URL の説明として残る。**移るときは scheme と host を使わない**。W10 の ALB で https のままかを確かめる項目は、相対の移動になるので要らなくなる。
 
 ### 5. 開発環境の入力済み
 

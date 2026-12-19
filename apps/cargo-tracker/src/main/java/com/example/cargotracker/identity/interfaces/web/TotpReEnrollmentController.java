@@ -3,6 +3,7 @@ package com.example.cargotracker.identity.interfaces.web;
 import com.example.cargotracker.identity.application.internal.commandservices.ReEnrollmentResult;
 import com.example.cargotracker.identity.application.internal.commandservices.ReEnrollmentStart;
 import com.example.cargotracker.identity.application.internal.commandservices.TotpReEnrollmentService;
+import com.example.cargotracker.identity.application.internal.redirect.SavedRequestTarget;
 import com.example.cargotracker.identity.application.internal.session.SessionKeys;
 import com.example.cargotracker.identity.application.internal.session.SessionPaths;
 import com.example.cargotracker.identity.domain.model.aggregates.TotpCredential;
@@ -185,14 +186,14 @@ public class TotpReEnrollmentController {
         return actor.roles().contains(Role.SHIPPER);
     }
 
-    /** 覚えた要求の URL（サーバーが覚えたもの。利用者の入力から作らない）。なければルート（役割のホームへ振り分ける）。 */
+    /** 覚えた要求のパスと query（Host は使わない。#49、Bolt 114）。なければルート（役割のホームへ振り分ける）。 */
     private String savedOrHome(HttpServletRequest request, HttpServletResponse response) {
         SavedRequest saved = requestCache.getRequest(request, response);
         if (saved == null) {
             return "/";
         }
         requestCache.removeRequest(request, response);
-        return saved.getRedirectUrl();
+        return SavedRequestTarget.pathAndQuery(saved.getRedirectUrl());
     }
 
     private static RequestCache savedRequestCache() {

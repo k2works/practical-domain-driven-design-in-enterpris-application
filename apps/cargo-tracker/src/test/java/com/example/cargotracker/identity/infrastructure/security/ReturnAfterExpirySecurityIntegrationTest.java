@@ -59,7 +59,7 @@ class ReturnAfterExpirySecurityIntegrationTest {
     private static final Instant LOGIN_AT = Instant.parse("2026-10-14T00:00:00Z");
     private static final byte[] TOTP_SECRET = "12345678901234567890".getBytes(StandardCharsets.US_ASCII);
     private static final String PAGE_URL = "/customer/transport-requests/new";
-    private static final String RETURN_URL = "http://localhost" + PAGE_URL + "?continue";
+    private static final String RETURN_URL = PAGE_URL + "?continue";
     private static final String HOME_URL = "/";
     private static final String EXPIRED_URL = "/session-expired";
     private static final String SAVED_REQUEST = "SPRING_SECURITY_SAVED_REQUEST";
@@ -124,10 +124,9 @@ class ReturnAfterExpirySecurityIntegrationTest {
         MvcResult back = loginAgainResult(email, expired);
 
         String target = back.getResponse().getRedirectedUrl();
-        assertThat(target).isEqualTo("http://localhost" + PAGE_URL + "?stage=2&continue");
+        assertThat(target).isEqualTo(PAGE_URL + "?stage=2&continue");
         Cookie loggedIn = sessionOr(back, expired);
-        mvc.perform(get(target.substring("http://localhost".length())).cookie(loggedIn))
-                .andExpect(status().isOk());
+        mvc.perform(get(target).cookie(loggedIn)).andExpect(status().isOk());
         assertThat(sessions().attribute(loggedIn, SAVED_REQUEST)).as("開いた後は消える").isNull();
     }
 
@@ -139,7 +138,21 @@ class ReturnAfterExpirySecurityIntegrationTest {
 
         Cookie expired = expiredTo(get(STAFF_URL).cookie(session));
 
-        assertThat(loginAgain(sales, expired)).isEqualTo("http://localhost" + STAFF_URL + "?continue");
+        assertThat(loginAgain(sales, expired)).isEqualTo(STAFF_URL + "?continue");
+    }
+
+    @Test
+    void 偽のHostで開いた画面を覚えてもログインの後の移り先にそのHostは出ない() throws Exception {
+        // #49（Bolt 114）。覚えた要求の URL は要求の Host から組み立てた絶対 URL なので、パスと query だけで移る
+        Cookie session = login(email, null);
+        sessions().idle(session, Duration.ofMinutes(31));
+
+        Cookie expired = expiredTo(get(PAGE_URL).cookie(session).with(request -> {
+            request.setServerName("evil.example");
+            return request;
+        }));
+
+        assertThat(loginAgain(email, expired)).isEqualTo(RETURN_URL);
     }
 
     @Test
@@ -285,7 +298,7 @@ class ReturnAfterExpirySecurityIntegrationTest {
 
         MvcResult back = loginAgainResult(email, expired);
 
-        assertThat(back.getResponse().getRedirectedUrl()).isEqualTo("http://localhost" + STAFF_URL + "?continue");
+        assertThat(back.getResponse().getRedirectedUrl()).isEqualTo(STAFF_URL + "?continue");
         mvc.perform(get(STAFF_URL + "?continue").cookie(sessionOr(back, expired)))
                 .andExpect(status().isForbidden());
     }

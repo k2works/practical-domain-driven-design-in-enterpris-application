@@ -73,6 +73,10 @@ class LayerArchitectureTest {
     private static final String IDENTITY_SESSION_KEYS =
             "com.example.cargotracker.identity.application.internal.session..";
 
+    /** 認証の入口と画面が共有する、移り先を組み立てる関数（#49、Bolt 114。ADR-012）。 */
+    private static final String IDENTITY_REDIRECT_TARGET =
+            "com.example.cargotracker.identity.application.internal.redirect..";
+
     /** 顧客 Web の URL（{@code /customer/}）の下に割り当てたコントローラー。 */
     private static final DescribedPredicate<JavaClass> CUSTOMER_WEB_CONTROLLERS =
             new DescribedPredicate<>("顧客 Web（/customer/**）のコントローラー") {
@@ -138,7 +142,8 @@ class LayerArchitectureTest {
      * D-5 の認証の例外（Bolt 31、ADR-012）。Spring Security の認証の入口（provider・listener）は {@code identity.infrastructure.security}
      * に置き、業務の判断（TOTP の照合と刻みの使用、Bolt 32 のロックの数え方）は {@code identity.application.internal.commandservices}
      * に置く。入口から参照してよいのはそのコマンドサービスと、画面と共有する session の属性の名前と URL（{@code application.internal.session}。
-     * ふるまいを持たない。Bolt 33c、ADR-012 の決定 6）だけで、ほかのアプリケーション層には依存しない（規則の名前は ADR が参照するので変えない）。
+     * ふるまいを持たない。Bolt 33c、ADR-012 の決定 6）と、画面と共有する移り先の関数（{@code application.internal.redirect}。
+     * Bolt 114）だけで、ほかのアプリケーション層には依存しない（規則の名前は ADR が参照するので変えない）。
      * 定数（{@code static final String}）はコンパイル時に参照先に埋め込まれるので、この規則と層の規則には見えない。この例外が守るのは
      * メソッドの呼び出しと Bean の流入で、定数の置き場所の向き（内側から画面の層に依存しない）は設計の約束として保つ（Bolt 33f の開発レビュー）。
      */
@@ -150,9 +155,10 @@ class LayerArchitectureTest {
             .dependOnClassesThat(resideInAPackage("..application..")
                     .and(not(resideInAnyPackage(
                             "com.example.cargotracker.identity.application.internal.commandservices..",
-                            "com.example.cargotracker.identity.application.internal.session.."))))
+                            "com.example.cargotracker.identity.application.internal.session..",
+                            IDENTITY_REDIRECT_TARGET))))
             .because("認証の入口の例外は identity のコマンドサービスと、session の属性の名前と URL を認証の入口と画面で共有するため"
-                    + "（ふるまいを持たない。Bolt 33c）の session に限る（D-5、ADR-012 の決定 6、Bolt 31）");
+                    + "（ふるまいを持たない。Bolt 33c）の session と、移り先の関数の redirect（Bolt 114）に限る（D-5、ADR-012、Bolt 31）");
 
     /**
      * 上の例外の根拠（{@code application.internal.session} はふるまいを持たない名前と URL だけ）を見張る（Bolt 33c の開発レビュー）。
@@ -168,6 +174,16 @@ class LayerArchitectureTest {
             .resideInAPackage(IDENTITY_SESSION_KEYS)
             .allowEmptyShould(true)
             .because("例外を許した根拠はふるまいを持たないこと（ADR-012 の決定 6、Bolt 33c）");
+
+    /** {@code application.internal.redirect} の例外の根拠（文字列を組み立てるだけで、業務の判断や部品を持ち込まない）を見張る。 */
+    @ArchTest
+    static final ArchRule 移り先の関数はJDKだけに依存する = classes()
+            .that()
+            .resideInAPackage(IDENTITY_REDIRECT_TARGET)
+            .should()
+            .onlyDependOnClassesThat()
+            .resideInAnyPackage("java..", IDENTITY_REDIRECT_TARGET)
+            .because("例外を許した根拠は状態も依存もないこと（ADR-012、Bolt 114）");
 
     @ArchTest
     static final ArchRule 認証の入口と画面が共有するsessionの名前のフィールドは定数だけ = fields().that()
