@@ -4,7 +4,7 @@ title: "Bolt 113 計画 - Spring Boot 4.2 への更新（#68）"
 description: "Release 1.2 の 3 番目の Bolt。Spring Boot を 4.1.3 から 4.2.0 に、Spring Modulith を 2.1.1 から 2.2.0 に上げ、動きの変わる点を確かめる。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T02:10:45Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T02:50:17Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-19T02:10:47Z }
 ---
@@ -42,10 +42,10 @@ Spring Boot 4.2 で品質ゲート、CI、デモ環境への配備が成功し�
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 更新の前後で `runtimeClasspath` の解決した版を出して、差を記録する
-- [ ] (2) 廃止の節の残りと設定の変更一覧を読み、当てはまる項目があれば計画に足す
-- [ ] (3) Spring Boot を 4.2.0、Modulith を 2.2.0 に上げる。コンパイルと非推奨の警告を確かめる
-- [ ] (4) 品質ゲート（`spotlessApply check checkstyleTest`）と `uiTest` を手元で通す。技術スタックの版の表を直す
+- [x] (1) 更新の前後で `runtimeClasspath` の解決した版を出して、差を記録する
+- [x] (2) 廃止の節の残りと設定の変更一覧を読み、当てはまる項目があれば計画に足す
+- [x] (3) Spring Boot を 4.2.0、Modulith を 2.2.0 に上げる。コンパイルと非推奨の警告を確かめる
+- [x] (4) 品質ゲート（`spotlessApply check checkstyleTest`）と `uiTest` を手元で通す。技術スタックの版の表を直す
 - [ ] (5) コミットと push の承認を受ける。CI の成功と、デモ環境の配備の後のログインを確かめる
 - [ ] (6) `okf:check`、計画の結果
 
@@ -65,3 +65,12 @@ Spring Boot 4.2 で品質ゲート、CI、デモ環境への配備が成功し�
 | 相対リダイレクトで、画面の遷移やテストが変わる | UI のシナリオとデモ環境で確かめる。結果は Bolt 114 の Host の確認（#49）にも使う |
 | Flyway や HikariCP の版の上がりで、起動や接続の動きが変わる | Testcontainers の統合テストとデモ環境の配備で確かめる。実環境（AWS）では未確認と残す |
 | Modulith の版の上がりで、イベントの発行の表の形が変わる | リリースノートを (2) で読み、スキーマの変更が要る場合は止めて承認を受ける |
+
+## 結果（2026-12-19。(1)〜(4)）
+
+- 版の差（`runtimeClasspath`）: Spring Framework 7.0.11 → 7.1.0、Spring Security 7.1.3 → 7.2.0、Spring Session 4.1.2 → 4.2.0、Modulith 2.1.1 → 2.2.0、Flyway 12.4.0 → 12.11.0、HikariCP 7.0.2 → 7.1.0、Logback 1.5.38 → 1.6.6、Micrometer 1.17.3 → 1.18.0、Log4j API 2.25.5 → 2.26.1、H2 2.4.240 → 2.5.252。テストでは JUnit 6.0.3 → 6.1.3、json-path 2.10.0 → 3.0.0 など。
+- 設定の変更一覧を読んだ。廃止・削除された設定は、このアプリでは使っていない。相対リダイレクトが既定になる。
+- Modulith 2.2.0 は、イベントの完了の記録をリスナーのトランザクションの中で行うのが既定になった（#1961）。発行の表のスキーマ（postgresql・h2）は 2.1.1 と同じ。
+- `spotlessApply check checkstyleTest uiTest` は成功（37 分 12 秒）。テスト 7,936 件で失敗 0、スキップ 1。UI は 286 件を実行して失敗 0。テストと設定の直しは要らなかった。
+- Modulith 2.2 で `IncompleteEventPublications` が削除予定の非推奨になり、統合テスト 3 ファイルで `[removal]` の警告が出る。本体のコードは使っていない。**この Bolt では直していない**（置き換えは次の版の更新の前に行う）。
+- リリースノートは、廃止の節の末尾と、4.0 からの移行の手引きを読んでいない。

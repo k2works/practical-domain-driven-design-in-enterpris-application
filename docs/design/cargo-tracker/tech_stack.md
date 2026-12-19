@@ -4,7 +4,7 @@ title: "cargo-tracker 技術スタック"
 description: "cargo-tracker のバックエンド・画面・データベース・テスト・ビルド・インフラの技術、バージョン、サポート期限、選定理由、アップグレード計画。"
 tags: [design, tech-stack]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T01:15:14Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T02:50:17Z }
 stale_after: 2027-04-01T00:00:00Z
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T07:29:04Z }
@@ -46,9 +46,9 @@ verified:
 | カテゴリ | 技術 | バージョン | 用途 | サポート期限 | 選定理由 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 言語 | Java（Amazon Corretto） | 25 LTS | アプリケーション実装 | 2032-10-31（Corretto 25） | LTS。第 3 章と同じ。AWS 上で動かすため AWS が保守する配布版を使う |
-| フレームワーク | Spring Boot | 4.1.x（2026-11-28 時点 4.1.3。4.2.0 への追従は [Bolt 70](../../development/cargo-tracker/bolt_70_plan.md) の調査） | アプリケーション基盤、自動構成、Actuator | 2027-07-31（OSS サポート） | 第 3 章と同じ。4.2 が出たら追従する（アップグレード計画） |
+| フレームワーク | Spring Boot | 4.2.x（2026-12 時点 4.2.0。[Bolt 113](../../development/cargo-tracker/bolt_113_plan.md) で 4.1.3 から上げた） | アプリケーション基盤、自動構成、Actuator | 2027-07-31（OSS サポート） | 第 3 章と同じ |
 | フレームワーク | Spring Framework（MVC・トランザクション・イベント） | 7.x（Boot 管理） | 受信、宣言的トランザクション、アプリケーションイベント | Boot に従う | 第 3 章のとおり、アプリケーションサービスをトランザクション境界にし、BC 間通知にアプリケーションイベントを使う |
-| モジュール境界・イベント | Spring Modulith | 2.1.x（2026-10 時点 2.1.1） | モジュール構造の検証、イベント発行記録（JDBC）、未完了イベントの再配信 | Boot 4.1 に従う | ADR-003 の「永続化したドメインイベント」を自作せずに実現する。第 3 章のプラットフォーム要求（Domain Events）にも挙がっている |
+| モジュール境界・イベント | Spring Modulith | 2.2.x（2026-12 時点 2.2.0） | モジュール構造の検証、イベント発行記録（JDBC）、未完了イベントの再配信 | Boot 4.2 に従う | ADR-003 の「永続化したドメインイベント」を自作せずに実現する。第 3 章のプラットフォーム要求（Domain Events）にも挙がっている |
 | 認証・認可 | Spring Security | 7.x（Boot 管理） | フォームログイン、役割による認可、CSRF、session 管理、ロック | Boot に従う | BR-14・BR-15 の固定役割・ロック・session 失効を標準機能で実現する。Bolt 14 で導入（form login、役割による認可、CSRF、session の固定化の防止。[ADR-012](../../adr/cargo-tracker/012-authentication-principal-and-session.md)、提案） |
 | 多要素認証 | `com.eatthepath:java-otp` | 1.0.0 | TOTP の生成。時間の窓の照合・再利用の拒否・回復コードはアプリケーションで持つ | MIT | BR-14。Spring Security 7.1 の多要素認証（要素の権限 `FACTOR_PASSWORD`・`FACTOR_TOTP`）と組み合わせる。Bolt 13 のスパイク（TS-01）の結論で、[ADR-011](../../adr/cargo-tracker/011-mfa-totp.md)（2026-10-11 に承認、Bolt 30）。依存は `identity.infrastructure` に閉じ込める（ArchUnit）。登録用 QR の描き方は Bolt 31b で決めた（下の ZXing の行）。TOTP の秘密の暗号化（AES-GCM）は JDK の `Cipher` で組み、新しい依存を足さない（spring-security-crypto の `Encryptors` の既定の IV は 16 バイトのため使わない。Bolt 31）。Base32 は自分で書く（RFC 4648。`commons-codec` を足さない。Bolt 31） |
 | QR コード | `com.google.zxing:core` | 3.5.4（2025-11。Bolt 31b のステップ 3 で Maven Central の最新の安定版を確かめた。実行時の推移的な依存なし。GitHub Advisory・OSV に既知の脆弱性なし） | TOTP の登録（A-07）の QR コードの行列を作る。SVG への描画はアプリケーションで持つ | Apache-2.0 | US-18 AC7。サーバーで QR コードの行列を作り、インラインの SVG にする（色は `fill` の属性。CSP の `style-src` を変えない）。クライアントで描くと秘密を JavaScript に渡すことになるため採らない。core だけを使い、実行時の推移的な依存はない（`javase` の画像の部品は足さない）。依存は `identity.infrastructure` に閉じ込める（ArchUnit）。脆弱性は GitHub Advisory・OSV を手で引き、Bolt 31b の終了報告に書く（[ADR-011](../../adr/cargo-tracker/011-mfa-totp.md) の決定 6） |
@@ -100,8 +100,8 @@ verified:
 | 統合テスト | Testcontainers（PostgreSQL） | 2.0.x（Boot 管理） | 実 PostgreSQL でのリポジトリ・イベント配信・取込のテスト | SQL の正しさは実 DB で確かめる |
 | メールの統合テスト | Testcontainers の `GenericContainer` + Mailpit（イメージ `axllent/mailpit`） | イメージの版は Bolt 33 のステップ 2 で固定する（公開から 2 週間以上たった版） | SMTP の送信アダプターが送ったメールの件名・本文・宛先を Mailpit の API で確かめる。画面の層の受入シナリオでもメールが届いたかを確かめる | ローカルの起動では使わない（dev はログに出す）。SMTP を受けて API で読めるため、組み込みの SMTP サーバーを使わずに実際の SMTP の経路を確かめられる（[ADR-017](../../adr/cargo-tracker/017-notification-module-and-mail.md)） |
 | Web テスト | Spring MockMvc | Boot 管理 | 画面のレンダリング、認可、開示制御（BR-07）の検証 | 顧客向け HTML に料金・契約条件・書類が含まれないことを確認する |
-| アーキテクチャテスト | ArchUnit、Spring Modulith（ApplicationModules の検証） | ArchUnit 1.5.x、Modulith 2.1.x | パッケージ依存、ドメインのフレームワーク非依存、モジュール間の依存 | 第 3 章と同じ。モジュール間の依存は Modulith、層の規則は ArchUnit で検証する |
-| イベントのテスト | Spring Modulith Test（Scenario） | 2.1.x | サガ・イベント配信の結合テスト | ADR-003 の「購読前に停止しても失われない」を確かめる |
+| アーキテクチャテスト | ArchUnit、Spring Modulith（ApplicationModules の検証） | ArchUnit 1.5.x、Modulith 2.2.x | パッケージ依存、ドメインのフレームワーク非依存、モジュール間の依存 | 第 3 章と同じ。モジュール間の依存は Modulith、層の規則は ArchUnit で検証する |
+| イベントのテスト | Spring Modulith Test（Scenario） | 2.2.x | サガ・イベント配信の結合テスト | ADR-003 の「購読前に停止しても失われない」を確かめる |
 | 受入テスト（BDD） | Cucumber-JVM（cucumber-java、cucumber-spring、cucumber-junit-platform-engine）+ JUnit Platform Suite | 8.0.x（2026-10 時点 8.0.3。cucumber-bom で揃える） | 受入条件のシナリオ（日本語 Gherkin）の自動実行 | ADR-009。8.0 系は JUnit 6・Spring Framework 7 に対応している。Spring Boot の BOM が管理しないため、cucumber-bom で版を揃える |
 | E2E | Playwright for Java | 1.65.x | 主要フローの E2E。画面を通す Cucumber シナリオのステップ定義からも使う | htmx の部分更新を含む画面を実ブラウザで確かめる |
 | アクセシビリティ | axe-core（Playwright 連携） | 4.13.x | 自動のアクセシビリティ検査 | BR-13・NFR-ACCESS-01。自動検査で拾えない項目は支援技術による手動確認で補う |
@@ -151,7 +151,7 @@ verified:
 
 | 技術 | 現行 | 次の版 | 予定時期 | 理由・影響 |
 | :--- | :--- | :--- | :--- | :--- |
-| Spring Boot（+ Modulith・Security） | 4.1.x | 4.2.x | 4.2 正式版の公開後、次の Bolt 計画で（2026-11 以降の見込み） | 4.1 の OSS サポートは 2027-07-31 に切れ、パイロット期間と重なる |
+| Spring Boot（+ Modulith・Security） | 4.2.x | 次のマイナー版 | 正式版の公開から 2 週間の後、次の Bolt 計画で | 4.2 への追従は Bolt 113（2026-12-19）で済んだ |
 | htmx | 2.0.x | 4.x | パイロット後に評価 | 4.0 は 2026-08 に出たばかりで破壊的変更がある |
 | Java | 25 LTS | 次の LTS | 次の LTS の公開後 1 年以内に評価 | Corretto 25 は 2032-10 までサポートされるため急がない |
 | PostgreSQL | 18 | — | 2030 年までに計画 | RDS 標準サポートは 2031-02-28 まで |
