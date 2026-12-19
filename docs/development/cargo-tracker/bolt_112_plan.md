@@ -4,7 +4,7 @@ title: "Bolt 112 計画 - 依存の更新（Dependabot #60〜#67・#69・#70）"
 description: "Release 1.2 の 2 番目の Bolt。Gradle の依存と GitHub Actions の更新を develop で取り込み、公開から 2 週間たたない版は待ち、SHA で固定していないワークフローは固定する。"
 tags: [plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T01:15:14Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T02:10:45Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-12-19T00:39:54Z }
 ---
@@ -57,8 +57,8 @@ Spring Boot 4.2（#68）は Bolt 113 で扱います。
 - [x] (1) Gradle の依存（Playwright、Bootstrap、SpotBugs）を 1 つずつ上げる。テンプレートが Bootstrap の版を含むパスで参照していないかを確かめる
 - [x] (2) 品質ゲート（`spotlessApply check checkstyleTest`）と `uiTest` を手元で通す。技術スタック（`docs/design/cargo-tracker/tech_stack.md`）の版の表を直す
 - [x] (3) `cargo-tracker-ci.yml` の upload-artifact を上げる。`mkdocs.yml` と `docker-publish.yml` を上げて SHA で固定する。`actionlint` を通す
-- [ ] (4) コミットの承認を受ける。push の指示を受けて、CI（cargo-tracker CI、Deploy MkDocs）の成功を確かめる
-- [ ] (5) #67・#70 に、取り込める日をコメントする。`okf:check`、計画の結果
+- [x] (4) コミットの承認を受ける。push の指示を受けて、CI（cargo-tracker CI、Deploy MkDocs）の成功を確かめる
+- [x] (5) #67・#70 に、取り込める日をコメントする。`okf:check`、計画の結果
 
 `main` へのマージは、この Bolt に含めません。
 
@@ -84,3 +84,4 @@ Spring Boot 4.2（#68）は Bolt 113 で扱います。
 - `playwrightInstall spotlessApply check checkstyleTest uiTest` は成功（34 分 58 秒）。テスト 7,936 件で失敗 0、スキップ 1。UI は 286 件を実行して失敗 0（ほかの 286 件は組分けの対象外としてスキップ）。
 - upload-artifact 7.0.2 と、`mkdocs.yml`・`docker-publish.yml` の SHA の固定をした。`actionlint` の指摘は、`docker-publish.yml` の既存のシェルスクリプトへの shellcheck（info と style）だけで、直していない。shellcheck を除くと指摘はない。
 - ワークフローは、まだ CI で動かしていない。`docker-publish.yml` は実行では未確認（CP-112-4）。
+- (4)(5): `f55d72eb34` を push し、cargo-tracker CI（check、ui 2 件、deploy-demo）と Deploy MkDocs が成功した。#67・#70 に取り込める日をコメントした。#60〜#66・#69 の PR は、`main` に入った後に自動で閉じることを確かめる（未確認）。
