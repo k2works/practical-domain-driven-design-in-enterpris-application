@@ -4,7 +4,7 @@ title: "リリース計画 - cargo-tracker（A 社国際貨物輸送管理シス
 description: "cargo-tracker MVP のリリース計画。1 人 + AI、時間単位の Bolt（= イテレーション）と週次の見直しで、最初の縦の流れ（R0.1）、パイロット準備完了（R1.0）、本格展開前（R1.1）の 3 段階、Unit のエントロピー評価、SP、バッファ、パイロット開始の条件、引継ぎ ID の台帳、業務責任者に確かめる事項の台帳。"
 tags: [development,release-plan]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-18T11:20:00Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-19T00:24:31Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T09:29:53Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:38:26Z }
@@ -392,7 +392,7 @@ Release 1.1 の締めのレビューの持ち越しは、返済の Issue にし�
 
 | 順 | Bolt | 内容 | 前提 |
 | ---: | :--- | :--- | :--- |
-| 1 | 111 | 業務の判断の場: D-199 の Q-1〜3、D-200〜D-204。あわせて「パイロット開始の条件」の各行に責任者と期限を入れ直す | 人の判断 |
+| 1 | [111](bolt_111_plan.md) | 業務の判断の場: D-199 の Q-1〜3、D-200〜D-204。あわせて「パイロット開始の条件」の各行に責任者と期限を入れ直す | 人の判断 |
 | 2 | 112 | 依存の更新（Dependabot の #60〜#67、#69、#70） | なし |
 | 3 | 113 | Spring Boot 4.2（#68） | 112 の後 |
 | 4 | 114 | 監査記録の UPDATE・DELETE が DB の権限で止まることを手元の PostgreSQL で確かめる（#53）、Host を素通ししないことのアプリ側の確認（#49） | なし |
