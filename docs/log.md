@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 * **Update**: [bolt_114_plan](/development/cargo-tracker/bolt_114_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_114_plan](/development/cargo-tracker/bolt_114_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [012-authentication-principal-and-session](/adr/cargo-tracker/012-authentication-principal-and-session.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_114_plan](/development/cargo-tracker/bolt_114_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Verification**: [bolt_114_plan](/development/cargo-tracker/bolt_114_plan.md) を human:kakimomokuri が検証
