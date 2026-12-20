@@ -4,7 +4,7 @@ title: "運用タスク手順書 - cargo-tracker のステージング・本番�
 description: "ステージング・本番の DB 利用者の作成、権限の確認、配備前の確認、配備、戻しの運用タスク（Gulp）の使い方。未実行のコードであること、まだ作っていない運用タスクと、その理由を明記する。"
 tags: [operation, runbook]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-18T01:31:16Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-20T07:16:32Z }
 ---
 
 # 運用タスク手順書 - cargo-tracker のステージング・本番
@@ -167,8 +167,12 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 | SCL-04（経路設計案件 25,000 件）、1 回だけ | **経路設計案件の一覧 `/staff/routing-cases`（ページ分割の前）** | **20〜24 秒**（4 回: 24.1・20.1・20.2・21.0 秒。13 MB） | — | — |
 | SCL-04（同上）、5 VU・60 秒 | 経路設計案件の一覧（1 頁 50 件にした後。Bolt 98、#57） | 160 ms | 177 ms 以下（最大） | 0 %（0 / 265） |
 | SCL-04 + 監査記録 17,630 件（`seed_audit_inspection.sql`）、5 VU・60 秒 | **点検つきの監査記録の照会 `/staff/audit-records`（31 日。点検の根拠は 6,000 件。約 1 % は欠落として並ぶ）**（Bolt 110-2、J-8） | 185 ms | 208 ms | 0 %（0 / 269） |
+| SCL-04、50 VU・4.5 分（2026-12-19、Spring Boot 4.2。2 回目） | 通知・照会・追跡の一覧と詳細・運送依頼の詳細（5 画面） | 43 ms | 63 ms | 0 %（0 / 11,135） |
+| 同上の起動直後の 1 回目 | 同上 | 116 ms | 1.47 秒 | 0 %（0 / 10,660） |
+| 根拠 5,800 件、5 VU・60 秒（2026-12-19） | 点検つきの監査記録の照会（31 日） | 241 ms（起動直後 301 ms） | 277 ms（起動直後 505 ms） | 0 %（0 / 266） |
+| **根拠 58,960 件（監査記録 70,342 件）**、5 VU・60 秒を 2 回（2026-12-19） | 同上 | 0.97〜1.02 秒 | 1.54〜2.13 秒 | 0 %（0 / 406） |
 
-点検つきの S-21 の条件（Bolt 110-2）: 監査担当者（`auditor@dev.cargo-tracker.example`）の session。`seed_scl04.sql` の後に `ops/loadtest/seed_audit_inspection.sql` を流し、`cargotracker.audit.completeness-start`（環境変数 `CARGOTRACKER_AUDIT_COMPLETENESS_START`）を `2026-11-01T00:00:00Z` にして起動した。`PATHS` は `/staff/audit-records?from=<30 日前>&to=<今日>`。**根拠は人の登録の実績（追跡）だけで、予約・見積り・経路の根拠は空**。1 回のレスポンスは約 130 KB。1 回目は 353 ms、続く値は 137〜172 ms。根拠が 10 倍（約 6 万件）になったときの値は測っていない。
+点検つきの S-21 の条件（Bolt 110-2）: 監査担当者（`auditor@dev.cargo-tracker.example`）の session。`seed_scl04.sql` の後に `ops/loadtest/seed_audit_inspection.sql` を流し、`cargotracker.audit.completeness-start`（環境変数 `CARGOTRACKER_AUDIT_COMPLETENESS_START`）を `2026-11-01T00:00:00Z` にして起動した。`PATHS` は `/staff/audit-records?from=<30 日前>&to=<今日>`。**根拠は人の登録の実績（追跡）だけで、予約・見積り・経路の根拠は空**。1 回のレスポンスは約 130 KB。1 回目は 353 ms、続く値は 137〜172 ms。根拠を 10 倍にするには、`seed_scl04.sql` の後、`seed_audit_inspection.sql` の前に `ops/loadtest/seed_audit_inspection_10x.sql` を流す（Bolt 115。90 日より前の実績の登録の時刻を直近へ移す）。10 倍では k6 の閾値（PERF-01）の前後になり、2 回とも閾値の超過で終わった。時間の内訳は調べていない。
 
 **運送依頼の一覧は目標を大きく超える**。荷主 A の 10,009 件をページ分割せずに全件描画し、1 回のレスポンスが約 3 MB になる（1 回だけの測定で 9〜10 秒）。失敗した 4 件は原因を特定していない（ログに `spring_session_attributes_pk` の一意制約違反があり、同じ session への並列の書き込みの競合が疑わしい。実際の利用では 1 利用者が 1 session なので起きない可能性がある）。切り分けでは、DB の照会は 2 本で合計 12 ms で、残りは Java の組み立てと画面の描画だった。1 頁 50 件にして（[Bolt 97](../../development/cargo-tracker/bolt_97_plan.md)）p95 125 ms になり、失敗も出なくなった。
 
@@ -182,8 +186,8 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 ### 測れていないもの（持ち越し H-5）
 
 - PERF-02（部分更新）: 今の画面には htmx などの部分更新も一覧の絞り込みもない。状態の更新は POST（PRG）で、スクリプトは読み取り専用。測るなら書き込みのシナリオ（CSRF と session の扱いを含む）を足す。
-- PERF-03（経路候補の算出。航海 500 件）: 既存の測定がない。Testcontainers の `performanceTest` に足すのが確実（別の Bolt）。
-- PERF-04・05・07、同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ。取込（PERF-06）は `performanceTest` が別にある。
+- PERF-03（経路候補の算出）は `performanceTest`（`RouteCandidatePerformanceTest`）で測る。手元の p95 1.30 秒（2026-12-19）。実際の航路の形での値は未測定。
+- PERF-04・05、同時の取込に要る接続のプールの大きさ、PERF-07 の「対象 1 件」に絞った照会。取込（PERF-06）と、同じ追跡番号に 1 万行が集中する取込（`ConcentratedMilestonePerformanceTest`）は `performanceTest` が別にある。
 - 社内の画面（`/staff`）のうち、経路設計案件の一覧（S-05）と点検つきの監査記録の照会（S-21）は測った（上の表）。S-21 は、予約・見積り・経路の根拠を持つ実運用の形（パイロットの件数）では未測定。ほかの社内の画面（営業の受付一覧、追跡の一覧など）は未測定。別の役割の session で、`PATHS` を変えて測る。
 ## 障害のとき
 

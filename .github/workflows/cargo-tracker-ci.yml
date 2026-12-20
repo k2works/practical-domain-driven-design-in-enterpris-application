@@ -182,7 +182,8 @@ jobs:
     runs-on: ubuntu-latest
     # 7 本（Bolt 39b4 の 3 本、39c2 の画面の POST、39c4 の結果の画面の照会、39d2b のまとめての却下、39d4 の S-17 の一覧の照会）。取込を判定する 4 本とまとめての却下は
     # それぞれ 5 分の判定、7 本とも監査の配信を待つ上限 10 分（参考の値。まとめての却下は取込と却下の 2 回）を見込む。4 本のときの実測は
-    # 約 4 分（2026-11-04 の手動の実行）
+    # 約 4 分（2026-11-04 の手動の実行）。Bolt 115 で経路候補の算出（PERF-03、約 1 分）と、
+    # 同じ追跡番号への集中 2 本（手元で 1,000 行と 1 万行で約 11 分。打ち切りは 1 本 30 分）を足した
     timeout-minutes: 60
     concurrency:
       group: cargo-tracker-ci-${{ github.ref }}-performance
@@ -200,10 +201,10 @@ jobs:
       - name: Gradle を用意する
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
 
-      - name: 性能の計測（PERF-06）を動かす
+      - name: 性能の計測（PERF-03・06）を動かす
         run: ./gradlew performanceTest
 
-      # 測った値（取込の時間・コミットの数・接続の最大・ファイルの大きさ・監査の配信の時間）は、テストのログの「PERF-06」で始まる行。
+      # 測った値（取込の時間・コミットの数・接続の最大・ファイルの大きさ・監査の配信の時間）は、テストのログの「PERF-03」「PERF-06」で始まる行。
       # テストの結果の XML から抜き出してログと実行の要約に出す（失敗したときも出す）
       - name: 測った値をログと要約に出す
         if: always()
@@ -214,10 +215,10 @@ jobs:
             echo '::warning::performanceTest の結果がありません'
             exit 0
           fi
-          values=$(grep -ohE 'PERF-06 [^<]*' "$results"/*.xml || true)
+          values=$(grep -ohE 'PERF-0[36] [^<]*' "$results"/*.xml || true)
           echo "$values"
           {
-            echo '### PERF-06（1 万件の取込）の測った値'
+            echo '### 性能の計測（PERF-03・06）の測った値'
             echo
             echo '```text'
             echo "$values"
