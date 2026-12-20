@@ -16967,6 +16967,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_115_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 115 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -23881,7 +23916,7 @@
 <td style="text-align: left;">経路候補の算出（S-06）</td>
 <td style="text-align: left;">p95 3.0 秒以内（航海 500 件、候補 50 件以下）</td>
 <td style="text-align: left;">提案</td>
-<td style="text-align: left;">経路提示リードタイム（KPI-01）の短縮に必要。超える場合は算出中の表示を出す</td>
+<td style="text-align: left;">経路提示リードタイム（KPI-01）の短縮に必要。超える場合は算出中の表示を出す。手元の基準値（2026-12-19、Bolt 115。判定ではない）: 航海 500 件・候補 50 件（案件に保存して示すのは 20 件）で、算出の POST と詳細の GET の合計が p95 1.30 秒（20 回。算出 1.22 秒、表示 0.10 秒）。<code>performanceTest</code>（<code>NFR-PERF-03</code>）で測る。航路の形は仮定（OQ-01 の後に見直す）</td>
 </tr>
 <tr>
 <td style="text-align: left;">PERF-04</td>
@@ -23902,21 +23937,21 @@
 <td style="text-align: left;">外部原本の取込</td>
 <td style="text-align: left;">1 万件のファイルを 5 分以内に分類・採用</td>
 <td style="text-align: left;">提案</td>
-<td style="text-align: left;">BR-18 の手動取込の 1 回分。件数はファイルの物理データ行の数（2026-11-03、Bolt 39b2）。Bolt 39b4 の統合テスト（<code>performanceTest</code>、<code>NFR-PERF-06</code>）で航海・主要実績の 1 万件を測る。範囲は組み立てから取込のコミットまでで、監査の配信は含めない（参考の値として記録する）。Bolt 39c2 で画面の経路の 1 本を足す（MockMvc の multipart で、データ行 10,000 行のファイルの画面の POST から結果の画面への移動（302）まで。multipart の解析・組み立て・取込を区切ってログの「PERF-06 web」の行に出す）。Tomcat の multipart の受け取りは MockMvc の外なので範囲の外。判定は Linux の CI の手動のジョブ <code>performance</code> で行う。結果の画面の照会（隔離 1 万件の取込の結果の画面の GET。照会と画面の描画を区切ってログの「PERF-06 notes」の行に出す）は PERF-06 の範囲の外で、参考の値として Bolt 39c4 で測った（Bolt 39c3 の計画の承認で 39c3 から送った。値は Bolt 39c4 のステップ 7）。目安の NFR はなく、1 秒を超えたら値を記録して止め、索引を足すかを諮る。S-17 の 1 つの取込の形式の誤りのまとめての却下（Bolt 39d2b）は、受信記録ごとに判断のリポジトリのセーブポイント（<code>NESTED</code>）を作るので取込の時間からは見積もれず、上限いっぱい（キーのない隔離 1 万件の取込）の時間を Bolt 39d2b で PostgreSQL（<code>ExternalDataIngestionPerformanceTest</code>、CI の手動のジョブ <code>performance</code>）で測り、ログの「PERF-06 keyless-rejection」の行に出す。<code>rejectKeyless</code> の呼び出しからコミットまでを 5 分で判定し、そのトランザクションの間の別の接続での一覧の照会（<code>UndecidedRecordQueryService.page</code>）を 1 秒で判定する。監査の配信 1 万件の完了までは参考の値。どちらかを超えたら値を記録して止め、分け方（取込の中を区切って複数のトランザクションにする、または判断を一括の追記にしてセーブポイントを使わない）を諮る。Linux の CI（run 41935345114、<code>d60450c90</code>）で、却下 5.6 秒、トランザクションの間の一覧の照会 10 回で最大 0.066 秒（どちらも判定の内なので分けない）、監査の配信 2.0 秒（参考）。ローカルの Windows では却下 21.5 秒・一覧の照会 最大 0.071 秒。Bolt 39e（DE-12 の listener が増えた後）: Linux の CI（run 42634179691、<code>e71748b43</code>）で、判定の取込のコミットまでは航海 1 万行・寄港 60 で 35.2 秒、寄港 5 で 28.6 秒。参考の配信の完了は寄港 60 で 49.0 秒、寄港 5 で 16.6 秒。Bolt 39f（DE-30 の listener が増えた後）: Linux の CI（run 42679449748、<code>a7836e52f</code>）で、判定の取込のコミットまでは航海 1 万行・寄港 60 で 36.2 秒、寄港 5 で 27.3 秒。参考の配信の完了は寄港 60 で 48.7 秒、寄港 5 で 17.5 秒。Bolt 39g（追跡の DE-13 の listener が増えた後）: Linux の CI（run 42733568315、<code>0113e3733</code>）で、判定の取込のコミットまでは主要実績 1 万行で 20.1 秒、航海 1 万行・寄港 60 で 28.5 秒、寄港 5 で 20.9 秒。参考の配信の完了は主要実績 8.2 秒、寄港 60 で 33.1 秒、寄港 5 で 13.4 秒。Bolt 39g4b（追跡の DE-12 の listener が増えた後。DE-12 の購読が 3 つになり、DE-12 ごとに索引 <code>ix_scheduled_leg_voyage</code> で予定区間を 1 回引く。判定の取込のコミットまでは配信の外なので変わらない見込み）: 参考の配信の完了の値は W7 の締めで測る（人の側の CI の手動のジョブ <code>performance</code>）</td>
+<td style="text-align: left;">BR-18 の手動取込の 1 回分。件数はファイルの物理データ行の数（2026-11-03、Bolt 39b2）。Bolt 39b4 の統合テスト（<code>performanceTest</code>、<code>NFR-PERF-06</code>）で航海・主要実績の 1 万件を測る。範囲は組み立てから取込のコミットまでで、監査の配信は含めない（参考の値として記録する）。Bolt 39c2 で画面の経路の 1 本を足す（MockMvc の multipart で、データ行 10,000 行のファイルの画面の POST から結果の画面への移動（302）まで。multipart の解析・組み立て・取込を区切ってログの「PERF-06 web」の行に出す）。Tomcat の multipart の受け取りは MockMvc の外なので範囲の外。判定は Linux の CI の手動のジョブ <code>performance</code> で行う。結果の画面の照会（隔離 1 万件の取込の結果の画面の GET。照会と画面の描画を区切ってログの「PERF-06 notes」の行に出す）は PERF-06 の範囲の外で、参考の値として Bolt 39c4 で測った（Bolt 39c3 の計画の承認で 39c3 から送った。値は Bolt 39c4 のステップ 7）。目安の NFR はなく、1 秒を超えたら値を記録して止め、索引を足すかを諮る。S-17 の 1 つの取込の形式の誤りのまとめての却下（Bolt 39d2b）は、受信記録ごとに判断のリポジトリのセーブポイント（<code>NESTED</code>）を作るので取込の時間からは見積もれず、上限いっぱい（キーのない隔離 1 万件の取込）の時間を Bolt 39d2b で PostgreSQL（<code>ExternalDataIngestionPerformanceTest</code>、CI の手動のジョブ <code>performance</code>）で測り、ログの「PERF-06 keyless-rejection」の行に出す。<code>rejectKeyless</code> の呼び出しからコミットまでを 5 分で判定し、そのトランザクションの間の別の接続での一覧の照会（<code>UndecidedRecordQueryService.page</code>）を 1 秒で判定する。監査の配信 1 万件の完了までは参考の値。どちらかを超えたら値を記録して止め、分け方（取込の中を区切って複数のトランザクションにする、または判断を一括の追記にしてセーブポイントを使わない）を諮る。Linux の CI（run 41935345114、<code>d60450c90</code>）で、却下 5.6 秒、トランザクションの間の一覧の照会 10 回で最大 0.066 秒（どちらも判定の内なので分けない）、監査の配信 2.0 秒（参考）。ローカルの Windows では却下 21.5 秒・一覧の照会 最大 0.071 秒。Bolt 39e（DE-12 の listener が増えた後）: Linux の CI（run 42634179691、<code>e71748b43</code>）で、判定の取込のコミットまでは航海 1 万行・寄港 60 で 35.2 秒、寄港 5 で 28.6 秒。参考の配信の完了は寄港 60 で 49.0 秒、寄港 5 で 16.6 秒。Bolt 39f（DE-30 の listener が増えた後）: Linux の CI（run 42679449748、<code>a7836e52f</code>）で、判定の取込のコミットまでは航海 1 万行・寄港 60 で 36.2 秒、寄港 5 で 27.3 秒。参考の配信の完了は寄港 60 で 48.7 秒、寄港 5 で 17.5 秒。Bolt 39g（追跡の DE-13 の listener が増えた後）: Linux の CI（run 42733568315、<code>0113e3733</code>）で、判定の取込のコミットまでは主要実績 1 万行で 20.1 秒、航海 1 万行・寄港 60 で 28.5 秒、寄港 5 で 20.9 秒。参考の配信の完了は主要実績 8.2 秒、寄港 60 で 33.1 秒、寄港 5 で 13.4 秒。Bolt 39g4b（追跡の DE-12 の listener が増えた後。DE-12 の購読が 3 つになり、DE-12 ごとに索引 <code>ix_scheduled_leg_voyage</code> で予定区間を 1 回引く。判定の取込のコミットまでは配信の外なので変わらない見込み）: 参考の配信の完了の値は W7 の締めで測る（人の側の CI の手動のジョブ <code>performance</code>）。同じ追跡番号への集中（Bolt 115。2026-12-19、手元の Windows。目標はなく記録だけ）: 主要実績 1 万行が 1 つの追跡番号に集まると、取込 78.6 秒の後、下書きの配信がすべて終わるまで 538 秒。未完了の発行記録と行のロックの待ちの超過は 0 件。1,000 件ごとの時間は最初の 16 秒から最後の約 90 秒に伸びる（1 件ごとに追跡記録の全部の実績を読む）。1,000 行では配信 18 秒。パイロットの前提（本予約 1 件あたり 10〜20 件）から外れた量なので直さない</td>
 </tr>
 <tr>
 <td style="text-align: left;">PERF-07</td>
 <td style="text-align: left;">監査証跡の照会（期間 1 か月、対象 1 件）</td>
 <td style="text-align: left;">p95 3.0 秒以内</td>
 <td style="text-align: left;">提案</td>
-<td style="text-align: left;">US-17。件数が増えたら期間の上限を設ける</td>
+<td style="text-align: left;">US-17。件数が増えたら期間の上限を設ける。手元の値（2026-12-19、Bolt 115。判定ではない）: 点検つきで 31 日分を 5 VU・60 秒。根拠 5,800 件で p95 241 ms（起動直後は 301 ms）、根拠 58,960 件（監査記録 70,342 件）で p95 0.97〜1.02 秒・p99 1.54〜2.13 秒。PERF-07 の 3.0 秒の内だが、10 倍では画面の目標 PERF-01（p95 1.0 秒・p99 2.0 秒）の境目になる</td>
 </tr>
 <tr>
 <td style="text-align: left;">PERF-08</td>
 <td style="text-align: left;">同時利用者</td>
 <td style="text-align: left;">50 名で PERF-01〜04 を満たす</td>
 <td style="text-align: left;">提案</td>
-<td style="text-align: left;">前提とする規模。手元の基準値（2026-12-11。判定ではない）: SCL-04 の量で荷主の 5 画面を 50 VU・4.5 分で流し、p95 225 ms・p99 480 ms・失敗 0 %。運送依頼の一覧は、ページ分割の前は 5 VU で p95 14.8 秒（PERF-01 を超過）、1 頁 50 件にした後（Bolt 97、#57）は 5 VU・60 秒で p95 125 ms・p99 173 ms・失敗 0 %。社内の経路設計案件の一覧（S-05）は、SCL-04 の量（25,000 件）でページ分割の前は 1 回の表示に 20〜24 秒（13 MB）、1 頁 50 件にした後（Bolt 98、#57）は 5 VU・60 秒で p95 160 ms・失敗 0 %。詳細は<a href="../../../operation/cargo-tracker/operation_tasks/">運用タスク手順書</a>の「負荷テスト」。ステージングでの判定は未</td>
+<td style="text-align: left;">前提とする規模。手元の基準値（2026-12-11。判定ではない）: SCL-04 の量で荷主の 5 画面を 50 VU・4.5 分で流し、p95 225 ms・p99 480 ms・失敗 0 %。運送依頼の一覧は、ページ分割の前は 5 VU で p95 14.8 秒（PERF-01 を超過）、1 頁 50 件にした後（Bolt 97、#57）は 5 VU・60 秒で p95 125 ms・p99 173 ms・失敗 0 %。社内の経路設計案件の一覧（S-05）は、SCL-04 の量（25,000 件）でページ分割の前は 1 回の表示に 20〜24 秒（13 MB）、1 頁 50 件にした後（Bolt 98、#57）は 5 VU・60 秒で p95 160 ms・失敗 0 %。詳細は<a href="../../../operation/cargo-tracker/operation_tasks/">運用タスク手順書</a>の「負荷テスト」。ステージングでの判定は未。Spring Boot 4.2 の後の値（2026-12-19、Bolt 115。判定ではない）: 同じ 5 画面・50 VU・4.5 分で p95 43 ms・p99 63 ms・失敗 0 %（2 回目。起動直後の 1 回目は p95 116 ms・p99 1.47 秒）</td>
 </tr>
 <tr>
 <td style="text-align: left;">PERF-09</td>

@@ -16,7 +16,7 @@
         <link rel="prev" href="../bolt_113_plan/">
       
       
-        <link rel="next" href="../iteration_report-W6/">
+        <link rel="next" href="../bolt_115_plan/">
       
       
         
@@ -16712,6 +16712,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../bolt_115_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 115 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_report-W6/" class="md-nav__link">
         
   
@@ -23558,7 +23593,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (2) 手元の PostgreSQL にマイグレーションを当て、<code>db:grants:verify</code> の SQL を実行して「違反なし」を記録する</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (3) 偽の <code>Host</code> で、未認証の要求 → ログイン → TOTP と進み、移り先を確かめるテストを書く（先に失敗させる）。再登録の画面の「後で登録する」「続ける」も同じく確かめる</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (4) 移り先をパスだけにする。元の画面に戻る既存のテストが緑のままであることを確かめる</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (5) 品質ゲート、<code>okf:check</code>、#49・#53 へのコメント、計画の結果</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) 品質ゲート、<code>okf:check</code>、#49・#53 へのコメント、計画の結果</li>
 </ul>
 <p>(3) で <code>Host</code> が出ないと分かった場合は、(4) を行わず、テストだけを残します。</p>
 <h2 id="_4">完了条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
@@ -23589,13 +23624,14 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_6">結果（途中）<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_6">結果<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <ul>
 <li>(1): <code>audit_record</code> を名指ししたテストを足した。印を外すと、このテストと集合の一致の 2 件が失敗し、戻すと通る。</li>
 <li>(2): <code>bootTestRun</code> の PostgreSQL 18.6 で <code>db:grants:verify</code> の SQL を実行し、違反なし。印の付いた表は 17、<code>audit_record</code> の権限は INSERT だけ。</li>
 <li>(3): 偽の <code>Host</code> は、認証の後の移り先にそのまま出た（<code>http://evil.example/…?continue</code>。失効の後、未認証で開いた画面、再登録の画面）。</li>
 <li>(4): 移り先をパスと問い合わせ文字列だけにした（<code>SavedRequestTarget</code>。先頭の連続するスラッシュは 1 つにする）。層の規則（ADR-012）が共有の関数への依存を拒否したので人に諮り、<code>application.internal.redirect</code> の例外を足した（2026-12-19、human:kakimomokuri の「ok」）。例外が広がらない規則「移り先の関数はJDKだけに依存する」も足した。</li>
 <li>(5) 品質ゲート: BUILD SUCCESSFUL（34 分 42 秒）。test 7,946 件（失敗 0、skip 1）、uiTest は実行 286 件（失敗 0。ほかの 286 件は組分けで対象外）。</li>
+<li>(5) 反映: <code>256ee5e1ce</code> を push し、cargo-tracker CI（check、ui 2 件、deploy-demo）と Deploy MkDocs が成功した。#53 と #49 にコメントした。実環境の確認が残るので、どちらも閉じていない。</li>
 </ul>
 
 

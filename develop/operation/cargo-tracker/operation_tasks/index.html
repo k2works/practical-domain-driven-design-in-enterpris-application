@@ -16596,6 +16596,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_115_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 115 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -23923,9 +23958,37 @@
 <td style="text-align: right;">208 ms</td>
 <td style="text-align: right;">0 %（0 / 269）</td>
 </tr>
+<tr>
+<td style="text-align: left;">SCL-04、50 VU・4.5 分（2026-12-19、Spring Boot 4.2。2 回目）</td>
+<td style="text-align: left;">通知・照会・追跡の一覧と詳細・運送依頼の詳細（5 画面）</td>
+<td style="text-align: right;">43 ms</td>
+<td style="text-align: right;">63 ms</td>
+<td style="text-align: right;">0 %（0 / 11,135）</td>
+</tr>
+<tr>
+<td style="text-align: left;">同上の起動直後の 1 回目</td>
+<td style="text-align: left;">同上</td>
+<td style="text-align: right;">116 ms</td>
+<td style="text-align: right;">1.47 秒</td>
+<td style="text-align: right;">0 %（0 / 10,660）</td>
+</tr>
+<tr>
+<td style="text-align: left;">根拠 5,800 件、5 VU・60 秒（2026-12-19）</td>
+<td style="text-align: left;">点検つきの監査記録の照会（31 日）</td>
+<td style="text-align: right;">241 ms（起動直後 301 ms）</td>
+<td style="text-align: right;">277 ms（起動直後 505 ms）</td>
+<td style="text-align: right;">0 %（0 / 266）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>根拠 58,960 件（監査記録 70,342 件）</strong>、5 VU・60 秒を 2 回（2026-12-19）</td>
+<td style="text-align: left;">同上</td>
+<td style="text-align: right;">0.97〜1.02 秒</td>
+<td style="text-align: right;">1.54〜2.13 秒</td>
+<td style="text-align: right;">0 %（0 / 406）</td>
+</tr>
 </tbody>
 </table>
-<p>点検つきの S-21 の条件（Bolt 110-2）: 監査担当者（<code>auditor@dev.cargo-tracker.example</code>）の session。<code>seed_scl04.sql</code> の後に <code>ops/loadtest/seed_audit_inspection.sql</code> を流し、<code>cargotracker.audit.completeness-start</code>（環境変数 <code>CARGOTRACKER_AUDIT_COMPLETENESS_START</code>）を <code>2026-11-01T00:00:00Z</code> にして起動した。<code>PATHS</code> は <code>/staff/audit-records?from=&lt;30 日前&gt;&amp;to=&lt;今日&gt;</code>。<strong>根拠は人の登録の実績（追跡）だけで、予約・見積り・経路の根拠は空</strong>。1 回のレスポンスは約 130 KB。1 回目は 353 ms、続く値は 137〜172 ms。根拠が 10 倍（約 6 万件）になったときの値は測っていない。</p>
+<p>点検つきの S-21 の条件（Bolt 110-2）: 監査担当者（<code>auditor@dev.cargo-tracker.example</code>）の session。<code>seed_scl04.sql</code> の後に <code>ops/loadtest/seed_audit_inspection.sql</code> を流し、<code>cargotracker.audit.completeness-start</code>（環境変数 <code>CARGOTRACKER_AUDIT_COMPLETENESS_START</code>）を <code>2026-11-01T00:00:00Z</code> にして起動した。<code>PATHS</code> は <code>/staff/audit-records?from=&lt;30 日前&gt;&amp;to=&lt;今日&gt;</code>。<strong>根拠は人の登録の実績（追跡）だけで、予約・見積り・経路の根拠は空</strong>。1 回のレスポンスは約 130 KB。1 回目は 353 ms、続く値は 137〜172 ms。根拠を 10 倍にするには、<code>seed_scl04.sql</code> の後、<code>seed_audit_inspection.sql</code> の前に <code>ops/loadtest/seed_audit_inspection_10x.sql</code> を流す（Bolt 115。90 日より前の実績の登録の時刻を直近へ移す）。10 倍では k6 の閾値（PERF-01）の前後になり、2 回とも閾値の超過で終わった。時間の内訳は調べていない。</p>
 <p><strong>運送依頼の一覧は目標を大きく超える</strong>。荷主 A の 10,009 件をページ分割せずに全件描画し、1 回のレスポンスが約 3 MB になる（1 回だけの測定で 9〜10 秒）。失敗した 4 件は原因を特定していない（ログに <code>spring_session_attributes_pk</code> の一意制約違反があり、同じ session への並列の書き込みの競合が疑わしい。実際の利用では 1 利用者が 1 session なので起きない可能性がある）。切り分けでは、DB の照会は 2 本で合計 12 ms で、残りは Java の組み立てと画面の描画だった。1 頁 50 件にして（<a href="../../../development/cargo-tracker/bolt_97_plan/">Bolt 97</a>）p95 125 ms になり、失敗も出なくなった。</p>
 <h3 id="_4">手順<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <ol>
@@ -23937,8 +24000,8 @@
 <h3 id="h-5">測れていないもの（持ち越し H-5）<a class="headerlink" href="#h-5" title="Permanent link">&para;</a></h3>
 <ul>
 <li>PERF-02（部分更新）: 今の画面には htmx などの部分更新も一覧の絞り込みもない。状態の更新は POST（PRG）で、スクリプトは読み取り専用。測るなら書き込みのシナリオ（CSRF と session の扱いを含む）を足す。</li>
-<li>PERF-03（経路候補の算出。航海 500 件）: 既存の測定がない。Testcontainers の <code>performanceTest</code> に足すのが確実（別の Bolt）。</li>
-<li>PERF-04・05・07、同じ追跡番号に 1 万行が集中する取込（DE-13）、同時の取込に要る接続のプールの大きさ。取込（PERF-06）は <code>performanceTest</code> が別にある。</li>
+<li>PERF-03（経路候補の算出）は <code>performanceTest</code>（<code>RouteCandidatePerformanceTest</code>）で測る。手元の p95 1.30 秒（2026-12-19）。実際の航路の形での値は未測定。</li>
+<li>PERF-04・05、同時の取込に要る接続のプールの大きさ、PERF-07 の「対象 1 件」に絞った照会。取込（PERF-06）と、同じ追跡番号に 1 万行が集中する取込（<code>ConcentratedMilestonePerformanceTest</code>）は <code>performanceTest</code> が別にある。</li>
 <li>社内の画面（<code>/staff</code>）のうち、経路設計案件の一覧（S-05）と点検つきの監査記録の照会（S-21）は測った（上の表）。S-21 は、予約・見積り・経路の根拠を持つ実運用の形（パイロットの件数）では未測定。ほかの社内の画面（営業の受付一覧、追跡の一覧など）は未測定。別の役割の session で、<code>PATHS</code> を変えて測る。</li>
 </ul>
 <h2 id="_5">障害のとき<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
