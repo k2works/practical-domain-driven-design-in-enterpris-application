@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-23
+* **Update**: [bolt_117_plan](/development/cargo-tracker/bolt_117_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [accessibility_check](/operation/cargo-tracker/accessibility_check.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_117_plan](/development/cargo-tracker/bolt_117_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [accessibility_check](/operation/cargo-tracker/accessibility_check.md) を更新（anthropic/claude-sonnet-5-5）
