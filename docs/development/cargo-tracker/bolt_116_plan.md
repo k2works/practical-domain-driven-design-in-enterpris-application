@@ -4,7 +4,7 @@ title: "Bolt 116 計画 - コンテナイメージの脆弱性を手元で調べ
 description: "Release 1.2 の 6 番目の Bolt。本番の成果物のイメージ（runtime 段）を手元で作り、HIGH・CRITICAL の脆弱性を調べて、直すか理由を残す。"
 tags: [plan]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T01:10:04Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T01:22:25Z }
 ---
 
 # Bolt 116 計画 - コンテナイメージの脆弱性を手元で調べる
@@ -47,7 +47,7 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T01:10:04Z }
 - [x] (4) CP-116-4 の範囲で直せるものがあれば、失敗する確認（検査の結果）を先に取り、直して再検査する。品質ゲートが要る変更なら流す
 - [x] (5) 手順と結果を `operation_tasks.md` に、SEC-18 の注を `non_functional.md` に書く
 - [x] (6) `okf:check`、計画の結果
-- [ ] (7) 承認を受けてコミットと push
+- [x] (7) 承認を受けてコミットと push
 
 **範囲を超えるもの**（主版が上がる、BOM を上書きする、直った版がない HIGH・CRITICAL が残る）は、この Bolt では直さない。値と原因の見立てを記録し、直し方を諮る。
 
@@ -102,4 +102,4 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T01:10:04Z }
 - Tomcat（CRITICAL）は Spring Boot 4.2.1 を待つ（2026-12-31 以降に取り込む）。BOM は上書きしない。
 - OS と `pebble` は、土台のイメージの更新を待って取り直す。Dockerfile は変えない。
 - 受け入れた間は「HIGH・CRITICAL 0 件」を満たさない。4.2.1 の取り込みと土台の更新の後に、同じ手順で取り直して 0 件を確かめる（Release 1.2 のリリース条件）。
-- 結果のコミットを承認した（push は未承認。(7) の push は残る）。
+- 結果のコミットと push を承認した（push 済み。2026-12-23）。
