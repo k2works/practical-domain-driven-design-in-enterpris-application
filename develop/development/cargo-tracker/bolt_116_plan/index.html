@@ -23664,7 +23664,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (4) CP-116-4 の範囲で直せるものがあれば、失敗する確認（検査の結果）を先に取り、直して再検査する。品質ゲートが要る変更なら流す</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) 手順と結果を <code>operation_tasks.md</code> に、SEC-18 の注を <code>non_functional.md</code> に書く</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (6) <code>okf:check</code>、計画の結果</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (7) 承認を受けてコミットと push</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (7) 承認を受けてコミットと push</li>
 </ul>
 <p><strong>範囲を超えるもの</strong>（主版が上がる、BOM を上書きする、直った版がない HIGH・CRITICAL が残る）は、この Bolt では直さない。値と原因の見立てを記録し、直し方を諮る。</p>
 <h2 id="_4">完了条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
@@ -23795,7 +23795,7 @@
 <li>Tomcat（CRITICAL）は Spring Boot 4.2.1 を待つ（2026-12-31 以降に取り込む）。BOM は上書きしない。</li>
 <li>OS と <code>pebble</code> は、土台のイメージの更新を待って取り直す。Dockerfile は変えない。</li>
 <li>受け入れた間は「HIGH・CRITICAL 0 件」を満たさない。4.2.1 の取り込みと土台の更新の後に、同じ手順で取り直して 0 件を確かめる（Release 1.2 のリリース条件）。</li>
-<li>結果のコミットを承認した（push は未承認。(7) の push は残る）。</li>
+<li>結果のコミットと push を承認した（push 済み。2026-12-23）。</li>
 </ul>
 
 
