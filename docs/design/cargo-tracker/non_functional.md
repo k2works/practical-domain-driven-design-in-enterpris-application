@@ -4,7 +4,7 @@ title: "cargo-tracker 非機能要件"
 description: "cargo-tracker の性能・可用性・復旧・データ鮮度・セキュリティ・プライバシー・保持・アクセシビリティ・保守性・拡張性の測定可能な目標値、根拠、決定者、検証方法。"
 tags: [design, non-functional]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-20T07:37:17Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T01:10:04Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T08:22:09Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:38Z }
@@ -187,7 +187,7 @@ TOTP の前提: TOTP はサーバーの時計の正しさに依存し、前後 1
 | SEC-15 | 通信の暗号化 | TLS 1.2 以上（ALB）。HTTP は HTTPS へ転送。HSTS を有効にする | 提案 |
 | SEC-16 | 保存の暗号化 | RDS、S3、バックアップを AWS KMS の鍵で暗号化する。TOTP の秘密情報はアプリケーションでも暗号化して保存する（データモデル `totp_credential.secret_encrypted`）。方式は AES-GCM（鍵 256 ビット、IV 96 ビット）で、暗号文の先頭に鍵の版（`v1:`）を持つ。鍵は環境変数 `CARGOTRACKER_TOTPSECRETKEYS_V1`（プロパティ `cargotracker.totp-secret-keys.v1`）から渡し、本番は Secrets Manager から注入する（W10 の IaC）。鍵がない・長さが違うと起動で失敗する。鍵の入れ替えは新しい版を足して行う（Bolt 31。[ADR-011](../../adr/cargo-tracker/011-mfa-totp.md) の決定 5）。暗号文は `totp-secret:` と利用者 ID を AAD にして利用者に結び付け、DB で別の利用者の暗号文に入れ替えられても復号できない（Bolt 31b） | 提案 |
 | SEC-17 | Web の基本対策 | CSRF 対策、Cookie の Secure・HttpOnly・SameSite、Content-Security-Policy（外部スクリプトを読まない）、クリックジャッキング対策。Bolt 14 で、Spring Security の CSRF の同期トークン（`same-site=lax` は多層の守りとして残す）、HttpOnly・SameSite（Secure は `dev` の外）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、CSP `default-src 'self'` を入れる（2026-10-06 の Bolt 14 の確認ポイント 8）。Bolt 32f から、失効の時の入力の控え（荷受人の連絡先などの業務の入力）をブラウザの sessionStorage に置くので、XSS があれば同じ origin のスクリプトに読まれる。CSP（インラインのスクリプトを許さない）と、戻すときに `.value`・`.checked` で入れる（HTML として解釈しない）ことで抑える（ADR-012） | 確定 |
-| SEC-18 | 依存とイメージの脆弱性 | CI で HIGH・CRITICAL を検出したら配備しない。本番で見つかった CRITICAL は 7 日以内、HIGH は 30 日以内に修正する | 提案 |
+| SEC-18 | 依存とイメージの脆弱性 | CI で HIGH・CRITICAL を検出したら配備しない。本番で見つかった CRITICAL は 7 日以内、HIGH は 30 日以内に修正する。手元の確認（2026-12-23、Bolt 116。本番の脆弱性スキャンの代わりではない）: `runtime` のイメージに HIGH・CRITICAL が 8 件（OS の glibc と shadow-utils、土台の `pebble`、Tomcat 11.0.27 の CRITICAL 1 件）。直った版はあるが、土台の更新と Spring Boot 4.2.1 の取り込み待ち。手順と内訳は運用タスク手順書の「イメージの脆弱性の確認」 | 提案 |
 | SEC-19 | 侵入テスト | パイロット開始前に 1 回、外部の専門家による検査を受ける | 提案（決定者: IT 責任者） |
 | SEC-20 | WAF | AWS WAF のマネージドルール（一般的な攻撃、既知の不正入力）を有効にする。ログイン（`POST /login`・`POST /login/totp`）に送信元ごとの流量の規則を置き、利用者を変えながら password を試す攻撃（S-02。利用者ごとのロックでは止まらない）と、未認証の request で session の行が作られる速さを抑える（W10。Bolt 32 の開始準備で決めた。それまでは受け入れる。ADR-011 の決定 9）。password の再設定の依頼（`POST /password-reset`。A-05）にも送信元ごとの流量の規則を置く（W10。Bolt 33。同じ利用者への 1 分以内の依頼し直しはアプリケーションで送らないが、送信元ごとの流量は WAF で抑える）。それまでは発信元ごとの抑止がなく、依頼の監査と発行記録が増えうる。依頼の監査に発信元（IP アドレス）がない。どちらも W10 の課題とする（Bolt 33 の開発レビュー。2026-10-15 に human:kakimomokuri が決定）。**Bolt 95（2026-12-07）で Terraform に定義した**（未 `apply`）: 送信元の IP ごとに 5 分あたり、`POST /login`・`POST /login/totp` はあわせて 100 回、`POST /password-reset` は 20 回を超えると遮断する（上限は変数。実測の根拠はなく、パイロットの利用者数で見直す）。共通ルールの本文の大きさ（8 KB）の遮断は、ファイルを送る経路（`/staff/external-data/ingestions`、`/customer/transport-requests` の登録と版の追加）では外す。依頼の監査の発信元は未対応（#54） | 提案 |
 

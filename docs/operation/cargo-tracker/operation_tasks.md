@@ -4,7 +4,7 @@ title: "運用タスク手順書 - cargo-tracker のステージング・本番�
 description: "ステージング・本番の DB 利用者の作成、権限の確認、配備前の確認、配備、戻しの運用タスク（Gulp）の使い方。未実行のコードであること、まだ作っていない運用タスクと、その理由を明記する。"
 tags: [operation, runbook]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-20T07:16:32Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T01:10:04Z }
 ---
 
 # 運用タスク手順書 - cargo-tracker のステージング・本番
@@ -189,6 +189,34 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 - PERF-03（経路候補の算出）は `performanceTest`（`RouteCandidatePerformanceTest`）で測る。手元の p95 1.30 秒（2026-12-19）。実際の航路の形での値は未測定。
 - PERF-04・05、同時の取込に要る接続のプールの大きさ、PERF-07 の「対象 1 件」に絞った照会。取込（PERF-06）と、同じ追跡番号に 1 万行が集中する取込（`ConcentratedMilestonePerformanceTest`）は `performanceTest` が別にある。
 - 社内の画面（`/staff`）のうち、経路設計案件の一覧（S-05）と点検つきの監査記録の照会（S-21）は測った（上の表）。S-21 は、予約・見積り・経路の根拠を持つ実運用の形（パイロットの件数）では未測定。ほかの社内の画面（営業の受付一覧、追跡の一覧など）は未測定。別の役割の session で、`PATHS` を変えて測る。
+
+## イメージの脆弱性の確認（Trivy。手元。本番の脆弱性スキャンの代わりではない）
+
+手元でビルドしたイメージを、Trivy の Docker イメージで調べる。導入するものはない。CI にはまだ組み込んでいない（SEC-18 は提案のまま）。
+
+1. 土台を最新にしてビルドする: `docker build --pull --target runtime --tag ct-scan:runtime apps/cargo-tracker`（`demo` は `--target demo`）。
+2. 調べる: `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image --skip-version-check --severity HIGH,CRITICAL ct-scan:runtime`（Git Bash の書き方。PowerShell は `//var/run/docker.sock` のまま動く。JSON が要るときは `--format json --output <ファイル>` とボリュームを足す）。脆弱性の DB は実行のたびに取得する（イメージの中身は送らない）。
+3. 結果の見方: OS のパッケージ（`os-pkgs`）、Java の jar（`jar`）、イメージの中の Go の実行ファイル（`gobinary`）に分かれる。「直った版」の欄がある行は、土台の更新か依存の更新で直せる。
+4. 使い終わったら、自分で作ったタグ（`ct-scan:*`）を `docker rmi` で消す。
+
+### 手元の結果（2026-12-23。Bolt 116）
+
+条件: Trivy 0.76.2、脆弱性の DB は 2026-12-22 19:13 UTC の版、土台は `eclipse-temurin:25-jre`（`sha256:daac5882d913…`、2026-12-02 作成。取り直した直後）、`runtime` のイメージ `sha256:215435d63b04…`。`demo` は `runtime` と同じ 12 行（H2 の分の増えはない）。
+
+HIGH・CRITICAL は 8 件の脆弱性（12 行。同じ脆弱性が複数のパッケージに出る）。
+
+| 種別 | 脆弱性 | 対象 | 直った版 | アプリへの関わり |
+| :--- | :--- | :--- | :--- | :--- |
+| OS（HIGH） | CVE-2026-136270 | glibc の 4 パッケージ（2.43-2ubuntu2.7） | 2.43-2ubuntu2.8 | `AT_SECURE`（setuid）のプログラムが対象。アプリは非 root の `app` で動き、setuid の実行ファイルを使わない |
+| OS（HIGH） | CVE-2026-150246 | `login.defs`、`passwd`（shadow-utils） | 1:4.17.4-2ubuntu3.2 | AccountsService と組み合わせた権限昇格。コンテナに AccountsService はない |
+| Java（CRITICAL） | CVE-2026-118028 | `tomcat-embed-core` 11.0.27 | 11.0.29 以降 | `RewriteValve` の規則が対象。アプリは `RewriteValve` を使わない（`src/main` に設定がない） |
+| 土台の Go（HIGH） | CVE-2026-97044、97048、97049、97050、97053 | `/usr/bin/pebble`（Go 1.27.3 の標準ライブラリ） | Go 1.27.5 | `pebble` は土台の Ubuntu のイメージに入っている init の道具。起動の命令（`java`）は使わない |
+
+直し方の見立て:
+
+- **Tomcat**: Spring Boot の BOM（4.2.0）が 11.0.27 を決めている。Spring Boot 4.2.1 は 11.0.30（2026-12-03 公開）に上げているので、4.2.1 を取り込めば直る（公開から 2 週間の規則で 2026-12-31 以降）。先に直すには `tomcat.version` を上書きする。
+- **OS と `pebble`**: 土台のイメージの更新を待つ（最新を取り直しても同じだった）。先に直すには Dockerfile の `runtime` 段で `apt-get upgrade` と `pebble` の削除を足す。
+- 本番の脆弱性スキャン（ECR）の代わりにはしない。
 ## 障害のとき
 
 障害の対応は[ランブック](runbooks.md)を読む（RB-01・03〜09）。時点復旧（RB-02）は上の手順を使う。
@@ -210,3 +238,5 @@ DB の論理障害・誤操作で、障害の直前の時点へ戻すときの�
 | 2026-11-16 | 初版（draft。未実行のコード） | anthropic/claude-sonnet-5-5 |
 | 2026-11-28 | 「リリース」の節を足した（Bolt 71） | anthropic/claude-sonnet-5-5 |
 | 2026-12-11 | 「負荷テスト」の節を、手元で取った基準値（SCL-04 の量、k6）に書き換えた | anthropic/claude-sonnet-5-5 |
+| 2026-12-19 | 「負荷テスト」の節に、Bolt 115 の値（PERF-03、集中の取込、監査の照会 10 倍、荷主の 5 画面）を足した | anthropic/claude-sonnet-5-5 |
+| 2026-12-23 | 「イメージの脆弱性の確認」の節を足した（Bolt 116。手元の Trivy） | anthropic/claude-sonnet-5-5 |

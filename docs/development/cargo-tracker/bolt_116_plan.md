@@ -4,7 +4,7 @@ title: "Bolt 116 計画 - コンテナイメージの脆弱性を手元で調べ
 description: "Release 1.2 の 6 番目の Bolt。本番の成果物のイメージ（runtime 段）を手元で作り、HIGH・CRITICAL の脆弱性を調べて、直すか理由を残す。"
 tags: [plan]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T00:53:13Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T01:10:04Z }
 ---
 
 # Bolt 116 計画 - コンテナイメージの脆弱性を手元で調べる
@@ -41,12 +41,12 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T00:53:13Z }
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) Trivy のイメージの版と作成日を確認し、`runtime` と `demo` をビルドする
-- [ ] (2) `runtime` を検査して HIGH・CRITICAL の一覧を取る（OS と Java を分ける。直った版の有無も）。`demo` は参考で検査する
-- [ ] (3) 見つかったものを分類する（土台の更新で直る、依存の更新で直る、直せない）
-- [ ] (4) CP-116-4 の範囲で直せるものがあれば、失敗する確認（検査の結果）を先に取り、直して再検査する。品質ゲートが要る変更なら流す
-- [ ] (5) 手順と結果を `operation_tasks.md` に、SEC-18 の注を `non_functional.md` に書く
-- [ ] (6) `okf:check`、計画の結果
+- [x] (1) Trivy のイメージの版と作成日を確認し、`runtime` と `demo` をビルドする
+- [x] (2) `runtime` を検査して HIGH・CRITICAL の一覧を取る（OS と Java を分ける。直った版の有無も）。`demo` は参考で検査する
+- [x] (3) 見つかったものを分類する（土台の更新で直る、依存の更新で直る、直せない）
+- [x] (4) CP-116-4 の範囲で直せるものがあれば、失敗する確認（検査の結果）を先に取り、直して再検査する。品質ゲートが要る変更なら流す
+- [x] (5) 手順と結果を `operation_tasks.md` に、SEC-18 の注を `non_functional.md` に書く
+- [x] (6) `okf:check`、計画の結果
 - [ ] (7) 承認を受けてコミットと push
 
 **範囲を超えるもの**（主版が上がる、BOM を上書きする、直った版がない HIGH・CRITICAL が残る）は、この Bolt では直さない。値と原因の見立てを記録し、直し方を諮る。
@@ -75,3 +75,31 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T00:53:13Z }
 | ビルドが Gradle の依存の取得で長くかかる | `runtime` のビルドは bootJar だけ。テストは流さない |
 | 検査の結果が日々変わる（DB の更新） | DB の日付と版を一緒に記録する |
 | 検査の道具が誤検知を出す | 該当の jar と版を確かめてから分類する |
+
+## 結果
+
+手元の Trivy 0.76.2（脆弱性の DB は 2026-12-22 19:13 UTC の版）で調べた。本番の脆弱性スキャンの代わりではない。
+
+| 対象 | 結果 |
+| :--- | :--- |
+| `runtime`（イメージ `sha256:215435d63b04…`、土台は `eclipse-temurin:25-jre` の `sha256:daac5882d913…`） | HIGH・CRITICAL が 8 件の脆弱性（12 行）。CRITICAL 1、HIGH 7 |
+| `demo` | `runtime` と同じ 12 行（H2 の分の増えはない） |
+
+| 脆弱性 | 対象 | 直った版 | 直す方法 |
+| :--- | :--- | :--- | :--- |
+| CVE-2026-118028（CRITICAL） | `tomcat-embed-core` 11.0.27 | 11.0.29 以降 | Spring Boot 4.2.1（BOM が 11.0.30。公開から 2 週間の規則で 2026-12-31 以降）を取り込む。先に直すなら `tomcat.version` の上書き（BOM の上書きなので諮る） |
+| CVE-2026-136270（HIGH） | glibc の 4 パッケージ | 2.43-2ubuntu2.8 | 土台の更新を待つ。先に直すなら Dockerfile の `runtime` 段に `apt-get upgrade` を足す（Dockerfile の変更なので諮る） |
+| CVE-2026-150246（HIGH） | `login.defs`、`passwd` | 1:4.17.4-2ubuntu3.2 | 同上 |
+| CVE-2026-97044・97048・97049・97050・97053（HIGH） | `/usr/bin/pebble`（土台の Go 製の道具） | Go 1.27.5 | 土台の更新を待つ。先に直すなら Dockerfile で `pebble` を削除する（同じく諮る） |
+
+- 土台を `--pull` で取り直しても結果は同じ。土台にはまだ直った版が入っていない。
+- 3 種類とも、アプリの使い方では悪用の経路が見つかっていない（非 root で動く、setuid を使わない、`RewriteValve` を使わない、`pebble` を起動しない）。ただし「HIGH・CRITICAL 0 件」というリリース条件は、今は満たしていない。
+- コードと Dockerfile は変えていない。確認に使った自分のイメージ（`ct-bolt116:*`）と Trivy の DB のボリュームは消した。
+- 手順と内訳は運用タスク手順書「イメージの脆弱性の確認」と、非機能要件 SEC-18 の注に書いた。`okf:check` は ERROR 0。
+
+**人の判断（2026-12-23、承認）**
+
+- Tomcat（CRITICAL）は Spring Boot 4.2.1 を待つ（2026-12-31 以降に取り込む）。BOM は上書きしない。
+- OS と `pebble` は、土台のイメージの更新を待って取り直す。Dockerfile は変えない。
+- 受け入れた間は「HIGH・CRITICAL 0 件」を満たさない。4.2.1 の取り込みと土台の更新の後に、同じ手順で取り直して 0 件を確かめる（Release 1.2 のリリース条件）。
+- 結果のコミットを承認した（push は未承認。(7) の push は残る）。
