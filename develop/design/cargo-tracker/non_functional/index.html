@@ -17002,6 +17002,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_116_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 116 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -24451,7 +24486,7 @@
 <tr>
 <td style="text-align: left;">SEC-18</td>
 <td style="text-align: left;">依存とイメージの脆弱性</td>
-<td style="text-align: left;">CI で HIGH・CRITICAL を検出したら配備しない。本番で見つかった CRITICAL は 7 日以内、HIGH は 30 日以内に修正する</td>
+<td style="text-align: left;">CI で HIGH・CRITICAL を検出したら配備しない。本番で見つかった CRITICAL は 7 日以内、HIGH は 30 日以内に修正する。手元の確認（2026-12-23、Bolt 116。本番の脆弱性スキャンの代わりではない）: <code>runtime</code> のイメージに HIGH・CRITICAL が 8 件（OS の glibc と shadow-utils、土台の <code>pebble</code>、Tomcat 11.0.27 の CRITICAL 1 件）。直った版はあるが、土台の更新と Spring Boot 4.2.1 の取り込み待ち。手順と内訳は運用タスク手順書の「イメージの脆弱性の確認」</td>
 <td style="text-align: left;">提案</td>
 </tr>
 <tr>
