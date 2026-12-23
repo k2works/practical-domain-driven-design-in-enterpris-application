@@ -17096,6 +17096,76 @@
   
   
     <li class="md-nav__item">
+      <a href="../bolt_118_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 118 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_118-1_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 118-1 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iteration_report-W6/" class="md-nav__link">
         
   
@@ -24863,9 +24933,15 @@
 </tr>
 <tr>
 <td style="text-align: right;">8</td>
-<td style="text-align: left;">118</td>
+<td style="text-align: left;"><a href="../bolt_118_plan/">118</a></td>
 <td style="text-align: left;">D-204: 追跡が、予約が受けなかった経路版で始まりうるかを、失敗するテストで確かめる。直し方は結果を見て承認する</td>
 <td style="text-align: left;">なし</td>
+</tr>
+<tr>
+<td style="text-align: right;">8-1</td>
+<td style="text-align: left;"><a href="../bolt_118-1_plan/">118-1</a></td>
+<td style="text-align: left;">D-204 の直し: 予約が変更中で新しい経路版を受けないとき、追跡の予定を置き換えない（Bolt 118 で H-2 が当たった。直し方 A）</td>
+<td style="text-align: left;">118（済み）</td>
 </tr>
 <tr>
 <td style="text-align: right;">9</td>
@@ -28261,7 +28337,7 @@
 <tr>
 <td style="text-align: left;">D-204</td>
 <td style="text-align: left;">追跡の開始が、予約が受けなかった新しい経路版で始まりうるか（レビュー J-4、W14 の J-4。Bolt 110-4）</td>
-<td style="text-align: left;"><strong>仮の決定（2026-12-19、<a href="../bolt_111_plan/">Bolt 111</a> CP-111-6）: パイロットの前に、失敗するテストで事実を確かめる（Bolt 118）。食い違うときの正は予約の合意の版。直し方は結果を見て承認する。</strong> 以下は決定の前の記録。<strong>未決</strong>。TrackingStartEventHandler は、DE-07 の経路版と経路設計の現在の確定した経路版のうち大きい方で追跡を始める（Bolt 89 の意図。DE-34 が先に届いて読み飛ばされた順を拾うため。既存のテストが固定している）。ただし、その新しい経路版を予約が DE-36 で拒んでいた場合（変更中・版の不一致など）も、追跡は新しい版で始まり、予約の合意の版と食い違う（コードを読んだ推論で、実行では確かめていない。予約の側の拒否は有人案件になるので、人は気づく）。推奨: 直す前に、予約の合意の版を追跡の開始が引けるか（予約の公開 API の照会）と、食い違ったときの正（予約の版）を決める。D-199 の経路版の正が 1 か所にない根と合わせて扱う</td>
+<td style="text-align: left;"><strong>仮の決定（2026-12-19、<a href="../bolt_111_plan/">Bolt 111</a> CP-111-6）: パイロットの前に、失敗するテストで事実を確かめる（Bolt 118）。食い違うときの正は予約の合意の版。直し方は結果を見て承認する。</strong> <strong>確かめた結果（2026-12-23。<a href="../bolt_118_plan/">Bolt 118</a>。<code>tracking/route_version_agreement_start.feature</code>・<code>route_version_agreement_replace.feature</code>）: H-1 外れ — 追跡の開始より先に再設計の確定（DE-34）が届く順で予約が新しい経路版を拒む代表の理由「変更中」は、追跡が始まる前には作れない（変更の判断が <code>TRACKING_NOT_STARTED</code> で断られる）。変更中でない予約は新しい経路版を受けるので、予約の合意の経路版と追跡の予定の経路版は揃う（回帰のシナリオにして残した）。H-2 当たり — 追跡が始まった後、予約が変更中（料金だけに影響する変更）のときに外部情報の更新による再設計が確定すると、予約は新しい経路版を拒む（予約の合意は経路版 1 のまま）が、追跡の予定は経路版 2 に置き換わる（<code>TrackingRouteRedesignEventHandler</code> は、変更の承認が起こした再設計（<code>amendmentTriggered</code>）のときだけ予約の変更中を見る。それ以外は予約の拒否を見ない）。期待値（追跡の予定 = 予約の合意の経路版 1）で書いた <code>@wip</code> のシナリオは失敗した。H-3 — 食い違いは有人案件で 1 件知らされる（予約の拒否が DE-36 を出し、追跡が再設計のずれの有人案件を高の優先度で起票する。既存の <code>redesign_refused.feature</code>）。つまり、人は気づくが、追跡の予定は予約の合意と食い違ったまま運用が進む。直し方の選択肢は <a href="../bolt_118_plan/">Bolt 118 計画</a> の「結果」。人の承認を待つ。</strong> <strong>直した（2026-12-23。<a href="../bolt_118-1_plan/">Bolt 118-1</a>）: <code>TrackingRouteRedesignEventHandler</code> が、変更の承認によらない再設計でも、予約が新しい経路版を受けないとき（変更中で、承認した変更が経路に影響しない）は、予約の合意がすでに新しい経路版のときだけ追跡の予定を置き換えるようにした。予約の公開 API の照会 <code>BookingAmendmentState</code> に <code>routeAffected</code>（承認した変更が経路に影響するか）を足した（項目の追加のみ。人が承認した。2026-12-23）。経路に影響する変更の再設計は、予約が保留の版として受けるので追跡も置き換える（取りやめれば元に戻る）。H-2 のシナリオ（<code>route_version_agreement_replace.feature</code>）は <code>@wip</code> を外して緑にした。有人案件は予約の拒否（DE-36）の 1 件のまま。変更を終えた後に予約と追跡が新しい経路版へ揃う手順は、これまでどおり有人案件で人が行う（範囲外）。残るのは責任者の確認（仮の決定）。</strong> 以下は決定の前の記録。<strong>未決</strong>。TrackingStartEventHandler は、DE-07 の経路版と経路設計の現在の確定した経路版のうち大きい方で追跡を始める（Bolt 89 の意図。DE-34 が先に届いて読み飛ばされた順を拾うため。既存のテストが固定している）。ただし、その新しい経路版を予約が DE-36 で拒んでいた場合（変更中・版の不一致など）も、追跡は新しい版で始まり、予約の合意の版と食い違う（コードを読んだ推論で、実行では確かめていない。予約の側の拒否は有人案件になるので、人は気づく）。推奨: 直す前に、予約の合意の版を追跡の開始が引けるか（予約の公開 API の照会）と、食い違ったときの正（予約の版）を決める。D-199 の経路版の正が 1 か所にない根と合わせて扱う</td>
 <td style="text-align: left;">tracking の TrackingStartEventHandler、予約の公開 API</td>
 <td style="text-align: left;">Bolt 110-4 の調査（2026-12-18）</td>
 <td style="text-align: left;">責任者の確認はパイロット開始の前</td>
