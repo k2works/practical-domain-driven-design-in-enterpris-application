@@ -596,3 +596,4 @@ Bolt を始めるときに行を追加します。
 * [Bolt 113 計画 - Spring Boot 4.2 への更新（#68）](./bolt_113_plan.md) - Release 1.2 の 3 番目の Bolt。Spring Boot を 4.1.3 から 4.2.0 に、Spring Modulith を 2.1.1 から 2.2.0 に上げ、動きの変わる点を確かめる。
 * [Bolt 114 計画 - 監査記録の DB の権限（#53）と Host の扱い（#49）の確認](./bolt_114_plan.md) - Release 1.2 の 4 番目の Bolt。監査記録の UPDATE・DELETE が DB の権限で止まることを固定し、偽の Host がアプリの応答に出るかを確かめて直す。
 * [Bolt 115 計画 - 手元の性能の基準値（PERF-03、同じ追跡番号への集中、点検つきの監査の照会）](./bolt_115_plan.md) - Release 1.2 の 5 番目の Bolt。経路候補の算出、1 万行が同じ追跡番号に集中する取込、根拠を 10 倍にした監査の照会を測り、目標を超えるものは直し方を諮る。
+* [Bolt 116 計画 - コンテナイメージの脆弱性を手元で調べる](./bolt_116_plan.md) - Release 1.2 の 6 番目の Bolt。本番の成果物のイメージ（runtime 段）を手元で作り、HIGH・CRITICAL の脆弱性を調べて、直すか理由を残す。
