@@ -4,14 +4,14 @@ title: "Bolt 118-1 計画 - 追跡の予定を予約が受けなかった経路�
 description: "Bolt 118 で当たった H-2 を直す。外部情報の更新が起こした再設計でも、予約が変更中で新しい経路版を受けないときは、追跡の予定を置き換えない（直し方 A）。失敗するテストを先に赤にして緑にする。"
 tags: [plan]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T03:32:44Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T06:18:33Z }
 ---
 
 # Bolt 118-1 計画 - 追跡の予定を予約が受けなかった経路版に置き換えない（D-204 の直し）
 
 [Bolt 118](bolt_118_plan.md) の結果（H-2 当たり）を直す。直し方は A（人が 2026-12-23 に承認。human:kakimomokuri の「OK」）。
 
-**状態**: 確認ポイント CP-118-1-1〜5 は推奨のまま承認済み（2026-12-23、human:kakimomokuri の「承認」）。
+**状態**: 確認ポイント CP-118-1-1〜5 は推奨のまま承認済み（2026-12-23、human:kakimomokuri の「承認」）。CP-118-1-2 は「予約の公開 API に `routeAffected` を足す」に変えて承認済み（同日の「承認」）。手順 (1)〜(5) 済み。完了（2026-12-23）。
 
 ## ゴール
 
@@ -36,13 +36,27 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T03:32:44Z }
 | CP-118-1-4 | 【範囲外】予約が変更を終えた後の追従 | この Bolt では扱わない。変更が確定または取りやめになった後に、予約と追跡が新しい経路版へ揃う手順は、有人案件で人が行う（今と同じ）。扱うかは、結果を見て別に諮る | この Bolt で自動の追従を足す（大きな設計変更になる） |
 | CP-118-1-5 | 【文書】設計の反映 | DE-34 の行（追跡の動き）に、予約が変更中のときは置き換えないことを書く。D-204 に直した結果を足す。責任者の確認は残す（仮の決定のまま） | 文書は後で |
 
+## 実行中に分かったこと（2026-12-23。手順 (1)(2) の途中）
+
+- (1) 赤は確認できた（単体テストと H-2 のシナリオが失敗した）。
+- (2) 計画の前提が違っていた。**予約は、変更中でも、承認済みの変更が経路に影響するときは、新しい経路版を保留の版として受ける**（`Booking.routeReassignmentRefusal`。拒むのは、料金だけに影響する変更のとき）。経路に影響する変更の再設計は、追跡も置き換えてよい（変更を取りやめれば、追跡の予定は元に戻す。既存の `amendment_confirmation.feature`）。
+- 今の予約の公開 API の照会（`BookingAmendmentState`: 変更中か、合意の経路版）では、この 2 つを見分けられない。「変更中なら置き換えない」と実装すると、経路に影響する変更の再設計まで止まり、`amendment_confirmation.feature` の既存のシナリオが落ちた（実装は元に戻した。テストの赤だけ残してある）。
+- そのため、**CP-118-1-2（予約の公開 API は変えない）の前提が成り立たない**。直すには、予約の公開 API の照会の結果に「承認済みの変更が経路に影響するか」を足す必要がある。
+
+**人に諮ること（CP-118-1-2 の変更）**
+
+| 案 | 内容 | 影響 |
+| :--- | :--- | :--- |
+| 推奨 | `BookingAmendmentState` に `routeAffected`（変更中で、承認済みの変更が経路に影響するか）を足す。追跡の ACL は「変更中で、経路に影響しない」ときだけ置き換えない。既存の `acceptsAmendmentRedesign`（変更の承認が起こした再設計）の判断は変えない | 予約の公開 API の戻り値に項目が 1 つ増える（追加のみで、既存の呼び手は壊れない）。予約の `BookingAmendmentQueryService` と、そのアダプターを直す |
+| 見送り | 予約に「再設計を受けるか」を答える照会を足す | 予約の規則を 1 か所に寄せられるが、API が増える |
+
 ## 計画（承認の後に実行）
 
-- [ ] (1) 失敗するテスト（赤）: `TrackingRouteRedesignEventHandlerTest` に、外部情報の更新が起こした再設計（`amendmentTriggered` が偽）で、予約が変更中のとき追跡の予定を置き換えない、というテストを足し、失敗を確かめる。`route_version_agreement_replace.feature` の `@wip` を外して赤を確かめる
-- [ ] (2) 実装（緑）: `BookingAmendmentStates` に、変更の承認によらない再設計用の判断を足し、`TrackingRouteRedesignEventHandler` で使う。予約が引けないとき・変更中でないとき・合意がすでに新しい版のときは、今までどおり置き換える。最小の実装にする
-- [ ] (3) 回帰: 変更中でない予約では置き換わること、変更の承認が起こした再設計の動き（`amendmentTriggered`）が変わらないこと、`redesign_refused.feature` の有人案件が 1 件のままであることを、既存のテストで確かめる
-- [ ] (4) リファクタリングと文書: 重複があれば整理する。DE-34 の行、D-204 を更新する。ArchUnit の層の規則（`tracking` は予約の公開 API だけを ACL 経由で呼ぶ）を通す
-- [ ] (5) 品質ゲート（`spotlessApply check checkstyleTest uiTest --continue`。約 35 分、バックグラウンド）、`okf:check`、結果の記録と承認、コミット
+- [x] (1) 失敗するテスト（赤）: `TrackingRouteRedesignEventHandlerTest` に、外部情報の更新が起こした再設計（`amendmentTriggered` が偽）で、予約が変更中のとき追跡の予定を置き換えない、というテストを足し、失敗を確かめる。`route_version_agreement_replace.feature` の `@wip` を外して赤を確かめる
+- [x] (2) 実装（緑）: `BookingAmendmentStates` に、変更の承認によらない再設計用の判断を足し、`TrackingRouteRedesignEventHandler` で使う。予約が引けないとき・変更中でないとき・合意がすでに新しい版のときは、今までどおり置き換える。最小の実装にする
+- [x] (3) 回帰: 変更中でない予約では置き換わること、変更の承認が起こした再設計の動き（`amendmentTriggered`）が変わらないこと、`redesign_refused.feature` の有人案件が 1 件のままであることを、既存のテストで確かめる
+- [x] (4) リファクタリングと文書: 重複があれば整理する。DE-34 の行、D-204 を更新する。ArchUnit の層の規則（`tracking` は予約の公開 API だけを ACL 経由で呼ぶ）を通す
+- [x] (5) 品質ゲート（`spotlessApply check checkstyleTest uiTest --continue`。約 35 分、バックグラウンド）、`okf:check`、結果の記録と承認、コミット
 
 ## 見積り
 
@@ -80,3 +94,12 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-23T03:32:44Z }
 | 追跡が判断した直後に、予約が変更を始める（配信の順の揺れ） | 追跡は DE-34 を受けた時点の予約の状態で判断する。取りこぼしても、予約の拒否が出す DE-36 の有人案件で人が気づく。この時間の窓は小さく、範囲外とする |
 | 変更中が長く続き、追跡の予定が古い経路版のまま | D-204 の決定（正は予約の合意）に沿う動き。変更の確定・取りやめの後の追従は有人案件で行う（CP-118-1-4）。パイロットの前に責任者に確認する |
 | 予約が引けないとき（追跡番号の誤りなど）の動き | 従来どおり置き換える（`acceptsAmendmentRedesign` と同じ）。テストで固定する |
+
+## 結果（2026-12-23）
+
+- **赤→緑**: 単体テスト（`TrackingRouteRedesignEventHandlerTest`）と H-2 のシナリオ（`@wip` を外した `route_version_agreement_replace.feature`）が、先に失敗し（expected: 1 but was: 2）、実装の後に通った。
+- **変えたもの**: `BookingAmendmentState` に `routeAffected` を足した（予約の公開 API。人が承認した）。`Booking.amendmentAffectsRoute()`、`BookingAmendmentQueryService.State`、`BookingAmendmentQueryAdapter`、追跡の ACL `BookingAmendmentStates.acceptsRedesign`、`TrackingRouteRedesignEventHandler`（ガードを `bookingAccepts` に切り出した。チェックスタイルの循環的複雑度 11 を直すため）。
+- **回帰**: 経路に影響する変更の再設計は追跡も置き換える（単体テストを足した）。変更の承認が起こした再設計の動きは変えていない。`amendment_confirmation.feature`（取りやめると追跡も元に戻る）と `redesign_refused.feature`（有人案件 1 件）は通る。
+- **文書**: DE-34 の行、D-204 を更新した。
+- **品質ゲート**: `spotlessApply check checkstyleTest uiTest --continue` が成功した（36 分 13 秒）。1 回目は、先に止めたゲートと重なってテスト結果の一時ファイルが消え（`NoSuchFileException`）、テストの失敗ではなかったので流し直した。
+- **残る**: D-204 の責任者の確認（仮の決定）。変更を終えた後に予約と追跡が新しい経路版へ揃う手順は、これまでどおり有人案件で人が行う（範囲外）。

@@ -58,15 +58,7 @@ public class TrackingRouteRedesignEventHandler {
         if (found.isEmpty()) {
             return;
         }
-        if (event.amendmentTriggered()
-                && !amendmentStates.acceptsAmendmentRedesign(
-                        found.get().trackingNumber().value(), event.routeVersionNo())) {
-            // 変更の承認が起こした再設計は、変更中の予約だけが受ける。取りやめた後に届いたものは入れない（予約が有人案件にする。D-199 の H-3b）
-            LOG.warn(
-                    "DE-34 の経路版を追跡の予定に置き換えなかった（予約が変更中でない）: 案件 {}、経路版 {}、追跡番号 {}",
-                    event.caseNumber(),
-                    event.routeVersionNo(),
-                    found.get().trackingNumber().value());
+        if (!bookingAccepts(event, found.get())) {
             return;
         }
         Optional<Schedule> newSchedule = newScheduleOf(event);
@@ -93,6 +85,25 @@ public class TrackingRouteRedesignEventHandler {
         }
     }
 
+    /**
+     * 予約が新しい経路版を受けるか。受けないなら警告のログを残して false。変更の承認が起こした再設計は、変更中の予約だけが受ける（取りやめた後に届いた
+     * ものは入れない。予約が有人案件にする。D-199 の H-3b）。それ以外の再設計は、予約が新しい経路版を受けないとき（変更中で、承認した変更が経路に影響しない）
+     * は入れない。追跡だけが置き換わって予約の合意と食い違わないようにする（D-204）。
+     */
+    private boolean bookingAccepts(RouteRedesignConfirmed event, TrackingRecord tracking) {
+        String trackingNumber = tracking.trackingNumber().value();
+        boolean accepted = event.amendmentTriggered()
+                ? amendmentStates.acceptsAmendmentRedesign(trackingNumber, event.routeVersionNo())
+                : amendmentStates.acceptsRedesign(trackingNumber, event.routeVersionNo());
+        if (!accepted) {
+            LOG.warn(
+                    "DE-34 の経路版を追跡の予定に置き換えなかった（予約が新しい経路版を受けない）: 案件 {}、経路版 {}、追跡番号 {}",
+                    event.caseNumber(),
+                    event.routeVersionNo(),
+                    trackingNumber);
+        }
+        return accepted;
+    }
     /** ずれが残る拒否は、有人案件にして運用で気づけるようにする（W13 の H-3。Bolt 88）。 */
     private void openCase(RouteRedesignConfirmed event, TrackingRecord tracking, ScheduleReassignmentRefusal reason) {
         refusalCases.open(

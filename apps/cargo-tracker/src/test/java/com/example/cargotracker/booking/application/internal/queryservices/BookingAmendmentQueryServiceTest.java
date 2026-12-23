@@ -42,7 +42,7 @@ class BookingAmendmentQueryServiceTest {
 
         assertThat(adapter.findByTrackingNumber(booking.trackingNumber().value()))
                 .contains(new BookingAmendmentState(
-                        false, booking.agreedVersion().terms().routeVersionNo()));
+                        false, booking.agreedVersion().terms().routeVersionNo(), false));
     }
 
     @Test

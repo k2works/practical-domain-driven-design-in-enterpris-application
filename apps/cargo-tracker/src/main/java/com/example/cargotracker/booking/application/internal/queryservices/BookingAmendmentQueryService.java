@@ -33,9 +33,10 @@ public class BookingAmendmentQueryService {
     private static State stateOf(Booking booking) {
         return new State(
                 booking.status() == BookingStatus.AMENDING,
-                booking.agreedVersion().terms().routeVersionNo());
+                booking.agreedVersion().terms().routeVersionNo(),
+                booking.amendmentAffectsRoute());
     }
 
     /** 予約の変更中かどうか。 */
-    public record State(boolean amending, int agreedRouteVersionNo) {}
+    public record State(boolean amending, int agreedRouteVersionNo, boolean routeAffected) {}
 }

@@ -573,6 +573,12 @@ public final class Booking {
                 impact.priceAffected() && !priceResolved, impact.routeAffected() && !routeResolved));
     }
 
+    /** 変更中で、承認した変更が経路に影響するか。真なら、再設計で確定した新しい経路版を保留の版として受ける（D-204。Bolt 118-1）。 */
+    public boolean amendmentAffectsRoute() {
+        return status == BookingStatus.AMENDING
+                && approvedImpact().filter(AmendmentImpact::routeAffected).isPresent();
+    }
+
     /** 直近に承認した変更の、影響のある示し（変更中の予約の変更）。なければ空。 */
     private Optional<AmendmentImpact> approvedImpact() {
         return amendmentRequests.reversed().stream()
