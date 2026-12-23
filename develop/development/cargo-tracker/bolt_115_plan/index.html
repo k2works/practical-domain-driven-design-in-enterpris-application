@@ -16762,6 +16762,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="結果">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cilinux2026-12-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI（Linux）の値（2026-12-20）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -23634,7 +23651,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) <code>non_functional.md</code> と運用タスク手順書の「負荷テスト」に値を反映する</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (6) <code>cargo-tracker-ci.yml</code> の要約の抜き出しを直す</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (7) 品質ゲート、<code>okf:check</code>、計画の結果</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (8) 承認を受けてコミットと push、<code>performance</code> ジョブを手動で実行して Linux の値を記録する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (8) 承認を受けてコミットと push、<code>performance</code> ジョブを手動で実行して Linux の値を記録する</li>
 </ul>
 <p><strong>目標を超えた、または壊れた場合</strong>（発行記録が残る、打ち切りになるなど）は、この Bolt では直さない。値と原因の見立てを記録し、直し方を諮る。(8) の判定で CI が赤くなるテストは、そのまま残すか外すかも諮る。</p>
 <h2 id="_4">完了条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
@@ -23747,6 +23764,34 @@
 <li>監査の照会 10 倍と、集中の取込は、直さずに理由を残す。パイロットの前提（月の本予約 300 件、1 件あたりの実績 10〜20 件）では、点検の根拠は月 6,000 件以下で、1 つの追跡番号の実績は数十件である。前提の量を超える見込みになったら見直す。</li>
 <li>(8) のコミット、push、<code>performance</code> ジョブの実行を承認した。</li>
 </ul>
+<h3 id="cilinux2026-12-20">CI（Linux）の値（2026-12-20）<a class="headerlink" href="#cilinux2026-12-20" title="Permanent link">&para;</a></h3>
+<p><code>ce0e2f53ff</code> を <code>develop</code> に push した。通常の CI（check、ui 2 組、deploy-demo）は成功した。手動の <code>performance</code> ジョブ（実行 50595549738）は成功した（18 分。制限 60 分の内）。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">対象</th>
+<th style="text-align: left;">CI（Linux）</th>
+<th style="text-align: left;">手元（Windows）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">PERF-03 の算出と表示の合計 p95</td>
+<td style="text-align: left;">1.13 秒</td>
+<td style="text-align: left;">1.30 秒</td>
+</tr>
+<tr>
+<td style="text-align: left;">同じ追跡番号に 1,000 行の配信</td>
+<td style="text-align: left;">8.0 秒</td>
+<td style="text-align: left;">18.1 秒</td>
+</tr>
+<tr>
+<td style="text-align: left;">同じ追跡番号に 1 万行の取込と配信</td>
+<td style="text-align: left;">26.3 秒、432.1 秒</td>
+<td style="text-align: left;">78.6 秒、538.1 秒</td>
+</tr>
+</tbody>
+</table>
 
 
 

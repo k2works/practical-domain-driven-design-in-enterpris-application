@@ -309,12 +309,12 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_outage_ended_together</td>
-                                    <td>((ended_at IS NULL) &#61; (ended_by IS NULL))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_outage_ended_after_started</td>
                                     <td>((ended_at IS NULL) OR (ended_at &gt; started_at))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_outage_ended_together</td>
+                                    <td>((ended_at IS NULL) &#61; (ended_by IS NULL))</td>
                                 </tr>
                                 </tbody>
                             </table>
