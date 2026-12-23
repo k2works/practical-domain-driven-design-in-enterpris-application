@@ -23708,8 +23708,8 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (3) 人が、デモ環境（止まっていれば手元）で NVDA を使って確認表を埋める（人の作業。目安 2〜3 時間）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (4) 結果を分類する（重大、軽微、問題なし）。重大は、失敗する確認を先に書いてから直す（AI）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (5) 直した項目を人が再確認する（人の作業）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (6) 結果を確認表と計画に書き、軽微の扱いと 120・121 の再確認を諮る。#53 の項目のチェックは、承認を得てから GitHub に書く</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> (7) 品質ゲート（コードを変えたとき）、<code>okf:check</code>、承認を受けてコミットと push</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (6) 結果を確認表と計画に書き、軽微の扱いと 120・121 の再確認を諮る。#53 の項目のチェックは、承認を得てから GitHub に書く</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> (7) 品質ゲート（コードを変えたとき）、<code>okf:check</code>、承認を受けてコミットと push</li>
 </ul>
 <p><strong>範囲を超えるもの</strong>（画面の構成を変える大きな直し、軽微の多数）は、この Bolt では直さない。値と見立てを記録し、直し方を諮る。確認は人の作業で、AI は確認の結果を推測で埋めない。</p>
 <h2 id="_4">完了条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
@@ -23797,6 +23797,12 @@
 <li>確認表の NVDA とブラウザの版、環境、自動言語切り替えの記入。</li>
 <li>120・121 で変わる部分（C-07 の結果の表示、C-04 の案内の文・再承認のリンク・取りやめの確認）の再確認を、120・121 の完了条件に足すこと（CP-117-2）。</li>
 <li>(7) のコミットと push。</li>
+</ul>
+<p><strong>人の判断（2026-12-23、承認）</strong></p>
+<ul>
+<li>結果のコミットと push、#53 のチェックとコメントを承認した（push 済み）。</li>
+<li>Bolt 120・121 の完了条件に、変わった画面のスクリーンリーダーでの再確認を、各計画を作るときに入れる（CP-117-2）。</li>
+<li>未記入の NVDA とブラウザの版、確認した環境、自動言語切り替えの設定は、確認者が確認表に書く。</li>
 </ul>
 
 
