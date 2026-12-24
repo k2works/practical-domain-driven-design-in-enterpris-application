@@ -17,13 +17,14 @@
     <div th:unless="${#lists.isEmpty(bookings)}" class="table-scroll" tabindex="0" role="region"
          aria-labelledby="bookings-caption">
         <table class="table">
-            <caption id="bookings-caption">確定した予約（承認待ちの申請がある予約が先。それぞれ確定時刻の新しい順）</caption>
+            <caption id="bookings-caption">確定した予約（承認待ちの申請がある予約と変更中の予約が先。それぞれ確定時刻の新しい順）</caption>
             <thead>
             <tr>
                 <th scope="col">追跡番号</th>
                 <th scope="col">見積り</th>
                 <th scope="col">確定時刻</th>
                 <th scope="col">追跡の開始</th>
+                <th scope="col">予約の状態</th>
                 <th scope="col">変更・取消しの申請</th>
             </tr>
             </thead>
@@ -34,6 +35,7 @@
                 <td th:text="${booking.quotation()}">TR-2026-0001 見積 1</td>
                 <td th:text="${booking.committedAt()}">2026-10-08 09:30 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 00:30）</td>
                 <td th:text="${booking.trackingStart()}">処理中</td>
+                <td th:text="${booking.bookingStatus()}">確定済み</td>
                 <td th:text="${booking.amendment()}">なし</td>
             </tr>
             </tbody>

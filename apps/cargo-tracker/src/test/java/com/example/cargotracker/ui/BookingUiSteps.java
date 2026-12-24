@@ -396,7 +396,8 @@ public class BookingUiSteps {
 
     private Locator bookingList() {
         return page().getByRole(
-                        AriaRole.TABLE, new Page.GetByRoleOptions().setName("確定した予約（承認待ちの申請がある予約が先。それぞれ確定時刻の新しい順）"));
+                        AriaRole.TABLE,
+                        new Page.GetByRoleOptions().setName("確定した予約（承認待ちの申請がある予約と変更中の予約が先。それぞれ確定時刻の新しい順）"));
     }
 
     private Locator detailLink() {

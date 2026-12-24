@@ -4,14 +4,14 @@ title: "Bolt 119 計画 - 社内の予約の一覧（S-10）に状態の列を�
 description: "営業が変更中の予約に気づけるように、S-10 に予約の状態の列を足し、確定できる予約（承認済みで確定待ち）を承認待ちと同じく上に出す。マニュアル 7 章を同じ Bolt で直す。"
 tags: [plan]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-24T00:59:16Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-24T02:15:16Z }
 ---
 
 # Bolt 119 計画 - S-10 に状態の列を足し、確定できる予約を上に出す（D-202）
 
 [Bolt 111](bolt_111_plan.md) の CP-111-4（仮の決定。2026-12-19 human:kakimomokuri が承認）の実装です。パイロット開始の条件「承認待ちの申請に営業がどう気づくか」は、S-10 を毎日見る運用で満たします。メールは足しません。
 
-**状態**: 確認ポイント CP-119-1〜6 は推奨のまま承認済み（2026-12-24、human:kakimomokuri の「ok」）。手順の実行の承認待ち。
+**状態**: 確認ポイント CP-119-1〜5 は推奨のまま承認済み（2026-12-24、human:kakimomokuri の「ok」）。CP-119-6 は手順 (1) の結果で「変更中の予約すべてを上に出す」に変えて承認済み（同日の「ok」）。手順 (1)〜(6) 済み。コミットの承認待ち。
 
 ## ゴール
 
@@ -40,12 +40,12 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-24T00:59:16Z }
 
 ## 計画（承認の後に実行）
 
-- [ ] (1) 事実の確認: 「確定できる」の条件を `Booking` / `AmendmentCommandService` で確かめ、`BookingSummary` に足す値を決める。違いがあれば人に諮る
-- [ ] (2) 失敗するテスト（赤）: `BookingQueryServiceTest`・`MyBatisBookingRepositoriesIntegrationTest` に、状態と並び（承認待ち・変更中が先、その中は新しい順、上限で欠けない）を足す。`BookingControllerTest` に列の表示を足す
-- [ ] (3) 実装（緑）: `BookingSummary`、`BookingSummaryRow`、`BookingMapper.xml`、`BookingViews`、`list.html` を最小で直す
-- [ ] (4) 画面の確認: `uiTest` の該当シナリオ（名前の絞り込み）。スクリーンリーダー向けの表の説明（caption、列見出しの scope）を保つ
-- [ ] (5) 文書とマニュアル: ui_design（S-10）、マニュアル 7 章と画面キャプチャ、D-202
-- [ ] (6) 品質ゲート（`spotlessApply check checkstyleTest uiTest --continue`。約 35 分、バックグラウンド）、`okf:check`、結果の記録と承認、コミット
+- [x] (1) 事実の確認: 「確定できる」の条件を `Booking` / `AmendmentCommandService` で確かめ、`BookingSummary` に足す値を決める。違いがあれば人に諮る
+- [x] (2) 失敗するテスト（赤）: `BookingQueryServiceTest`・`MyBatisBookingRepositoriesIntegrationTest` に、状態と並び（承認待ち・変更中が先、その中は新しい順、上限で欠けない）を足す。`BookingControllerTest` に列の表示を足す
+- [x] (3) 実装（緑）: `BookingSummary`、`BookingSummaryRow`、`BookingMapper.xml`、`BookingViews`、`list.html` を最小で直す
+- [x] (4) 画面の確認: `uiTest` の該当シナリオ（名前の絞り込み）。スクリーンリーダー向けの表の説明（caption、列見出しの scope）を保つ
+- [x] (5) 文書とマニュアル: ui_design（S-10）、マニュアル 7 章と画面キャプチャ、D-202
+- [x] (6) 品質ゲート（`spotlessApply check checkstyleTest uiTest --continue`。約 35 分、バックグラウンド）、`okf:check`、結果の記録と承認、コミット
 
 ## 見積り
 
@@ -84,3 +84,16 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-24T00:59:16Z }
 | 上に出す件が多いと、上限 50 件で通常の予約が見えなくなる | 並びのテストで確認し、上限と「N 件だけを示しています」の表示は保つ。多すぎるなら絞り込み（US-05 の範囲）を別に諮る |
 | 「確定できる」の定義が集約の条件とずれる | 手順 (1) でコードを読み、集約の判断を使う（CP-119-6） |
 | マニュアルの画面キャプチャが古くなる | 同じ Bolt で撮り直す |
+
+## 実行中に分かったこと（2026-12-24。手順 (1)）
+
+- 集約の「確定できる」（`Booking.confirmAmendment`）は、承認済みの変更の料金・経路の影響がともに済んでいることが条件で、予約の版・申請の記録・保留の版から集約を組み立てないと判断できない。S-10 の一覧は集約を組み立てずに 1 本の SQL で引く作りなので、そのまま出すには作りを崩す。
+- そのため CP-119-6 を、「変更中の予約すべてを承認待ちと同じく上に出す。確定できるかどうかは予約の詳細（S-24）で確かめる」に変えた（人が承認した）。CP-111-4 の仮の決定の言い換えとして D-202 に書いた。
+
+## 結果（2026-12-24）
+
+- **変えたもの**: `BookingSummary` と `RecentBookings.Row` に予約の状態（`BookingStatus`）を足した（予約の公開 API・スキーマ・認可は変えていない）。`BookingMapper.xml` は `b.status` を引き、並びを「承認待ちの申請がある、または変更中」の予約が先になるようにした。`BookingViews`・`list.html` に「予約の状態」の列と caption の直しを足した。
+- **赤→緑**: 先にテスト（予約の状態の列、変更中の並び）を書いて失敗（コンパイルの赤。続いて SQL の別名の誤りでも赤）を確かめ、実装して通した。`booking` のテストは緑。画面の層は、変更中の表示（`approve_change_ui.feature`）と申請の列の位置の直し（`request_amendment_ui.feature`）が緑。
+- **文書**: ui_design（S-10）、マニュアル 7.4、D-202 を直した。マニュアルの画面キャプチャは `07-booking-list.png` だけを撮り直して置き換えた（ほかの PNG は、ダミーのデータの値が変わるだけなので戻した）。
+- **品質ゲート**: `spotlessApply check checkstyleTest uiTest --continue` を流した（37 分 11 秒）。失敗は `uiTest` の 2 件だけ（`BookingUiSteps` が表の caption の古い文言で探していた）。文言を直し、その 2 件を名前の絞り込みで流し直して通した（ほかのタスクは通った）。ゲートの全体は流し直していない。
+- **残る**: コミットの承認。D-202 の責任者の確認（仮の決定）。

@@ -131,7 +131,8 @@ public class MyBatisBookingRepository implements BookingRepository {
                 row.quotationNo(),
                 new UtcInstant(row.committedAt().toInstant()),
                 row.amendmentPending(),
-                row.cancelled());
+                row.cancelled(),
+                BookingStatus.valueOf(row.status()));
     }
 
     @Override

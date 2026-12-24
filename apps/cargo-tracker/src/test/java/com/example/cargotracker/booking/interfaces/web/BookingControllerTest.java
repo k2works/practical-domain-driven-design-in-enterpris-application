@@ -812,6 +812,36 @@ class BookingControllerTest {
                 .andExpect(content().string(containsString("<td>なし</td>")));
     }
 
+    /** 営業が変更中の予約に気づけるように、予約の状態の列で変更中を示す（D-202。Bolt 119）。 */
+    @Test
+    void 予約一覧は予約の状態の列で変更中の予約を示す() throws Exception {
+        given(queryService.recent(any()))
+                .willReturn(new RecentBookings(
+                        List.of(
+                                new RecentBookings.Row(
+                                        new TrackingNumber("CTABCDEFGH2345"),
+                                        "TR-2026-0002",
+                                        1,
+                                        new UtcInstant(Instant.parse("2026-10-08T00:30:00Z")),
+                                        BookingSagaStatus.COMPLETED,
+                                        false,
+                                        false,
+                                        BookingStatus.AMENDING),
+                                recent(
+                                        "CTBCDEFGHJ2345",
+                                        "TR-2026-0001",
+                                        2,
+                                        "2026-10-07T00:30:00Z",
+                                        BookingSagaStatus.COMPLETED)),
+                        false,
+                        50));
+
+        mockMvc.perform(get("/staff/bookings"))
+                .andExpect(content().string(containsString("<th scope=\"col\">予約の状態</th>")))
+                .andExpect(content().string(containsString("<td>変更中</td>")))
+                .andExpect(content().string(containsString("<td>確定済み</td>")))
+                .andExpect(content().string(containsString("承認待ちの申請がある予約と変更中の予約が先")));
+    }
     /** 変更中の予約は、現在の合意の版と、確定していない版を分けて示し、必要な対応を示す（US-05 AC4。Bolt 65-1）。 */
     @Test
     void 予約の詳細は変更中の予約の合意の版と確定していない版と必要な対応を示す() throws Exception {
@@ -986,7 +1016,7 @@ class BookingControllerTest {
         String html = mockMvc.perform(get("/staff/bookings"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<h1>予約一覧</h1>")))
-                .andExpect(content().string(containsString("確定した予約（承認待ちの申請がある予約が先。それぞれ確定時刻の新しい順）")))
+                .andExpect(content().string(containsString("確定した予約（承認待ちの申請がある予約と変更中の予約が先。それぞれ確定時刻の新しい順）")))
                 .andExpect(content()
                         .string(containsString("<a href=\"/staff/bookings/CTABCDEFGH2345\">CTABCDEFGH2345</a>")))
                 .andExpect(content().string(containsString("TR-2026-0002 見積 1")))

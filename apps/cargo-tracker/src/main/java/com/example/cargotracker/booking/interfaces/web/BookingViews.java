@@ -377,10 +377,16 @@ final class BookingViews {
      * @param quotation 見積りの表記（業務番号と見積り番号）
      * @param committedAt 確定時刻（最初の確定の時刻）
      * @param trackingStart 追跡の開始
+     * @param bookingStatus 予約の状態（変更中を営業が見つけられるように示す。D-202。Bolt 119）
      * @param amendment 変更・取消しの申請の状況
      */
     record ListRow(
-            String trackingNumber, String quotation, String committedAt, String trackingStart, String amendment) {}
+            String trackingNumber,
+            String quotation,
+            String committedAt,
+            String trackingStart,
+            String bookingStatus,
+            String amendment) {}
 
     static List<ListRow> list(RecentBookings recent) {
         return recent.rows().stream()
@@ -389,6 +395,7 @@ final class BookingViews {
                         subject(row.transportRequestNumber(), row.quotationNo()),
                         staff(row.committedAt()),
                         trackingStart(row.sagaStatus()),
+                        status(row.status()),
                         row.amendmentPending() ? "承認待ち" : "なし"))
                 .toList();
     }
