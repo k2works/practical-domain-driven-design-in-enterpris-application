@@ -10,6 +10,7 @@ import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentOutcome;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
@@ -162,7 +163,7 @@ final class BookingViews {
                 trackingStart(detail.sagaStatus()),
                 trackingStartPending(detail.sagaStatus()),
                 booking.amendmentRequests().stream()
-                        .map(BookingViews::staffAmendment)
+                        .map(request -> staffAmendment(booking, request))
                         .toList(),
                 amendingVersionNo(booking),
                 confirmation(booking));
@@ -228,7 +229,10 @@ final class BookingViews {
             String handedOverAt) {}
 
     private static AmendmentView amendment(
-            AmendmentRequest request, String pendingLabel, Function<UtcInstant, String> dateTime) {
+            AmendmentRequest request,
+            String pendingLabel,
+            Function<UtcInstant, String> dateTime,
+            Optional<AmendmentOutcome> outcome) {
         String kind =
                 switch (request.kind()) {
                     case CHANGE -> "変更";
@@ -237,7 +241,7 @@ final class BookingViews {
         String status =
                 switch (request.status()) {
                     case PENDING -> pendingLabel;
-                    case APPROVED -> "承認";
+                    case APPROVED -> approvedLabel(outcome, dateTime);
                     case REJECTED -> "却下";
                     case ESCALATED -> "有人対応へ引き継ぎ";
                 };
@@ -252,14 +256,25 @@ final class BookingViews {
                 request.decision()
                         .map(decision -> dateTime.apply(decision.decidedAt()))
                         .orElse(null),
-                request.decision()
-                        .flatMap(AmendmentDecision::impact)
-                        .map(BookingViews::needs)
-                        .orElse(List.of()),
+                outcome.isPresent()
+                        ? List.of()
+                        : request.decision()
+                                .flatMap(AmendmentDecision::impact)
+                                .map(BookingViews::needs)
+                                .orElse(List.of()),
                 request.handover().map(AmendmentHandover::caseNumber).orElse(null),
                 request.handover()
                         .map(handover -> dateTime.apply(handover.handedOverAt()))
                         .orElse(null));
+    }
+
+    /** 承認した申請の状況。変更の結果（確定・取りやめ）が出ていれば添える（D-201。Bolt 120）。 */
+    private static String approvedLabel(Optional<AmendmentOutcome> outcome, Function<UtcInstant, String> dateTime) {
+        return outcome.map(result -> switch (result) {
+                    case AmendmentOutcome.Confirmed confirmed -> "承認（変更を確定。予約版 " + confirmed.versionNo() + "）";
+                    case AmendmentOutcome.Cancelled cancelled -> "承認（変更を取りやめ。" + dateTime.apply(cancelled.at()) + "）";
+                })
+                .orElse("承認");
     }
 
     /** 変更の影響から必要になる対応（US-05 AC4。Bolt 65-1）。 */
@@ -283,7 +298,11 @@ final class BookingViews {
 
     /** 社内の判断の画面の申請の表示（Bolt 65）。 */
     static AmendmentView staffAmendment(AmendmentRequest request) {
-        return amendment(request, "承認待ち", BookingViews::staff);
+        return amendment(request, "承認待ち", BookingViews::staff, Optional.empty());
+    }
+
+    private static AmendmentView staffAmendment(Booking booking, AmendmentRequest request) {
+        return amendment(request, "承認待ち", BookingViews::staff, booking.outcomeOf(request));
     }
 
     /**
@@ -325,7 +344,11 @@ final class BookingViews {
                 route(version.terms()),
                 version.terms().cargoSummary(),
                 booking.amendmentRequests().stream()
-                        .map(request -> amendment(request, "営業の承認待ち", at -> DateTimeDisplay.customer(at.instant())))
+                        .map(request -> amendment(
+                                request,
+                                "営業の承認待ち",
+                                at -> DateTimeDisplay.customer(at.instant()),
+                                booking.outcomeOf(request)))
                         .toList(),
                 refused.isEmpty() && !booking.afterPickup(),
                 booking.afterPickup()

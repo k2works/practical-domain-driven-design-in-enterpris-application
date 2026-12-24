@@ -9,6 +9,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecis
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentOutcome;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
@@ -23,6 +24,7 @@ import com.example.cargotracker.shared.annotation.ddd.AggregateRoot;
 import com.example.cargotracker.shared.annotation.ddd.CoreConcept;
 import com.example.cargotracker.shared.domain.CompanyId;
 import com.example.cargotracker.shared.domain.UtcInstant;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -587,6 +589,55 @@ public final class Booking {
                 .flatMap(request -> request.decision().flatMap(AmendmentDecision::impact).stream())
                 .filter(AmendmentImpact::any)
                 .findFirst();
+    }
+
+    /**
+     * 承認した変更の結果（確定・取りやめ）。承認した、影響のある変更の申請について、判断の後に最初に足された確定した版から導く。確定は、確定していない版の
+     * 次の確定した版。取りやめは、直前の確定した版と見積り・経路版が同じ確定した版（監査の記録の SQL、BookingEvidenceMapper.xml と同じ規則。D-201。
+     * Bolt 120）。変更中のあいだ、承認した変更でない申請、影響のない変更には結果がない。経路の再設計の確定が足す確定した版（前の版も確定済み）は、どちらにも
+     * 当たらないので結果にしない。
+     *
+     * @param request 申請
+     * @return 変更の結果。まだ結果がなければ空
+     */
+    public Optional<AmendmentOutcome> outcomeOf(AmendmentRequest request) {
+        Optional<AmendmentDecision> decision = request.decision()
+                .filter(each -> request.kind() == AmendmentKind.CHANGE
+                        && request.status() == AmendmentStatus.APPROVED
+                        && each.impact().filter(AmendmentImpact::any).isPresent());
+        if (decision.isEmpty()) {
+            return Optional.empty();
+        }
+        Instant decidedAt = decision.get().decidedAt().instant();
+        BookingVersion previousAgreed = null;
+        for (int i = 0; i < versions.size(); i++) {
+            BookingVersion version = versions.get(i);
+            if (!version.agreed()) {
+                continue;
+            }
+            if (previousAgreed != null && !version.committedAt().instant().isBefore(decidedAt)) {
+                Optional<AmendmentOutcome> outcome = outcomeOfVersion(i, previousAgreed);
+                if (outcome.isPresent()) {
+                    return outcome;
+                }
+            }
+            previousAgreed = version;
+        }
+        return Optional.empty();
+    }
+
+    private Optional<AmendmentOutcome> outcomeOfVersion(int index, BookingVersion previousAgreed) {
+        BookingVersion version = versions.get(index);
+        boolean sameTerms =
+                version.terms().quotationId().equals(previousAgreed.terms().quotationId())
+                        && version.terms().routeVersionNo()
+                                == previousAgreed.terms().routeVersionNo();
+        if (sameTerms) {
+            return Optional.of(new AmendmentOutcome.Cancelled(version.committedAt()));
+        }
+        return versions.get(index - 1).agreed()
+                ? Optional.empty()
+                : Optional.of(new AmendmentOutcome.Confirmed(version.versionNo()));
     }
 
     /** 現在の合意の予約版（確定した版のうち予約版番号がいちばん大きいもの）。 */

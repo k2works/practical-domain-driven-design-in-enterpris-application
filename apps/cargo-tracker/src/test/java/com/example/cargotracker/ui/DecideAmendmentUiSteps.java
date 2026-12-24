@@ -147,6 +147,30 @@ public class DecideAmendmentUiSteps {
         assertThat(link("変更・取消しを申請する")).hasCount(0);
     }
 
+    /** 変更の結果の表示（D-201。Bolt 120）。確定・取りやめの後に、状況へ結果を添え、済んだ必要な対応を示さない。 */
+    @もし("キー操作だけで予約の詳細から変更を取りやめる")
+    public void 変更を取りやめる() {
+        browser.tabUntilFocused(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("変更を取りやめる")));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/staff/bookings/" + state.trackingNumber());
+    }
+
+    @ならば("社内の予約の詳細は確定済みに戻り、申請 1 の状況は {string} で始まり必要な対応は示されない")
+    public void 社内の詳細は取りやめの結果を示す(String status) {
+        assertThat(page().locator("dt:text-is('状態') + dd")).hasText("確定済み");
+        assertThat(page().locator("dt:text-is('状況') + dd")).containsText(status);
+        assertThat(page().locator("dt:text-is('必要な対応') + dd")).hasCount(0);
+        browser.checkAccessibility();
+    }
+
+    @ならば("荷主の予約の詳細は確定済みに戻り、申請 1 の状況は {string} で始まり必要な対応は示されない")
+    public void 荷主の詳細は取りやめの結果を示す(String status) {
+        assertThat(page().locator("dt:text-is('状態') + dd")).hasText("確定済み");
+        assertThat(page().locator("dt:text-is('状況') + dd")).containsText(status);
+        assertThat(page().locator("dt:text-is('必要な対応') + dd")).hasCount(0);
+        browser.checkAccessibility();
+    }
+
     private Locator heading(String name) {
         return page().getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName(name));
     }
