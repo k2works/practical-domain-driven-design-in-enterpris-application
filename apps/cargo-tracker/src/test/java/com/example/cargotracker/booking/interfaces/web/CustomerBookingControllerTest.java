@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.cargotracker.booking.application.internal.queryservices.AmendmentApprovalLinkQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.RecentBookings;
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
@@ -44,6 +45,9 @@ class CustomerBookingControllerTest {
 
     @MockitoBean
     CustomerBookingQueryService queryService;
+
+    @MockitoBean
+    AmendmentApprovalLinkQueryService approvalLinks;
 
     @MockitoBean
     com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService commandService;

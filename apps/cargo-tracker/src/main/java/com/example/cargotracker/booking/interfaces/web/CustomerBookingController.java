@@ -3,6 +3,7 @@ package com.example.cargotracker.booking.interfaces.web;
 import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
+import com.example.cargotracker.booking.application.internal.queryservices.AmendmentApprovalLinkQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingPage;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.RecentBookings;
@@ -44,14 +45,17 @@ public class CustomerBookingController {
     private final CustomerBookingQueryService queryService;
     private final AmendmentCommandService commandService;
     private final BookingOutOfScopeResponder outOfScope;
+    private final AmendmentApprovalLinkQueryService approvalLinks;
 
     public CustomerBookingController(
             CustomerBookingQueryService queryService,
             AmendmentCommandService commandService,
-            BookingOutOfScopeResponder outOfScope) {
+            BookingOutOfScopeResponder outOfScope,
+            AmendmentApprovalLinkQueryService approvalLinks) {
         this.queryService = queryService;
         this.commandService = commandService;
         this.outOfScope = outOfScope;
+        this.approvalLinks = approvalLinks;
     }
 
     /** 自社の本予約の一覧。確定時刻の新しい順に上限まで示し、上限を超えたかを示す。 */
@@ -68,7 +72,9 @@ public class CustomerBookingController {
     @GetMapping("/{trackingNumber}")
     public String detail(@PathVariable String trackingNumber, AuthenticatedActor actor, Model model) {
         CustomerBookingPage.Found found = find(trackingNumber, actor);
-        model.addAttribute("booking", BookingViews.customerDetail(found.booking(), found.sagaStatus()));
+        model.addAttribute(
+                "booking",
+                BookingViews.customerDetail(found.booking(), found.sagaStatus(), approvalLinks.find(found.booking())));
         return DETAIL_VIEW;
     }
 

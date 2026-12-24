@@ -72,7 +72,11 @@
             </th:block>
         </dl>
     </th:block>
-    <p th:if="${booking.amendmentNotice()}" th:text="${booking.amendmentNotice()}">承認待ちの申請があります。営業担当者の判断をお待ちください。</p>
+    <!--/* 変更中で、荷主が承認できる見積りがあるとき、承認の画面（C-17）へ導く（D-203。Bolt 121-2） */-->
+<p th:if="${booking.approvalQuotationNo()}"><a th:href="@{/customer/transport-requests/{number}/quotations/{no}/approval(number=${booking.transportRequestNumber()}, no=${booking.approvalQuotationNo()})}"
+th:text="|承認をお待ちの見積り（見積 ${booking.approvalQuotationNo()}）の見積りと経路を確かめる|">承認をお待ちの見積り（見積 2）の見積りと経路を確かめる</a></p>
+<p th:if="${booking.approvalQuotationNo()}">料金に影響する変更のご承認は、経路のご承認と、料金を改めてご提示したときのご承認の 2 回に分かれます。承認の画面で、承認する内容をご確認ください。</p>
+<p th:if="${booking.amendmentNotice()}" th:text="${booking.amendmentNotice()}">承認待ちの申請があります。営業担当者の判断をお待ちください。</p>
     <p th:if="${booking.amendable()}"><a th:href="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${booking.trackingNumber()})}">変更・取消しを申請する</a></p>
     <p th:if="${booking.handover()}"><a th:href="@{/customer/bookings/{trackingNumber}/amendment-requests/new(trackingNumber=${booking.trackingNumber()})}">変更・取消しを依頼する</a></p>
     <!--/* 荷受人の招待（US-19。W14 の Bolt 90）。招待の画面と操作はアクセス・監査にある（URL だけで結ぶ） */-->

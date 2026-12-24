@@ -11,11 +11,13 @@ import com.example.cargotracker.booking.application.internal.eventhandlers.Amend
 import com.example.cargotracker.booking.application.internal.eventhandlers.BookingConfirmedEventHandler;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentCancellations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationAmendmentRequotes;
+import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationApprovalTargets;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookability;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.QuotationBookingNotifications;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingAmendmentEscalations;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingCargoMovements;
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
+import com.example.cargotracker.booking.application.internal.queryservices.AmendmentApprovalLinkQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingAmendmentQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
@@ -29,6 +31,7 @@ import com.example.cargotracker.booking.interfaces.api.CargoMovementGate;
 import com.example.cargotracker.booking.interfaces.api.TrackingScheduleRestoreGate;
 import com.example.cargotracker.quotation.interfaces.api.AmendmentRequote;
 import com.example.cargotracker.quotation.interfaces.api.AmendmentRequoteCancellation;
+import com.example.cargotracker.quotation.interfaces.api.AwaitingApprovalQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.BookableQuotationQuery;
 import com.example.cargotracker.quotation.interfaces.api.BookingNotification;
 import com.example.cargotracker.shared.domain.BusinessOperationRecorder;
@@ -207,6 +210,18 @@ public class BookingConfiguration {
     @Bean
     BookingPartyQueryService bookingPartyQueryService(BookingRepository repository) {
         return new BookingPartyQueryService(repository);
+    }
+
+    /** 荷主の承認を待つ見積りの照会の腐敗防止層（D-203。Bolt 121-2）。 */
+    @Bean
+    QuotationApprovalTargets quotationApprovalTargets(AwaitingApprovalQuotationQuery awaitingApprovalQuotationQuery) {
+        return new QuotationApprovalTargets(awaitingApprovalQuotationQuery);
+    }
+
+    /** 変更中の荷主の予約の詳細を、荷主の承認の画面へ導く照会（D-203。Bolt 121-2）。 */
+    @Bean
+    AmendmentApprovalLinkQueryService amendmentApprovalLinkQueryService(QuotationApprovalTargets targets) {
+        return new AmendmentApprovalLinkQueryService(targets);
     }
 
     /** 荷主の予約の照会（C-06。荷主企業で絞る。BR-07。Bolt 27b）。 */

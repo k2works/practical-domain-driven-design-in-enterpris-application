@@ -6,9 +6,11 @@ import com.example.cargotracker.quotation.domain.model.aggregates.TransportReque
 import com.example.cargotracker.quotation.domain.model.valueobjects.ShipperLatestQuotationSummary;
 import com.example.cargotracker.quotation.domain.model.valueobjects.TransportRequestNumber;
 import com.example.cargotracker.shared.domain.CompanyId;
+import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +46,18 @@ public class QuotationQueryService {
                         .sorted(Comparator.comparingInt(Quotation::quotationNo).reversed())
                         .toList())
                 .orElse(List.of());
+    }
+
+    /**
+     * 荷主企業の見積依頼の、いま荷主が承認できる見積りのうち見積り番号が最大のもの（予約の詳細 C-07 が承認の画面へ導くため。D-203。Bolt 121-2）。
+     * 承認できるかは集約に問い合わせる（失効・置換済み・承認済みは除く）。
+     */
+    @Transactional(readOnly = true)
+    public Optional<Quotation> findAwaitingApproval(
+            TransportRequestNumber number, CompanyId shipperCompanyId, UtcInstant now) {
+        return findVisible(number, shipperCompanyId).stream()
+                .filter(quotation -> quotation.approvalRejectionAt(now).isEmpty())
+                .findFirst();
     }
 
     /**

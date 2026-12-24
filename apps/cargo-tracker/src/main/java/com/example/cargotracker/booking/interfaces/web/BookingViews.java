@@ -22,6 +22,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Function;
 
 /** S-09・S-24 の表示の値（社内の画面の日時は利用者のタイムゾーンと UTC を併記する。Bolt 22）。 */
@@ -311,6 +312,7 @@ final class BookingViews {
      * @param amendable いま変更・取消しを申請できるか
      * @param amendmentNotice 申請できない理由の案内（申請できれば null）。集荷の後は、依頼を引き継ぐことの案内
      * @param handover 集荷の後で、依頼を有人対応へ引き継ぐ入口を出すか（US-05 AC6）
+     * @param approvalQuotationNo 変更中で、荷主がいま承認できる見積りの見積り番号（承認の画面へ導く。なければ null。D-203。Bolt 121-2）
      */
     record CustomerDetailView(
             String trackingNumber,
@@ -327,9 +329,20 @@ final class BookingViews {
             boolean amendable,
             String amendmentNotice,
             Integer amendingVersionNo,
-            boolean handover) {}
+            boolean handover,
+            Integer approvalQuotationNo) {}
 
     static CustomerDetailView customerDetail(Booking booking, BookingSagaStatus sagaStatus) {
+        return customerDetail(booking, sagaStatus, OptionalInt.empty());
+    }
+
+    /**
+     * C-07 の表示。変更中で荷主の承認が要る見積りがあれば、承認の画面（C-17）の見積り番号を添える（D-203。Bolt 121-2）。
+     *
+     * @param approvalQuotationNo 承認の画面へ導く見積り番号。なければ空
+     */
+    static CustomerDetailView customerDetail(
+            Booking booking, BookingSagaStatus sagaStatus, OptionalInt approvalQuotationNo) {
         BookingVersion version = booking.agreedVersion();
         Optional<AmendmentRejection> refused = booking.checkRequestable();
         return new CustomerDetailView(
@@ -355,7 +368,8 @@ final class BookingViews {
                         ? HANDOVER_NOTICE
                         : refused.map(BookingViews::amendmentNotice).orElse(null),
                 amendingVersionNo(booking),
-                booking.afterPickup());
+                booking.afterPickup(),
+                approvalQuotationNo.isPresent() ? approvalQuotationNo.getAsInt() : null);
     }
 
     private static final String HANDOVER_NOTICE = "集荷の後のため、通常の変更・取消しは受け付けられません。依頼は内容と理由を記録して、担当者の対応に引き継ぎます。";
