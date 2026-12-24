@@ -17632,6 +17632,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_121_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 121 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -24957,7 +24992,7 @@
 <td style="text-align: left;">予約版、変更・取消申請、予約サガの状態を確認する（Bolt 23b は最小の表示: 追跡番号・予約版・確定時刻・追跡の開始。Bolt 39g2 から、状態は集荷・引渡しの採用の後に「輸送中」「輸送完了」に進む）</td>
 <td style="text-align: left;">申請の承認・却下。変更中の予約の確定・再見積り・取りやめ（Bolt 99・100・101-1。取りやめは <code>POST /staff/bookings/{追跡番号}/amendment-cancellation</code>、期待版つき、理由の入力なし、確認の文面のみ）。変更中に集荷・引渡しが登録されると、「変更の確定」の見出しの下に警告「変更中に集荷（引渡し）が登録されました。変更を確定または取りやめてください」を示す（Bolt 101-2）</td>
 <td style="text-align: left;">営業担当者</td>
-<td style="text-align: left;">UC-04、UC-05、US-04、US-05</td>
+<td style="text-align: left;">UC-04、UC-05、US-04、US-05 Bolt 121-1（D-203）から、変更の取りやめに確認のチェック（取りやめると取り消せないことを確かめました。必須。サーバーでも確かめる。取下げ C-04 と同じ型）を置き、「必要な対応」と確定の入口の「まだ済んでいない対応」を、手順の順（経路が先、料金が後）に並べる。</td>
 </tr>
 <tr>
 <td style="text-align: left;">S-11</td>
@@ -25160,7 +25195,7 @@
 <tr>
 <td style="text-align: left;">C-07 予約の詳細（荷主）</td>
 <td style="text-align: left;"><code>GET /customer/bookings/{追跡番号}</code></td>
-<td style="text-align: left;">Bolt 64（US-05 AC3）。C-06 の「詳細」の列から開く。追跡番号、見積依頼、状態、追跡の状況、現在の予約版、変更・取消しの申請。集荷の前で承認待ちの申請がなければ申請の入口を出し、ほかは理由の案内を出す。Bolt 120（D-201）から、承認した変更の申請の「状況」に変更の結果を添える（確定は「承認（変更を確定。予約版 N）」、取りやめは「承認（変更を取りやめ。日時）」。変更中のあいだは「承認」と「必要な対応」）。結果が出た申請は「必要な対応」を出さない。結果は予約版から導く（<code>Booking.outcomeOf</code>。確定は確定していない版の次の確定した版、取りやめは直前の確定した版と見積り・経路版が同じ確定した版。保存しない。取りやめの理由は残さない。D-195）。他社の予約は存在しない予約と同じ 404 にし、試行を記録する（<code>ScopedResourceKind.BOOKING</code>）。締切・荷受人の招待・確認書は未実装</td>
+<td style="text-align: left;">Bolt 64（US-05 AC3）。C-06 の「詳細」の列から開く。追跡番号、見積依頼、状態、追跡の状況、現在の予約版、変更・取消しの申請。集荷の前で承認待ちの申請がなければ申請の入口を出し、ほかは理由の案内を出す。Bolt 120（D-201）から、承認した変更の申請の「状況」に変更の結果を添える（確定は「承認（変更を確定。予約版 N）」、取りやめは「承認（変更を取りやめ。日時）」。変更中のあいだは「承認」と「必要な対応」）。結果が出た申請は「必要な対応」を出さない。結果は予約版から導く（<code>Booking.outcomeOf</code>。確定は確定していない版の次の確定した版、取りやめは直前の確定した版と見積り・経路版が同じ確定した版。保存しない。取りやめの理由は残さない。D-195）。他社の予約は存在しない予約と同じ 404 にし、試行を記録する（<code>ScopedResourceKind.BOOKING</code>）。締切・荷受人の招待・確認書は未実装 Bolt 121-2（D-203）から、変更中で、荷主がいま承認できる見積りがあるとき、承認の画面（C-17）へのリンク「承認をお待ちの見積り（見積 N）の見積りと経路を確かめる」と、承認が 2 回に分かれる説明を示す（料金の再見積りが残る変更中の予約だけ。見積りの公開 API <code>AwaitingApprovalQuotationQuery</code> を予約の ACL が呼ぶ。C-17 の画面は変えない。見積りは予約に依存しない規則（ADR-014）のため、C-17 の側から予約を呼ぶ案内は置かない）。</td>
 </tr>
 <tr>
 <td style="text-align: left;">C-07 から開く荷受人の招待</td>
