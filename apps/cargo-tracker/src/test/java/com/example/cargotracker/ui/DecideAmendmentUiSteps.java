@@ -150,6 +150,8 @@ public class DecideAmendmentUiSteps {
     /** 変更の結果の表示（D-201。Bolt 120）。確定・取りやめの後に、状況へ結果を添え、済んだ必要な対応を示さない。 */
     @もし("キー操作だけで予約の詳細から変更を取りやめる")
     public void 変更を取りやめる() {
+        browser.tabUntilFocused(page().getByLabel("取りやめると取り消せないことを確かめました"));
+        page().keyboard().press("Space");
         browser.tabUntilFocused(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("変更を取りやめる")));
         page().keyboard().press("Enter");
         page().waitForURL("**/staff/bookings/" + state.trackingNumber());

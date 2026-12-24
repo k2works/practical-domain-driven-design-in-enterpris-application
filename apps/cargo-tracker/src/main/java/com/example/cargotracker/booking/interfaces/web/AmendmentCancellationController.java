@@ -36,8 +36,14 @@ public class AmendmentCancellationController {
     public String cancel(
             @PathVariable String trackingNumber,
             @RequestParam long expectedVersion,
+            @RequestParam(required = false) String confirm,
             AuthenticatedActor actor,
             RedirectAttributes redirectAttributes) {
+        // 取りやめは取り消せないので、確認のチェックが無い送信は何もしない（D-203。Bolt 121-1）
+        if (!"yes".equals(confirm)) {
+            redirectAttributes.addFlashAttribute("problem", "取りやめると取り消せないことを確かめてチェックを入れてください");
+            return "redirect:/staff/bookings/" + trackingNumber;
+        }
         switch (commandService.cancel(new CancelAmendmentCommand(trackingNumber, expectedVersion, actor))) {
             case AmendmentCancellationOutcome.Cancelled _ ->
                 redirectAttributes.addFlashAttribute("result", "変更を取りやめ、予約を変更前の合意のまま確定済みに戻しました");

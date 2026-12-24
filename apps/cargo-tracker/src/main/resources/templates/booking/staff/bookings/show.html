@@ -99,6 +99,10 @@
             <h3 class="h5">変更の取りやめ</h3>
             <p>取りやめると、予約は変更前の合意のまま確定済みに戻ります（集荷の後は輸送中、引渡しの後は輸送完了）。再見積りで荷主に提示した見積りがあれば無効になり、荷主はもう承認できません。取りやめた事実は監査記録に残ります。</p>
             <input type="hidden" name="expectedVersion" th:value="${booking.confirmation().expectedVersion()}">
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="cancel-amendment-confirm" name="confirm" value="yes" required>
+                <label class="form-check-label" for="cancel-amendment-confirm">取りやめると取り消せないことを確かめました</label>
+            </div>
             <button type="submit" class="btn btn-outline-danger">変更を取りやめる</button>
         </form>
     </section>

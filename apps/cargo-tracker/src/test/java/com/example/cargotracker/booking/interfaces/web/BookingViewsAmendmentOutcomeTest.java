@@ -101,6 +101,22 @@ class BookingViewsAmendmentOutcomeTest {
         assertThat(staff.needs()).isEmpty();
     }
 
+    /** 必要な対応は手順の順（経路の再設計、その後に再見積り）に並べる（D-203。Bolt 121-1）。 */
+    @Test
+    void 料金と経路の両方に影響する変更の必要な対応は経路が先で料金が後() {
+        Booking both = amending(new AmendmentImpact(true, true));
+
+        assertThat(BookingViews.customerDetail(both, BookingSagaStatus.COMPLETED)
+                        .amendments()
+                        .getFirst()
+                        .needs())
+                .containsExactly("経路の再設計が必要です", "再見積りと荷主の再承認が必要です");
+        assertThat(BookingViews.detail(new BookingDetail(both, BookingSagaStatus.COMPLETED))
+                        .confirmation()
+                        .outstanding())
+                .containsExactly("経路の再設計の確定", "料金の再見積りと荷主の再承認");
+    }
+
     private static Booking assigned(Booking amending) {
         return ((RouteReassignmentChange.Changed) amending.reassignRoute(CASE, 1, 2, DESIGNER, REASSIGNED_AT))
                 .booking();

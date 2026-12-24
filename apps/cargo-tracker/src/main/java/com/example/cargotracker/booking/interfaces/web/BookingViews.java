@@ -191,11 +191,11 @@ final class BookingViews {
 
     private static List<String> outstanding(AmendmentImpact impact) {
         List<String> outstanding = new ArrayList<>();
-        if (impact.priceAffected()) {
-            outstanding.add("料金の再見積りと荷主の再承認");
-        }
         if (impact.routeAffected()) {
             outstanding.add("経路の再設計の確定");
+        }
+        if (impact.priceAffected()) {
+            outstanding.add("料金の再見積りと荷主の再承認");
         }
         return List.copyOf(outstanding);
     }
@@ -280,11 +280,11 @@ final class BookingViews {
     /** 変更の影響から必要になる対応（US-05 AC4。Bolt 65-1）。 */
     private static List<String> needs(AmendmentImpact impact) {
         List<String> needs = new ArrayList<>();
-        if (impact.priceAffected()) {
-            needs.add("再見積りと荷主の再承認が必要です");
-        }
         if (impact.routeAffected()) {
             needs.add("経路の再設計が必要です");
+        }
+        if (impact.priceAffected()) {
+            needs.add("再見積りと荷主の再承認が必要です");
         }
         return needs.isEmpty() ? List.of("料金と経路に影響はありません") : List.copyOf(needs);
     }

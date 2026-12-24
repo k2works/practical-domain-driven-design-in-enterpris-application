@@ -911,7 +911,9 @@ class BookingControllerTest {
                 .andExpect(content()
                         .string(containsString(
                                 "name=\"expectedVersion\" value=\"" + amending.aggregateVersion() + "\"")))
-                .andExpect(content().string(containsString(">変更を取りやめる</button>")));
+                .andExpect(content().string(containsString(">変更を取りやめる</button>")))
+                .andExpect(content().string(containsString("name=\"confirm\"")))
+                .andExpect(content().string(containsString("取りやめると取り消せないことを確かめました")));
     }
 
     @Test

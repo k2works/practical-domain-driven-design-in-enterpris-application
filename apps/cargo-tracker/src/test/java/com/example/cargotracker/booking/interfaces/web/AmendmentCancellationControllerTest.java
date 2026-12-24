@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -51,7 +52,7 @@ class AmendmentCancellationControllerTest {
     void 取りやめると期待版を渡して予約の詳細に戻り結果を示す() throws Exception {
         given(commandService.cancel(any())).willReturn(new AmendmentCancellationOutcome.Cancelled());
 
-        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3"))
+        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3").param("confirm", "yes"))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(DETAIL))
                 .andExpect(flash().attribute("result", "変更を取りやめ、予約を変更前の合意のまま確定済みに戻しました"));
@@ -68,7 +69,7 @@ class AmendmentCancellationControllerTest {
                 .willReturn(
                         new AmendmentCancellationOutcome.Rejected(AmendmentCancellationRefusal.NOT_UNDER_AMENDMENT));
 
-        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3"))
+        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3").param("confirm", "yes"))
                 .andExpect(redirectedUrl(DETAIL))
                 .andExpect(flash().attribute("problem", "この予約は変更中ではありません"));
     }
@@ -77,7 +78,7 @@ class AmendmentCancellationControllerTest {
     void 古い画面からの取りやめは最新を開き直すよう示す() throws Exception {
         given(commandService.cancel(any())).willReturn(new AmendmentCancellationOutcome.Stale());
 
-        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "2"))
+        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "2").param("confirm", "yes"))
                 .andExpect(redirectedUrl(DETAIL))
                 .andExpect(flash().attribute("problem", BookingViews.STALE_NOTICE));
     }
@@ -85,10 +86,12 @@ class AmendmentCancellationControllerTest {
     @Test
     void 予約がなければ404で担当の外も同じ404にして試行を記録する() throws Exception {
         given(commandService.cancel(any())).willReturn(new AmendmentCancellationOutcome.NotFound());
-        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3")).andExpect(status().isNotFound());
+        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3").param("confirm", "yes"))
+                .andExpect(status().isNotFound());
 
         given(commandService.cancel(any())).willReturn(new AmendmentCancellationOutcome.OutOfScope());
-        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3")).andExpect(status().isNotFound());
+        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3").param("confirm", "yes"))
+                .andExpect(status().isNotFound());
 
         verify(recorder).recordOutOfScope(any(), eq(ScopedResourceKind.BOOKING), eq(TRACKING));
     }
@@ -97,6 +100,18 @@ class AmendmentCancellationControllerTest {
     void 営業担当者でなければ403() throws Exception {
         given(commandService.cancel(any())).willReturn(new AmendmentCancellationOutcome.Forbidden());
 
-        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3")).andExpect(status().isForbidden());
+        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3").param("confirm", "yes"))
+                .andExpect(status().isForbidden());
+    }
+
+    /** 取りやめは取り消せないので、確認のチェックが無い送信は何もせず、予約の詳細に戻して案内する（D-203。Bolt 121-1）。 */
+    @Test
+    void 確認のチェックが無い取りやめは何もせず確認を求める() throws Exception {
+        mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(DETAIL))
+                .andExpect(flash().attribute("problem", "取りやめると取り消せないことを確かめてチェックを入れてください"));
+
+        verifyNoInteractions(commandService);
     }
 }
