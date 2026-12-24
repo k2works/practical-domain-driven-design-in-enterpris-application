@@ -16771,6 +16771,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_119_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 119 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -24020,7 +24055,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">予約一覧</td>
-<td style="text-align: left;">確定した予約を、承認待ちの申請がある予約を先にして確かめる</td>
+<td style="text-align: left;">確定した予約を、承認待ちの申請がある予約と変更中の予約を先にして確かめる</td>
 <td style="text-align: left;"><a href="#74-予約一覧">7.4</a></td>
 </tr>
 </tbody>
@@ -24231,7 +24266,7 @@
 <h3 id="_16">この画面でできること<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h3>
 <ul>
 <li>確定した予約を確かめ、予約の詳細を開き直します</li>
-<li>荷主の変更・取消しの申請が承認待ちの予約は、一覧の先頭に出ます。その中と残りは、それぞれ確定時刻の新しい順です</li>
+<li>荷主の変更・取消しの申請が承認待ちの予約と、変更中の予約は、一覧の先頭に出ます。その中と残りは、それぞれ確定時刻の新しい順です</li>
 </ul>
 <h3 id="_17">画面の開き方<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h3>
 <ul>
@@ -24270,8 +24305,13 @@
 </tr>
 <tr>
 <td style="text-align: left;">⑤</td>
+<td style="text-align: left;">予約の状態</td>
+<td style="text-align: left;">「確定済み」「変更中」「取消済み」「輸送中」「輸送完了」。「変更中」は、承認した変更がまだ終わっていない予約です。再見積り、経路の再設計、確定のどこで止まっているかは、予約の詳細の「必要な対応」で確かめます</td>
+</tr>
+<tr>
+<td style="text-align: left;">⑥</td>
 <td style="text-align: left;">変更・取消しの申請</td>
-<td style="text-align: left;">営業担当者の判断を待つ荷主の申請があれば「承認待ち」、なければ「なし」。取り消した予約は「取消済み」</td>
+<td style="text-align: left;">営業担当者の判断を待つ荷主の申請があれば「承認待ち」、なければ「なし」</td>
 </tr>
 </tbody>
 </table>
@@ -24281,8 +24321,8 @@
 </ol>
 <h3 id="_20">注意・補足<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h3>
 <ul>
-<li>50 件まで示します。承認待ちの申請がある予約が先に並ぶので、承認待ちが 50 件を超えない限り、古い予約の申請も一覧に出ます</li>
-<li>荷主の申請のメールの知らせはありません。予約一覧を開いて、先頭の「承認待ち」を確かめてください</li>
+<li>50 件まで示します。承認待ちの申請がある予約と変更中の予約が先に並ぶので、その合計が 50 件を超えない限り、古い予約の申請や変更も一覧に出ます</li>
+<li>荷主の申請と変更のメールの知らせはありません。予約一覧を開いて、先頭の「承認待ち」（変更・取消しの申請の列）と「変更中」（予約の状態の列）を確かめてください</li>
 <li>あなたの担当企業の荷主の予約だけが表示されます。担当企業がまだないときは、「担当企業がまだないので、表示できる予約はありません。システム管理者に担当企業の割り当てを頼んでください。」とだけ示され、予約は表示されません。システム管理者に担当企業の割り当てを頼んでください</li>
 </ul>
 <p><img alt="予約一覧（担当企業がまだないとき）" src="../assets/07-booking-list-no-assignment.png" /></p>
@@ -24293,7 +24333,7 @@
 </ul>
 <h3 id="_22">画面の開き方<a class="headerlink" href="#_22" title="Permanent link">&para;</a></h3>
 <ul>
-<li>予約の詳細の「申請 N を判断する」（URL: <code>/staff/bookings/{追跡番号}/amendment-requests/{申請番号}/decision</code>）。承認待ちの申請がある予約は、予約一覧の「変更・取消しの申請」の列で分かります</li>
+<li>予約の詳細の「申請 N を判断する」（URL: <code>/staff/bookings/{追跡番号}/amendment-requests/{申請番号}/decision</code>）。承認待ちの申請がある予約は、予約一覧の「変更・取消しの申請」の列で分かります。判断が済んで変更中になった予約は、「予約の状態」の列で分かります</li>
 </ul>
 <h3 id="_23">画面の説明<a class="headerlink" href="#_23" title="Permanent link">&para;</a></h3>
 <p><img alt="申請の判断" src="../assets/07-amendment-decision.png" /></p>
