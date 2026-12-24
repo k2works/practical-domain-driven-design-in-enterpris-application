@@ -102,6 +102,11 @@ public class InMemoryBookingRepository implements BookingRepository {
                 .findFirst();
     }
 
+    @Override
+    public synchronized Optional<Booking> findByTransportRequestId(UUID transportRequestId) {
+        return findByTransportRequestIdForUpdate(transportRequestId);
+    }
+
     /** 期待版で版を 1 進め、予約版を足した予約を保存する（Bolt 84-2）。 */
     @Override
     public synchronized void saveRouteReassignment(Booking booking, UUID operator) {

@@ -24,6 +24,8 @@ import com.example.cargotracker.routing.application.internal.commandservices.Can
 import com.example.cargotracker.routing.application.internal.commandservices.RedesignStartOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RouteConfirmationOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
+import com.example.cargotracker.routing.application.internal.outboundservices.acl.AmendmentRequestNote;
+import com.example.cargotracker.routing.application.internal.queryservices.RoutingAmendmentNoticeQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCasePage;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.domain.model.aggregates.ConnectionRule;
@@ -114,6 +116,9 @@ class RoutingCaseControllerTest {
 
     @MockitoBean
     RoutingOutOfScopeResponder outOfScope;
+
+    @MockitoBean
+    RoutingAmendmentNoticeQueryService amendmentNotices;
 
     private static RoutingCasePage pageOf(List<RoutingCaseSummary> items) {
         return new RoutingCasePage(items, 1, 1, items.size());
@@ -1245,6 +1250,36 @@ class RoutingCaseControllerTest {
                     .andExpect(content().string(Matchers.containsString("再設計を始める")))
                     .andExpect(content().string(Matchers.containsString("name=\"expectedVersion\"")))
                     .andExpect(content().string(Matchers.containsString("action=\"" + SHOW + "/redesign\"")));
+        }
+
+        @Test
+        void 再設計の画面と候補の比較は荷主の申請の内容と理由をエスケープして改行を保って示す() throws Exception {
+            RoutingCase routingCase = redesignRequired();
+            when(queryService.findByNumber(eq(NUMBER), any())).thenReturn(Optional.of(routingCase));
+            when(amendmentNotices.find(routingCase))
+                    .thenReturn(Optional.of(
+                            new AmendmentRequestNote(3, "揚地を<b>変えたい</b>\n理由: 倉庫の移転", at("2026-10-08T05:00:00Z"))));
+
+            for (String path : List.of(SHOW + "/redesign", SHOW)) {
+                mockMvc.perform(get(path))
+                        .andExpect(status().isOk())
+                        .andExpect(content().string(Matchers.containsString("荷主の申請（申請 3）")))
+                        .andExpect(content().string(Matchers.containsString("揚地を&lt;b&gt;変えたい&lt;/b&gt;")))
+                        .andExpect(content().string(Matchers.containsString("理由: 倉庫の移転")))
+                        .andExpect(content().string(Matchers.containsString("app-preline")))
+                        .andExpect(content().string(Matchers.not(Matchers.containsString("<b>変えたい</b>"))));
+            }
+        }
+
+        @Test
+        void 荷主の申請がない案件には申請の欄を出さない() throws Exception {
+            when(queryService.findByNumber(eq(NUMBER), any())).thenReturn(Optional.of(redesignRequired()));
+
+            for (String path : List.of(SHOW + "/redesign", SHOW)) {
+                mockMvc.perform(get(path))
+                        .andExpect(status().isOk())
+                        .andExpect(content().string(Matchers.not(Matchers.containsString("荷主の申請"))));
+            }
         }
 
         @Test

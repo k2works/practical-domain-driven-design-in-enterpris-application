@@ -172,6 +172,16 @@ public class MyBatisBookingRepository implements BookingRepository {
         return mapper.findBookingById(id).map(this::toBooking);
     }
 
+    /** 輸送要求 ID の予約を、行を押さえずに組み立てる（D-200。Bolt 122。読むだけの照会）。 */
+    @Override
+    public Optional<Booking> findByTransportRequestId(UUID transportRequestId) {
+        UUID id = mapper.findBookingIdByTransportRequestId(transportRequestId);
+        if (id == null) {
+            return Optional.empty();
+        }
+        return mapper.findBookingById(id).map(this::toBooking);
+    }
+
     /** 予約の版を期待版で進め、足した予約版（確定済み）を書き、現在の予約版の番号を進める（Bolt 84-2）。 */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)

@@ -1,6 +1,25 @@
 # Docs Update Log
 
 ## 2026-12-24
+* **Update**: [user_story](/requirements/cargo-tracker/user_story.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [system_usecase](/requirements/cargo-tracker/system_usecase.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [accessibility_check](/operation/cargo-tracker/accessibility_check.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [08-経路設計](/manual/08-経路設計.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [05-予約一覧と追跡の照会](/manual/05-予約一覧と追跡の照会.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_122_plan](/development/cargo-tracker/bolt_122_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [user_story](/requirements/cargo-tracker/user_story.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [system_usecase](/requirements/cargo-tracker/system_usecase.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [accessibility_check](/operation/cargo-tracker/accessibility_check.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [08-経路設計](/manual/08-経路設計.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [05-予約一覧と追跡の照会](/manual/05-予約一覧と追跡の照会.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_122_plan](/development/cargo-tracker/bolt_122_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/cargo-tracker/ui_design.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_122_plan](/development/cargo-tracker/bolt_122_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_122_plan](/development/cargo-tracker/bolt_122_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_122_plan](/development/cargo-tracker/bolt_122_plan.md) を更新（anthropic/claude-sonnet-5-5）

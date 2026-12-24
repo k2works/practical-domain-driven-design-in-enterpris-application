@@ -7,6 +7,7 @@ import com.example.cargotracker.routing.application.internal.commandservices.Can
 import com.example.cargotracker.routing.application.internal.commandservices.RedesignStartOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RouteConfirmationOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
+import com.example.cargotracker.routing.application.internal.queryservices.RoutingAmendmentNoticeQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCasePage;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
@@ -78,16 +79,19 @@ public class RoutingCaseController {
     private final RoutingCaseCommandService commandService;
     private final Clock clock;
     private final RoutingOutOfScopeResponder outOfScope;
+    private final RoutingAmendmentNoticeQueryService amendmentNotices;
 
     public RoutingCaseController(
             RoutingCaseQueryService queryService,
             RoutingCaseCommandService commandService,
             Clock clock,
-            RoutingOutOfScopeResponder outOfScope) {
+            RoutingOutOfScopeResponder outOfScope,
+            RoutingAmendmentNoticeQueryService amendmentNotices) {
         this.queryService = queryService;
         this.commandService = commandService;
         this.clock = clock;
         this.outOfScope = outOfScope;
+        this.amendmentNotices = amendmentNotices;
     }
 
     /**
@@ -127,6 +131,7 @@ public class RoutingCaseController {
         Instant now = clock.instant();
         model.addAttribute(
                 "routingCase", RoutingCaseViews.detail(routingCase, queryService.staleLegsOf(routingCase, now), now));
+        addAmendmentRequest(model, routingCase);
         return SHOW_VIEW;
     }
 
@@ -237,6 +242,13 @@ public class RoutingCaseController {
         };
     }
 
+    /** 予約の変更による再設計の案件に、荷主の申請の内容と理由を足す（D-200。Bolt 122）。 */
+    private void addAmendmentRequest(Model model, RoutingCase routingCase) {
+        amendmentNotices
+                .find(routingCase)
+                .ifPresent(note -> model.addAttribute("amendmentRequest", RoutingCaseViews.amendmentRequest(note)));
+    }
+
     /** S-08。再設計要の経路だけ開ける。再設計要でなければ S-06 に戻して理由を示す。範囲の外は 404（記録しない）。 */
     @GetMapping("/{number}/redesign")
     public String redesign(
@@ -247,6 +259,7 @@ public class RoutingCaseController {
             return REDIRECT + routingCase.number().text();
         }
         model.addAttribute("page", RoutingCaseViews.redesignPage(routingCase));
+        addAmendmentRequest(model, routingCase);
         return REDESIGN_VIEW;
     }
 

@@ -581,6 +581,24 @@ public final class Booking {
                 && approvedImpact().filter(AmendmentImpact::routeAffected).isPresent();
     }
 
+    /**
+     * 経路に影響する変更として承認した、直近の申請（変更中の予約だけ。D-200。Bolt 122）。経路設計の画面に、荷主が何を求めたかを示すために使う。
+     * 変更中でなければ、料金だけに影響する変更なら、空。
+     */
+    public Optional<AmendmentRequest> routeAffectingAmendmentRequest() {
+        if (status != BookingStatus.AMENDING) {
+            return Optional.empty();
+        }
+        return amendmentRequests.reversed().stream()
+                .filter(request -> request.kind() == AmendmentKind.CHANGE
+                        && request.status() == AmendmentStatus.APPROVED
+                        && request.decision()
+                                .flatMap(AmendmentDecision::impact)
+                                .filter(AmendmentImpact::routeAffected)
+                                .isPresent())
+                .findFirst();
+    }
+
     /** 直近に承認した変更の、影響のある示し（変更中の予約の変更）。なければ空。 */
     private Optional<AmendmentImpact> approvedImpact() {
         return amendmentRequests.reversed().stream()

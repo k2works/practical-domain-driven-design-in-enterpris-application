@@ -9,6 +9,7 @@ import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /** 取消しの申請の営業の判断（US-05 AC5。Bolt 65）の画面の層のステップ。 */
 public class DecideAmendmentUiSteps {
@@ -17,15 +18,18 @@ public class DecideAmendmentUiSteps {
 
     private final BrowserSession browser;
     private final UiScenarioState state;
+    private final JdbcTemplate jdbc;
     private final String baseUrl;
 
     public DecideAmendmentUiSteps(
             BrowserSession browser,
             UiScenarioState state,
+            JdbcTemplate jdbc,
             @LocalServerPort int port,
             @Value("${ui.base-url:}") String configuredBaseUrl) {
         this.browser = browser;
         this.state = state;
+        this.jdbc = jdbc;
         this.baseUrl = configuredBaseUrl.isBlank() ? "http://localhost:" + port : configuredBaseUrl;
     }
 
@@ -126,6 +130,49 @@ public class DecideAmendmentUiSteps {
         browser.tabUntilFocused(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("判断を記録する")));
         page().keyboard().press("Enter");
         page().waitForURL("**/staff/bookings/" + state.trackingNumber());
+        browser.checkAccessibility();
+    }
+
+    /** 経路に影響する変更の承認（D-200。Bolt 122）。料金の影響の選び方は {@link #キー操作だけで変更を承認する} と同じで、経路の影響を選ぶ。 */
+    @もし("キー操作だけで申請 {int} の判断を開き、承認と経路の影響を選んで理由 {string} を入れて記録する")
+    public void キー操作だけで経路に影響する変更を承認する(int requestNo, String note) {
+        page().locator("body").focus();
+        browser.tabUntilFocused(link("申請 " + requestNo + " を判断する"));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/amendment-requests/" + requestNo + "/decision");
+        browser.checkAccessibility();
+        page().locator("body").focus();
+        browser.tabUntilFocused(page().getByLabel("承認する", new Page.GetByLabelOptions().setExact(true)));
+        page().keyboard().press("Space");
+        browser.tabUntilFocused(page().getByLabel("判断の理由（必須。4,000 文字まで。荷主にも示します）"));
+        page().keyboard().type(note);
+        browser.tabUntilFocused(page().getByLabel("経路に影響する（経路の再設計が必要）"));
+        page().keyboard().press("Space");
+        browser.tabUntilFocused(page().getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("判断を記録する")));
+        page().keyboard().press("Enter");
+        page().waitForURL("**/staff/bookings/" + state.trackingNumber());
+        browser.checkAccessibility();
+    }
+
+    /** DE-37 の受け取りは非同期なので、候補の比較が再設計要になって荷主の申請が出るまで開き直す。 */
+    @ならば("経路設計者は再設計の画面で、荷主の申請 {int} の内容 {string} を読める")
+    public void 再設計の画面で荷主の申請を読める(int requestNo, String detail) {
+        String caseNumber = jdbc.queryForObject(
+                "SELECT case_number FROM routing.routing_case WHERE transport_request_number = ?",
+                String.class,
+                state.transportRequestNumber());
+        String heading = "荷主の申請（申請 " + requestNo + "）";
+        BrowserSession.awaitEventually("案件が再設計要にならない（DE-37 の受け取りを待ちきれない）", 500, () -> {
+            browser.navigate(baseUrl + "/staff/routing-cases/" + caseNumber);
+            return page().locator("main").innerText().contains(heading);
+        });
+        assertThat(page().locator("main")).containsText(detail);
+        browser.checkAccessibility();
+        page().getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("再設計を始める"))
+                .click();
+        page().waitForURL("**/staff/routing-cases/" + caseNumber + "/redesign");
+        assertThat(page().locator("main")).containsText(heading);
+        assertThat(page().locator("main")).containsText(detail);
         browser.checkAccessibility();
     }
 

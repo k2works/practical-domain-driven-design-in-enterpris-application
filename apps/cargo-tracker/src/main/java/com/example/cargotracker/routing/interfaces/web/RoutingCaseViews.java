@@ -2,6 +2,7 @@ package com.example.cargotracker.routing.interfaces.web;
 
 import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.platform.web.DurationDisplay;
+import com.example.cargotracker.routing.application.internal.outboundservices.acl.AmendmentRequestNote;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.entities.RouteCandidate;
 import com.example.cargotracker.routing.domain.model.entities.RouteVersion;
@@ -287,6 +288,19 @@ final class RoutingCaseViews {
     }
 
     /** 再設計の開始（S-08）の画面。再設計要でない案件には呼ばない（呼び出し側が確かめる）。 */
+    /**
+     * 荷主の変更の申請（予約の変更による再設計の案件に示す。D-200。Bolt 122）。{@code detail} は荷主が自由記述で入力した全文で、画面がエスケープし、改行を保って示す。
+     *
+     * @param requestNo 申請番号
+     * @param detail 内容と理由
+     * @param requestedAt 申請した時刻（画面の表記）
+     */
+    record AmendmentRequestView(int requestNo, String detail, String requestedAt) {}
+
+    static AmendmentRequestView amendmentRequest(AmendmentRequestNote note) {
+        return new AmendmentRequestView(note.requestNo(), note.detail(), dateTime(note.requestedAt()));
+    }
+
     static RedesignPage redesignPage(RoutingCase routingCase) {
         RedesignRecord redesign = routingCase.routeVersion().redesign().orElseThrow();
         return new RedesignPage(

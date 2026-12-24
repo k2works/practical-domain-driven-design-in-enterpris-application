@@ -19,6 +19,7 @@ import com.example.cargotracker.booking.application.internal.outboundservices.ac
 import com.example.cargotracker.booking.application.internal.outboundservices.acl.TrackingScheduleRestores;
 import com.example.cargotracker.booking.application.internal.queryservices.AmendmentApprovalLinkQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingAmendmentQueryService;
+import com.example.cargotracker.booking.application.internal.queryservices.BookingAmendmentRequestQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingPartyQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.BookingQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
@@ -219,6 +220,12 @@ public class BookingConfiguration {
     }
 
     /** 変更中の荷主の予約の詳細を、荷主の承認の画面へ導く照会（D-203。Bolt 121-2）。 */
+    /** 経路設計の画面に出す、承認した変更の申請の照会（D-200。Bolt 122）。 */
+    @Bean
+    BookingAmendmentRequestQueryService bookingAmendmentRequestQueryService(BookingRepository repository) {
+        return new BookingAmendmentRequestQueryService(repository);
+    }
+
     @Bean
     AmendmentApprovalLinkQueryService amendmentApprovalLinkQueryService(QuotationApprovalTargets targets) {
         return new AmendmentApprovalLinkQueryService(targets);
