@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 監査証跡を照会する入力ポート（US-17。Bolt 68。CP-68-1・CP-68-3）。監査担当者だけが、すべての企業の記録を照会する（仮。台帳 D-175）。
- * 期間は日本時間の日付で最長 31 日、行は発生時刻の古い順に 1 ページ 200 件。照会そのものは記録しない（権限のない試行は認可の拒否で記録する）。
+ * 期間は日本時間の日付で最長 31 日（対象の種類と ID の両方を指定したときは最長 366 日。海上輸送の案件の 1 件の経緯を追うため。Bolt 123-2、台帳 D-205。仮）、行は発生時刻の古い順に 1 ページ 200 件。照会そのものは記録しない（権限のない試行は認可の拒否で記録する）。
  *
  * <p>{@code @Service} は JIG がユースケースとして読むための印で、部品探索の対象にはしない。組み立ては {@code IdentityConfiguration} が担う。
  */
@@ -47,6 +47,7 @@ public class AuditTrailQueryService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Tokyo");
     private static final int MAX_DAYS = 31;
+    private static final int MAX_DAYS_FOR_TARGET = 366;
     private static final int LIMIT = 200;
 
     private static final Duration RECORD_MARGIN = Duration.ofDays(1);
@@ -90,7 +91,8 @@ public class AuditTrailQueryService {
         if (query.to().isBefore(query.from())) {
             return Optional.of(AuditTrailProblem.PERIOD_REVERSED);
         }
-        if (ChronoUnit.DAYS.between(query.from(), query.to()) >= MAX_DAYS) {
+        int maxDays = query.targetType().isEmpty() || query.targetId().isEmpty() ? MAX_DAYS : MAX_DAYS_FOR_TARGET;
+        if (ChronoUnit.DAYS.between(query.from(), query.to()) >= maxDays) {
             return Optional.of(AuditTrailProblem.PERIOD_TOO_LONG);
         }
         if (query.targetType().isEmpty() && !query.targetId().isEmpty()) {

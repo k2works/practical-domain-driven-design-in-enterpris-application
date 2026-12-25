@@ -141,7 +141,7 @@ final class AuditTrailViews {
     static String message(AuditTrailProblem problem) {
         return switch (problem) {
             case PERIOD_REVERSED -> "終了日は開始日以後にしてください";
-            case PERIOD_TOO_LONG -> "期間は開始日を含めて 31 日までにしてください";
+            case PERIOD_TOO_LONG -> "期間は開始日を含めて 31 日までにしてください（対象の種類と ID を指定したときは 366 日まで）";
             case TARGET_TYPE_REQUIRED -> "対象の ID を指定するときは、対象の種類を選んでください";
             case PAGE_OUT_OF_RANGE -> "ページは 1 以上の数で指定してください";
         };

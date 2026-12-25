@@ -105,6 +105,8 @@ class AuditTrailQueryServiceTest {
     @CsvSource({
         "2026-11-02, 2026-11-01, '', '', PERIOD_REVERSED",
         "2026-11-01, 2026-12-02, '', '', PERIOD_TOO_LONG",
+        "2026-11-01, 2026-12-02, TRANSPORT_REQUEST, '', PERIOD_TOO_LONG",
+        "2026-01-01, 2027-01-02, TRANSPORT_REQUEST, TR-2026-0001, PERIOD_TOO_LONG",
         "2026-11-01, 2026-11-01, '', TR-2026-0001, TARGET_TYPE_REQUIRED"
     })
     void 条件の誤りは理由を返す(String from, String to, String type, String id, AuditTrailProblem problem) {
@@ -114,6 +116,12 @@ class AuditTrailQueryServiceTest {
     @Test
     void 三十一日の期間は照会できる() {
         assertThat(search("2026-11-01", "2026-12-01", "", "")).isInstanceOf(AuditTrailResult.Found.class);
+    }
+
+    @Test
+    void 対象の種類とIDを指定したときは三百六十六日の期間まで照会できる() {
+        assertThat(search("2026-01-01", "2027-01-01", "TRANSPORT_REQUEST", "TR-2026-0001"))
+                .isInstanceOf(AuditTrailResult.Found.class);
     }
 
     @ParameterizedTest

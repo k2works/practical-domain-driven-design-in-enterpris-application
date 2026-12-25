@@ -4,7 +4,7 @@ title: "cargo-tracker システムユースケース"
 description: "cargo-tracker の MVP を中心とするシステムユースケースの目的、保証、主成功シナリオ、拡張、測定基準。"
 tags: [requirements, usecase]
 status: stable
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-24T12:19:43Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-25T02:20:42Z }
 verified:
   - { by: human:kakimomokuri, at: 2026-10-01T05:20:11Z }
   - { by: human:kakimomokuri, at: 2026-10-01T09:01:39Z }
@@ -370,7 +370,7 @@ MVP の決定: 許可は予約単位であり、引渡し完了まで荷主担�
 | :--- | :--- |
 | 主アクター | 管理・コンプライアンス担当者 |
 | 事前条件 | アクターが監査対象範囲の閲覧権限を持つ |
-| トリガー | 業務確認または監査調査を開始する |
+| トリガー | 業務確認または監査調査を開始する。期間は最長 31 日。対象の種類と ID の両方を指定したときは最長 366 日（Bolt 123-2。D-205。仮） |
 | 成功時保証 | 対象範囲の操作、承認、変更、訂正の時系列と主体が示される |
 | 最小保証 | 証跡そのものは変更されず、権限外情報は開示されない |
 | 測定基準 | 証跡欠落 0 件、権限外開示 0 件、照会所要時間 |

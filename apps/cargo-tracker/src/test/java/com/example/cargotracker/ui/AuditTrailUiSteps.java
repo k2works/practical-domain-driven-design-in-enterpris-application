@@ -81,7 +81,7 @@ public class AuditTrailUiSteps {
     public void キー操作で照会する(String targetType) {
         // 日付の欄のキー入力の並びはブラウザの言語で変わるので、日付と選択の値は直接入れ、送るのはキー操作にする
         page().getByLabel("開始日（必須）").fill(today());
-        page().getByLabel("終了日（必須。開始日を含めて 31 日まで）").fill(today());
+        page().getByLabel("終了日（必須。開始日を含めて 31 日まで。対象の種類と ID を指定したときは 366 日まで）").fill(today());
         // 「対象の ID（対象の種類を選んだとき）」の欄にも部分一致するので、完全一致で引く
         page().getByLabel("対象の種類", new Page.GetByLabelOptions().setExact(true))
                 .selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(targetType));
