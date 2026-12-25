@@ -4,7 +4,7 @@ title: "10 章 KPI と監査証跡の照会"
 description: "監査担当者が、パイロットの効果を測る KPI-01（経路提示リードタイム）と KPI-02（自己照会率）を週ごとに確かめ、パイロット開始前の基準値を登録して並べて見る画面です。"
 tags: [manual,cargo-tracker]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T10:38:23Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-25T00:50:13Z }
 ---
 
 # 10 章 KPI と監査証跡の照会
@@ -86,7 +86,7 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-16T10:38:23Z }
 
 ### 画面の説明
 
-![監査証跡の照会](assets/10-audit-records.png)
+![監査証跡の照会（上から数行だけを示す）](assets/10-audit-records.png)
 
 | # | 項目 | 説明 |
 | :--- | :--- | :--- |

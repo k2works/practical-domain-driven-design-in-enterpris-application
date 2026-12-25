@@ -110,17 +110,39 @@ class BusinessOperationAuditCoverageTest {
     }
 
     @Test
-    void 記録を呼ぶ部品は記録するコマンドの部品と一致する() {
+    void 記録を呼ぶコマンドは記録するコマンドの一覧と一致する() {
         Set<String> callers = COMMAND_SERVICES.stream()
-                .filter(javaClass -> javaClass.getMethodCallsFromSelf().stream()
-                        .anyMatch(call -> call.getTargetOwner().isEquivalentTo(BusinessOperationRecorder.class)))
-                .map(javaClass -> javaClass.getSimpleName())
+                .flatMap(javaClass -> javaClass.getMethods().stream())
+                .filter(method -> method.getModifiers().contains(JavaModifier.PUBLIC))
+                .filter(BusinessOperationAuditCoverageTest::callsRecorder)
+                .map(method -> method.getOwner().getSimpleName() + "." + method.getName())
                 .collect(Collectors.toSet());
 
-        assertThat(callers)
-                .isEqualTo(RECORDED.stream()
-                        .map(command -> command.substring(0, command.indexOf('.')))
-                        .collect(Collectors.toSet()));
+        assertThat(callers).containsExactlyInAnyOrderElementsOf(RECORDED);
+    }
+
+    /** メソッドが、同じクラスの中の呼び出しをたどって、監査の記録の部品を呼ぶか（Bolt 123-1。J-12）。 */
+    private static boolean callsRecorder(JavaMethod method) {
+        Set<JavaMethod> visited = new java.util.HashSet<>();
+        java.util.ArrayDeque<JavaMethod> pending = new java.util.ArrayDeque<>(java.util.List.of(method));
+        while (!pending.isEmpty()) {
+            JavaMethod current = pending.pop();
+            if (!visited.add(current)) {
+                continue;
+            }
+            for (var call : current.getMethodCallsFromSelf()) {
+                if (call.getTargetOwner().isEquivalentTo(BusinessOperationRecorder.class)) {
+                    return true;
+                }
+                call.getTarget().resolveMember().ifPresent(target -> {
+                    if (target instanceof JavaMethod targetMethod
+                            && targetMethod.getOwner().equals(method.getOwner())) {
+                        pending.push(targetMethod);
+                    }
+                });
+            }
+        }
+        return false;
     }
 
     private static boolean writes(JavaMethod method) {
