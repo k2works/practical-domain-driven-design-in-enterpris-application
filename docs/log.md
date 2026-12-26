@@ -1,5 +1,9 @@
 # Docs Update Log
 
+## 2026-12-26
+* **Update**: [r1_2_review_20261226](/review/cargo-tracker/r1_2_review_20261226.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [r1_2_review_20261226](/review/cargo-tracker/r1_2_review_20261226.md) を更新（anthropic/claude-sonnet-5-5）
+
 ## 2026-12-25
 * **Update**: [system_usecase](/requirements/cargo-tracker/system_usecase.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [accessibility_check](/operation/cargo-tracker/accessibility_check.md) を更新（anthropic/claude-sonnet-5-5）
