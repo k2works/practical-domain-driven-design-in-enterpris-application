@@ -207,7 +207,7 @@ public class DecideAmendmentUiSteps {
     @ならば("社内の予約の詳細は確定済みに戻り、申請 1 の状況は {string} で始まり必要な対応は示されない")
     public void 社内の詳細は取りやめの結果を示す(String status) {
         assertThat(page().locator("dt:text-is('状態') + dd")).hasText("確定済み");
-        assertThat(page().locator("dt:text-is('状況') + dd")).containsText(status);
+        assertThat(page().locator("dt:text-is('状況') + dd")).hasText(PlaywrightText.startingWith(status));
         assertThat(page().locator("dt:text-is('必要な対応') + dd")).hasCount(0);
         browser.checkAccessibility();
     }
@@ -215,7 +215,7 @@ public class DecideAmendmentUiSteps {
     @ならば("荷主の予約の詳細は確定済みに戻り、申請 1 の状況は {string} で始まり必要な対応は示されない")
     public void 荷主の詳細は取りやめの結果を示す(String status) {
         assertThat(page().locator("dt:text-is('状態') + dd")).hasText("確定済み");
-        assertThat(page().locator("dt:text-is('状況') + dd")).containsText(status);
+        assertThat(page().locator("dt:text-is('状況') + dd")).hasText(PlaywrightText.startingWith(status));
         assertThat(page().locator("dt:text-is('必要な対応') + dd")).hasCount(0);
         browser.checkAccessibility();
     }

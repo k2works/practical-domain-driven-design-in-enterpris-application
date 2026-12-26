@@ -2,6 +2,7 @@ package com.example.cargotracker.identity.interfaces.web;
 
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailEntry;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailProblem;
+import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
 import com.example.cargotracker.identity.domain.model.aggregates.AuditRecord;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditAction;
 import com.example.cargotracker.identity.domain.model.valueobjects.AuditInspection;
@@ -138,10 +139,18 @@ final class AuditTrailViews {
         return TARGET_TYPES;
     }
 
+    /** 期間の上限の文言（入力欄の説明に使う。上限の値は照会のサービスの定数）。 */
+    static String periodLimit() {
+        return "開始日を含めて " + AuditTrailQueryService.MAX_DAYS + " 日まで。対象の種類と ID を指定したときは "
+                + AuditTrailQueryService.MAX_DAYS_FOR_TARGET + " 日まで";
+    }
+
     static String message(AuditTrailProblem problem) {
         return switch (problem) {
             case PERIOD_REVERSED -> "終了日は開始日以後にしてください";
-            case PERIOD_TOO_LONG -> "期間は開始日を含めて 31 日までにしてください（対象の種類と ID を指定したときは 366 日まで）";
+            case PERIOD_TOO_LONG ->
+                "期間は開始日を含めて " + AuditTrailQueryService.MAX_DAYS + " 日までにしてください（対象の種類と ID を指定したときは "
+                        + AuditTrailQueryService.MAX_DAYS_FOR_TARGET + " 日まで）";
             case TARGET_TYPE_REQUIRED -> "対象の ID を指定するときは、対象の種類を選んでください";
             case PAGE_OUT_OF_RANGE -> "ページは 1 以上の数で指定してください";
         };

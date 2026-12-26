@@ -24,7 +24,6 @@ import com.example.cargotracker.routing.application.internal.commandservices.Can
 import com.example.cargotracker.routing.application.internal.commandservices.RedesignStartOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RouteConfirmationOutcome;
 import com.example.cargotracker.routing.application.internal.commandservices.RoutingCaseCommandService;
-import com.example.cargotracker.routing.application.internal.outboundservices.acl.AmendmentRequestNote;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingAmendmentNoticeQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCasePage;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
@@ -36,6 +35,7 @@ import com.example.cargotracker.routing.domain.model.entities.RouteVersion;
 import com.example.cargotracker.routing.domain.model.rules.ConstraintEvaluator;
 import com.example.cargotracker.routing.domain.model.rules.InfoFreshnessPolicy;
 import com.example.cargotracker.routing.domain.model.rules.RouteCandidateFinder;
+import com.example.cargotracker.routing.domain.model.valueobjects.AmendmentRequestNote;
 import com.example.cargotracker.routing.domain.model.valueobjects.CandidateCalculation;
 import com.example.cargotracker.routing.domain.model.valueobjects.ConstraintEvaluation;
 import com.example.cargotracker.routing.domain.model.valueobjects.ExclusionReason;

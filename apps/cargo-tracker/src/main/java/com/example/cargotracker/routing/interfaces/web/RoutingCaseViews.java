@@ -2,10 +2,10 @@ package com.example.cargotracker.routing.interfaces.web;
 
 import com.example.cargotracker.platform.web.DateTimeDisplay;
 import com.example.cargotracker.platform.web.DurationDisplay;
-import com.example.cargotracker.routing.application.internal.outboundservices.acl.AmendmentRequestNote;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.entities.RouteCandidate;
 import com.example.cargotracker.routing.domain.model.entities.RouteVersion;
+import com.example.cargotracker.routing.domain.model.valueobjects.AmendmentRequestNote;
 import com.example.cargotracker.routing.domain.model.valueobjects.CandidatesNotFoundReason;
 import com.example.cargotracker.routing.domain.model.valueobjects.ExclusionReason;
 import com.example.cargotracker.routing.domain.model.valueobjects.ExclusionReasonCode;
@@ -287,7 +287,6 @@ final class RoutingCaseViews {
         return reasons.stream().map(RoutingCaseViews::redesignReason).collect(Collectors.joining("、"));
     }
 
-    /** 再設計の開始（S-08）の画面。再設計要でない案件には呼ばない（呼び出し側が確かめる）。 */
     /**
      * 荷主の変更の申請（予約の変更による再設計の案件に示す。D-200。Bolt 122）。{@code detail} は荷主が自由記述で入力した全文で、画面がエスケープし、改行を保って示す。
      *
@@ -301,6 +300,7 @@ final class RoutingCaseViews {
         return new AmendmentRequestView(note.requestNo(), note.detail(), dateTime(note.requestedAt()));
     }
 
+    /** 再設計の開始（S-08）の画面。再設計要でない案件には呼ばない（呼び出し側が確かめる）。 */
     static RedesignPage redesignPage(RoutingCase routingCase) {
         RedesignRecord redesign = routingCase.routeVersion().redesign().orElseThrow();
         return new RedesignPage(

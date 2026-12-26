@@ -110,7 +110,7 @@ class AmendmentCancellationControllerTest {
         mockMvc.perform(post(CANCELLATION).param("expectedVersion", "3"))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(DETAIL))
-                .andExpect(flash().attribute("problem", "取りやめると取り消せないことを確かめてチェックを入れてください"));
+                .andExpect(flash().attribute("problem", "取りやめると取り消せないことを確かめて、チェックを入れてください"));
 
         verifyNoInteractions(commandService);
     }

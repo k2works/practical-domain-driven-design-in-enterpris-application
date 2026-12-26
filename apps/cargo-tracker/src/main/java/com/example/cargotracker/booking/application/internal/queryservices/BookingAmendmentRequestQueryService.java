@@ -1,5 +1,6 @@
 package com.example.cargotracker.booking.application.internal.queryservices;
 
+import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
 import java.util.Optional;
@@ -28,6 +29,6 @@ public class BookingAmendmentRequestQueryService {
                 .findByTransportRequestId(transportRequestId)
                 .filter(booking ->
                         booking.agreedVersion().terms().routingCaseNumber().equals(routingCaseNumber))
-                .flatMap(booking -> booking.routeAffectingAmendmentRequest());
+                .flatMap(Booking::routeAffectingAmendmentRequest);
     }
 }

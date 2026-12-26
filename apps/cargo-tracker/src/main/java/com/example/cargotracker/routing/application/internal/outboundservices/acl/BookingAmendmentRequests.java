@@ -1,6 +1,7 @@
 package com.example.cargotracker.routing.application.internal.outboundservices.acl;
 
 import com.example.cargotracker.booking.interfaces.api.BookingAmendmentRequestQuery;
+import com.example.cargotracker.routing.domain.model.valueobjects.AmendmentRequestNote;
 import java.util.Optional;
 import java.util.UUID;
 

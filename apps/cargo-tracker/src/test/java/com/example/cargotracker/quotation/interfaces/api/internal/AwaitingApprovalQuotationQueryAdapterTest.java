@@ -2,6 +2,7 @@ package com.example.cargotracker.quotation.interfaces.api.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 class AwaitingApprovalQuotationQueryAdapterTest {
 
     private static final UUID SHIPPER = UUID.fromString("00000000-0000-0000-0000-00000000c001");
+    private static final UUID OTHER_COMPANY = UUID.fromString("00000000-0000-0000-0000-00000000c999");
 
     private final TransportRequestRepository requests = mock(TransportRequestRepository.class);
     private final QuotationRepository quotations = mock(QuotationRepository.class);
@@ -36,7 +38,7 @@ class AwaitingApprovalQuotationQueryAdapterTest {
     private void given(Quotation... found) {
         TransportRequest request = mock(TransportRequest.class);
         when(request.id()).thenReturn(new TransportRequestId(UUID.randomUUID()));
-        when(requests.findByNumber(any(), any())).thenReturn(Optional.of(request));
+        when(requests.findByNumber(any(), eq(new CompanyId(SHIPPER)))).thenReturn(Optional.of(request));
         when(quotations.findByTransportRequestId(any())).thenReturn(List.of(found));
     }
 
@@ -50,9 +52,13 @@ class AwaitingApprovalQuotationQueryAdapterTest {
 
     @Test
     void 承認できる見積りのうち見積り番号が最大のものを返す() {
-        given(quotation(1, QuotationRejection.REPLACED), quotation(2, null), quotation(3, QuotationRejection.EXPIRED));
+        given(
+                quotation(1, QuotationRejection.REPLACED),
+                quotation(2, null),
+                quotation(3, QuotationRejection.EXPIRED),
+                quotation(4, null));
 
-        assertThat(adapter.find("TR-2026-0001", SHIPPER)).contains(new AwaitingApprovalQuotation(2));
+        assertThat(adapter.find("TR-2026-0001", SHIPPER)).contains(new AwaitingApprovalQuotation(4));
     }
 
     @Test
@@ -63,11 +69,11 @@ class AwaitingApprovalQuotationQueryAdapterTest {
     }
 
     @Test
-    void 他社の見積依頼と形式の違う業務番号は見つからない() {
-        when(requests.findByNumber(any(), any())).thenReturn(Optional.empty());
+    void 他社の荷主企業には見積依頼が見つからず_形式の違う業務番号も見つからない() {
+        given(quotation(1, null));
 
-        assertThat(adapter.find("TR-2026-0001", SHIPPER)).isEmpty();
+        assertThat(adapter.find("TR-2026-0001", SHIPPER)).contains(new AwaitingApprovalQuotation(1));
+        assertThat(adapter.find("TR-2026-0001", OTHER_COMPANY)).isEmpty();
         assertThat(adapter.find("abc", SHIPPER)).isEmpty();
-        assertThat(new CompanyId(SHIPPER).value()).isEqualTo(SHIPPER);
     }
 }

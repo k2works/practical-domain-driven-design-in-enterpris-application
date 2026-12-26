@@ -8,6 +8,9 @@ import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -121,10 +124,31 @@ class BusinessOperationAuditCoverageTest {
         assertThat(callers).containsExactlyInAnyOrderElementsOf(RECORDED);
     }
 
+    @Test
+    void ラムダの中の記録の呼び出しも拾う() {
+        JavaMethod method = new ClassFileImporter()
+                .importClasses(LambdaCaller.class)
+                .get(LambdaCaller.class)
+                .getMethod("run");
+
+        assertThat(callsRecorder(method)).isTrue();
+    }
+
+    /** ラムダの中だけで記録を呼ぶ部品（{@link #ラムダの中の記録の呼び出しも拾う} の確かめ用。Bolt 124）。 */
+    static class LambdaCaller {
+
+        private BusinessOperationRecorder recorder;
+
+        public void run() {
+            Runnable action = () -> recorder.record(null);
+            action.run();
+        }
+    }
+
     /** メソッドが、同じクラスの中の呼び出しをたどって、監査の記録の部品を呼ぶか（Bolt 123-1。J-12）。 */
     private static boolean callsRecorder(JavaMethod method) {
-        Set<JavaMethod> visited = new java.util.HashSet<>();
-        java.util.ArrayDeque<JavaMethod> pending = new java.util.ArrayDeque<>(java.util.List.of(method));
+        Set<JavaMethod> visited = new HashSet<>();
+        ArrayDeque<JavaMethod> pending = new ArrayDeque<>(List.of(method));
         while (!pending.isEmpty()) {
             JavaMethod current = pending.pop();
             if (!visited.add(current)) {

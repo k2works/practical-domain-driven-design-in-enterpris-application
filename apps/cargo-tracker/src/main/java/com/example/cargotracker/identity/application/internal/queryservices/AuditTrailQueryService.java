@@ -46,8 +46,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuditTrailQueryService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Tokyo");
-    private static final int MAX_DAYS = 31;
-    private static final int MAX_DAYS_FOR_TARGET = 366;
+    /** 期間の上限の日数（開始日を含む）。D-205。画面の文言と運用手順書がこの値を示す（Bolt 124）。 */
+    public static final int MAX_DAYS = 31;
+
+    /** 対象の種類と ID を指定した照会の期間の上限の日数（開始日を含む）。D-205。 */
+    public static final int MAX_DAYS_FOR_TARGET = 366;
+
     private static final int LIMIT = 200;
 
     private static final Duration RECORD_MARGIN = Duration.ofDays(1);

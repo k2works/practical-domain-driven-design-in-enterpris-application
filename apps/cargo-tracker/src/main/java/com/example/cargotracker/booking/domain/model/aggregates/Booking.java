@@ -582,31 +582,36 @@ public final class Booking {
     }
 
     /**
-     * 経路に影響する変更として承認した、直近の申請（変更中の予約だけ。D-200。Bolt 122）。経路設計の画面に、荷主が何を求めたかを示すために使う。
-     * 変更中でなければ、料金だけに影響する変更なら、空。
+     * 直近に承認した変更の申請が経路に影響するとき、その申請（変更中の予約だけ。D-200。Bolt 122）。経路設計の画面に、荷主が何を求めたかを示すために使う。
+     * 変更中でなければ、直近に承認した変更が料金だけに影響するなら、空（前の変更の申請を、いまの申請として返さない。Bolt 124）。
      */
     public Optional<AmendmentRequest> routeAffectingAmendmentRequest() {
         if (status != BookingStatus.AMENDING) {
             return Optional.empty();
         }
+        return latestApprovedChange().filter(request -> impactOf(request).routeAffected());
+    }
+
+    /** 直近に承認した変更の、影響のある示し（変更中の予約の変更）。なければ空。 */
+    private Optional<AmendmentImpact> approvedImpact() {
+        return latestApprovedChange().map(Booking::impactOf);
+    }
+
+    /** 影響のある変更として承認した、直近の申請。「承認した変更」の選び方はここだけにする（Bolt 124）。 */
+    private Optional<AmendmentRequest> latestApprovedChange() {
         return amendmentRequests.reversed().stream()
                 .filter(request -> request.kind() == AmendmentKind.CHANGE
                         && request.status() == AmendmentStatus.APPROVED
                         && request.decision()
                                 .flatMap(AmendmentDecision::impact)
-                                .filter(AmendmentImpact::routeAffected)
+                                .filter(AmendmentImpact::any)
                                 .isPresent())
                 .findFirst();
     }
 
-    /** 直近に承認した変更の、影響のある示し（変更中の予約の変更）。なければ空。 */
-    private Optional<AmendmentImpact> approvedImpact() {
-        return amendmentRequests.reversed().stream()
-                .filter(request ->
-                        request.kind() == AmendmentKind.CHANGE && request.status() == AmendmentStatus.APPROVED)
-                .flatMap(request -> request.decision().flatMap(AmendmentDecision::impact).stream())
-                .filter(AmendmentImpact::any)
-                .findFirst();
+    /** 判断が示した影響。影響のある変更として承認した申請だけに使う。 */
+    private static AmendmentImpact impactOf(AmendmentRequest request) {
+        return request.decision().flatMap(AmendmentDecision::impact).orElse(AmendmentImpact.NONE);
     }
 
     /**

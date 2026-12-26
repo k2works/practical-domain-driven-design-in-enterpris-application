@@ -7,6 +7,7 @@ import com.example.cargotracker.booking.domain.model.BookingFixture;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.entities.AmendmentRequest;
+import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
@@ -16,6 +17,7 @@ import com.example.cargotracker.booking.domain.model.valueobjects.TransportPhase
 import com.example.cargotracker.quotation.interfaces.api.AwaitingApprovalQuotation;
 import com.example.cargotracker.shared.domain.UtcInstant;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -30,10 +32,12 @@ class AmendmentApprovalLinkQueryServiceTest {
     private static final UUID SHIPPER_USER = UUID.fromString("00000000-0000-0000-0000-000000000301");
     private static final UtcInstant AT = new UtcInstant(Instant.parse("2026-10-09T01:00:00Z"));
 
-    private final java.util.List<String> asked = new java.util.ArrayList<>();
+    private final List<String> asked = new ArrayList<>();
+    private final List<UUID> askedCompanies = new ArrayList<>();
     private final AmendmentApprovalLinkQueryService service =
             new AmendmentApprovalLinkQueryService(new QuotationApprovalTargets((number, company) -> {
                 asked.add(number);
+                askedCompanies.add(company);
                 return Optional.of(new AwaitingApprovalQuotation(2));
             }));
 
@@ -43,6 +47,34 @@ class AmendmentApprovalLinkQueryServiceTest {
 
         assertThat(service.find(booking)).isEqualTo(OptionalInt.of(2));
         assertThat(asked).containsExactly(booking.transportRequestNumber());
+        assertThat(askedCompanies).containsExactly(booking.shipperCompanyId().value());
+    }
+
+    @Test
+    void 承認できる見積りがないときは空にする() {
+        AmendmentApprovalLinkQueryService none = new AmendmentApprovalLinkQueryService(
+                new QuotationApprovalTargets((number, company) -> Optional.empty()));
+
+        assertThat(none.find(amending(new AmendmentImpact(true, false)))).isEmpty();
+    }
+
+    @Test
+    void 料金の再見積りが済んで新しい見積りが予約版に入っていれば問い合わせず空にする() {
+        Booking amending = amending(new AmendmentImpact(true, false));
+        BookingVersion agreed = amending.versions().get(0);
+        BookingVersion requoted = BookingVersion.underAmendment(
+                2, agreed.terms().withReapprovedQuotation(UUID.randomUUID(), BookingFixture.SHIPPER_APPROVER));
+        Booking priceResolved = Booking.reconstitute(
+                amending.id(),
+                amending.trackingNumber(),
+                BookingStatus.AMENDING,
+                TransportPhase.BEFORE_PICKUP,
+                List.of(agreed, requoted),
+                amending.aggregateVersion(),
+                amending.amendmentRequests());
+
+        assertThat(service.find(priceResolved)).isEmpty();
+        assertThat(asked).isEmpty();
     }
 
     @Test

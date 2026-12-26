@@ -58,14 +58,8 @@
             </dl>
         </div>
     </section>
-    <section class="card mb-3" th:if="${amendmentRequest != null}" aria-labelledby="amendment-request">
-        <div class="card-body">
-            <h2 class="h5" id="amendment-request" th:text="|荷主の申請（申請 ${amendmentRequest.requestNo()}）|">荷主の申請（申請 1）</h2>
-            <p class="mb-1">営業担当者が、経路に影響する変更として承認した申請です。荷主が入力した内容と理由をそのまま示します。</p>
-            <p class="mb-1" th:text="|申請の時刻: ${amendmentRequest.requestedAt()}|">申請の時刻: 2026-10-08 14:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 05:00）</p>
-            <p class="mb-0 text-break app-preline" th:text="${amendmentRequest.detail()}">揚地を変えたい。</p>
-        </div>
-    </section>
+    <th:block th:replace="~{routing/staff/routing-cases/amendment-request :: card(${amendmentRequest})}"></th:block>
+
     <div class="alert alert-info" th:if="${routingCase.redesignOriginNote() != null}">
         <p class="mb-1" th:text="${routingCase.redesignOriginNote()}">経路版 1 の再設計として作った経路版 2 です。</p>
         <p class="mb-0" th:text="|引き継いだ再設計の理由: ${routingCase.redesignOriginReasons()}|">引き継いだ再設計の理由: 期限超過</p>

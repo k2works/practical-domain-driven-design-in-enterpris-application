@@ -1,9 +1,9 @@
 package com.example.cargotracker.routing.application.internal.queryservices;
 
-import com.example.cargotracker.routing.application.internal.outboundservices.acl.AmendmentRequestNote;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.BookingAmendmentRequests;
 import com.example.cargotracker.routing.domain.model.aggregates.RoutingCase;
 import com.example.cargotracker.routing.domain.model.entities.RouteVersion;
+import com.example.cargotracker.routing.domain.model.valueobjects.AmendmentRequestNote;
 import com.example.cargotracker.routing.domain.model.valueobjects.RedesignReasonCode;
 import java.util.Optional;
 import org.springframework.stereotype.Service;

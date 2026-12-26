@@ -4,14 +4,14 @@ title: "Bolt 124 計画 - Release 1.2 の締めのレビューの F-1〜F-10 を
 description: "Release 1.2 の締めの週全体レビュー（r1_2_review_20261226）の「直す」指摘 F-1〜F-10 を、124-1（マニュアル・キャプチャ・台帳・確認表）と 124-2（テストの穴・規則の 1 本化・小さな整理）に分けて直す。人に諮る J-1〜J-11 は含めない。"
 tags: [plan]
 status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-26T00:35:03Z }
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-26T03:02:36Z }
 ---
 
 # Bolt 124 計画 - Release 1.2 の締めのレビューの F-1〜F-10 を直す
 
 根拠: [Release 1.2 の締めの週全体レビュー](../../review/cargo-tracker/r1_2_review_20261226.md)の「直す」指摘 F-1〜F-10。人に諮る J-1〜J-11（366 日の点検の性能、画面の文言の変更、D-204 の公開 API の変更、仮の決定の責任者など）は、この Bolt に含めない。人の判断の後に別の Bolt を切る。
 
-**状態**: 計画の作成のみ。確認ポイント CP-124-1〜6 は未承認。
+**状態**: 実施済み（2026-12-26。コミットの承認待ち）。確認ポイント CP-124-1〜6 は推奨どおり承認済み。
 
 ## ゴール
 
@@ -43,21 +43,21 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-26T00:35:03Z }
 
 ### Bolt 124-1（文書・キャプチャ。F-1〜F-6）
 
-- [ ] (1) 付録 B と 10.2 の期間の文を実装の文に合わせ、`10-audit-records.png` を撮り直す（F-1）
-- [ ] (2) 8.2 と 8.4 の表を直し、`08-redesign.png` を撮り直す（F-2。CP-124-3）
-- [ ] (3) 範囲の説明を 5.5 に寄せ、例を直す。08:229 の太字、句点の後の半角スペース（F-3。CP-124-2）
-- [ ] (4) 台帳の D-205・D-199 の行を型に揃える（F-4）
-- [ ] (5) `accessibility_check.md` の範囲・確認の記録・更新履歴・空行・記入の経緯（F-5）
-- [ ] (6) マニュアルの細かい直し（7.6 の画面の説明と手順、7.3 の表、5.4 のリンク、7 章の表、7.5 の重複、用語集の「再設計要」、取りやめのエラー文の読点と付録 B）（F-6）
-- [ ] (7) 品質ゲート（`uiTest` を含む）、`okf:check`、mkdocs のリンクの確認、結果の記録
+- [x] (1) 付録 B と 10.2 の期間の文を実装の文に合わせ、`10-audit-records.png` を撮り直す（F-1）
+- [x] (2) 8.2 と 8.4 の表を直し、`08-redesign.png` を撮り直す（F-2。CP-124-3）
+- [x] (3) 範囲の説明を 5.5 に寄せ、例を直す。08:229 の太字、句点の後の半角スペース（F-3。CP-124-2）
+- [x] (4) 台帳の D-205・D-199 の行を型に揃える（F-4）
+- [x] (5) `accessibility_check.md` の範囲・確認の記録・更新履歴・空行・記入の経緯（F-5）
+- [x] (6) マニュアルの細かい直し（7.6 の画面の説明と手順、7.3 の表、5.4 のリンク、7 章の表、7.5 の重複、用語集の「再設計要」、取りやめのエラー文の読点と付録 B）（F-6）
+- [x] (7) 品質ゲート（`uiTest` を含む）、`okf:check`、mkdocs のリンクの確認、結果の記録
 
 ### Bolt 124-2（テストと整理。F-7〜F-10）
 
-- [ ] (8) F-7 のテストを足す。足したテストが、今のコードで赤になるものは、赤を確かめてから直す（F-9 を含む。CP-124-4）
-- [ ] (9) `InMemoryBookingRepository` の並びと状態を SQL に合わせる（F-8）
-- [ ] (10) `Booking` の「承認した変更」を `latestApprovedChange()` に 1 本化する（F-9）
-- [ ] (11) 小さな整理（F-10。CP-124-5）
-- [ ] (12) 品質ゲート、`okf:check`、結果の記録
+- [x] (8) F-7 のテストを足す。足したテストが、今のコードで赤になるものは、赤を確かめてから直す（F-9 を含む。CP-124-4）
+- [x] (9) `InMemoryBookingRepository` の並びと状態を SQL に合わせる（F-8）
+- [x] (10) `Booking` の「承認した変更」を `latestApprovedChange()` に 1 本化する（F-9）
+- [x] (11) 小さな整理（F-10。CP-124-5）
+- [x] (12) 品質ゲート、`okf:check`、結果の記録
 
 ## 見積り（仮定）
 
@@ -91,3 +91,16 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-26T00:35:03Z }
 | キャプチャの撮り直しで、ほかの PNG が日時の違いで変わる | 意図した 2 枚以外は `git checkout` で戻す |
 | F-9 の整理で、予約の振る舞いが変わる | 先にテストで固定する（CP-124-4） |
 | F-10 の型の移動が ArchUnit の規則に当たる | `LayerArchitectureTest` と `PublicApiArchitectureTest` を先に流す |
+
+## 実施の記録（2026-12-26）
+
+| 手順 | 結果 |
+| :--- | :--- |
+| (1)〜(6) | 付録 B・10.2 の期間の文、5.5・7.5・8.4 の範囲の説明（5.5 に 1 か所、7.5・8.4 はリンク）、7.3・7.6・8.2・8.4 の画面の表、用語集の「再設計要」、`user_story.md:281`、台帳の D-199・D-205 の行、`accessibility_check.md`、取りやめのエラー文（コードと付録 B）を直した。キャプチャは `10-audit-records.png` を撮り直し、`08-redesign-amendment.png`（予約の変更による再設計の案件の画面）を足した。ほかの 94 枚は `git checkout` で戻した。`08-redesign.png` は、期限超過などによる再設計要の画面なので、そのまま残した（計画の「撮り直す」を「別の画面を足す」に変えた） |
+| (8) | `BookingApprovedChangeTest`（7 件。うち F-9 の 1 件は先に赤を確かめた）、`RoutingAmendmentNoticeQueryServiceTest`（再設計の版の枝）、`AwaitingApprovalQuotationQueryAdapterTest`（企業の絞り込み・最大の番号）、`AmendmentApprovalLinkQueryServiceTest`（企業・空・料金対応済み）、`AuditTrailQueryServiceTest`（ID だけ・空白の ID の 32 日）、`BusinessOperationAuditCoverageTest`（ラムダの呼び出し）、`AuditCompletenessRoundTripIntegrationTest`（`outcomeOf` と根拠の SQL の一致）、`DecideAmendmentUiSteps`（状況の先頭一致）、D-204 のシナリオ（有人案件）を足した |
+| (9) | `InMemoryBookingRepository` の並び（承認待ち**または変更中**を先）と状態の列を SQL に合わせ、`InMemoryBookingRepositoryTest` を足した |
+| (10) | `Booking.latestApprovedChange()` に「承認した変更」の選び方を 1 本化した。`routeAffectingAmendmentRequest()` と `approvedImpact()` はこれから導く |
+| (11) | 荷主の申請のカードを `th:fragment`（新規 `amendment-request.html`）に、`AmendmentRequestNote` を `routing.domain.model.valueobjects` に移し、D-205 の上限（31・366）を `AuditTrailQueryService` の定数にして画面の文言が使う。Javadoc の位置、空行、インデント、確認の値の定数、メソッド参照を直した |
+| (12) | `spotlessApply check checkstyleTest uiTest` が BUILD SUCCESSFUL（48 分 51 秒）。`okf:check` は ERROR 0 |
+
+人に諮る J-1〜J-11 には手を付けていない（CP-124-6）。

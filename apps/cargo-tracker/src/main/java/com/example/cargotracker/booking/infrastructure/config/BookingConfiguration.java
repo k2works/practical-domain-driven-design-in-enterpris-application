@@ -219,13 +219,13 @@ public class BookingConfiguration {
         return new QuotationApprovalTargets(awaitingApprovalQuotationQuery);
     }
 
-    /** 変更中の荷主の予約の詳細を、荷主の承認の画面へ導く照会（D-203。Bolt 121-2）。 */
     /** 経路設計の画面に出す、承認した変更の申請の照会（D-200。Bolt 122）。 */
     @Bean
     BookingAmendmentRequestQueryService bookingAmendmentRequestQueryService(BookingRepository repository) {
         return new BookingAmendmentRequestQueryService(repository);
     }
 
+    /** 変更中の荷主の予約の詳細を、荷主の承認の画面へ導く照会（D-203。Bolt 121-2）。 */
     @Bean
     AmendmentApprovalLinkQueryService amendmentApprovalLinkQueryService(QuotationApprovalTargets targets) {
         return new AmendmentApprovalLinkQueryService(targets);

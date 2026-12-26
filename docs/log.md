@@ -1,6 +1,16 @@
 # Docs Update Log
 
 ## 2026-12-26
+* **Update**: [r1_2_review_20261226](/review/cargo-tracker/r1_2_review_20261226.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [user_story](/requirements/cargo-tracker/user_story.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [accessibility_check](/operation/cargo-tracker/accessibility_check.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [用語集](/manual/用語集.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [付録B-トラブルシューティング](/manual/付録B-トラブルシューティング.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [08-経路設計](/manual/08-経路設計.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [07-本予約の確定と予約一覧](/manual/07-本予約の確定と予約一覧.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [05-予約一覧と追跡の照会](/manual/05-予約一覧と追跡の照会.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
+* **Update**: [bolt_124_plan](/development/cargo-tracker/bolt_124_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [bolt_124_plan](/development/cargo-tracker/bolt_124_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/cargo-tracker/release_plan.md) を更新（anthropic/claude-sonnet-5-5）
 * **Update**: [r1_2_review_20261226](/review/cargo-tracker/r1_2_review_20261226.md) を更新（anthropic/claude-sonnet-5-5）

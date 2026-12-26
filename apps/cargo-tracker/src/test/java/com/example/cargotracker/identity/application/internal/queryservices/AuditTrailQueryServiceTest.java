@@ -107,6 +107,8 @@ class AuditTrailQueryServiceTest {
         "2026-11-01, 2026-12-02, '', '', PERIOD_TOO_LONG",
         "2026-11-01, 2026-12-02, TRANSPORT_REQUEST, '', PERIOD_TOO_LONG",
         "2026-01-01, 2027-01-02, TRANSPORT_REQUEST, TR-2026-0001, PERIOD_TOO_LONG",
+        "2026-11-01, 2026-12-02, '', TR-2026-0001, PERIOD_TOO_LONG",
+        "2026-11-01, 2026-12-02, TRANSPORT_REQUEST, '   ', PERIOD_TOO_LONG",
         "2026-11-01, 2026-11-01, '', TR-2026-0001, TARGET_TYPE_REQUIRED"
     })
     void 条件の誤りは理由を返す(String from, String to, String type, String id, AuditTrailProblem problem) {
