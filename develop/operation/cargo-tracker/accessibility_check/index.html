@@ -16946,6 +16946,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/bolt_124_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 124 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -17657,6 +17692,41 @@
   
   
     <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/cargo-tracker/release_report-1_2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release 1.2 リリース完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -18931,6 +19001,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#7-c-07s-24bolt-121d-203" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 変更中の予約の承認の画面へのリンクと取りやめの確認のチェック（C-07・S-24。Bolt 121、D-203）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#8-s-08s-06bolt-122d-200" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -20026,6 +20107,34 @@
     <span class="md-status md-status--stable"></span>
   
 
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../review/cargo-tracker/r1_2_review_20261226/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release 1.2 の締めの週全体レビュー（2026-12-26）
+  
+
+    
+  </span>
+  
   
 
       </a>
@@ -23975,10 +24084,10 @@
 
 
 <h1 id="_1">荷主向け・荷受人向け画面のスクリーンリーダー確認表<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<p>Bolt 117（#53）の確認表。AI が画面のテンプレートを調べて作った。<strong>結果の欄は人が埋める。AI は埋めない。</strong></p>
+<p>Bolt 117（#53）の確認表。AI が画面のテンプレートを調べて作った。<strong>結果の欄は人が埋める。AI は埋めない。</strong> 人がチャットで報告した結果を AI が写した行は、更新履歴にその経緯を書く。</p>
 <h2 id="_2">目的と範囲<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <p>荷主と荷受人の画面を、スクリーンリーダーで読み上げて確かめ、重大な問題を 0 件にする（Release 1.2 のリリース条件）。axe-core の自動検査では見つからない、読み上げの順序、案内の伝わり方、日英併記の読み上げを確かめる。</p>
-<p>範囲は #53 の 5 項目だけ。社内向け画面は #54。確認者の担当と期限は人が決める（#53）。</p>
+<p>範囲の本体は #53 の 5 項目（1〜5 節）。6 節は荷主の画面（C-07）、7〜9 節は社内の画面（S-24・S-08・S-06・S-21）の追加で、変更中の予約と監査の照会の読み上げを確かめる。そのほかの社内向け画面は #54。確認者の担当と期限は人が決める（#53）。</p>
 <h2 id="_3">準備<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -24457,17 +24566,9 @@
 <td style="text-align: left;"></td>
 <td style="text-align: left;"></td>
 </tr>
-<tr>
-<td style="text-align: left;">### 7. 変更中の予約の承認の画面へのリンクと取りやめの確認のチェック（C-07・S-24。Bolt 121、D-203）</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
 </tbody>
 </table>
+<h3 id="7-c-07s-24bolt-121d-203">7. 変更中の予約の承認の画面へのリンクと取りやめの確認のチェック（C-07・S-24。Bolt 121、D-203）<a class="headerlink" href="#7-c-07s-24bolt-121d-203" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -24604,11 +24705,11 @@
 </tr>
 <tr>
 <td style="text-align: left;">重大な問題の数</td>
-<td style="text-align: left;">0（26 の確認すべて ○。チャットでの報告）</td>
+<td style="text-align: left;">1〜5 節の 26 の確認は 0（すべて ○。チャットでの報告）。6〜9 節の 9 の確認は未実施</td>
 </tr>
 <tr>
 <td style="text-align: left;">軽微な問題の数</td>
-<td style="text-align: left;">0（同上）</td>
+<td style="text-align: left;">1〜5 節の 26 の確認は 0（同上）。6〜9 節は未実施</td>
 </tr>
 </tbody>
 </table>
@@ -24635,6 +24736,21 @@
 <tr>
 <td style="text-align: left;">2026-12-24</td>
 <td style="text-align: left;">6 節を足した（Bolt 120。変更の結果の表示の 3 つの確認。結果の欄は空。人が埋める）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-24</td>
+<td style="text-align: left;">7 節・8 節を足した（Bolt 121・122。変更中の予約の承認へのリンクと取りやめの確認のチェック、再設計の画面の荷主の申請。結果の欄は空）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-25</td>
+<td style="text-align: left;">9 節を足した（Bolt 123-2。監査の照会の期間の説明文。結果の欄は空）</td>
+<td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-26</td>
+<td style="text-align: left;">締めのレビュー（F-5）で、範囲・確認の記録（6〜9 節は未実施）・結果を写した経緯・空行を直した</td>
 <td style="text-align: left;">anthropic/claude-sonnet-5-5</td>
 </tr>
 </tbody>

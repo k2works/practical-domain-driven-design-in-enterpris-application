@@ -16946,6 +16946,41 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/bolt_124_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 124 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cargo-tracker/iteration_report-W6/" class="md-nav__link">
         
   
@@ -17657,6 +17692,41 @@
   
   
     <span class="md-status md-status--stable"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cargo-tracker/release_report-1_2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release 1.2 リリース完了報告書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -20152,6 +20222,34 @@
     <span class="md-status md-status--stable"></span>
   
 
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../review/cargo-tracker/r1_2_review_20261226/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release 1.2 の締めの週全体レビュー（2026-12-26）
+  
+
+    
+  </span>
+  
   
 
       </a>
@@ -24254,6 +24352,11 @@
 <td style="text-align: left;">「この候補で確定へ」</td>
 <td style="text-align: left;">適合の候補だけに出ます。古くなった候補には出ません</td>
 </tr>
+<tr>
+<td style="text-align: left;">⑧</td>
+<td style="text-align: left;">荷主の申請</td>
+<td style="text-align: left;">予約の変更による再設計の案件だけ、画面の上のほうに「荷主の申請（申請 N）」として示されます（図には写っていません。内容は <a href="#84-経路の再設計">8.4</a>）</td>
+</tr>
 </tbody>
 </table>
 <h3 id="_9">操作手順<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h3>
@@ -24443,16 +24546,18 @@
 </tr>
 <tr>
 <td style="text-align: left;">③</td>
-<td style="text-align: left;">「再設計を始める」</td>
-<td style="text-align: left;">新しい作成中の経路版を作ります</td>
-</tr>
-<tr>
-<td style="text-align: left;">④</td>
 <td style="text-align: left;">荷主の申請</td>
 <td style="text-align: left;">予約の変更による再設計の案件だけ、営業担当者が経路に影響する変更として承認した荷主の申請の番号・時刻と、荷主が入力した内容と理由の全文を示します。荷主が何を求めたかは、ここで確かめます</td>
 </tr>
+<tr>
+<td style="text-align: left;">④</td>
+<td style="text-align: left;">「再設計を始める」</td>
+<td style="text-align: left;">新しい作成中の経路版を作ります</td>
+</tr>
 </tbody>
 </table>
+<p>予約の変更による再設計の案件の再設計の画面です。「荷主の申請」の欄に、荷主が入力した内容と理由が示されます。</p>
+<p><img alt="経路の再設計（予約の変更による案件）" src="../assets/08-redesign-amendment.png" /></p>
 <h3 id="_20">操作手順<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h3>
 <ol>
 <li>経路候補の比較で、再設計要の案件の「再設計を始める」をクリックします</li>
@@ -24465,7 +24570,7 @@
 <p><img alt="経路候補の比較（再設計の版の候補）" src="../assets/08-routing-case-redesign-candidates.png" /></p>
 <h3 id="_21">注意・補足<a class="headerlink" href="#_21" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>パイロットで扱える変更は、</strong>同じ出発地・目的地・期限の中での経路の組み直し<strong>に限ります。揚地や期限など条件そのものを変える依頼は、変更の申請ではなく、取消しと新しい見積依頼で受けます。変更後の条件を項目で入力する仕組みはありません。</strong> 荷主の申請の内容がこの範囲を超えているときは、再設計を始めず、営業担当者に連絡して、取消しと新しい見積依頼に切り替えます</li>
+<li><strong>申請できる変更の範囲</strong>: パイロットで扱える変更は、同じ出発地・目的地・期限の中での経路の組み直しに限ります（範囲の詳しい説明は<a href="../05-%E4%BA%88%E7%B4%84%E4%B8%80%E8%A6%A7%E3%81%A8%E8%BF%BD%E8%B7%A1%E3%81%AE%E7%85%A7%E4%BC%9A/#55-変更取消しの申請">5.5</a>）。荷主の申請の内容がこの範囲を超えているときは、再設計を始めず、営業担当者に連絡して、取消しと新しい見積依頼に切り替えます</li>
 <li>「荷主の申請」の欄は、予約の変更による再設計の案件だけに示されます。外部情報の更新による再設計の案件には示されません。内容は荷主が自由に入力した文なので、書かれた記号はそのまま文字として示されます</li>
 <li>再設計要の経路だけ、再設計を始められます。再設計要でない案件の URL を開いたときは、経路候補の比較に戻り「この案件の経路は再設計要ではありません。再設計を始められるのは再設計要の経路だけです。」と示されます</li>
 <li>すでに再設計を始めた案件では、「この案件はすでに再設計を始めています。経路候補の比較で候補を確かめてください。」と示されます。同じ案件の再設計を 2 回始めることはできません</li>
