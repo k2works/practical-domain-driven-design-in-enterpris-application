@@ -3,15 +3,17 @@ type: Report
 title: "リリース完了報告書 1.2 - cargo-tracker（A 社国際貨物輸送管理システム）"
 description: "Release 1.2（パイロット開始の準備。AWS は準備だけ。期限なし）のリリース完了報告書。業務の判断 D-199〜D-205 を実装とマニュアルに入れ、依存・性能・脆弱性・支援技術の手元の確認をした。一方、イメージの HIGH・CRITICAL 0 件は未達で、AWS が要る条件と責任者の確認が残る。"
 tags: [development,release-report]
-status: draft
-generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-26T04:38:56Z }
+status: stable
+generated: { by: anthropic/claude-sonnet-5-5, at: 2026-12-27T08:20:45Z }
+verified:
+  - { by: human:kakimomokuri, at: 2026-12-27T06:46:48Z }
 ---
 
 # リリース完了報告書 1.2 - cargo-tracker（A 社国際貨物輸送管理システム）
 
 **報告書作成日**: 2026-12-26
 
-> **未承認。** 人が確認するまで `draft` のままにする。ソフトウェアと文書の準備が進んだことの報告であって、パイロット開始の可否の判断ではない（Release 1.0・1.1 の報告書と同じ位置づけ）。リリース条件のチェックは、人が確認してから release_plan に反映する。
+> **確認済み（2026-12-27、human:kakimomokuri）。** ソフトウェアと文書の準備が進んだことの報告であって、パイロット開始の可否の判断ではない（Release 1.0・1.1 の報告書と同じ位置づけ）。リリース条件のチェックは、この報告書の表のとおり release_plan に反映する。
 
 ## 概要
 
@@ -46,7 +48,7 @@ cargo-tracker Release 1.2 のリリース完了報告書です。目標は、AWS
 | **コミット数** | 44（Release 1.2 の計画のコミット `99b35bc6ed` から `996d67b3a7`。マージを除く） |
 | **テスト** | `test` 7,996 件、失敗 0、スキップ 1。`uiTest` 288 シナリオ、失敗 0（2026-12-26、Bolt 124 の品質ゲート `spotlessApply check checkstyleTest uiTest`。48 分 51 秒） |
 | **Sonar** | 流していない。最後の記録は W14 の締め（PASS） |
-| **CI** | Bolt 123 までの push は `check`・`ui`・`deploy-demo` が成功。**`3c13c9c698`・`3c1dc62cf5`・`996d67b3a7` の 3 コミットは未 push で、CI は未実行** |
+| **CI** | Bolt 123 までの push は `check`・`ui`・`deploy-demo` が成功。Bolt 124 と締めの文書の 5 コミットは 2026-12-26 に push し、`cargo-tracker CI` と `Deploy MkDocs` が成功した（`e5739a8ab1` は push 直後で、結果は未確認） |
 | **ADR** | 29 件（Release 1.1 の報告書の 28 件から +1。ADR-029 は Release 1.1 の返済の Bolt 110（2026-12-18）で採用した。Release 1.2 の期間では増えていない） |
 
 ---
@@ -87,7 +89,7 @@ cargo-tracker Release 1.2 のリリース完了報告書です。目標は、AWS
 | 手元で作ったイメージの脆弱性で HIGH・CRITICAL 0 件 | **満たしていない。** 8 件。Spring Boot 4.2.1 と土台の更新の後に、同じ手順で取り直す |
 | 依存の更新（#60〜#70）を取り込むか、見送る理由を残す | **満たした。** #60〜#66・#69 は Bolt 112〜113 で取り込み、#67・#70 は 2026-12-25〜26 に取り込んだ。Spring Boot 4.2.1 は 2026-12-31 以降。これらの PR が `main` へのマージで自動的に閉じることは、まだ確かめていない |
 | 「パイロット開始の条件」の全行に、責任者と期限がある | **満たした**（2026-12-19、Bolt 111） |
-| 品質ゲートと CI が通り、Release 1.0・1.1 の受入条件のシナリオが緑のまま | **ゲートは成功（2026-12-26）。CI は、未 push の 3 コミットについて未実行。** Release 1.0・1.1 の照合の表のシナリオは、ゲートの `uiTest`・`test` に含まれて緑 |
+| 品質ゲートと CI が通り、Release 1.0・1.1 の受入条件のシナリオが緑のまま | **ゲートは成功（2026-12-26）。CI も、push した 5 コミットのうち `62c1e5069f` まで成功（2026-12-26）。** Release 1.0・1.1 の照合の表のシナリオは、ゲートの `uiTest`・`test` に含まれて緑 |
 
 ---
 
@@ -194,8 +196,8 @@ git のタグと CHANGELOG は運用していません（Release 0.1・1.0・1.1
 
 ### 締めの残りの作業
 
-- release_plan の締めの記録と、GitHub の同期（#28・#49・#53・#58 のマイルストーン外し。Release 1.1 と同じ扱い）。
-- 未 push の 3 コミットの push と、`develop` から `main` へのマージ。マージで #60〜#66・#69 の PR が自動で閉じることの確認。
+- 済み（2026-12-26）: release_plan の締めの記録、GitHub の同期（#28・#49・#53 のマイルストーン外し。#58 は元からなし）、`develop` の push。
+- 残り: `develop` から `main` への PR とマージ。マージで #60〜#66・#69 の PR が自動で閉じることの確認。
 
 ---
 
