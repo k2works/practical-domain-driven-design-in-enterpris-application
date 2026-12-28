@@ -251,10 +251,79 @@
 </a>
 </g>
 </g>
-<!-- routing_case -->
+<!-- route_version -->
 <g id="node4" class="node">
+<title>route_version</title>
+<g id="a_node4"><a xlink:href="../../tables/route_version.html" xlink:title="route_version" target="_top">
+<polygon fill="#ffffff" stroke="transparent" points="368,-417.2 368,-767.2 583,-767.2 583,-417.2 368,-417.2"/>
+<polygon fill="#f5f5f5" stroke="transparent" points="368.5,-744.2 368.5,-767.2 583.5,-767.2 583.5,-744.2 368.5,-744.2"/>
+<polygon fill="none" stroke="#000000" points="368.5,-744.2 368.5,-767.2 583.5,-767.2 583.5,-744.2 368.5,-744.2"/>
+<text text-anchor="start" x="373.5" y="-752.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">route_version</text>
+<text text-anchor="start" x="548.5437" y="-752.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
+<polygon fill="none" stroke="#000000" points="368.5,-722.2 368.5,-744.2 583.5,-744.2 583.5,-722.2 368.5,-722.2"/>
+<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-739.2"/>
+<text text-anchor="start" x="388.5" y="-729.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">routing_case_id</text>
+<polygon fill="none" stroke="#000000" points="368.5,-700.2 368.5,-722.2 583.5,-722.2 583.5,-700.2 368.5,-700.2"/>
+<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-717.2"/>
+<text text-anchor="start" x="388.5" y="-707.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">route_version_no</text>
+<polygon fill="none" stroke="#000000" points="368.5,-678.2 368.5,-700.2 583.5,-700.2 583.5,-678.2 368.5,-678.2"/>
+<text text-anchor="start" x="388.5" y="-685.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">status</text>
+<polygon fill="none" stroke="#000000" points="368.5,-656.2 368.5,-678.2 583.5,-678.2 583.5,-656.2 368.5,-656.2"/>
+<text text-anchor="start" x="388.5" y="-663.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">candidates_evaluated_at</text>
+<polygon fill="none" stroke="#000000" points="368.5,-634.2 368.5,-656.2 583.5,-656.2 583.5,-634.2 368.5,-634.2"/>
+<text text-anchor="start" x="388.5" y="-641.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">created_at</text>
+<polygon fill="none" stroke="#000000" points="368.5,-612.2 368.5,-634.2 583.5,-634.2 583.5,-612.2 368.5,-612.2"/>
+<text text-anchor="start" x="388.5" y="-619.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">candidates_found</text>
+<polygon fill="none" stroke="#000000" points="368.5,-590.2 368.5,-612.2 583.5,-612.2 583.5,-590.2 368.5,-590.2"/>
+<image xlink:href="../../images/foreignKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-607.2"/>
+<text text-anchor="start" x="388.5" y="-597.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">selected_candidate_no</text>
+<polygon fill="none" stroke="#000000" points="368.5,-568.2 368.5,-590.2 583.5,-590.2 583.5,-568.2 368.5,-568.2"/>
+<text text-anchor="start" x="388.5" y="-575.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">rationale</text>
+<polygon fill="none" stroke="#000000" points="368.5,-546.2 368.5,-568.2 583.5,-568.2 583.5,-546.2 368.5,-546.2"/>
+<text text-anchor="start" x="388.5" y="-553.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">approved_by</text>
+<polygon fill="none" stroke="#000000" points="368.5,-524.2 368.5,-546.2 583.5,-546.2 583.5,-524.2 368.5,-524.2"/>
+<text text-anchor="start" x="388.5" y="-531.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">approved_at</text>
+<polygon fill="none" stroke="#000000" points="368.5,-502.2 368.5,-524.2 583.5,-524.2 583.5,-502.2 368.5,-502.2"/>
+<text text-anchor="start" x="388.5" y="-509.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">redesign_required_at</text>
+<polygon fill="none" stroke="#000000" points="368.5,-480.2 368.5,-502.2 583.5,-502.2 583.5,-480.2 368.5,-480.2"/>
+<text text-anchor="start" x="388.5" y="-487.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">redesign_reasons</text>
+<polygon fill="none" stroke="#000000" points="368.5,-458.2 368.5,-480.2 583.5,-480.2 583.5,-458.2 368.5,-458.2"/>
+<image xlink:href="../../images/foreignKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-475.2"/>
+<text text-anchor="start" x="388.5" y="-465.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">previous_route_version_no</text>
+<polygon fill="none" stroke="#000000" points="368.5,-436.2 368.5,-458.2 583.5,-458.2 583.5,-436.2 368.5,-436.2"/>
+<text text-anchor="start" x="388.5" y="-443.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">redesign_cause</text>
+<polygon fill="#ffffff" stroke="transparent" points="368.5,-417.2 368.5,-436.2 583.5,-436.2 583.5,-417.2 368.5,-417.2"/>
+<polygon fill="none" stroke="#000000" points="368.5,-417.2 368.5,-436.2 583.5,-436.2 583.5,-417.2 368.5,-417.2"/>
+<polygon fill="#ffffff" stroke="transparent" points="369.5,-418.2 369.5,-435.2 443.5,-435.2 443.5,-418.2 369.5,-418.2"/>
+<text text-anchor="start" x="371.5" y="-423.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 6</text>
+<polygon fill="#ffffff" stroke="transparent" points="443.5,-418.2 443.5,-435.2 508.5,-435.2 508.5,-418.2 443.5,-418.2"/>
+<text text-anchor="start" x="472.9431" y="-423.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="508.5,-418.2 508.5,-435.2 582.5,-435.2 582.5,-418.2 508.5,-418.2"/>
+<text text-anchor="start" x="564.9053" y="-423.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">4 &gt;</text>
+<polygon fill="#000000" stroke="#000000" points="443.5,-418.2 443.5,-435.2 443.5,-435.2 443.5,-418.2 443.5,-418.2"/>
+<polygon fill="#000000" stroke="#000000" points="508.5,-418.2 508.5,-435.2 508.5,-435.2 508.5,-418.2 508.5,-418.2"/>
+</a>
+</g>
+</g>
+<!-- route_version&#45;&gt;route_version -->
+<g id="edge12" class="edge">
+<title>route_version:w&#45;&gt;route_version:e</title>
+<path fill="none" stroke="#000000" d="M358.6085,-480.3393C300.4539,-558.0449 308.9375,-784.2 476,-784.2 652,-784.2 652,-775.2 583.5,-711.2"/>
+<polygon fill="#000000" stroke="#000000" points="363.1881,-475.182 371.1919,-471.5904 365.844,-472.191 368.5,-469.2 368.5,-469.2 368.5,-469.2 365.844,-472.191 365.8081,-466.8096 363.1881,-475.182 363.1881,-475.182"/>
+<ellipse fill="none" stroke="#000000" cx="361.0633" cy="-477.5748" rx="3.2" ry="3.2"/>
+</g>
+<!-- route_version&#45;&gt;route_version -->
+<g id="edge15" class="edge">
+<title>route_version:w&#45;&gt;route_version:e</title>
+<path fill="none" stroke="#000000" d="M359.3298,-738.9338C300.3867,-776.3268 308.25,-784.2 476,-784.2 652,-784.2 652,-775.5333 583.5,-733.2"/>
+<polygon fill="#000000" stroke="#000000" points="365.701,-730.2325 369.9423,-737.0157 368.5857,-737.864 364.3444,-731.0808 365.701,-730.2325"/>
+<polyline fill="none" stroke="#000000" points="368.5,-733.2 365.1084,-735.3207 "/>
+<ellipse fill="none" stroke="#000000" cx="362.3951" cy="-737.0172" rx="3.2" ry="3.2"/>
+</g>
+<!-- routing_case -->
+<g id="node5" class="node">
 <title>routing_case</title>
-<g id="a_node4"><a xlink:href="../../tables/routing_case.html" xlink:title="routing_case" target="_top">
+<g id="a_node5"><a xlink:href="../../tables/routing_case.html" xlink:title="routing_case" target="_top">
 <polygon fill="#ffffff" stroke="transparent" points="81,-307.2 81,-767.2 319,-767.2 319,-307.2 81,-307.2"/>
 <polygon fill="#f5f5f5" stroke="transparent" points="81,-744.2 81,-767.2 319,-767.2 319,-744.2 81,-744.2"/>
 <polygon fill="none" stroke="#000000" points="81,-744.2 81,-767.2 319,-767.2 319,-744.2 81,-744.2"/>
@@ -318,60 +387,6 @@
 </a>
 </g>
 </g>
-<!-- route_version -->
-<g id="node5" class="node">
-<title>route_version</title>
-<g id="a_node5"><a xlink:href="../../tables/route_version.html" xlink:title="route_version" target="_top">
-<polygon fill="#ffffff" stroke="transparent" points="368,-417.2 368,-767.2 583,-767.2 583,-417.2 368,-417.2"/>
-<polygon fill="#f5f5f5" stroke="transparent" points="368.5,-744.2 368.5,-767.2 583.5,-767.2 583.5,-744.2 368.5,-744.2"/>
-<polygon fill="none" stroke="#000000" points="368.5,-744.2 368.5,-767.2 583.5,-767.2 583.5,-744.2 368.5,-744.2"/>
-<text text-anchor="start" x="373.5" y="-752.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">route_version</text>
-<text text-anchor="start" x="548.5437" y="-752.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
-<polygon fill="none" stroke="#000000" points="368.5,-722.2 368.5,-744.2 583.5,-744.2 583.5,-722.2 368.5,-722.2"/>
-<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-739.2"/>
-<text text-anchor="start" x="388.5" y="-729.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">routing_case_id</text>
-<polygon fill="none" stroke="#000000" points="368.5,-700.2 368.5,-722.2 583.5,-722.2 583.5,-700.2 368.5,-700.2"/>
-<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-717.2"/>
-<text text-anchor="start" x="388.5" y="-707.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">route_version_no</text>
-<polygon fill="none" stroke="#000000" points="368.5,-678.2 368.5,-700.2 583.5,-700.2 583.5,-678.2 368.5,-678.2"/>
-<text text-anchor="start" x="388.5" y="-685.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">status</text>
-<polygon fill="none" stroke="#000000" points="368.5,-656.2 368.5,-678.2 583.5,-678.2 583.5,-656.2 368.5,-656.2"/>
-<text text-anchor="start" x="388.5" y="-663.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">candidates_evaluated_at</text>
-<polygon fill="none" stroke="#000000" points="368.5,-634.2 368.5,-656.2 583.5,-656.2 583.5,-634.2 368.5,-634.2"/>
-<text text-anchor="start" x="388.5" y="-641.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">created_at</text>
-<polygon fill="none" stroke="#000000" points="368.5,-612.2 368.5,-634.2 583.5,-634.2 583.5,-612.2 368.5,-612.2"/>
-<text text-anchor="start" x="388.5" y="-619.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">candidates_found</text>
-<polygon fill="none" stroke="#000000" points="368.5,-590.2 368.5,-612.2 583.5,-612.2 583.5,-590.2 368.5,-590.2"/>
-<image xlink:href="../../images/foreignKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-607.2"/>
-<text text-anchor="start" x="388.5" y="-597.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">selected_candidate_no</text>
-<polygon fill="none" stroke="#000000" points="368.5,-568.2 368.5,-590.2 583.5,-590.2 583.5,-568.2 368.5,-568.2"/>
-<text text-anchor="start" x="388.5" y="-575.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">rationale</text>
-<polygon fill="none" stroke="#000000" points="368.5,-546.2 368.5,-568.2 583.5,-568.2 583.5,-546.2 368.5,-546.2"/>
-<text text-anchor="start" x="388.5" y="-553.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">approved_by</text>
-<polygon fill="none" stroke="#000000" points="368.5,-524.2 368.5,-546.2 583.5,-546.2 583.5,-524.2 368.5,-524.2"/>
-<text text-anchor="start" x="388.5" y="-531.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">approved_at</text>
-<polygon fill="none" stroke="#000000" points="368.5,-502.2 368.5,-524.2 583.5,-524.2 583.5,-502.2 368.5,-502.2"/>
-<text text-anchor="start" x="388.5" y="-509.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">redesign_required_at</text>
-<polygon fill="none" stroke="#000000" points="368.5,-480.2 368.5,-502.2 583.5,-502.2 583.5,-480.2 368.5,-480.2"/>
-<text text-anchor="start" x="388.5" y="-487.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">redesign_reasons</text>
-<polygon fill="none" stroke="#000000" points="368.5,-458.2 368.5,-480.2 583.5,-480.2 583.5,-458.2 368.5,-458.2"/>
-<image xlink:href="../../images/foreignKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="373.5" y="-475.2"/>
-<text text-anchor="start" x="388.5" y="-465.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">previous_route_version_no</text>
-<polygon fill="none" stroke="#000000" points="368.5,-436.2 368.5,-458.2 583.5,-458.2 583.5,-436.2 368.5,-436.2"/>
-<text text-anchor="start" x="388.5" y="-443.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">redesign_cause</text>
-<polygon fill="#ffffff" stroke="transparent" points="368.5,-417.2 368.5,-436.2 583.5,-436.2 583.5,-417.2 368.5,-417.2"/>
-<polygon fill="none" stroke="#000000" points="368.5,-417.2 368.5,-436.2 583.5,-436.2 583.5,-417.2 368.5,-417.2"/>
-<polygon fill="#ffffff" stroke="transparent" points="369.5,-418.2 369.5,-435.2 443.5,-435.2 443.5,-418.2 369.5,-418.2"/>
-<text text-anchor="start" x="371.5" y="-423.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 6</text>
-<polygon fill="#ffffff" stroke="transparent" points="443.5,-418.2 443.5,-435.2 508.5,-435.2 508.5,-418.2 443.5,-418.2"/>
-<text text-anchor="start" x="472.9431" y="-423.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="508.5,-418.2 508.5,-435.2 582.5,-435.2 582.5,-418.2 508.5,-418.2"/>
-<text text-anchor="start" x="564.9053" y="-423.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">4 &gt;</text>
-<polygon fill="#000000" stroke="#000000" points="443.5,-418.2 443.5,-435.2 443.5,-435.2 443.5,-418.2 443.5,-418.2"/>
-<polygon fill="#000000" stroke="#000000" points="508.5,-418.2 508.5,-435.2 508.5,-435.2 508.5,-418.2 508.5,-418.2"/>
-</a>
-</g>
-</g>
 <!-- route_version&#45;&gt;routing_case -->
 <g id="edge16" class="edge">
 <title>route_version:w&#45;&gt;routing_case:e</title>
@@ -379,21 +394,6 @@
 <polygon fill="#000000" stroke="#000000" points="367.7,-729.2 367.7,-737.2 366.1,-737.2 366.1,-729.2 367.7,-729.2"/>
 <polyline fill="none" stroke="#000000" points="368.5,-733.2 364.5,-733.2 "/>
 <ellipse fill="none" stroke="#000000" cx="361.3" cy="-733.2001" rx="3.2" ry="3.2"/>
-</g>
-<!-- route_version&#45;&gt;route_version -->
-<g id="edge12" class="edge">
-<title>route_version:w&#45;&gt;route_version:e</title>
-<path fill="none" stroke="#000000" d="M358.6085,-480.3393C300.4539,-558.0449 308.9375,-784.2 476,-784.2 652,-784.2 652,-775.2 583.5,-711.2"/>
-<polygon fill="#000000" stroke="#000000" points="363.1881,-475.182 371.1919,-471.5904 365.844,-472.191 368.5,-469.2 368.5,-469.2 368.5,-469.2 365.844,-472.191 365.8081,-466.8096 363.1881,-475.182 363.1881,-475.182"/>
-<ellipse fill="none" stroke="#000000" cx="361.0633" cy="-477.5748" rx="3.2" ry="3.2"/>
-</g>
-<!-- route_version&#45;&gt;route_version -->
-<g id="edge15" class="edge">
-<title>route_version:w&#45;&gt;route_version:e</title>
-<path fill="none" stroke="#000000" d="M359.3298,-738.9338C300.3867,-776.3268 308.25,-784.2 476,-784.2 652,-784.2 652,-775.5333 583.5,-733.2"/>
-<polygon fill="#000000" stroke="#000000" points="365.701,-730.2325 369.9423,-737.0157 368.5857,-737.864 364.3444,-731.0808 365.701,-730.2325"/>
-<polyline fill="none" stroke="#000000" points="368.5,-733.2 365.1084,-735.3207 "/>
-<ellipse fill="none" stroke="#000000" cx="362.3951" cy="-737.0172" rx="3.2" ry="3.2"/>
 </g>
 <!-- route_version&#45;&gt;route_candidate -->
 <g id="edge13" class="edge">

@@ -17742,7 +17742,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -17767,7 +17767,7 @@
     
   
   
-    <span class="md-status md-status--draft"></span>
+    <span class="md-status md-status--stable"></span>
   
 
   
@@ -24159,7 +24159,7 @@
 <h1 id="12-cargo-trackera">リリース完了報告書 1.2 - cargo-tracker（A 社国際貨物輸送管理システム）<a class="headerlink" href="#12-cargo-trackera" title="Permanent link">&para;</a></h1>
 <p><strong>報告書作成日</strong>: 2026-12-26</p>
 <blockquote>
-<p><strong>未承認。</strong> 人が確認するまで <code>draft</code> のままにする。ソフトウェアと文書の準備が進んだことの報告であって、パイロット開始の可否の判断ではない（Release 1.0・1.1 の報告書と同じ位置づけ）。リリース条件のチェックは、人が確認してから release_plan に反映する。</p>
+<p><strong>確認済み（2026-12-27、human:kakimomokuri）。</strong> ソフトウェアと文書の準備が進んだことの報告であって、パイロット開始の可否の判断ではない（Release 1.0・1.1 の報告書と同じ位置づけ）。リリース条件のチェックは、この報告書の表のとおり release_plan に反映する。</p>
 </blockquote>
 <h2 id="_1">概要<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>cargo-tracker Release 1.2 のリリース完了報告書です。目標は、AWS の環境を作らずに進められる範囲で、パイロット開始の妨げを減らすことでした。新しいストーリーはなく、SP は付けていません。</p>
@@ -24215,7 +24215,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>CI</strong></td>
-<td style="text-align: left;">Bolt 123 までの push は <code>check</code>・<code>ui</code>・<code>deploy-demo</code> が成功。<strong><code>3c13c9c698</code>・<code>3c1dc62cf5</code>・<code>996d67b3a7</code> の 3 コミットは未 push で、CI は未実行</strong></td>
+<td style="text-align: left;">Bolt 123 までの push は <code>check</code>・<code>ui</code>・<code>deploy-demo</code> が成功。Bolt 124 と締めの文書の 5 コミットは 2026-12-26 に push し、<code>cargo-tracker CI</code> と <code>Deploy MkDocs</code> が成功した（<code>e5739a8ab1</code> は push 直後で、結果は未確認）</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>ADR</strong></td>
@@ -24363,7 +24363,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">品質ゲートと CI が通り、Release 1.0・1.1 の受入条件のシナリオが緑のまま</td>
-<td style="text-align: left;"><strong>ゲートは成功（2026-12-26）。CI は、未 push の 3 コミットについて未実行。</strong> Release 1.0・1.1 の照合の表のシナリオは、ゲートの <code>uiTest</code>・<code>test</code> に含まれて緑</td>
+<td style="text-align: left;"><strong>ゲートは成功（2026-12-26）。CI も、push した 5 コミットのうち <code>62c1e5069f</code> まで成功（2026-12-26）。</strong> Release 1.0・1.1 の照合の表のシナリオは、ゲートの <code>uiTest</code>・<code>test</code> に含まれて緑</td>
 </tr>
 </tbody>
 </table>
@@ -24523,8 +24523,8 @@
 </ul>
 <h3 id="_13">締めの残りの作業<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h3>
 <ul>
-<li>release_plan の締めの記録と、GitHub の同期（#28・#49・#53・#58 のマイルストーン外し。Release 1.1 と同じ扱い）。</li>
-<li>未 push の 3 コミットの push と、<code>develop</code> から <code>main</code> へのマージ。マージで #60〜#66・#69 の PR が自動で閉じることの確認。</li>
+<li>済み（2026-12-26）: release_plan の締めの記録、GitHub の同期（#28・#49・#53 のマイルストーン外し。#58 は元からなし）、<code>develop</code> の push。</li>
+<li>残り: <code>develop</code> から <code>main</code> への PR とマージ。マージで #60〜#66・#69 の PR が自動で閉じることの確認。</li>
 </ul>
 <hr />
 <h2 id="_14">関連ドキュメント<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h2>
