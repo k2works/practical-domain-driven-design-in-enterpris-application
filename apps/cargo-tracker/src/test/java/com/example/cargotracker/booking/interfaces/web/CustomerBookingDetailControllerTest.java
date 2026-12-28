@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.cargotracker.booking.application.internal.commands.RequestAmendmentCommand;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
+import com.example.cargotracker.booking.application.internal.queryservices.AmendmentApprovalLinkQueryService;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingPage;
 import com.example.cargotracker.booking.application.internal.queryservices.CustomerBookingQueryService;
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
@@ -64,6 +65,9 @@ class CustomerBookingDetailControllerTest {
 
     @MockitoBean
     CustomerBookingQueryService queryService;
+
+    @MockitoBean
+    AmendmentApprovalLinkQueryService approvalLinks;
 
     @MockitoBean
     AmendmentCommandService commandService;
@@ -474,5 +478,31 @@ class CustomerBookingDetailControllerTest {
                         .param("kind", "CHANGE")
                         .param("detail", "x"))
                 .andExpect(status().isNotFound());
+    }
+
+    /** 変更中で荷主が承認できる見積りがあれば、承認の画面へ導く（D-203。Bolt 121-2）。 */
+    @Test
+    void 変更中の予約は承認できる見積りがあれば承認の画面へのリンクを出す() throws Exception {
+        Booking booking = booking(BookingStatus.AMENDING, TransportPhase.BEFORE_PICKUP);
+        given(queryService.detail(TRACKING, TestActors.SHIPPER_COMPANY))
+                .willReturn(new CustomerBookingPage.Found(booking, BookingSagaStatus.COMPLETED));
+        given(approvalLinks.find(booking)).willReturn(java.util.OptionalInt.of(2));
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .contains("href=\"/customer/transport-requests/"
+                        + booking.transportRequestNumber()
+                        + "/quotations/2/approval\"")
+                .contains("承認をお待ちの見積り（見積 2）の見積りと経路を確かめる")
+                .contains("経路のご承認と、料金を改めてご提示したときのご承認の 2 回に分かれます");
+    }
+
+    @Test
+    void 承認できる見積りがなければ承認の画面へのリンクを出さない() throws Exception {
+        given(queryService.detail(TRACKING, TestActors.SHIPPER_COMPANY))
+                .willReturn(new CustomerBookingPage.Found(confirmedBooking(), BookingSagaStatus.COMPLETED));
+
+        assertThat(body(mockMvc.perform(get(DETAIL))))
+                .doesNotContain("/approval\"")
+                .doesNotContain("承認をお待ちの見積り");
     }
 }

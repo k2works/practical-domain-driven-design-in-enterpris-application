@@ -42,6 +42,7 @@ public class AuditRecordController {
             AuthenticatedActor actor,
             Model model) {
         model.addAttribute("targetTypes", AuditTrailViews.targetTypes());
+        model.addAttribute("periodLimit", AuditTrailViews.periodLimit());
         model.addAttribute("from", from);
         model.addAttribute("to", to);
         model.addAttribute("targetType", targetType);

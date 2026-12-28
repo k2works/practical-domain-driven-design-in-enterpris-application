@@ -15,6 +15,7 @@ import java.util.Objects;
  * @param committedAt 確定時刻（予約版 1 の commit 時刻。最初の確定の時刻）
  * @param amendmentPending 承認待ちの変更・取消しの申請があるか
  * @param cancelled 予約が取消済みか（C-06 の追跡の状況。Bolt 66-1）
+ * @param status 予約の状態（S-10 の予約の状態の列と並び。D-202。Bolt 119）
  */
 public record BookingSummary(
         BookingId bookingId,
@@ -23,7 +24,28 @@ public record BookingSummary(
         int quotationNo,
         UtcInstant committedAt,
         boolean amendmentPending,
-        boolean cancelled) {
+        boolean cancelled,
+        BookingStatus status) {
+
+    /** 状態が確定済みの予約の要約。 */
+    public BookingSummary(
+            BookingId bookingId,
+            TrackingNumber trackingNumber,
+            String transportRequestNumber,
+            int quotationNo,
+            UtcInstant committedAt,
+            boolean amendmentPending,
+            boolean cancelled) {
+        this(
+                bookingId,
+                trackingNumber,
+                transportRequestNumber,
+                quotationNo,
+                committedAt,
+                amendmentPending,
+                cancelled,
+                BookingStatus.CONFIRMED);
+    }
 
     /** 取り消していない予約の要約。 */
     public BookingSummary(
@@ -51,5 +73,11 @@ public record BookingSummary(
         Objects.requireNonNull(trackingNumber, "trackingNumber");
         Objects.requireNonNull(transportRequestNumber, "transportRequestNumber");
         Objects.requireNonNull(committedAt, "committedAt");
+        Objects.requireNonNull(status, "status");
+    }
+
+    /** 予約が変更中か（S-10 の並びで、承認待ちの申請がある予約と同じく先に出す）。 */
+    public boolean amending() {
+        return status == BookingStatus.AMENDING;
     }
 }

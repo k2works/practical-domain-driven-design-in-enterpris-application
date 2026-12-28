@@ -1,5 +1,6 @@
 package com.example.cargotracker.identity.infrastructure.security;
 
+import com.example.cargotracker.identity.application.internal.redirect.SavedRequestTarget;
 import com.example.cargotracker.identity.application.internal.session.SessionKeys;
 import com.example.cargotracker.identity.application.internal.session.SessionPaths;
 import jakarta.servlet.ServletException;
@@ -15,6 +16,7 @@ import org.springframework.security.authentication.InsufficientAuthenticationExc
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.DefaultRedirectStrategy;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
@@ -97,6 +99,14 @@ public class TotpAuthenticationFilter extends AbstractAuthenticationProcessingFi
         FirstTotpSuccessHandler(Clock clock) {
             this.clock = clock;
             setDefaultTargetUrl("/");
+            // 覚えた要求の URL は要求の Host から組み立てた絶対 URL なので、パスと query だけで移る（#49、Bolt 114）
+            setRedirectStrategy(new DefaultRedirectStrategy() {
+                @Override
+                public void sendRedirect(HttpServletRequest request, HttpServletResponse response, String url)
+                        throws IOException {
+                    super.sendRedirect(request, response, SavedRequestTarget.pathAndQuery(url));
+                }
+            });
         }
 
         @Override

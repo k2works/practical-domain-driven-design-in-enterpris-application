@@ -797,7 +797,7 @@ class RecoveryCodeLoginSecurityIntegrationTest {
                 .getRedirectedUrl();
         assertThat(laterTo)
                 .as("覚えた要求の query を保つ（Spring Security が continue の引数を足す）")
-                .contains(target);
+                .isEqualTo(target + "&continue");
 
         Cookie recovered = recoveredAfterOpening(email, target, "0000-0001");
         String key = manualKey(mvc.perform(get(RE_ENROLL_URL).cookie(recovered))
@@ -814,12 +814,15 @@ class RecoveryCodeLoginSecurityIntegrationTest {
                 .andReturn()
                 .getResponse()
                 .getRedirectedUrl();
-        assertThat(continued).contains(target);
+        assertThat(continued).isEqualTo(target + "&continue");
     }
 
     /** ログインしないで業務の画面を開き（覚えた要求）、password と回復コードでログインした session。 */
     private Cookie recoveredAfterOpening(String email, String url, String recoveryCode) throws Exception {
-        Cookie anonymous = mvc.perform(get(url))
+        Cookie anonymous = mvc.perform(get(url).with(request -> {
+                    request.setServerName("evil.example");
+                    return request;
+                }))
                 .andExpect(redirectedUrl("/login"))
                 .andReturn()
                 .getResponse()

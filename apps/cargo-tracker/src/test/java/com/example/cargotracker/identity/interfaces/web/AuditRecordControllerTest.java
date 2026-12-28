@@ -143,7 +143,7 @@ class AuditRecordControllerTest {
                 .contains("<h1>監査証跡の照会</h1>")
                 .contains(SCOPE_NOTICE)
                 .contains("開始日（必須）")
-                .contains("終了日（必須。開始日を含めて 31 日まで）")
+                .contains("終了日（必須。開始日を含めて 31 日まで。対象の種類と ID を指定したときは 366 日まで）")
                 .contains(">参照許可</option>")
                 .contains("対象の種類")
                 .contains(">見積依頼</option>")
@@ -293,7 +293,7 @@ class AuditRecordControllerTest {
     @ParameterizedTest
     @CsvSource({
         "PERIOD_REVERSED, 終了日は開始日以後にしてください",
-        "PERIOD_TOO_LONG, 期間は開始日を含めて 31 日までにしてください",
+        "PERIOD_TOO_LONG, 期間は開始日を含めて 31 日までにしてください（対象の種類と ID を指定したときは 366 日まで）",
         "TARGET_TYPE_REQUIRED, 対象の ID を指定するときは、対象の種類を選んでください"
     })
     void 条件の誤りは理由を示して入力を残す(AuditTrailProblem problem, String message) throws Exception {

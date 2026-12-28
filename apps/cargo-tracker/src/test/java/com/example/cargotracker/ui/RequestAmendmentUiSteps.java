@@ -79,7 +79,14 @@ public class RequestAmendmentUiSteps {
 
     @ならば("社内の予約一覧の先頭の予約の変更・取消しの申請は {string} である")
     public void 社内の予約一覧に示される(String amendment) {
-        assertThat(firstStaffRow().locator("td").nth(4)).hasText(amendment);
+        assertThat(firstStaffRow().locator("td").nth(5)).hasText(amendment);
+        browser.checkAccessibility();
+    }
+
+    /** 営業が変更中の予約に気づく手段（D-202。Bolt 119）。予約の状態の列は追跡の開始の次。 */
+    @ならば("社内の予約一覧の先頭の予約の予約の状態は {string} である")
+    public void 社内の予約一覧の予約の状態が示される(String status) {
+        assertThat(firstStaffRow().locator("td").nth(4)).hasText(status);
         browser.checkAccessibility();
     }
 

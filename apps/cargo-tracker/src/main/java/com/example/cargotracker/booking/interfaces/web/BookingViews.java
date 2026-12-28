@@ -10,6 +10,7 @@ import com.example.cargotracker.booking.domain.model.entities.BookingVersion;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentDecision;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentHandover;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentOutcome;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentRejection;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingCondition;
@@ -21,6 +22,7 @@ import com.example.cargotracker.shared.domain.UtcInstant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Function;
 
 /** S-09・S-24 の表示の値（社内の画面の日時は利用者のタイムゾーンと UTC を併記する。Bolt 22）。 */
@@ -162,7 +164,7 @@ final class BookingViews {
                 trackingStart(detail.sagaStatus()),
                 trackingStartPending(detail.sagaStatus()),
                 booking.amendmentRequests().stream()
-                        .map(BookingViews::staffAmendment)
+                        .map(request -> staffAmendment(booking, request))
                         .toList(),
                 amendingVersionNo(booking),
                 confirmation(booking));
@@ -190,11 +192,11 @@ final class BookingViews {
 
     private static List<String> outstanding(AmendmentImpact impact) {
         List<String> outstanding = new ArrayList<>();
-        if (impact.priceAffected()) {
-            outstanding.add("料金の再見積りと荷主の再承認");
-        }
         if (impact.routeAffected()) {
             outstanding.add("経路の再設計の確定");
+        }
+        if (impact.priceAffected()) {
+            outstanding.add("料金の再見積りと荷主の再承認");
         }
         return List.copyOf(outstanding);
     }
@@ -228,7 +230,10 @@ final class BookingViews {
             String handedOverAt) {}
 
     private static AmendmentView amendment(
-            AmendmentRequest request, String pendingLabel, Function<UtcInstant, String> dateTime) {
+            AmendmentRequest request,
+            String pendingLabel,
+            Function<UtcInstant, String> dateTime,
+            Optional<AmendmentOutcome> outcome) {
         String kind =
                 switch (request.kind()) {
                     case CHANGE -> "変更";
@@ -237,7 +242,7 @@ final class BookingViews {
         String status =
                 switch (request.status()) {
                     case PENDING -> pendingLabel;
-                    case APPROVED -> "承認";
+                    case APPROVED -> approvedLabel(outcome, dateTime);
                     case REJECTED -> "却下";
                     case ESCALATED -> "有人対応へ引き継ぎ";
                 };
@@ -252,24 +257,35 @@ final class BookingViews {
                 request.decision()
                         .map(decision -> dateTime.apply(decision.decidedAt()))
                         .orElse(null),
-                request.decision()
-                        .flatMap(AmendmentDecision::impact)
-                        .map(BookingViews::needs)
-                        .orElse(List.of()),
+                outcome.isPresent()
+                        ? List.of()
+                        : request.decision()
+                                .flatMap(AmendmentDecision::impact)
+                                .map(BookingViews::needs)
+                                .orElse(List.of()),
                 request.handover().map(AmendmentHandover::caseNumber).orElse(null),
                 request.handover()
                         .map(handover -> dateTime.apply(handover.handedOverAt()))
                         .orElse(null));
     }
 
+    /** 承認した申請の状況。変更の結果（確定・取りやめ）が出ていれば添える（D-201。Bolt 120）。 */
+    private static String approvedLabel(Optional<AmendmentOutcome> outcome, Function<UtcInstant, String> dateTime) {
+        return outcome.map(result -> switch (result) {
+                    case AmendmentOutcome.Confirmed confirmed -> "承認（変更を確定。予約版 " + confirmed.versionNo() + "）";
+                    case AmendmentOutcome.Cancelled cancelled -> "承認（変更を取りやめ。" + dateTime.apply(cancelled.at()) + "）";
+                })
+                .orElse("承認");
+    }
+
     /** 変更の影響から必要になる対応（US-05 AC4。Bolt 65-1）。 */
     private static List<String> needs(AmendmentImpact impact) {
         List<String> needs = new ArrayList<>();
-        if (impact.priceAffected()) {
-            needs.add("再見積りと荷主の再承認が必要です");
-        }
         if (impact.routeAffected()) {
             needs.add("経路の再設計が必要です");
+        }
+        if (impact.priceAffected()) {
+            needs.add("再見積りと荷主の再承認が必要です");
         }
         return needs.isEmpty() ? List.of("料金と経路に影響はありません") : List.copyOf(needs);
     }
@@ -283,7 +299,11 @@ final class BookingViews {
 
     /** 社内の判断の画面の申請の表示（Bolt 65）。 */
     static AmendmentView staffAmendment(AmendmentRequest request) {
-        return amendment(request, "承認待ち", BookingViews::staff);
+        return amendment(request, "承認待ち", BookingViews::staff, Optional.empty());
+    }
+
+    private static AmendmentView staffAmendment(Booking booking, AmendmentRequest request) {
+        return amendment(request, "承認待ち", BookingViews::staff, booking.outcomeOf(request));
     }
 
     /**
@@ -292,6 +312,7 @@ final class BookingViews {
      * @param amendable いま変更・取消しを申請できるか
      * @param amendmentNotice 申請できない理由の案内（申請できれば null）。集荷の後は、依頼を引き継ぐことの案内
      * @param handover 集荷の後で、依頼を有人対応へ引き継ぐ入口を出すか（US-05 AC6）
+     * @param approvalQuotationNo 変更中で、荷主がいま承認できる見積りの見積り番号（承認の画面へ導く。なければ null。D-203。Bolt 121-2）
      */
     record CustomerDetailView(
             String trackingNumber,
@@ -308,9 +329,20 @@ final class BookingViews {
             boolean amendable,
             String amendmentNotice,
             Integer amendingVersionNo,
-            boolean handover) {}
+            boolean handover,
+            Integer approvalQuotationNo) {}
 
     static CustomerDetailView customerDetail(Booking booking, BookingSagaStatus sagaStatus) {
+        return customerDetail(booking, sagaStatus, OptionalInt.empty());
+    }
+
+    /**
+     * C-07 の表示。変更中で荷主の承認が要る見積りがあれば、承認の画面（C-17）の見積り番号を添える（D-203。Bolt 121-2）。
+     *
+     * @param approvalQuotationNo 承認の画面へ導く見積り番号。なければ空
+     */
+    static CustomerDetailView customerDetail(
+            Booking booking, BookingSagaStatus sagaStatus, OptionalInt approvalQuotationNo) {
         BookingVersion version = booking.agreedVersion();
         Optional<AmendmentRejection> refused = booking.checkRequestable();
         return new CustomerDetailView(
@@ -325,14 +357,19 @@ final class BookingViews {
                 route(version.terms()),
                 version.terms().cargoSummary(),
                 booking.amendmentRequests().stream()
-                        .map(request -> amendment(request, "営業の承認待ち", at -> DateTimeDisplay.customer(at.instant())))
+                        .map(request -> amendment(
+                                request,
+                                "営業の承認待ち",
+                                at -> DateTimeDisplay.customer(at.instant()),
+                                booking.outcomeOf(request)))
                         .toList(),
                 refused.isEmpty() && !booking.afterPickup(),
                 booking.afterPickup()
                         ? HANDOVER_NOTICE
                         : refused.map(BookingViews::amendmentNotice).orElse(null),
                 amendingVersionNo(booking),
-                booking.afterPickup());
+                booking.afterPickup(),
+                approvalQuotationNo.isPresent() ? approvalQuotationNo.getAsInt() : null);
     }
 
     private static final String HANDOVER_NOTICE = "集荷の後のため、通常の変更・取消しは受け付けられません。依頼は内容と理由を記録して、担当者の対応に引き継ぎます。";
@@ -377,10 +414,16 @@ final class BookingViews {
      * @param quotation 見積りの表記（業務番号と見積り番号）
      * @param committedAt 確定時刻（最初の確定の時刻）
      * @param trackingStart 追跡の開始
+     * @param bookingStatus 予約の状態（変更中を営業が見つけられるように示す。D-202。Bolt 119）
      * @param amendment 変更・取消しの申請の状況
      */
     record ListRow(
-            String trackingNumber, String quotation, String committedAt, String trackingStart, String amendment) {}
+            String trackingNumber,
+            String quotation,
+            String committedAt,
+            String trackingStart,
+            String bookingStatus,
+            String amendment) {}
 
     static List<ListRow> list(RecentBookings recent) {
         return recent.rows().stream()
@@ -389,6 +432,7 @@ final class BookingViews {
                         subject(row.transportRequestNumber(), row.quotationNo()),
                         staff(row.committedAt()),
                         trackingStart(row.sagaStatus()),
+                        status(row.status()),
                         row.amendmentPending() ? "承認待ち" : "なし"))
                 .toList();
     }

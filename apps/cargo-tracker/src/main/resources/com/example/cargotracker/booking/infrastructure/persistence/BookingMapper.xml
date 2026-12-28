@@ -196,6 +196,11 @@
            FOR UPDATE
     </select>
 
+    <select id="findBookingIdByTransportRequestId" resultType="java.util.UUID">
+        SELECT id FROM booking.booking
+         WHERE id IN (SELECT booking_id FROM booking.booking_version WHERE transport_request_id = #{transportRequestId})
+    </select>
+
     <select id="findBookingById" resultMap="bookingRow">
         SELECT id, tracking_number, transport_request_number, quotation_no, quotation_id, shipper_company_id, status,
                transport_phase, current_version_no, version, created_at, created_by, updated_at, updated_by
@@ -248,8 +253,9 @@
     </select>
 
     <!-- 承認待ちの変更・取消しの申請があるか（S-10。Bolt 64） -->
-    <sql id="amendmentPending">EXISTS (SELECT 1 FROM booking.amendment_request a
-                       WHERE a.booking_id = b.id AND a.status = 'PENDING') AS amendment_pending</sql>
+    <sql id="amendmentPendingCondition">EXISTS (SELECT 1 FROM booking.amendment_request a
+                       WHERE a.booking_id = b.id AND a.status = 'PENDING')</sql>
+    <sql id="amendmentPending"><include refid="amendmentPendingCondition"/> AS amendment_pending</sql>
 
     <resultMap id="bookingSummaryRow" type="com.example.cargotracker.booking.infrastructure.persistence.BookingSummaryRow">
         <constructor>
@@ -260,6 +266,7 @@
             <arg column="committed_at" name="committedAt" javaType="java.time.OffsetDateTime"/>
             <arg column="amendment_pending" name="amendmentPending" javaType="_boolean"/>
             <arg column="cancelled" name="cancelled" javaType="_boolean"/>
+            <arg column="status" name="status" javaType="String"/>
         </constructor>
     </resultMap>
 
@@ -277,11 +284,12 @@
     <select id="findRecentSummaries" resultMap="bookingSummaryRow">
         SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
                <include refid="amendmentPending"/>,
-               b.status = 'CANCELLED' AS cancelled
+               b.status = 'CANCELLED' AS cancelled,
+               b.status AS status
           FROM booking.booking b
           JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
          WHERE b.shipper_company_id IN <include refid="shipperCompanyIn"/>
-         ORDER BY amendment_pending DESC, v.committed_at DESC, b.tracking_number
+         ORDER BY (<include refid="amendmentPendingCondition"/> OR b.status = 'AMENDING') DESC, v.committed_at DESC, b.tracking_number
          LIMIT #{limit}
     </select>
 
@@ -289,7 +297,8 @@
     <select id="findRecentSummariesByShipper" resultMap="bookingSummaryRow">
         SELECT b.id, b.tracking_number, b.transport_request_number, b.quotation_no, v.committed_at,
                <include refid="amendmentPending"/>,
-               b.status = 'CANCELLED' AS cancelled
+               b.status = 'CANCELLED' AS cancelled,
+               b.status AS status
           FROM booking.booking b
           JOIN booking.booking_version v ON v.booking_id = b.id AND v.booking_version_no = 1
          WHERE b.shipper_company_id = #{shipperCompanyId}

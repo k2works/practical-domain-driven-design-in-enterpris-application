@@ -102,6 +102,11 @@ public class InMemoryBookingRepository implements BookingRepository {
                 .findFirst();
     }
 
+    @Override
+    public synchronized Optional<Booking> findByTransportRequestId(UUID transportRequestId) {
+        return findByTransportRequestIdForUpdate(transportRequestId);
+    }
+
     /** 期待版で版を 1 進め、予約版を足した予約を保存する（Bolt 84-2）。 */
     @Override
     public synchronized void saveRouteReassignment(Booking booking, UUID operator) {
@@ -174,14 +179,14 @@ public class InMemoryBookingRepository implements BookingRepository {
                 limit);
     }
 
-    /** 承認待ちの申請がある予約を先に、それぞれ確定時刻（予約版 1）の新しい順に、上限までの要約の写しを返す（MyBatis の実装と同じ。T-61）。 */
+    /** 承認待ちの申請がある予約と変更中の予約を先に、それぞれ確定時刻（予約版 1）の新しい順に、上限までの要約の写しを返す（MyBatis の実装と同じ。T-61。Bolt 124）。 */
     @Override
     public synchronized List<BookingSummary> findRecentSummaries(Set<CompanyId> shipperCompanyIds, int limit) {
         return summaries(
                 byTrackingNumber.values().stream()
                         .filter(booking -> shipperCompanyIds.contains(booking.shipperCompanyId()))
                         .toList(),
-                Comparator.comparing((BookingSummary summary) -> !summary.amendmentPending())
+                Comparator.comparing((BookingSummary summary) -> !(summary.amendmentPending() || summary.amending()))
                         .thenComparing(NEWEST_FIRST),
                 limit);
     }
@@ -203,7 +208,8 @@ public class InMemoryBookingRepository implements BookingRepository {
                         booking.versions().getFirst().committedAt(),
                         booking.amendmentRequests().stream()
                                 .anyMatch(request -> request.status() == AmendmentStatus.PENDING),
-                        booking.status() == BookingStatus.CANCELLED))
+                        booking.status() == BookingStatus.CANCELLED,
+                        booking.status()))
                 .sorted(order)
                 .limit(limit)
                 .toList();

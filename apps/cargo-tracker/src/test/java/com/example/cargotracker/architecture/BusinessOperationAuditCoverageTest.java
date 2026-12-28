@@ -8,6 +8,9 @@ import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -110,17 +113,60 @@ class BusinessOperationAuditCoverageTest {
     }
 
     @Test
-    void 記録を呼ぶ部品は記録するコマンドの部品と一致する() {
+    void 記録を呼ぶコマンドは記録するコマンドの一覧と一致する() {
         Set<String> callers = COMMAND_SERVICES.stream()
-                .filter(javaClass -> javaClass.getMethodCallsFromSelf().stream()
-                        .anyMatch(call -> call.getTargetOwner().isEquivalentTo(BusinessOperationRecorder.class)))
-                .map(javaClass -> javaClass.getSimpleName())
+                .flatMap(javaClass -> javaClass.getMethods().stream())
+                .filter(method -> method.getModifiers().contains(JavaModifier.PUBLIC))
+                .filter(BusinessOperationAuditCoverageTest::callsRecorder)
+                .map(method -> method.getOwner().getSimpleName() + "." + method.getName())
                 .collect(Collectors.toSet());
 
-        assertThat(callers)
-                .isEqualTo(RECORDED.stream()
-                        .map(command -> command.substring(0, command.indexOf('.')))
-                        .collect(Collectors.toSet()));
+        assertThat(callers).containsExactlyInAnyOrderElementsOf(RECORDED);
+    }
+
+    @Test
+    void ラムダの中の記録の呼び出しも拾う() {
+        JavaMethod method = new ClassFileImporter()
+                .importClasses(LambdaCaller.class)
+                .get(LambdaCaller.class)
+                .getMethod("run");
+
+        assertThat(callsRecorder(method)).isTrue();
+    }
+
+    /** ラムダの中だけで記録を呼ぶ部品（{@link #ラムダの中の記録の呼び出しも拾う} の確かめ用。Bolt 124）。 */
+    static class LambdaCaller {
+
+        private BusinessOperationRecorder recorder;
+
+        public void run() {
+            Runnable action = () -> recorder.record(null);
+            action.run();
+        }
+    }
+
+    /** メソッドが、同じクラスの中の呼び出しをたどって、監査の記録の部品を呼ぶか（Bolt 123-1。J-12）。 */
+    private static boolean callsRecorder(JavaMethod method) {
+        Set<JavaMethod> visited = new HashSet<>();
+        ArrayDeque<JavaMethod> pending = new ArrayDeque<>(List.of(method));
+        while (!pending.isEmpty()) {
+            JavaMethod current = pending.pop();
+            if (!visited.add(current)) {
+                continue;
+            }
+            for (var call : current.getMethodCallsFromSelf()) {
+                if (call.getTargetOwner().isEquivalentTo(BusinessOperationRecorder.class)) {
+                    return true;
+                }
+                call.getTarget().resolveMember().ifPresent(target -> {
+                    if (target instanceof JavaMethod targetMethod
+                            && targetMethod.getOwner().equals(method.getOwner())) {
+                        pending.push(targetMethod);
+                    }
+                });
+            }
+        }
+        return false;
     }
 
     private static boolean writes(JavaMethod method) {

@@ -111,6 +111,14 @@ public class TrackingSteps {
         assertThat(trackingRecord.schedule().legs().getLast().voyageNumber()).isEqualTo(finalVoyage);
     }
 
+    /** Bolt 118（D-204）。追跡の予定の経路版だけを確かめる（予約の合意の経路版との食い違いの確認用）。 */
+    @ならば("追跡の予定は案件 {string} の経路版 {int} である")
+    public void 予定の経路版(String caseNumber, int routeVersionNo) {
+        TrackingRecord trackingRecord = onlyTrackingRecord();
+        assertThat(trackingRecord.schedule().routingCaseNumber()).isEqualTo(caseNumber);
+        assertThat(trackingRecord.schedule().routeVersionNo()).isEqualTo(routeVersionNo);
+    }
+
     @ならば("追跡の当初の到着予定は {string} で、最新の到着見込みも同じである")
     public void 当初の到着予定が新しい(String originalEta) {
         TrackingRecord trackingRecord = onlyTrackingRecord();

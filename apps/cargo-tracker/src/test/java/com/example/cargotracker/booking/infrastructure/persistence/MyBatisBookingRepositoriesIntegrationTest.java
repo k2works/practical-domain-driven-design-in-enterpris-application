@@ -2,16 +2,19 @@ package com.example.cargotracker.booking.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.example.cargotracker.TestcontainersConfiguration;
 import com.example.cargotracker.booking.application.sagas.BookingSaga;
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.application.sagas.ConcurrentBookingSagaUpdateException;
 import com.example.cargotracker.booking.domain.model.BookingFixture;
+import com.example.cargotracker.booking.domain.model.aggregates.AmendmentDecisionResult;
 import com.example.cargotracker.booking.domain.model.aggregates.AmendmentRequestResult;
 import com.example.cargotracker.booking.domain.model.aggregates.Booking;
 import com.example.cargotracker.booking.domain.model.aggregates.DuplicateBookingException;
 import com.example.cargotracker.booking.domain.model.aggregates.TransportPhaseChange;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentImpact;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
@@ -254,6 +257,35 @@ class MyBatisBookingRepositoriesIntegrationTest {
         assertThat(repository.findRecentSummaries(Set.of(shipper), 10))
                 .extracting(BookingSummary::bookingId)
                 .containsExactly(oldest.id(), newer.id());
+        assertThat(repository.findRecentSummariesByShipper(shipper, 10))
+                .extracting(BookingSummary::bookingId)
+                .containsExactly(newer.id(), oldest.id());
+    }
+
+    /** S-10 は、変更中の予約を、確定が古くても承認待ちの申請がある予約と同じく先に返し、状態を持つ（D-202。Bolt 119）。C-06 の並びは変えない。 */
+    @Test
+    void 社内の予約一覧は変更中の予約を確定が古くても先に返し状態を持つ() {
+        CompanyId shipper = new CompanyId(UUID.randomUUID());
+        Booking oldest = savedAt("2099-09-01T00:00:00Z", TrackingNumber.generate(random), shipper);
+        Booking newer = savedAt("2099-09-02T00:00:00Z", TrackingNumber.generate(random), shipper);
+        AmendmentRequestResult.Accepted accepted = (AmendmentRequestResult.Accepted)
+                oldest.requestAmendment(AmendmentKind.CHANGE, "揚地を変えたい", UUID.randomUUID(), COMMITTED_AT);
+        repository.saveAmendmentRequest(accepted.booking(), accepted.request(), UUID.randomUUID());
+        Booking decided = ((AmendmentDecisionResult.Decided) repository
+                        .findByTrackingNumber(oldest.trackingNumber())
+                        .orElseThrow()
+                        .approveChange(1, BookingFixture.SALES, COMMITTED_AT, "受ける", new AmendmentImpact(false, true)))
+                .booking();
+        repository.saveAmendmentDecision(
+                decided, decided.findAmendmentRequest(1).orElseThrow(), BookingFixture.SALES);
+
+        assertThat(repository.findRecentSummaries(Set.of(shipper), 1))
+                .extracting(BookingSummary::bookingId)
+                .containsExactly(oldest.id());
+        assertThat(repository.findRecentSummaries(Set.of(shipper), 10))
+                .extracting(BookingSummary::bookingId, BookingSummary::status)
+                .containsExactly(
+                        tuple(oldest.id(), BookingStatus.AMENDING), tuple(newer.id(), BookingStatus.CONFIRMED));
         assertThat(repository.findRecentSummariesByShipper(shipper, 10))
                 .extracting(BookingSummary::bookingId)
                 .containsExactly(newer.id(), oldest.id());

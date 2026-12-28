@@ -341,6 +341,27 @@ class AppendOnlyGrantIntegrationTest {
         assertInsufficientPrivilege("DELETE FROM booking.booking_version WHERE transport_request_id = ?");
     }
 
+    /**
+     * 監査記録は追記専用（#53、Bolt 114）。印の一覧の一致だけでは、一覧と印を一緒に外すと通るので、表を名指しする。
+     * 権限は行がなくても調べられるので、行は作らない。
+     */
+    @Test
+    void アプリケーション利用者は監査記録を更新も削除もできない() throws SQLException {
+        try (Connection connection = connectAsApplicationUser()) {
+            for (String sql : new String[] {
+                "UPDATE identity.audit_record SET result = result WHERE false",
+                "DELETE FROM identity.audit_record WHERE false"
+            }) {
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    assertThatThrownBy(statement::executeUpdate)
+                            .isInstanceOfSatisfying(
+                                    SQLException.class,
+                                    e -> assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE));
+                }
+            }
+        }
+    }
+
     private void assertInsufficientPrivilege(String sql) throws SQLException {
         try (Connection connection = connectAsApplicationUser();
                 PreparedStatement statement = connection.prepareStatement(sql)) {

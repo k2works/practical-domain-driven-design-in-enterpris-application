@@ -2,6 +2,7 @@ package com.example.cargotracker.booking.application.internal.queryservices;
 
 import com.example.cargotracker.booking.application.sagas.BookingSagaStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingId;
+import com.example.cargotracker.booking.domain.model.valueobjects.BookingStatus;
 import com.example.cargotracker.booking.domain.model.valueobjects.BookingSummary;
 import com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber;
 import com.example.cargotracker.shared.domain.UtcInstant;
@@ -57,7 +58,8 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
                         Optional.ofNullable(statuses.get(summary.bookingId()))
                                 .orElseThrow(() -> missingSaga(summary.bookingId())),
                         summary.amendmentPending(),
-                        summary.cancelled()))
+                        summary.cancelled(),
+                        summary.status()))
                 .toList();
         return new RecentBookings(rows, found.size() > MAX_ROWS, MAX_ROWS);
     }
@@ -77,6 +79,7 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
      * @param sagaStatus 予約サガの状態（追跡の開始の表示に使う）
      * @param amendmentPending 承認待ちの変更・取消しの申請があるか（S-10。Bolt 64）
      * @param cancelled 予約が取消済みか（C-06 の追跡の状況。Bolt 66-1）
+     * @param status 予約の状態（S-10 の予約の状態の列。D-202。Bolt 119）
      */
     public record Row(
             TrackingNumber trackingNumber,
@@ -85,7 +88,28 @@ public record RecentBookings(List<Row> rows, boolean truncated, int limit) {
             UtcInstant committedAt,
             BookingSagaStatus sagaStatus,
             boolean amendmentPending,
-            boolean cancelled) {
+            boolean cancelled,
+            BookingStatus status) {
+
+        /** 状態が確定済みの予約の行。 */
+        public Row(
+                TrackingNumber trackingNumber,
+                String transportRequestNumber,
+                int quotationNo,
+                UtcInstant committedAt,
+                BookingSagaStatus sagaStatus,
+                boolean amendmentPending,
+                boolean cancelled) {
+            this(
+                    trackingNumber,
+                    transportRequestNumber,
+                    quotationNo,
+                    committedAt,
+                    sagaStatus,
+                    amendmentPending,
+                    cancelled,
+                    BookingStatus.CONFIRMED);
+        }
 
         /** 取り消していない予約の行。 */
         public Row(

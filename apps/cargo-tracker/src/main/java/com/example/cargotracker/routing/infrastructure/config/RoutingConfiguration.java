@@ -1,5 +1,6 @@
 package com.example.cargotracker.routing.infrastructure.config;
 
+import com.example.cargotracker.booking.interfaces.api.BookingAmendmentRequestQuery;
 import com.example.cargotracker.booking.interfaces.api.RouteReassignment;
 import com.example.cargotracker.quotation.interfaces.api.RouteAssignment;
 import com.example.cargotracker.quotation.interfaces.api.RouteConditionQuery;
@@ -14,11 +15,13 @@ import com.example.cargotracker.routing.application.internal.eventhandlers.Quota
 import com.example.cargotracker.routing.application.internal.eventhandlers.QuotationRouteReplacementEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.RoutingCaseOpeningEventHandler;
 import com.example.cargotracker.routing.application.internal.eventhandlers.VoyageUpdateEventHandler;
+import com.example.cargotracker.routing.application.internal.outboundservices.acl.BookingAmendmentRequests;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.BookingRouteReassignments;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteAssignments;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteConditions;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteRedesigns;
 import com.example.cargotracker.routing.application.internal.outboundservices.acl.QuotationRouteReplacements;
+import com.example.cargotracker.routing.application.internal.queryservices.RoutingAmendmentNoticeQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseQueryService;
 import com.example.cargotracker.routing.application.internal.queryservices.RoutingCaseScope;
 import com.example.cargotracker.routing.domain.model.aggregates.ConnectionRuleRepository;
@@ -94,6 +97,18 @@ public class RoutingConfiguration {
     @Bean
     BookingRouteReassignments bookingRouteReassignments(RouteReassignment routeReassignment) {
         return new BookingRouteReassignments(routeReassignment);
+    }
+
+    /** 予約の公開 API（承認した変更の申請の照会）を呼ぶ腐敗防止層（D-200。Bolt 122）。 */
+    @Bean
+    BookingAmendmentRequests bookingAmendmentRequests(BookingAmendmentRequestQuery query) {
+        return new BookingAmendmentRequests(query);
+    }
+
+    /** 再設計の画面と候補の比較に出す、荷主の申請の内容と理由の照会（D-200。Bolt 122）。 */
+    @Bean
+    RoutingAmendmentNoticeQueryService routingAmendmentNoticeQueryService(BookingAmendmentRequests requests) {
+        return new RoutingAmendmentNoticeQueryService(requests);
     }
 
     /** DE-34 を受けて予約に新しい経路版を割り当てる（別のトランザクションで動く。Bolt 84-2）。 */

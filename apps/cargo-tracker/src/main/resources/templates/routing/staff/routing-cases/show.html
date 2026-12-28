@@ -58,6 +58,8 @@
             </dl>
         </div>
     </section>
+    <th:block th:replace="~{routing/staff/routing-cases/amendment-request :: card(${amendmentRequest})}"></th:block>
+
     <div class="alert alert-info" th:if="${routingCase.redesignOriginNote() != null}">
         <p class="mb-1" th:text="${routingCase.redesignOriginNote()}">経路版 1 の再設計として作った経路版 2 です。</p>
         <p class="mb-0" th:text="|引き継いだ再設計の理由: ${routingCase.redesignOriginReasons()}|">引き継いだ再設計の理由: 期限超過</p>

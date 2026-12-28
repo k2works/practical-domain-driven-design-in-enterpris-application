@@ -22,6 +22,7 @@ public class BookingAmendmentQueryAdapter implements BookingAmendmentQuery {
     public Optional<BookingAmendmentState> findByTrackingNumber(String trackingNumber) {
         return queryService
                 .find(trackingNumber)
-                .map(state -> new BookingAmendmentState(state.amending(), state.agreedRouteVersionNo()));
+                .map(state -> new BookingAmendmentState(
+                        state.amending(), state.agreedRouteVersionNo(), state.routeAffected()));
     }
 }

@@ -150,7 +150,9 @@ class CustomerBookingQueryServiceTest {
                         "sagaStatus",
                         "amendmentPending",
                         // Bolt 66-1。自社の予約の状態なので荷主に示してよい（C-06 の追跡の状況）
-                        "cancelled");
+                        "cancelled",
+                        // Bolt 119。自社の予約の状態なので荷主に示してよい（C-06 は使わず、S-10 の予約の状態の列に使う）
+                        "status");
     }
 
     private Booking booked(int sequence, String committedAt, CompanyId shipper) {

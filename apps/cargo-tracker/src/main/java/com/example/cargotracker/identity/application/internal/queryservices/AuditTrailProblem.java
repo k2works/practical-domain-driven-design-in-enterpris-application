@@ -4,7 +4,7 @@ package com.example.cargotracker.identity.application.internal.queryservices;
 public enum AuditTrailProblem {
     /** 終了日が開始日より前。 */
     PERIOD_REVERSED,
-    /** 期間が 31 日を超える。 */
+    /** 期間が上限（31 日。対象の種類と ID を指定したときは 366 日）を超える。 */
     PERIOD_TOO_LONG,
     /** 対象の ID だけを指定した。 */
     TARGET_TYPE_REQUIRED,

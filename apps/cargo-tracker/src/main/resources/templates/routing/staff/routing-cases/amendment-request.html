@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* 経路設計の画面（案件の詳細 S-07 と再設計の開始 S-08）に出す、荷主の変更の申請のカード（D-200。Bolt 122、共通化は Bolt 124）。
+       申請の内容と理由は荷主が自由記述で入力した全文なので th:text で示し、改行は app-preline で保つ */-->
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section class="card mb-3" th:fragment="card(amendmentRequest)" th:if="${amendmentRequest != null}" aria-labelledby="amendment-request">
+    <div class="card-body">
+        <h2 class="h5" id="amendment-request" th:text="|荷主の申請（申請 ${amendmentRequest.requestNo()}）|">荷主の申請（申請 1）</h2>
+        <p class="mb-1">営業担当者が、経路に影響する変更として承認した申請です。荷主が入力した内容と理由をそのまま示します。</p>
+        <p class="mb-1" th:text="|申請の時刻: ${amendmentRequest.requestedAt()}|">申請の時刻: 2026-10-08 14:00 Asia/Tokyo（UTC+09:00）（UTC 2026-10-08 05:00）</p>
+        <p class="mb-0 text-break app-preline" th:text="${amendmentRequest.detail()}">揚地を変えたい。</p>
+    </div>
+</section>
+</body>
+</html>

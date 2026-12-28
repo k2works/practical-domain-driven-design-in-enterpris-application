@@ -180,7 +180,7 @@ class TrackingRouteRedesignEventHandlerTest {
     @Test
     void 変更の承認が起こした再設計は_予約が変更中でないと予定を置き換えない() {
         repository.save(started());
-        bookingState = Optional.of(new BookingAmendmentState(false, 1));
+        bookingState = Optional.of(new BookingAmendmentState(false, 1, false));
 
         handler.on(amendmentEvent(1, 2));
 
@@ -190,7 +190,7 @@ class TrackingRouteRedesignEventHandlerTest {
     @Test
     void 変更の承認が起こした再設計は_予約が変更中なら予定を置き換える() {
         repository.save(started());
-        bookingState = Optional.of(new BookingAmendmentState(true, 1));
+        bookingState = Optional.of(new BookingAmendmentState(true, 1, false));
 
         handler.on(amendmentEvent(1, 2));
 
@@ -200,7 +200,7 @@ class TrackingRouteRedesignEventHandlerTest {
     @Test
     void 変更の承認が起こした再設計は_予約の合意がすでに新しい経路版なら予定を置き換える() {
         repository.save(started());
-        bookingState = Optional.of(new BookingAmendmentState(false, 2));
+        bookingState = Optional.of(new BookingAmendmentState(false, 2, false));
 
         handler.on(amendmentEvent(1, 2));
 
@@ -219,7 +219,40 @@ class TrackingRouteRedesignEventHandlerTest {
     @Test
     void 変更の承認によらない再設計は_予約が変更中でなくても予定を置き換える() {
         repository.save(started());
-        bookingState = Optional.of(new BookingAmendmentState(false, 1));
+        bookingState = Optional.of(new BookingAmendmentState(false, 1, false));
+
+        handler.on(event(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(2);
+    }
+
+    /** D-204（Bolt 118-1）。予約が変更中で新しい経路版を受けないとき、追跡の予定を予約の合意と違う経路版に置き換えない。 */
+    @Test
+    void 変更の承認によらない再設計は_予約が変更中で新しい経路版を受けないなら予定を置き換えない() {
+        repository.save(started());
+        bookingState = Optional.of(new BookingAmendmentState(true, 1, false));
+
+        handler.on(event(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(1);
+    }
+
+    /** D-204（Bolt 118-1）。変更中でも、予約の合意がすでに新しい経路版なら置き換える（予約が先に受けた順）。 */
+    @Test
+    void 変更の承認によらない再設計は_予約が変更中でも合意がすでに新しい経路版なら予定を置き換える() {
+        repository.save(started());
+        bookingState = Optional.of(new BookingAmendmentState(true, 2, false));
+
+        handler.on(event(1, 2));
+
+        assertThat(only().schedule().routeVersionNo()).isEqualTo(2);
+    }
+
+    /** D-204（Bolt 118-1）。変更中でも、承認した変更が経路に影響するなら、予約は新しい経路版を保留の版として受けるので、追跡も置き換える。 */
+    @Test
+    void 変更の承認によらない再設計は_変更中でも承認した変更が経路に影響するなら予定を置き換える() {
+        repository.save(started());
+        bookingState = Optional.of(new BookingAmendmentState(true, 1, true));
 
         handler.on(event(1, 2));
 

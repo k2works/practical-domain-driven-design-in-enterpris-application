@@ -13,4 +13,5 @@ public record BookingSummaryRow(
         int quotationNo,
         OffsetDateTime committedAt,
         boolean amendmentPending,
-        boolean cancelled) {}
+        boolean cancelled,
+        String status) {}

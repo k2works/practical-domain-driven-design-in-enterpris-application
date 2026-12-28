@@ -58,6 +58,23 @@ public class ManualScreenshotSteps {
                 .setAnimations(com.microsoft.playwright.options.ScreenshotAnimations.DISABLED));
     }
 
+    /** 縦に長い画面の、上から指定の高さまでを撮る（監査記録のように 1 ページ 200 件の画面を、キャプチャに収めるため）。 */
+    @もし("画面の上から {int} px を {string} として撮る")
+    public void 画面の上を撮る(int height, String name) {
+        String dir = System.getProperty(SCREENSHOT_DIR_PROPERTY, "");
+        if (dir.isBlank()) {
+            return;
+        }
+        Page page = browser.page();
+        page.waitForLoadState(LoadState.NETWORKIDLE);
+        double width = ((Number) page.evaluate("document.documentElement.scrollWidth")).doubleValue();
+        page.screenshot(new Page.ScreenshotOptions()
+                .setPath(Path.of(dir, name + ".png"))
+                .setFullPage(true)
+                .setClip(0, 0, width, height)
+                .setAnimations(com.microsoft.playwright.options.ScreenshotAnimations.DISABLED));
+    }
+
     private String resolve(String path) {
         String resolved = path;
         if (resolved.contains("{業務番号}")) {

@@ -131,7 +131,8 @@ public class MyBatisBookingRepository implements BookingRepository {
                 row.quotationNo(),
                 new UtcInstant(row.committedAt().toInstant()),
                 row.amendmentPending(),
-                row.cancelled());
+                row.cancelled(),
+                BookingStatus.valueOf(row.status()));
     }
 
     @Override
@@ -165,6 +166,16 @@ public class MyBatisBookingRepository implements BookingRepository {
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Booking> findByTransportRequestIdForUpdate(UUID transportRequestId) {
         UUID id = mapper.lockBookingByTransportRequestId(transportRequestId);
+        if (id == null) {
+            return Optional.empty();
+        }
+        return mapper.findBookingById(id).map(this::toBooking);
+    }
+
+    /** 輸送要求 ID の予約を、行を押さえずに組み立てる（D-200。Bolt 122。読むだけの照会）。 */
+    @Override
+    public Optional<Booking> findByTransportRequestId(UUID transportRequestId) {
+        UUID id = mapper.findBookingIdByTransportRequestId(transportRequestId);
         if (id == null) {
             return Optional.empty();
         }

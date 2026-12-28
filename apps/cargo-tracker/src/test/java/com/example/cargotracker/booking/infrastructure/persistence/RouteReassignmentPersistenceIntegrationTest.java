@@ -239,6 +239,10 @@ class RouteReassignmentPersistenceIntegrationTest {
         Optional<Booking> none =
                 transactionTemplate.execute(status -> repository.findByTransportRequestIdForUpdate(UUID.randomUUID()));
         assertThat(none).isEmpty();
+        // 行を押さえない読み取りの照会（D-200。Bolt 122）
+        assertThat(repository.findByTransportRequestId(transportRequestId).map(Booking::id))
+                .contains(saved.id());
+        assertThat(repository.findByTransportRequestId(UUID.randomUUID())).isEmpty();
 
         Booking confirmed = ((AmendmentConfirmationResult.Confirmed)
                         readAssigned.confirmAmendment(BookingFixture.SALES, new UtcInstant(NOW.plusSeconds(120))))

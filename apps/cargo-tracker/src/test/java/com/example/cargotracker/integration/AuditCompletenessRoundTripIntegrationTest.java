@@ -20,7 +20,10 @@ import com.example.cargotracker.booking.application.internal.commandservices.Ame
 import com.example.cargotracker.booking.application.internal.commandservices.AmendmentRequestOutcome;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingCommandService;
 import com.example.cargotracker.booking.application.internal.commandservices.BookingConfirmationOutcome;
+import com.example.cargotracker.booking.domain.model.aggregates.Booking;
+import com.example.cargotracker.booking.domain.model.aggregates.BookingRepository;
 import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentKind;
+import com.example.cargotracker.booking.domain.model.valueobjects.AmendmentOutcome;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQuery;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailQueryService;
 import com.example.cargotracker.identity.application.internal.queryservices.AuditTrailResult;
@@ -160,6 +163,9 @@ class AuditCompletenessRoundTripIntegrationTest {
 
     @Autowired
     BookingCommandService bookings;
+
+    @Autowired
+    BookingRepository bookingRepository;
 
     @Autowired
     AmendmentCommandService amendments;
@@ -377,6 +383,17 @@ class AuditCompletenessRoundTripIntegrationTest {
                 .contains(BusinessOperation.BOOKING_AMENDMENT_CONFIRMED, BusinessOperation.BOOKING_AMENDMENT_CANCELLED);
         assertThat(inspection("BOOKING", confirmed.value()).gaps()).isEmpty();
         assertThat(inspection("BOOKING", cancelled.value()).gaps()).isEmpty();
+        // 集約の結果（Booking.outcomeOf）と、根拠の SQL（BookingEvidenceMapper.xml）が出す操作が一致する（Bolt 124。F-7）
+        assertThat(outcomeOf(confirmed)).isInstanceOf(AmendmentOutcome.Confirmed.class);
+        assertThat(evidenceOf(List.of(confirmed.value())))
+                .extracting(BusinessOperationEvidence::operation)
+                .contains(BusinessOperation.BOOKING_AMENDMENT_CONFIRMED)
+                .doesNotContain(BusinessOperation.BOOKING_AMENDMENT_CANCELLED);
+        assertThat(outcomeOf(cancelled)).isInstanceOf(AmendmentOutcome.Cancelled.class);
+        assertThat(evidenceOf(List.of(cancelled.value())))
+                .extracting(BusinessOperationEvidence::operation)
+                .contains(BusinessOperation.BOOKING_AMENDMENT_CANCELLED)
+                .doesNotContain(BusinessOperation.BOOKING_AMENDMENT_CONFIRMED);
         String requoteReference = confirmedCase.request().quotationReference(2);
         assertThat(evidenceOf(List.of(requoteReference)))
                 .extracting(BusinessOperationEvidence::operation, BusinessOperationEvidence::targetVersion)
@@ -385,6 +402,15 @@ class AuditCompletenessRoundTripIntegrationTest {
                         tuple(BusinessOperation.QUOTATION_PRESENTED, 2),
                         tuple(BusinessOperation.QUOTATION_APPROVED, 1));
         assertThat(inspection("QUOTATION", requoteReference).gaps()).isEmpty();
+    }
+
+    /** 予約の申請 1 の結果（確定・取りやめ）。集約が予約版から導く。 */
+    private AmendmentOutcome outcomeOf(TrackingNumber number) {
+        Booking booking = bookingRepository
+                .findByTrackingNumber(
+                        new com.example.cargotracker.booking.domain.model.valueobjects.TrackingNumber(number.value()))
+                .orElseThrow();
+        return booking.outcomeOf(booking.findAmendmentRequest(1).orElseThrow()).orElseThrow();
     }
 
     /** 変更の申請（1 件目）を、料金に影響する変更として承認する。予約は変更中になる。 */

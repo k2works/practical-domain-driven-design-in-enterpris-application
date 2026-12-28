@@ -777,7 +777,11 @@ class AuthenticationSecurityIntegrationTest {
     @Test
     void ログインの前に開いた画面があればログインの後にそこへ戻る() throws Exception {
         String email = user(staffCompany(), Role.SALES, UserStatus.ACTIVE);
-        MvcResult first = mvc.perform(get("/staff/bookings")).andReturn();
+        MvcResult first = mvc.perform(get("/staff/bookings").with(request -> {
+                    request.setServerName("evil.example");
+                    return request;
+                }))
+                .andReturn();
 
         MvcResult password = mvc.perform(post("/login")
                         .cookie(sessionOf(first))
@@ -791,7 +795,7 @@ class AuthenticationSecurityIntegrationTest {
                         .param("code", logins().currentCode(email))
                         .with(csrf()))
                 // Spring Security は保存した request へ戻すとき、目印の continue を付ける。TOTP の段の後に戻す
-                .andExpect(redirectedUrl("http://localhost/staff/bookings?continue"));
+                .andExpect(redirectedUrl("/staff/bookings?continue"));
     }
 
     @Test

@@ -23,6 +23,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/staff/bookings/{trackingNumber}/amendment-cancellation")
 public class AmendmentCancellationController {
 
+    /** 確認のチェックが入ったときの値（取りやめの画面のチェックボックスの value。D-203）。 */
+    private static final String CONFIRMED = "yes";
+
     private final AmendmentCancellationCommandService commandService;
     private final BookingOutOfScopeResponder outOfScope;
 
@@ -36,8 +39,14 @@ public class AmendmentCancellationController {
     public String cancel(
             @PathVariable String trackingNumber,
             @RequestParam long expectedVersion,
+            @RequestParam(required = false) String confirm,
             AuthenticatedActor actor,
             RedirectAttributes redirectAttributes) {
+        // 取りやめは取り消せないので、確認のチェックが無い送信は何もしない（D-203。Bolt 121-1）
+        if (!CONFIRMED.equals(confirm)) {
+            redirectAttributes.addFlashAttribute("problem", "取りやめると取り消せないことを確かめて、チェックを入れてください");
+            return redirectToDetail(trackingNumber);
+        }
         switch (commandService.cancel(new CancelAmendmentCommand(trackingNumber, expectedVersion, actor))) {
             case AmendmentCancellationOutcome.Cancelled _ ->
                 redirectAttributes.addFlashAttribute("result", "変更を取りやめ、予約を変更前の合意のまま確定済みに戻しました");
@@ -51,6 +60,10 @@ public class AmendmentCancellationController {
             case AmendmentCancellationOutcome.Forbidden _ -> throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         // 追跡番号は、コマンドが予約を見つけた表記だけがここに来る
+        return redirectToDetail(trackingNumber);
+    }
+
+    private static String redirectToDetail(String trackingNumber) {
         return "redirect:/staff/bookings/" + trackingNumber;
     }
 
